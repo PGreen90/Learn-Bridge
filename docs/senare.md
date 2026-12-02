@@ -9,6 +9,12 @@
 
 ## ⚪ SENARE
 
+### Vercel "Cron Jobs" → "Schedules" (fynd 2026-12-02)
+Vercel märker Cron Jobs som "Legacy/deprecated" och vill att man flyttar till
+Schedules. `/api/generera-dagens-givar` (vercel.json `crons`) är fortfarande
+Active och väcker nu också nattbottarna (`api-src/_lib/starta-botspel.ts`), så
+flytten måste behålla båda. Ingen brådska förrän Vercel sätter ett slutdatum.
+
 ### Vänner + "bjud in spelare" med pushnotis (ägarönskemål 2026-11-12)
 Ägaren vill: (1) kunna lägga till vänner, (2) i Spela med vänner bjuda in en
 vän till bordet med en pushnotis, (3) en av/på-knapp för pushnotiser på

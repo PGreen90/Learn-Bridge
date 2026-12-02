@@ -10,6 +10,18 @@
 
 ---
 
+## 2026-12-02 (nattbottarna spelade inte — väckningen LIVE `e60ed57`)
+GitHubs schema för `tavling-botspelare.yml` kom 4–6 h sent i november, 12–17 h
+sent 1 december och inte alls natten till 2 december: bottarna spelade inte
+tävlingen. Räddat med `gh workflow run tavling-botspelare.yml` (72 resultat,
+0 fynd). **Lagning:** Vercel-cronen startar botspelet direkt efter givarna via
+`workflow_dispatch` (`api-src/_lib/starta-botspel.ts`, nyckeln
+`GITHUB_BOTSPEL_TOKEN` i Vercel — finkornig, enbart Actions läs+skriv på
+Learn-Bridge, ägaren skapade den). Fel i väckningen fäller aldrig givarna.
+Schemat är reserv: 23:45 / 01:17 / 02:30 / 04:13 UTC. Live-test: ägaren körde
+cronen i Vercel → botkörning `workflow_dispatch` startade direkt, grön.
+Detalj: `docs/beslut-b-plan.md` (lager 4). SENARE: Vercel "Cron Jobs" → "Schedules".
+
 ## 2026-11-24…26 (felrapport #134 + förslag #133 — LIVE `ca109be` + `c305f12`)
 **#134 (Dagens MP%, giv 6, 3♠ av Väst):** Nord fortsatte hjärtern fast träkarlen
 var renons med tre trumf — spelföraren fick en stöld på korta trumfhanden. Lagat i
