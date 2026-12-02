@@ -57,6 +57,14 @@ describe('nattbottarna har två schemalagda körningar', () => {
     const text = readFileSync(join(KATALOG, 'tavling-botspelare.yml'), 'utf8')
     const crons = [...text.matchAll(/^\s+- cron: '([^']+)'/gm)].map((m) => m[1])
     expect(crons).toContain('45 23 * * *')
-    expect(crons.length, 'reservkörningen saknas').toBeGreaterThanOrEqual(2)
+    expect(crons.length, 'reservkörningarna saknas').toBeGreaterThanOrEqual(4)
+  })
+
+  // 2026-12-02: Vercel-cronen väcker botspelet via workflow_dispatch
+  // (api-src/_lib/starta-botspel.ts) — utan den utlösaren svarar GitHub 422
+  // och vi är tillbaka på GitHubs opålitliga schema.
+  test('tavling-botspelare.yml kan startas utifrån (workflow_dispatch)', () => {
+    const text = readFileSync(join(KATALOG, 'tavling-botspelare.yml'), 'utf8')
+    expect(text).toMatch(/^ {2}workflow_dispatch:/m)
   })
 })

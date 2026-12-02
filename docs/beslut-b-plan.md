@@ -248,6 +248,15 @@ koden) — sätts när Resend + mejlmallarna konfigureras.
   `src/workflow-vakt.test.ts`. Manuell räddning av en dag (båda idempotenta):
   `MSYS_NO_PATHCONV=1 npx vercel crons run /api/generera-dagens-givar --scope rebidz --project learn-bridge`
   och `gh workflow run tavling-botspelare.yml`.
+  **Lager 4 — väckningen (2026-12-02, natten då bottarna inte spelade):**
+  GitHubs schema kom 4–6 h sent i november, 12–17 h sent 1 december och inte
+  alls natten till 2 december. Nu startar Vercel-cronen botspelet direkt via
+  `workflow_dispatch` när givarna finns (`api-src/_lib/starta-botspel.ts`,
+  svaret bär `botspel: { startad }`), med nyckeln `GITHUB_BOTSPEL_TOKEN` i
+  Vercel (finkornig, ENBART Actions: läs och skriv på Learn-Bridge — egen
+  nyckel, rapportnyckeln förblir enbart Issues). Schemat är reserven: fyra
+  tider på udda minuter. Facit: `api-src/_lib/starta-botspel.test.ts`,
+  `api-src/generera-dagens-givar.test.ts`, `src/workflow-vakt.test.ts`.
 - **Giv-genereringen — KLAR & LIVE-VERIFIERAD 2026-08-10.** Ett schemalagt
   serverjobb (`api-src/generera-dagens-givar.ts`, Vercel-cron `5 23 * * *` UTC =
   strax efter midnatt svensk tid året runt, även DST) genererar dagens 12 givar
@@ -398,8 +407,8 @@ och man har alltid någon att mäta sig mot.
   `daily_results` i **samma radform och genom samma `validera()`** som
   människors inskick — boten har ingen egen poängväg. Avvisat botinskick =
   motorbugg → FYND i rapporten, aldrig rött.
-- `.github/workflows/tavling-botspelare.yml` — cron 23:45 UTC (efter
-  givgenereringens 23:05) **+ reservkörning 02:30 UTC** (2026-10-13); idempotent,
+- `.github/workflows/tavling-botspelare.yml` — startas av Vercel-cronen direkt
+  efter givarna (2026-12-02) + reservschema 23:45 / 01:17 / 02:30 / 04:13 UTC; idempotent,
   samma tre secrets som nattgranskningen. Saknas dagens tävling läker proben den
   själv (`sakerstallTavling`, gul varning) — rött är reserverat för äkta haveri.
 - Topplistan + travellern skickar `bot`-flaggan (ur `profiles.is_bot`);

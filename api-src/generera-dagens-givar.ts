@@ -22,10 +22,17 @@
 //   SUPABASE_SERVICE_ROLE_KEY   – service_role-nyckeln (HEMLIG, aldrig i klienten)
 //   DAILY_SEED_SECRET           – hemligt frö för HMAC (HEMLIG)
 //   CRON_SECRET                 – skydd: bara anrop med rätt bevis får köra
+//   GITHUB_BOTSPEL_TOKEN        – (valfri) väcker nattbottarna direkt, se nedan
+//
+// Väckningen (2026-12-02): när MP-setet finns startar cronen botspelet i GitHub
+// Actions via workflow_dispatch (_lib/starta-botspel.ts) — GitHubs eget schema
+// kom upp till ett dygn för sent och lämnade en natt utan bottar. Fel i
+// väckningen fäller aldrig givarna; de syns i svaret och i loggen.
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { stockholmDateISO, dailyNumber } from '../src/lib/engine/daily'
 import { sakerstallTavling } from './_lib/sakerstall-tavling'
+import { startaBotspel } from './_lib/starta-botspel'
 import type { TavlingsForm } from '../src/lib/engine/matchpoints'
 
 /** Dagens två tävlingar, i den ordning de skapas. MP FÖRST: den får aldrig
@@ -108,6 +115,11 @@ export default async function handler(
       // Tyst: nästa natts körning tar det.
     }
 
+    // 6) Väck nattbottarna (2026-12-02) — MP-setet finns nu. Kastar aldrig.
+    const botspel = await startaBotspel(process.env.GITHUB_BOTSPEL_TOKEN, 'PGreen90/Learn-Bridge')
+    if (botspel.startad) console.log(`[generera-dagens-givar] ${dateISO}: botspelet startat`)
+    else console.error(`[generera-dagens-givar] ${dateISO}: botspelet EJ startat: ${botspel.fel}`)
+
     // Svaret läcker ALDRIG händerna — bara att jobbet lyckades.
     const mp = utfall.mp as { antalGivar: number; brickor: number[]; skapad: boolean }
     return json(200, {
@@ -119,6 +131,7 @@ export default async function handler(
       brickor: mp.brickor,
       former: utfall,
       stadadeBord: stadade,
+      botspel,
     })
   } catch (err) {
     // Loggraden är det enda spår som finns kvar när dagen gick fel — Vercel
