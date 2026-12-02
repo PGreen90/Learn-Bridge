@@ -26,6 +26,7 @@ type Svar = {
   brickor?: number[]
   former?: Record<string, { antalGivar?: number; skapad?: boolean; fel?: string }>
   stadadeBord?: number
+  botspel?: { startad: boolean; fel?: string }
 }
 
 function fakeRes(): { res: ServerResponse; svar: () => { status: number; body: Svar } } {
@@ -47,7 +48,7 @@ function fakeRes(): { res: ServerResponse; svar: () => { status: number; body: S
 }
 
 /** Databas-attrapp: första set-upserten svarar 503, resten går; städningen svarar med räkning. */
-function mockaFetch() {
+function mockaFetch(github: number = 204) {
   let setPostNr = 0
   const anrop: Array<{ method: string; url: string }> = []
   const fn = vi.fn(async (url: string, init?: RequestInit) => {
@@ -60,6 +61,9 @@ function mockaFetch() {
     }
     if (method === 'POST' && url.includes('/daily_deals')) return new Response('', { status: 201 })
     if (method === 'DELETE') return new Response('', { status: 200, headers: { 'content-range': '0-1/2' } })
+    if (method === 'POST' && url.startsWith('https://api.github.com/')) {
+      return new Response(github === 204 ? null : 'nej', { status: github })
+    }
     throw new Error(`oväntat anrop: ${method} ${url}`)
   })
   vi.stubGlobal('fetch', fn)
@@ -71,6 +75,7 @@ beforeEach(() => {
   vi.stubEnv('SUPABASE_URL', BAS)
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-nyckel')
   vi.stubEnv('DAILY_SEED_SECRET', 'test-hemlighet')
+  vi.stubEnv('GITHUB_BOTSPEL_TOKEN', '')
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -103,5 +108,45 @@ describe('generera-dagens-givar (cronen)', () => {
     // Omförsöket syns: tre set-upserter (503 + MP + IMP), två givinsättningar.
     expect(anrop.filter((a) => a.method === 'POST' && a.url.includes('/daily_sets'))).toHaveLength(3)
     expect(anrop.filter((a) => a.method === 'POST' && a.url.includes('/daily_deals'))).toHaveLength(2)
+  })
+
+  // Natten till 2026-12-02: GitHubs schema kom inte — cronen väcker nu bottarna.
+  test('med GITHUB_BOTSPEL_TOKEN → botspelet startas via workflow_dispatch efter givarna', async () => {
+    vi.stubEnv('GITHUB_BOTSPEL_TOKEN', 'botnyckel')
+    const { anrop } = mockaFetch()
+    const { res, svar } = fakeRes()
+    await handler(fakeReq('Bearer bevis'), res)
+    const { status, body } = svar()
+    expect(status).toBe(200)
+    expect(body.botspel).toEqual({ startad: true })
+    const gh = anrop.filter((a) => a.url.startsWith('https://api.github.com/'))
+    expect(gh).toHaveLength(1)
+    expect(gh[0].url).toContain('/actions/workflows/tavling-botspelare.yml/dispatches')
+    // Väckningen kommer EFTER att givarna skrivits.
+    const sistaGiv = anrop.map((a) => a.url.includes('/daily_deals')).lastIndexOf(true)
+    expect(sistaGiv).toBeGreaterThanOrEqual(0)
+    expect(anrop.indexOf(gh[0])).toBeGreaterThan(sistaGiv)
+  })
+
+  test('väckningen misslyckas (403) → givarna står ändå, 200 med felet i svaret', async () => {
+    vi.stubEnv('GITHUB_BOTSPEL_TOKEN', 'botnyckel')
+    mockaFetch(403)
+    const { res, svar } = fakeRes()
+    await handler(fakeReq('Bearer bevis'), res)
+    const { status, body } = svar()
+    expect(status).toBe(200)
+    expect(body.ok).toBe(true)
+    expect(body.antalGivar).toBe(12)
+    expect(body.botspel?.startad).toBe(false)
+    expect(body.botspel?.fel).toContain('403')
+  })
+
+  test('utan nyckel → givarna som förr, botspelet ej startat (inget GitHub-anrop)', async () => {
+    const { anrop } = mockaFetch()
+    const { res, svar } = fakeRes()
+    await handler(fakeReq('Bearer bevis'), res)
+    expect(svar().status).toBe(200)
+    expect(svar().body.botspel).toEqual({ startad: false, fel: 'GITHUB_BOTSPEL_TOKEN ej konfigurerad' })
+    expect(anrop.some((a) => a.url.startsWith('https://api.github.com/'))).toBe(false)
   })
 })
