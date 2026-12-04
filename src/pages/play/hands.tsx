@@ -7,7 +7,7 @@
 // samtidigt (två kolumnhänder ryms inte på en mobilskärm). Kolumnroten bär
 // `data-kolumner=<stol>` så facit-testerna kan skilja vyerna.
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Card, Hand, Seat, Suit } from '../../types/bridge'
 import type { Contract, PlayState } from '../../lib/engine/play'
 import { bySuit, FLAT_OVERLAP, handSuitsTrumpFirst } from '../../lib/cardLayout'
@@ -117,6 +117,29 @@ export function SuitColumns({
  * ÖVERST i bild, Väst → NEDERST. Bara visning — spelföraren (boten) spelar
  * träkarlens kort; ref:arna registreras så kortflygningen hittar startläget.
  */
+/**
+ * Övergångar B (NU UI/UX 2026-12-04, reel-tips 5 "reveal with masks"): en hand
+ * som läggs upp MITT I spelet — träkarlen efter utspelet när du försvarar, och
+ * claim-revealens händer en i taget — avslöjas med en mask som glider fram från
+ * handens egen sida (Nord uppifrån, Väst från vänster, Öst från höger), som när
+ * korten läggs upp vid ett riktigt bord. `aktiv` läses BARA vid uppläggningen:
+ * en hand som var öppen redan när spelet började (din egen träkarl) animeras
+ * aldrig, och klassen kan inte dyka upp i efterhand och spela om. Tiden skalas
+ * av tempovalet (--motion-scale); minskad rörelse stänger av den (index.css).
+ */
+export function Avslojas({
+  fran,
+  aktiv,
+  children,
+}: {
+  fran: 'n' | 'w' | 'e'
+  aktiv: boolean
+  children: ReactNode
+}) {
+  const [spela] = useState(aktiv)
+  return <div className={spela ? `avslojas-${fran}` : undefined}>{children}</div>
+}
+
 export function SideDummyPiles({
   hand,
   contract,

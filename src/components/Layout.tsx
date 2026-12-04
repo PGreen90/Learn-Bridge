@@ -10,6 +10,8 @@ import { NyhetsRuta, VersionsKnapp } from './Nyheter'
 // Versionsnumret i sidfoten läses ur package.json — EN sanning, aldrig
 // hårdkodat i UI:t (ägarbeslut 2026-08-02: © + grundår + version i sidfoten).
 import pkg from '../../package.json'
+import { Byt } from './Byt'
+import { VaxUrNav } from './VaxUr'
 
 const NAV = [
   { to: '/', label: 'Hem', end: true },
@@ -105,7 +107,7 @@ export function Layout() {
       aria-label={theme === 'dark' ? 'Byt till ljust läge' : 'Byt till mörkt läge'}
       title={theme === 'dark' ? 'Ljust läge' : 'Mörkt läge'}
     >
-      {theme === 'dark' ? '☀️' : '🌙'}
+      <Byt nyckel={theme}>{theme === 'dark' ? '☀️' : '🌙'}</Byt>
     </button>
   )
 
@@ -200,7 +202,7 @@ export function Layout() {
               aria-expanded={menuOpen}
               aria-controls="mobilmeny"
             >
-              {menuOpen ? '✕' : '☰'}
+              <Byt nyckel={menuOpen ? 'stang' : 'meny'}>{menuOpen ? '✕' : '☰'}</Byt>
             </button>
           </div>
         </div>
@@ -208,7 +210,8 @@ export function Layout() {
         {/* Mobil: den utfällda menyn (faceliften 2026-08-02, "iphone glass"):
             en frostad glaslista som SVÄVAR över sidinnehållet (absolut position
             — trycker aldrig ner sidan) och glider ner mjukt ur ☰-knappen
-            (menu-drop). Glaset: halvgenomskinlig brand-bar + backdrop-blur, så
+            (menu-drop; med ett färskt tryck växer den i stället ut ur ☰ och
+            krymper tillbaka dit när den stängs — VaxUrNav, 2026-12-04). Glaset: halvgenomskinlig brand-bar + backdrop-blur, så
             innehållet bakom skymtar suddigt igenom. Guldhårlinje i ramen.
             Klick utanför (det osynliga heltäckande lagret) stänger, liksom
             Escape (se effekten ovan); val av sida stänger som förr. Lagret är
@@ -226,9 +229,9 @@ export function Layout() {
                 som iOS:s egna menyer — mörkt läge = mörkt glas (club-900/55)
                 med ljus text. Då kan glaset vara riktigt genomskinligt utan
                 att texten blir oläslig, och blur-2xl ger ordentlig frost. */}
-            <nav
+            <VaxUrNav
               id="mobilmeny"
-              ref={menuRef}
+              extraRef={menuRef}
               aria-label="Huvudmeny"
               className="menu-drop absolute right-3 top-full z-40 mt-2 flex w-60 flex-col gap-1 rounded-2xl bg-white/65 p-2 shadow-xl ring-1 ring-gold-400/30 backdrop-blur-2xl backdrop-saturate-150 dark:bg-club-900/55 lg:hidden"
             >
@@ -252,7 +255,7 @@ export function Layout() {
                   {accountLabel}
                 </NavLink>
               )}
-            </nav>
+            </VaxUrNav>
           </>
         )}
       </header>

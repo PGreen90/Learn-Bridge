@@ -455,7 +455,23 @@ stod kvar som stale. Sedan 2026-08-08 låst med linjebyggstest
 > överlag"); 1, 6–9 väntar som nästa ytor.
 > **A byggd 2026-12-04:** `Dialog.tsx` växer ut ur tryckpunkten och krymper tillbaka dit
 > via en livlös klon (alla stängningsvägar, inga anropare ändrade); facit `dialog.test.tsx`.
-> Kvar i NU: B träkarl/slut-avslöjande med mask · C sidbyten (View Transitions) · D menyerna.
+> **A LIVE 2026-12-04** (merge `7edb993`). **B byggd 2026-12-04:** `Avslojas` i `hands.tsx` — en hand
+> som läggs upp MITT I spelet (träkarlen efter utspelet när du försvarar, claim-revealen) avslöjas med
+> MJUK gradientmask från sin egen sida (först clip-path — ägaren: "vassa kanter"); öppen från start = ingen effekt. Facit `avslojas.test.tsx`.
+> **Nyheten (ägarbeslut 2026-12-04):** ingen nyhetspost per del — EN samlad nyhet när hela
+> UI/UX-NU är klar.
+> **C STRUKEN 2026-12-04 (ägarbeslut):** sidorna har redan `page-in` (Layout.tsx) — inventeringen
+> missade den; riktig korstoning kräver routerbyte (createHashRouter) för liten vinst.
+> **D byggd 2026-12-04:** mekaniken utlyft till `src/lib/vaxUr.ts` (delas med A); `<VaxUr>` på
+> spelbordets ⋮-meny + ⓘ-panel, budgivningens ⋮-meny och vänner-bordets meny + ⓘ. Facit
+> `src/lib/vaxUr.test.tsx`. Hamburgarmenyn har redan `menu-drop` (ej rörd).
+> **Tips 3 byggd 2026-12-04:** `Byt.tsx` — gammal ikon/etikett tonar ut med blur medan den nya
+> tonar in i samma rutnätscell: ☰/✕ och ☀️/🌙 (Layout), På/Av (MenuToggleRow), "Länk kopierad ✓"
+> (Bord, BordSpel). Facit `src/components/byt.test.tsx`. Nyheter ▾/▸ orörd (en vridning passar
+> bättre än ett byte). **Därmed är NU "övergångar överlag" byggd** — kvar: samlad nyhet + live.
+> **Finputs 1 (ägaren "menyn först", 2026-12-04):** hamburgarmenyn får samma in/ut som D via
+> `VaxUrNav` (Layouts fokus-ref orörd). Facit `src/components/vaxur-nav.test.tsx`. Kvar som
+> kandidater efter ägarens telefonprov: ▾/▸ i Nyheter (vridning) · tiderna.
 >
 > **Användarsynpunkt #132 (tyck-till 2026-11-24, startsidan):** "Det är för ljust i det ljusa
 > läget." En röst hittills. Att pröva när det ljusa temat ses över: bakgrundens och kortens

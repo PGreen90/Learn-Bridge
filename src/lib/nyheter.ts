@@ -27,6 +27,24 @@ export interface Nyhet {
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.14',
+    datum: '2026-12-04',
+    punkter: [
+      {
+        rubrik: 'Mjukare övergångar',
+        text: 'Rutor och menyer växer fram ur knappen du tryckte på och glider tillbaka dit.',
+      },
+      {
+        rubrik: 'Träkarlen läggs upp',
+        text: 'Efter utspelet tonar träkarlen fram från sin plats vid bordet.',
+      },
+      {
+        rubrik: 'Lugnare ikonbyten',
+        text: 'Meny-, tema- och På/Av-knappar byter mjukt i stället för att hoppa.',
+      },
+    ],
+  },
+  {
     version: '1.0.13',
     datum: '2026-11-23',
     punkter: [

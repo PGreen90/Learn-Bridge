@@ -34,6 +34,7 @@ import {
 } from '../../lib/backend/bord'
 import { SPELFORM_ETIKETT } from './SpelaMedVanner'
 import { BordSpel } from './BordSpel'
+import { Byt } from '../../components/Byt'
 
 const HJARTSLAG_MS = 5_000
 
@@ -375,7 +376,7 @@ export function Bord() {
               onClick={kopieraLank}
               className="rounded-lg px-3 py-2 text-sm font-semibold text-rose-50 ring-1 ring-rose-50/25 transition-colors hover:bg-red-950/45"
             >
-              {kopierad ? 'Länk kopierad ✓' : 'Kopiera inbjudningslänk'}
+              <Byt nyckel={kopierad ? 'kopierad' : 'kopiera'} slag="text">{kopierad ? 'Länk kopierad ✓' : 'Kopiera inbjudningslänk'}</Byt>
             </button>
           )}
           {meta.duArAgare && (

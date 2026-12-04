@@ -42,7 +42,7 @@ import { rapportLage, utanHjalpmedel, type TavlingSpel } from './play/tavling-mo
 import { formTitel, type GivResultat, type TavlingInskick } from '../lib/backend/tavling'
 import { CardLabel, MenuTempoRow, MenuToggleRow, STRAIN_CODE } from './play/common'
 import { SPEED_FACTOR } from './play/tempo'
-import { SouthFan, SuitColumns, SideDummyPiles } from './play/hands'
+import { Avslojas, SouthFan, SuitColumns, SideDummyPiles } from './play/hands'
 import { useSvavandeMeny } from './play/useSvavandeMeny'
 import { LastTrickPanel, TrickCenterLive } from './play/trick-views'
 import { ScenarioPicker, SearchOverlay } from './play/pickers'
@@ -53,6 +53,7 @@ import { RondRapportView } from './play/RondRapport'
 import { FlightLayer } from './play/FlightLayer'
 import { hornKnappKlass, ListChip, overlayTopp, SpelbordRam } from './play/SpelbordRam'
 import { armSound } from '../lib/sound'
+import { VaxUr } from '../components/VaxUr'
 
 // ===========================================================================
 // Fas-styrning: budgivning → spel. Tillståndet bor i useGame.
@@ -711,6 +712,9 @@ export function PlayTable({
   const northUp = isFaceUp('N')
   const westUp = isFaceUp('W')
   const eastUp = isFaceUp('E')
+  // Övergångar B: en hand som läggs upp när kort redan spelats (träkarlen efter
+  // utspelet, claim-revealen) avslöjas med mask; öppen från start = ingen effekt.
+  const spelHarBorjat = play.completedTricks.length > 0 || play.currentTrick.length > 0
 
   // Svävande menyknappar (ägarbeslut 2026-09-15): när Nord spelför ligger Nords
   // kortrad upptill och kan nå in under ⋮/i — då sänks knapparna mjukt till
@@ -1034,7 +1038,7 @@ export function PlayTable({
 
       {/* Meny-overlay: ny giv, facit och hjälp – inget av det stör bordet annars. */}
       {showMenu && (
-        <div
+        <VaxUr
           className="absolute right-2.5 z-40 w-72 rounded-xl bg-panel p-3 shadow-xl ring-1 ring-line"
           style={{ top: menyOverlayTop }}
         >
@@ -1132,7 +1136,7 @@ export function PlayTable({
           >
             ← Avsluta spel
           </button>
-        </div>
+        </VaxUr>
       )}
 
       {/* Felrapporten mitt i spelet (2026-08-17) — resultatvyns dialog nås
@@ -1166,7 +1170,7 @@ export function PlayTable({
       {/* ⓘ-overlay: budgivningen som ledde till kontraktet + förra sticket i
           miniatyr (som Synrey — bor här i stället för flytande på bordet). */}
       {showInfo && (
-        <div
+        <VaxUr
           className="absolute left-1/2 z-40 w-full max-w-sm -translate-x-1/2 space-y-2 px-3"
           style={{ top: menyOverlayTop }}
         >
@@ -1202,7 +1206,7 @@ export function PlayTable({
               </div>
             )
           })()}
-        </div>
+        </VaxUr>
       )}
     </>
   )
@@ -1217,8 +1221,9 @@ export function PlayTable({
           När du försvarar sitter motståndarnas träkarl i stället på sin riktiga
           sida (se mittraden nedan) så man aldrig förväxlar den med partnern.
           Dolda motståndarhänder visas inte alls. */}
-        {northUp &&
-          (contract.declarer === 'N' ? (
+        {northUp && (
+          <Avslojas fran="n" aktiv={spelHarBorjat}>
+          {contract.declarer === 'N' ? (
             // Omslaget mäts av useSvavandeMeny (radens högerkant/underkant).
             <div ref={nordRadRef} data-kortrad="N" className="flex">
               <SouthFan
@@ -1243,7 +1248,9 @@ export function PlayTable({
               onDeselect={deselectSuit}
               registerCardEl={registerCardEl}
             />
-          ))}
+          )}
+          </Avslojas>
+        )}
     </>
   )
 
@@ -1435,9 +1442,9 @@ export function PlayTable({
       horn={horn}
       overlays={overlays}
       nord={nord}
-      vast={westUp && <SideDummyPiles hand={play.hands.W} contract={contract} side="W" registerCardEl={registerCardEl} />}
+      vast={westUp && <Avslojas fran="w" aktiv={spelHarBorjat}><SideDummyPiles hand={play.hands.W} contract={contract} side="W" registerCardEl={registerCardEl} /></Avslojas>}
       mitt={mitt}
-      ost={eastUp && <SideDummyPiles hand={play.hands.E} contract={contract} side="E" registerCardEl={registerCardEl} />}
+      ost={eastUp && <Avslojas fran="e" aktiv={spelHarBorjat}><SideDummyPiles hand={play.hands.E} contract={contract} side="E" registerCardEl={registerCardEl} /></Avslojas>}
       board={deal.board}
       vulnerability={deal.vulnerability}
       list={list}
