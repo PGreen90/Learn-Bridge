@@ -3571,6 +3571,11 @@ de första ~2 sticken i en färg:
 Efter att attityd/räkning är visad övergår korten till **färgpreferens**
 (Lavinthal, §8.2).
 
+*Bottarna (ägarbeslut 2026-12-04):* bottarna ger och läser **ännu inte**
+färgpreferens efter attityden — bara attityd, räkning och det första saket
+(§8.2). Det byggs när utspels- och markeringsträningen byggs, för det är där
+du har nytta av att läsa bot-partnerns kort.
+
 ### 8.2 Sak (avslag) — Lavinthal
 När du inte kan följa färg och **sakar**, visar **första saket färgpreferens**
 genom kortets storlek (i en färg du inte vill ha):
@@ -3654,6 +3659,12 @@ Detta är den doktrin som ligger bakom att t.ex. ♠K-kn-8-4-3 leds passivt unda
 4♥ (led inte bort från gaffeln) men attackeras som längsta färg mot 3NT. Full
 källförankrad teori: `docs/utspel-teori.md`.
 
+**Vad bottarna läser av utspelet (ägarbeslut 2026-12-04).** Bara i **sang**:
+där leder man från sin längsta färg, så utspelet lovar fyra kort eller fler och
+en honnör ur sekvens lovar kortet under. Mot **trumf** läses utspelet inte alls
+— där väljs den minst riskabla färgen, och den kan vara kungen ur K-6. Hellre
+färre slutsatser än falska.
+
 ### 8.4 Vad vi (medvetet) inte spelar
 - **Smith Echo** – nej; vi använder vanlig attityd (högt uppmuntrar) på
   utspelsfärgen i sangförsvar.
@@ -3721,7 +3732,8 @@ haft ett val och enligt regeln hade lagt det **motsatta** kortet stryks:
 
 - **Attityd (partnern spelade ut färgen).** Ett **högt** kort stämmer bara med
   en hand som uppmuntrar: dam eller högre, en kort färg i trumfkontrakt, eller —
-  i sang mot ett honnörsutspel — fyra kort eller fler. Ett **lågt** kort stämmer
+  i sang mot ett honnörsutspel — fyra kort eller fler (gränsen bekräftad av
+  ägaren 2026-12-04). Ett **lågt** kort stämmer
   bara med en hand som inte har något av det. *Exempel: Väst spelar ut ♥A i
   sang och Öst lägger ♥2. Då vet Väst att Öst varken har ♥D-5-2 (hade lagt
   femman) eller fyra hjärter (hade uppmuntrat med längden).*
@@ -3878,6 +3890,12 @@ mästaren. Bottarna tar den (samma ärliga villkor: träkarlen kan inte stjäla,
 spelföraren inte visad renons). Det gäller oavsett stickläget; är det dessutom
 betsticket är det tvingande. Behövs fler stick och träkarlen har fler kort i
 färgen väger helheten som förr.
+
+**Bara i trumf (ägarbeslut 2026-12-04, frö 20260828).** Hårddragningen skyddar
+mot att spelföraren sakar bordets sista kort och stjäl — det kan inte hända i
+**sang**. Där gäller bara betsticket ovan. *Exempel: 1NT av Syd, Väst har
+♥A-D-7-5 framför Syds ♥K-8-3 och bordet har bara ♥10 kvar. Att ta ♥A gör Syds
+kung god; i sang väntar Väst.*
 
 **Renons genom räkning (2026-10-09, felrapport #102):** "spelföraren har inte
 visat renons" betyder också *räknad* renons. Ligger alla färgens återstående
@@ -4043,6 +4061,13 @@ partnern har visat renons i trumf. Bara ärlig information: egen hand och egna
 bud. Facit `play-bot-felrapport-134.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-04 — fyra ägarbeslut om markeringar och utspel (§8.1/§8.3/§8.5/§8.7):**
+  (1) utspelet läses bara i sang — mot trumf inte alls (oförändrat, nu i boken);
+  (2) färgpreferens efter attityd byggs i träningssteget, boken säger ärligt att
+  bottarna inte gör det än; (3) §8.7 hårddragningen (träkarlens sista kort →
+  ta mästaren) gäller bara i trumf — i sang gav den ♥A framför Syds ♥K (frö
+  20260828), facit `play-bot-satt-kontraktet.test.ts`; (4) längdgränsen för
+  uppmuntran i sang, fyra kort, bekräftad.
 - **2026-11-25 — esset i egen bjuden färg, sedan en till (§8.14, felrapport #134):**
   efter färgbytet i §8.13 valde Nord ♣6; ägarens besked är ruter ess och mer
   ruter (partnern kan vara kort). Ny regel för försvararen med ess i egen
@@ -4094,8 +4119,8 @@ bud. Facit `play-bot-felrapport-134.test.ts`.
 - **2026-11-23 — uppmuntran med längd i sang (§8.5, ägarbeslut):** mot partnerns
   honnörsutspel i sang uppmuntrar fyra kort eller fler, oavsett honnörer
   (♣kn-6-4-3-2 mot ♣A → sexan; frö 20260828 där Väst gav upp en färg försvaret
-  hade tio kort i). Fyra-kortsgränsen är Claudes förslag, inte uttryckligen
-  bekräftad av ägaren.
+  hade tio kort i). Fyra-kortsgränsen var Claudes förslag — bekräftad av
+  ägaren 2026-12-04.
 - **2026-11-23 — uppmuntran med honnör i kort färg (§8.5, ägarbeslut):** åttan
   ur D-8-2. Gardregeln sparade de två högsta korten, så bara tvåan var fri.
 - **2026-11-23 — tian är topp av sekvens (§8.3, ägarbeslut):** tian spelas ut

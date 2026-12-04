@@ -14,10 +14,10 @@ svarar på vad).
 > --limit 6`) — botspelet ska ha en `workflow_dispatch`-körning strax efter 23:05 UTC (väckningen, historik 12-02). Öppna ägarfrågor: 19+ efter cue-höjningen via andra cuen (§7.1) · sen cue efter 3m (§7.2) · stört 2♣ (§7.9): svararens första tur + är öppnarens färgbud krav · störd inverterad (§4.2): 3-läget · damfråga i lågfärgstrumf (§6.1) · stört MSS utan stopp · färgbytet (historik 11-24) · 1NT-svar med ♠AKJ6 (historik 11-26) · iakttagelserna i historik 11-15/11-22. Design-skills (`impeccable`,
 > `emilkowalski/skills`) ligger i `.agents/skills/` — se FACELIFTEN i senare.md.
 
-### 🔵 NU — UI/UX: övergångar överlag (ägarbeslut 2026-12-04)
-UI/UX före markeringarna (pausade, se NÄST 1). Element växer ut till detaljvyn · ikonbyten
-med crossfade + blur · avslöjanden med mask. Källa + alla tips: `docs/senare.md` FACELIFTEN.
-Steg 1: inventera hårda lägesbyten, visa ägaren, bygg en yta i taget; `prefers-reduced-motion`.
+### 🔵 NU — Markeringar och utspel: inventeringen (ägarbeslut 2026-11-22, åter NU 12-04)
+Markeringarna RÄTTVÄNDA (LIVE v1.0.13), läsningen LIVE `56be430`. **De fyra ägarbesluten tagna
+12-04** (bok §9): utspel läses bara i sang · färgpreferens byggs i träningen · §8.7 b bara i
+trumf · fyrkortsgränsen kvar. Sen: träna utspel och markeringar (som budträningen). UI/UX-övergångarna LIVE v1.0.14 `0a9ee3f`.
 Stjärntävlingen (kodnamn `guld`, `docs/nasta-niva-plan.md`) är parallellt ägarsteg (live-prov).
 Senast LIVE: `c305f12` §8.13 b + §8.14 (#134) · `9aebe8d` startsidans tryckkänsla · v1.0.11 startsidan i grupper.
 
@@ -92,8 +92,7 @@ hål utan giv: `docs/senare.md` "Ur bevaka-översynen".
 
 ### 🟢 NÄST (max 3, i ordning)
 0. **/felrapporter** — börja varje session med öppna rapporter (ägarordning 2026-09-28).
-1. **Markeringar och utspel** (PAUSAD 12-04; RÄTTVÄNDA LIVE v1.0.13). Kvar, ägarbeslut:
-   utspel läses bara i sang · färgpreferens · §8.7 "ta esset" i sang · fyrkortsgränsen. Sen träningen.
+1. **Övergångarnas finputs** — efter ägarens telefonprov (Safari ej provat); ▾/▸ i Nyheter · tiderna.
 2. **Stjärntävlingens uppföljning** — siffrorna efter första veckan (bottarna, urvalet); kolla att vecka 1 frystes.
 
 ### ⚪ SENARE (rubriker — full beskrivning i `docs/senare.md`)
