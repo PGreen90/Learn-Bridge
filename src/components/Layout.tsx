@@ -10,6 +10,7 @@ import { NyhetsRuta, VersionsKnapp } from './Nyheter'
 // Versionsnumret i sidfoten läses ur package.json — EN sanning, aldrig
 // hårdkodat i UI:t (ägarbeslut 2026-08-02: © + grundår + version i sidfoten).
 import pkg from '../../package.json'
+import { Byt } from './Byt'
 
 const NAV = [
   { to: '/', label: 'Hem', end: true },
@@ -105,7 +106,7 @@ export function Layout() {
       aria-label={theme === 'dark' ? 'Byt till ljust läge' : 'Byt till mörkt läge'}
       title={theme === 'dark' ? 'Ljust läge' : 'Mörkt läge'}
     >
-      {theme === 'dark' ? '☀️' : '🌙'}
+      <Byt nyckel={theme}>{theme === 'dark' ? '☀️' : '🌙'}</Byt>
     </button>
   )
 
@@ -200,7 +201,7 @@ export function Layout() {
               aria-expanded={menuOpen}
               aria-controls="mobilmeny"
             >
-              {menuOpen ? '✕' : '☰'}
+              <Byt nyckel={menuOpen ? 'stang' : 'meny'}>{menuOpen ? '✕' : '☰'}</Byt>
             </button>
           </div>
         </div>

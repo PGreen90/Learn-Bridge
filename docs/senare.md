@@ -465,7 +465,10 @@ stod kvar som stale. Sedan 2026-08-08 låst med linjebyggstest
 > **D byggd 2026-12-04:** mekaniken utlyft till `src/lib/vaxUr.ts` (delas med A); `<VaxUr>` på
 > spelbordets ⋮-meny + ⓘ-panel, budgivningens ⋮-meny och vänner-bordets meny + ⓘ. Facit
 > `src/lib/vaxUr.test.tsx`. Hamburgarmenyn har redan `menu-drop` (ej rörd).
-> Kvar i NU: tips 3 — ikonbyten med crossfade + blur.
+> **Tips 3 byggd 2026-12-04:** `Byt.tsx` — gammal ikon/etikett tonar ut med blur medan den nya
+> tonar in i samma rutnätscell: ☰/✕ och ☀️/🌙 (Layout), På/Av (MenuToggleRow), "Länk kopierad ✓"
+> (Bord, BordSpel). Facit `src/components/byt.test.tsx`. Nyheter ▾/▸ orörd (en vridning passar
+> bättre än ett byte). **Därmed är NU "övergångar överlag" byggd** — kvar: samlad nyhet + live.
 >
 > **Användarsynpunkt #132 (tyck-till 2026-11-24, startsidan):** "Det är för ljust i det ljusa
 > läget." En röst hittills. Att pröva när det ljusa temat ses över: bakgrundens och kortens

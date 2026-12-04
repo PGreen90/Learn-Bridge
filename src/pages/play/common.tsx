@@ -12,6 +12,7 @@ import {
   type Trick,
 } from '../../lib/engine/play'
 import { SPEED_LABEL, type PlaySpeed } from './tempo'
+import { Byt } from '../../components/Byt'
 
 /** Sticksvepet (etapp 2 + stickväntan 2026-09-14): 'hold' = korten ligger kvar
  *  med vinnarglow i sweepHold (boten leder nästa stick), 'vanta' = korten ligger
@@ -122,7 +123,7 @@ export function MenuToggleRow({
           on ? 'bg-emerald-600 text-white' : 'bg-panel-2 text-ink-muted ring-1 ring-line'
         }`}
       >
-        {on ? 'På' : 'Av'}
+        <Byt nyckel={on ? 'pa' : 'av'} slag="text">{on ? 'På' : 'Av'}</Byt>
       </button>
     </div>
   )

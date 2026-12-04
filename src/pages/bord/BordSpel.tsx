@@ -44,6 +44,7 @@ import { byggBordGenomgang } from './bord-genomgang'
 import { BordGenomgang, DdFacitRad } from './BordGenomgang'
 import { useBordSpel } from './useBordSpel'
 import { VaxUr } from '../../components/VaxUr'
+import { Byt } from '../../components/Byt'
 
 /** Visuell stolordning i namnraden: som auktionsrutnätet (V N Ö S). */
 const NAMN_ORDNING: Seat[] = ['W', 'N', 'E', 'S']
@@ -141,7 +142,7 @@ function BordMenyPanel({
   return (
     <VaxUr className={`absolute z-40 w-72 rounded-xl bg-panel p-3 shadow-xl ring-1 ring-line ${className}`} style={style}>
       <Button className="w-full" variant="secondary" onClick={kopieraLank}>
-        {kopierad ? 'Länk kopierad ✓' : 'Kopiera inbjudningslänk'}
+        <Byt nyckel={kopierad ? 'kopierad' : 'kopiera'} slag="text">{kopierad ? 'Länk kopierad ✓' : 'Kopiera inbjudningslänk'}</Byt>
       </Button>
       <div className="mt-2 rounded-lg bg-panel-2 px-2.5 py-1.5">
         <NamnLista stolar={stolar} minStol={minStol} />
