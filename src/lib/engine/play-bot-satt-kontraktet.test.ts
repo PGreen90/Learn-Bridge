@@ -24,6 +24,8 @@ import { mulberry32 } from './deal'
 import { botCardSmartReasoned } from './play-bot'
 import { doubleDummyDeclarerRemaining } from './dds'
 import { playCard, startPlay, type Contract, type PlayState } from './play'
+import { botAuction, dealFromSeed } from './revisor'
+import { contractFromCalls } from './auction-contract'
 
 const SU: Record<string, Suit> = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' }
 const c = (code: string): Card => ({ suit: SU[code[0]], rank: (code[1] === 'T' ? '10' : code[1]) as Rank })
@@ -174,4 +176,38 @@ describe('Felrapport #102 — mästaren är inget säkert stick när spelförare
     expect(efter(c('DK'))).toBe(10)
     expect(efter(c('D5'))).toBe(10)
   })
+})
+
+// ── Ägarbeslut 2026-12-04 (beslut 3, frö 20260828): §8.7 b — "träkarlen har
+// bara ett kort kvar i färgen → ta mästaren" — är ett skydd mot STÖLD och gäller
+// bara i trumfkontrakt. I sang kan träkarlen inte stjäla; där tog Väst ♥A ur
+// ♥A-Q-7-5 framför Syds ♥K-8-3 (träkarlen hade bara ♥10 kvar), och kungen blev
+// god. Betsticket (§8.7 a) gäller fortfarande i sang.
+describe('Beslut 3 (2026-12-04) — §8.7 b gäller bara i trumf, inte i sang', () => {
+  /** 1NT av Syd (frö 20260828), läget efter tre stick: Väst på utspel, ÖV 3 stick. */
+  function fro20260828EfterTreStick() {
+    const deal = dealFromSeed(20260828)
+    const calls = botAuction(deal)!
+    const kontrakt = contractFromCalls(calls)!
+    let st = startPlay(deal, kontrakt)
+    for (const k of 'CA C8 C6 C7 CK CT C3 CQ C9 H6 C2 H2'.split(' ')) st = playCard(st, c(k))
+    return { st, calls, kontrakt }
+  }
+
+  it('läget är återskapat: 1NT av Syd, Väst på utspel, träkarlen har bara ♥10 kvar', () => {
+    const { st, kontrakt } = fro20260828EfterTreStick()
+    expect(kontrakt).toEqual({ declarer: 'S', strain: 'NT', level: 1 })
+    expect(st.toAct).toBe('W')
+    expect(st.tricksEW).toBe(3)
+    expect(st.hands.N.filter((k) => k.suit === 'hearts')).toEqual([c('HT')])
+    expect(st.hands.W.some((k) => k.suit === 'hearts' && k.rank === 'A')).toBe(true)
+  })
+
+  it('i sang tar Väst inte ♥A med sista-kortet-regeln', () => {
+    const { st, calls } = fro20260828EfterTreStick()
+    for (const seed of [1, 2]) {
+      const val = botCardSmartReasoned(st, 'W', calls, { rng: mulberry32(seed * 7919) })
+      expect(val.reason ?? '', `frö ${seed}`).not.toContain('Träkarlen har bara ett kort kvar')
+    }
+  }, 120000)
 })

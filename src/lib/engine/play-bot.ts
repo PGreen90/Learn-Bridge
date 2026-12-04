@@ -2402,7 +2402,7 @@ const SUIT_GLYPH: Record<Suit, string> = { spades: '♠', hearts: '♥', diamond
  *  (a) betsticket: exakt ett stick fattas för bet;
  *  (b) träkarlen (öppen) har bara ETT kort kvar i färgen: då är det förbjudet
  *      att spela lågt i färgen från handen — byt färg eller (nio gånger av tio)
- *      ta mästaren; vi tar den.
+ *      ta mästaren; vi tar den. BARA i trumfkontrakt (ägarbeslut 2026-12-04).
  * Ärlig räkning: "mästare" = alla högre kort spelade eller på egen hand
  * (`isSureWinner`), träkarlen kan inte stjäla (följer färg eller saknar trumf),
  * spelföraren är inte renons i färgen medan osedd trumf finns — varken VISAD
@@ -2447,7 +2447,11 @@ function defenderCashesSettingTrick(state: PlayState, seat: Seat): CardChoice | 
           'jag tar det nu, innan spelföraren hinner saka bort sin förlorare (§8.7).',
       }
     }
-    if (dummyInSuit === 1) {
+    // (b) gäller bara i TRUMF (ägarbeslut 2026-12-04, frö 20260828): regeln
+    // skyddar mot att spelföraren sakar bordets sista kort och stjäl. I sang
+    // kan ingen stjäla — där gav "ta esset" ♥A ur A-D framför Syds ♥K, och
+    // kungen blev god. Betsticket (a) ovan gäller i alla kontrakt.
+    if (dummyInSuit === 1 && trump !== null) {
       return {
         card,
         reason:
