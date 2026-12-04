@@ -22,6 +22,7 @@ import type { ResolvedCall } from '../../lib/bidding'
 import type { Game } from './useGame'
 import { rapportLage, utanHjalpmedel, type TavlingSpel } from './tavling-mode'
 import { OvningsJamforelseRuta } from '../tavling/OvningsJamforelse'
+import { VaxUr } from '../../components/VaxUr'
 
 export function BiddingPhase({
   game,
@@ -337,7 +338,7 @@ function TableMenu({
       {open && (
         <>
           <ClickAway onClose={onToggle} />
-          <div className="absolute right-0 top-11 z-40 w-64 rounded-xl bg-panel p-3 shadow-xl ring-1 ring-line">
+          <VaxUr className="absolute right-0 top-11 z-40 w-64 rounded-xl bg-panel p-3 shadow-xl ring-1 ring-line">
             <Button className="w-full" onClick={onNewGame}>
               {newGameLabel}
             </Button>
@@ -373,7 +374,7 @@ function TableMenu({
             >
               {onExit ? '← Till översikten' : '← Avsluta spel'}
             </button>
-          </div>
+          </VaxUr>
         </>
       )}
     </div>

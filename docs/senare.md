@@ -460,7 +460,12 @@ stod kvar som stale. Sedan 2026-08-08 låst med linjebyggstest
 > MJUK gradientmask från sin egen sida (först clip-path — ägaren: "vassa kanter"); öppen från start = ingen effekt. Facit `avslojas.test.tsx`.
 > **Nyheten (ägarbeslut 2026-12-04):** ingen nyhetspost per del — EN samlad nyhet när hela
 > UI/UX-NU är klar.
-> Kvar i NU: C sidbyten (View Transitions) · D menyerna.
+> **C STRUKEN 2026-12-04 (ägarbeslut):** sidorna har redan `page-in` (Layout.tsx) — inventeringen
+> missade den; riktig korstoning kräver routerbyte (createHashRouter) för liten vinst.
+> **D byggd 2026-12-04:** mekaniken utlyft till `src/lib/vaxUr.ts` (delas med A); `<VaxUr>` på
+> spelbordets ⋮-meny + ⓘ-panel, budgivningens ⋮-meny och vänner-bordets meny + ⓘ. Facit
+> `src/lib/vaxUr.test.tsx`. Hamburgarmenyn har redan `menu-drop` (ej rörd).
+> Kvar i NU: tips 3 — ikonbyten med crossfade + blur.
 >
 > **Användarsynpunkt #132 (tyck-till 2026-11-24, startsidan):** "Det är för ljust i det ljusa
 > läget." En röst hittills. Att pröva när det ljusa temat ses över: bakgrundens och kortens

@@ -53,6 +53,7 @@ import { RondRapportView } from './play/RondRapport'
 import { FlightLayer } from './play/FlightLayer'
 import { hornKnappKlass, ListChip, overlayTopp, SpelbordRam } from './play/SpelbordRam'
 import { armSound } from '../lib/sound'
+import { VaxUr } from '../components/VaxUr'
 
 // ===========================================================================
 // Fas-styrning: budgivning → spel. Tillståndet bor i useGame.
@@ -1037,7 +1038,7 @@ export function PlayTable({
 
       {/* Meny-overlay: ny giv, facit och hjälp – inget av det stör bordet annars. */}
       {showMenu && (
-        <div
+        <VaxUr
           className="absolute right-2.5 z-40 w-72 rounded-xl bg-panel p-3 shadow-xl ring-1 ring-line"
           style={{ top: menyOverlayTop }}
         >
@@ -1135,7 +1136,7 @@ export function PlayTable({
           >
             ← Avsluta spel
           </button>
-        </div>
+        </VaxUr>
       )}
 
       {/* Felrapporten mitt i spelet (2026-08-17) — resultatvyns dialog nås
@@ -1169,7 +1170,7 @@ export function PlayTable({
       {/* ⓘ-overlay: budgivningen som ledde till kontraktet + förra sticket i
           miniatyr (som Synrey — bor här i stället för flytande på bordet). */}
       {showInfo && (
-        <div
+        <VaxUr
           className="absolute left-1/2 z-40 w-full max-w-sm -translate-x-1/2 space-y-2 px-3"
           style={{ top: menyOverlayTop }}
         >
@@ -1205,7 +1206,7 @@ export function PlayTable({
               </div>
             )
           })()}
-        </div>
+        </VaxUr>
       )}
     </>
   )
