@@ -453,6 +453,9 @@ stod kvar som stale. Sedan 2026-08-08 låst med linjebyggstest
 > val per steg (budlådan nivå → färg) · 9 Doherty-gränsen — svar inom ~0,4 s på varje tryck ·
 > 10 lockbete för kommentarer. **2, 3, 5 = NU sedan 2026-12-04** (ägarbeslut "övergångar
 > överlag"); 1, 6–9 väntar som nästa ytor.
+> **A byggd 2026-12-04:** `Dialog.tsx` växer ut ur tryckpunkten och krymper tillbaka dit
+> via en livlös klon (alla stängningsvägar, inga anropare ändrade); facit `dialog.test.tsx`.
+> Kvar i NU: B träkarl/slut-avslöjande med mask · C sidbyten (View Transitions) · D menyerna.
 >
 > **Användarsynpunkt #132 (tyck-till 2026-11-24, startsidan):** "Det är för ljust i det ljusa
 > läget." En röst hittills. Att pröva när det ljusa temat ses över: bakgrundens och kortens
