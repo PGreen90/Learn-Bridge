@@ -495,6 +495,55 @@
 /* Användare som bett systemet om minskad rörelse får allt utan animation.
    (JS-pauserna i tempo.ts körs ändå — spelet behåller sin rytm, bara det
    visuella hoppar över.) */
+/* Övergångar B (NU UI/UX 2026-12-04): handen som läggs upp mitt i spelet
+   (Avslojas i hands.tsx) tonar fram bakom en MJUK mask från sin egen sida.
+   Första versionen klippte med clip-path → en skarp linje skar korten
+   (ägaren: "vassa kanter, mjukare är snällt för ögat"). Nu: en gradientmask
+   250 % stor — 40 % svart (syns), 20 % mjuk kant, 40 % transparent — som
+   skjuts över handen. */
+.avslojas-n { animation: avslojas-n calc(560ms * var(--motion-scale, 1)) cubic-bezier(0.25, 0.7, 0.3, 1) backwards; }
+.avslojas-w { animation: avslojas-w calc(560ms * var(--motion-scale, 1)) cubic-bezier(0.25, 0.7, 0.3, 1) backwards; }
+.avslojas-e { animation: avslojas-e calc(560ms * var(--motion-scale, 1)) cubic-bezier(0.25, 0.7, 0.3, 1) backwards; }
+/* Masken finns BARA i keyframes: när animationen är klar finns ingen mask kvar
+   som kunde dölja handen eller klippa skuggor och lyfta kort. Slutbildrutan
+   visar hela handen (maskens svarta 40 % täcker den). */
+@keyframes avslojas-n {
+  from {
+    -webkit-mask: linear-gradient(to bottom, #000 40%, transparent 60%) 0 100% / 100% 250% no-repeat;
+    mask: linear-gradient(to bottom, #000 40%, transparent 60%) 0 100% / 100% 250% no-repeat;
+    opacity: 0.4;
+  }
+  to {
+    -webkit-mask: linear-gradient(to bottom, #000 40%, transparent 60%) 0 0 / 100% 250% no-repeat;
+    mask: linear-gradient(to bottom, #000 40%, transparent 60%) 0 0 / 100% 250% no-repeat;
+    opacity: 1;
+  }
+}
+@keyframes avslojas-w {
+  from {
+    -webkit-mask: linear-gradient(to right, #000 40%, transparent 60%) 100% 0 / 250% 100% no-repeat;
+    mask: linear-gradient(to right, #000 40%, transparent 60%) 100% 0 / 250% 100% no-repeat;
+    opacity: 0.4;
+  }
+  to {
+    -webkit-mask: linear-gradient(to right, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat;
+    mask: linear-gradient(to right, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat;
+    opacity: 1;
+  }
+}
+@keyframes avslojas-e {
+  from {
+    -webkit-mask: linear-gradient(to left, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat;
+    mask: linear-gradient(to left, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat;
+    opacity: 0.4;
+  }
+  to {
+    -webkit-mask: linear-gradient(to left, #000 40%, transparent 60%) 100% 0 / 250% 100% no-repeat;
+    mask: linear-gradient(to left, #000 40%, transparent 60%) 100% 0 / 250% 100% no-repeat;
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card-in-n, .card-in-s, .card-in-w, .card-in-e,
   .trick-sweep-n, .trick-sweep-s, .trick-sweep-w, .trick-sweep-e,
@@ -503,6 +552,7 @@
   .stick-puls-vi, .stick-puls-de, .tur-glod, .slut-bricka,
   .felt-fade-out, .result-made-glow::before, .result-made-glow::after,
   .deal-in, .page-in, .overlay-in, .dialog-in,
+  .avslojas-n, .avslojas-w, .avslojas-e,
   .text-gold-shimmer,
   .gold-pulse, .btn-shimmer:hover::after, .menu-drop,
   .gold-frame::before, .gold-frame-hover::before {

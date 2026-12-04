@@ -455,7 +455,12 @@ stod kvar som stale. Sedan 2026-08-08 låst med linjebyggstest
 > överlag"); 1, 6–9 väntar som nästa ytor.
 > **A byggd 2026-12-04:** `Dialog.tsx` växer ut ur tryckpunkten och krymper tillbaka dit
 > via en livlös klon (alla stängningsvägar, inga anropare ändrade); facit `dialog.test.tsx`.
-> Kvar i NU: B träkarl/slut-avslöjande med mask · C sidbyten (View Transitions) · D menyerna.
+> **A LIVE 2026-12-04** (merge `7edb993`). **B byggd 2026-12-04:** `Avslojas` i `hands.tsx` — en hand
+> som läggs upp MITT I spelet (träkarlen efter utspelet när du försvarar, claim-revealen) avslöjas med
+> MJUK gradientmask från sin egen sida (först clip-path — ägaren: "vassa kanter"); öppen från start = ingen effekt. Facit `avslojas.test.tsx`.
+> **Nyheten (ägarbeslut 2026-12-04):** ingen nyhetspost per del — EN samlad nyhet när hela
+> UI/UX-NU är klar.
+> Kvar i NU: C sidbyten (View Transitions) · D menyerna.
 >
 > **Användarsynpunkt #132 (tyck-till 2026-11-24, startsidan):** "Det är för ljust i det ljusa
 > läget." En röst hittills. Att pröva när det ljusa temat ses över: bakgrundens och kortens
