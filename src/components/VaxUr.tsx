@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from 'react'
+import type { HTMLAttributes, RefObject } from 'react'
 import { useVaxUr } from '../lib/vaxUr'
 
 /**
@@ -10,4 +10,25 @@ import { useVaxUr } from '../lib/vaxUr'
 export function VaxUr(props: HTMLAttributes<HTMLDivElement>) {
   const ref = useVaxUr<HTMLDivElement>()
   return <div ref={ref} {...props} />
+}
+
+/**
+ * Samma sak för hamburgarmenyns `<nav>` (finputsen 2026-12-04: den växte fram
+ * via menu-drop men försvann tvärt). `extraRef` får också elementet — Layout
+ * använder sin egen ref för att flytta fokus till första länken.
+ */
+export function VaxUrNav({
+  extraRef,
+  ...props
+}: HTMLAttributes<HTMLElement> & { extraRef?: RefObject<HTMLElement | null> }) {
+  const ref = useVaxUr<HTMLElement>()
+  return (
+    <nav
+      ref={(el) => {
+        ref.current = el
+        if (extraRef) extraRef.current = el
+      }}
+      {...props}
+    />
+  )
 }

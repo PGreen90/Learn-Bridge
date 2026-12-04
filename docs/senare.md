@@ -469,6 +469,9 @@ stod kvar som stale. Sedan 2026-08-08 låst med linjebyggstest
 > tonar in i samma rutnätscell: ☰/✕ och ☀️/🌙 (Layout), På/Av (MenuToggleRow), "Länk kopierad ✓"
 > (Bord, BordSpel). Facit `src/components/byt.test.tsx`. Nyheter ▾/▸ orörd (en vridning passar
 > bättre än ett byte). **Därmed är NU "övergångar överlag" byggd** — kvar: samlad nyhet + live.
+> **Finputs 1 (ägaren "menyn först", 2026-12-04):** hamburgarmenyn får samma in/ut som D via
+> `VaxUrNav` (Layouts fokus-ref orörd). Facit `src/components/vaxur-nav.test.tsx`. Kvar som
+> kandidater efter ägarens telefonprov: ▾/▸ i Nyheter (vridning) · tiderna.
 >
 > **Användarsynpunkt #132 (tyck-till 2026-11-24, startsidan):** "Det är för ljust i det ljusa
 > läget." En röst hittills. Att pröva när det ljusa temat ses över: bakgrundens och kortens
