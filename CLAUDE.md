@@ -14,12 +14,10 @@ svarar på vad).
 > --limit 6`) — botspelet ska ha en `workflow_dispatch`-körning strax efter 23:05 UTC (väckningen, historik 12-02). Öppna ägarfrågor: 19+ efter cue-höjningen via andra cuen (§7.1) · sen cue efter 3m (§7.2) · stört 2♣ (§7.9): svararens första tur + är öppnarens färgbud krav · störd inverterad (§4.2): 3-läget · damfråga i lågfärgstrumf (§6.1) · stört MSS utan stopp · färgbytet (historik 11-24) · 1NT-svar med ♠AKJ6 (historik 11-26) · iakttagelserna i historik 11-15/11-22. Design-skills (`impeccable`,
 > `emilkowalski/skills`) ligger i `.agents/skills/` — se FACELIFTEN i senare.md.
 
-### 🔵 NU — Markeringar och utspel: inventeringen (ägarbeslut 2026-11-22)
-Önskemål: träna utspel och markeringar. FÖRST lagas §8. **Markeringarna är RÄTTVÄNDA**
-(ägarbeslut 2026-11-23, LIVE v1.0.13 `b6a6cb8` + `4d55e43`): högt uppmuntrar, högt-lågt =
-jämnt, ingen räkning i trumf — boken sa "omvänd" i fem månader (historik 11-23).
-Läsningen LIVE `56be430`. **Kvar, ägarbeslut:** utspelet läses bara i sang ·
-färgpreferens efter attityd · §8.7 "ta esset" i sang · fyra-kortsgränsen för längd i sang.
+### 🔵 NU — UI/UX: övergångar överlag (ägarbeslut 2026-12-04)
+UI/UX före markeringarna (pausade, se NÄST 1). Element växer ut till detaljvyn · ikonbyten
+med crossfade + blur · avslöjanden med mask. Källa + alla tips: `docs/senare.md` FACELIFTEN.
+Steg 1: inventera hårda lägesbyten, visa ägaren, bygg en yta i taget; `prefers-reduced-motion`.
 Stjärntävlingen (kodnamn `guld`, `docs/nasta-niva-plan.md`) är parallellt ägarsteg (live-prov).
 Senast LIVE: `c305f12` §8.13 b + §8.14 (#134) · `9aebe8d` startsidans tryckkänsla · v1.0.11 startsidan i grupper.
 
@@ -94,8 +92,9 @@ hål utan giv: `docs/senare.md` "Ur bevaka-översynen".
 
 ### 🟢 NÄST (max 3, i ordning)
 0. **/felrapporter** — börja varje session med öppna rapporter (ägarordning 2026-09-28).
-1. **Stjärntävlingens uppföljning** — siffrorna efter första veckan (bottarna, urvalet); kolla att vecka 1 frystes.
-2. **Träna utspel och markeringar** — byggs som budträningen, först när inventeringen är lagad.
+1. **Markeringar och utspel** (PAUSAD 12-04; RÄTTVÄNDA LIVE v1.0.13). Kvar, ägarbeslut:
+   utspel läses bara i sang · färgpreferens · §8.7 "ta esset" i sang · fyrkortsgränsen. Sen träningen.
+2. **Stjärntävlingens uppföljning** — siffrorna efter första veckan (bottarna, urvalet); kolla att vecka 1 frystes.
 
 ### ⚪ SENARE (rubriker — full beskrivning i `docs/senare.md`)
 **vänner + bjud in med pushnotis** · speldiagnosens nästa runda · bordens kandidater (ångra/claim/ge upp) · **budförklarings-svepet** (betydelsesvepet rött på störda; lista i docs/senare.md) · FACELIFTEN forts. (inkl. tävlingsöversiktens mobil-layout) · fler skills + smal

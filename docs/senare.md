@@ -444,6 +444,19 @@ stod kvar som stale. Sedan 2026-08-08 låst med linjebyggstest
 > (2) INSTALLERAD 2026-11-23 i `.agents/skills/` (ospårad som `impeccable`; utom `animate-expo`,
 > `write-swift`, `ask-sonner`), ännu inte använd. Claudes förslag: pröva den på EN yta.
 >
+> **Reel "10 design tips for better UI/UX" (ägaren 2026-12-04; bara listan lästes, ljud/demo
+> saknades):** 1 puls som kvitto när bud/kort registrerats (stick-pulserna finns redan i
+> `src/index.css`) · 2 elementet växer ut till sin detaljvy · 3 ikonbyten med crossfade + blur ·
+> 4 gummiband förbi kanten (bara om svep-gester kommer) · 5 avslöja med mask (träkarlen, alla
+> händer efter given) · 6 iscensätt fokus — dämpa allt utom beslutet (passar utspelsträningen)
+> · 7 Fitts lag — stora träffytor nära tummen (budlådan, korten på mobil) · 8 Hicks lag — färre
+> val per steg (budlådan nivå → färg) · 9 Doherty-gränsen — svar inom ~0,4 s på varje tryck ·
+> 10 lockbete för kommentarer. **2, 3, 5 = NU sedan 2026-12-04** (ägarbeslut "övergångar
+> överlag"); 1, 6–9 väntar som nästa ytor.
+> **A byggd 2026-12-04:** `Dialog.tsx` växer ut ur tryckpunkten och krymper tillbaka dit
+> via en livlös klon (alla stängningsvägar, inga anropare ändrade); facit `dialog.test.tsx`.
+> Kvar i NU: B träkarl/slut-avslöjande med mask · C sidbyten (View Transitions) · D menyerna.
+>
 > **Användarsynpunkt #132 (tyck-till 2026-11-24, startsidan):** "Det är för ljust i det ljusa
 > läget." En röst hittills. Att pröva när det ljusa temat ses över: bakgrundens och kortens
 > vithet och kontrasten mot emerald (läs de verkliga färgerna i `src/index.css`).
