@@ -9,6 +9,16 @@
 
 ## ⚪ SENARE
 
+### Attityd när träkarlen stjäl utspelet (iakttagelse 2026-12-05, motspelsträningen)
+Ur den första prototypen av attitydtemat: 5♣ av Väst (S:1♠ W:X N:2♠ E:3♠ S:X
+W:4♣ N:P E:4♠ S:X W:5♣), Nord spelar ut ♠kn ur kn-10-9, träkarlen (Öst,
+renons i spader) stjäl med ♣4 — och Syd (♠AKQ8532 ♥8 ♦A98 ♣72) markerar
+UPPMUNTRAN med ♠8. Fortsätter partnern i spader ger det bara träkarlen en
+stöld till; rimligare är avskräckning eller färgpreferens. Regeln
+(`foljBetydelse`) frågar inte om sticket redan är stulet. Ingen vakt än (given
+kom ur slumpen före filtret); träningen hoppar över lägen där träkarlen inte
+följer färg. Nästa steg: ägarfråga — vad ska Syd visa när träkarlen stjäl?
+
 ### Vercel "Cron Jobs" → "Schedules" (fynd 2026-12-02)
 Vercel märker Cron Jobs som "Legacy/deprecated" och vill att man flyttar till
 Schedules. `/api/generera-dagens-givar` (vercel.json `crons`) är fortfarande

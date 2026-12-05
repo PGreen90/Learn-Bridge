@@ -33,6 +33,13 @@ const MODE_ICONS: Record<string, ReactNode> = {
       <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
     </svg>
   ),
+  // Motspelsträning: en sköld — försvaret (utspel och markeringar).
+  shield: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={ICON_SVG}>
+      <path d="M12 3 L 19.5 5.8 L 19.5 11.5 C 19.5 16, 16.5 19.2, 12 21 C 7.5 19.2, 4.5 16, 4.5 11.5 L 4.5 5.8 Z" />
+      <path d="M12 7.5 C 10.8 9, 9.2 10, 9.2 11.6 C 9.2 12.6, 10.2 13, 11 12.4 C 10.9 13.4, 10.5 13.8, 10 14 L 14 14 C 13.5 13.8, 13.1 13.4, 13 12.4 C 13.8 13, 14.8 12.6, 14.8 11.6 C 14.8 10, 13.2 9, 12 7.5 Z" fill="currentColor" stroke="none" />
+    </svg>
+  ),
   // Budvisning: ett öga — titta på när datorn budar.
   eye: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={ICON_SVG}>
@@ -345,12 +352,13 @@ export function Home() {
           )}
         </section>
 
-        {/* TRÄNA — tre brickor i bredd. */}
+        {/* TRÄNA — fyra brickor: två i bredd på telefon, fyra från 640 px. */}
         <section className="w-full max-w-xl" aria-labelledby="grupp-trana">
           <GruppRubrik id="grupp-trana">Träna</GruppRubrik>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <Bricka to="/spela-kort" icon="cards" title="Spela kort" />
             <Bricka to="/budtraning" icon="target" title="Budträning" />
+            <Bricka to="/motspel" icon="shield" title="Motspel" />
             <Bricka to="/budvisning" icon="eye" title="Budvisning" />
           </div>
           {/* Det som varken är tävling eller träning. */}

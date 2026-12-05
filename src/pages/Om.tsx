@@ -105,6 +105,9 @@ export function Om() {
           <Mode to="/budtraning" title="Budträning">
             öva på att hitta rätt bud, tema för tema, med förklaringar.
           </Mode>
+          <Mode to="/motspel" title="Motspel">
+            öva på försvaret — markeringar och utspel — läge för läge, med facit.
+          </Mode>
           <Mode to="/budvisning" title="Budvisning">
             luta dig tillbaka och titta när datorn bjuder alla fyra händerna öppet.
           </Mode>

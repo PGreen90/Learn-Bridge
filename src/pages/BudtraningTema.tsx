@@ -42,7 +42,8 @@ import {
   type Traningsmiss,
   type Traningstema,
 } from '../lib/engine/traning'
-import type { Bid, Hand, Seat, Suit } from '../types/bridge'
+import { handText } from '../lib/handText'
+import type { Bid, Seat } from '../types/bridge'
 
 export function BudtraningTema() {
   const { themeId = '' } = useParams()
@@ -85,18 +86,6 @@ function nastaMiss(hoppaOver?: string): Uppgift | null {
   // Bara den nyss visade kvar → visa den igen hellre än ingenting.
   if (!vald && kvar.length > 0) vald = { giv: missSomGiv(kvar[0])!, miss: kvar[0] }
   return vald
-}
-
-const SUITS: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs']
-const SYMBOL: Record<Suit, string> = { spades: '♠', hearts: '♥', diamonds: '♦', clubs: '♣' }
-const VALORER = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2']
-
-/** En hand som en textrad: "♠AK4 ♥Q1032 ♦— ♣J9". */
-function handText(hand: Hand): string {
-  return SUITS.map((s) => {
-    const kort = VALORER.filter((v) => hand.some((c) => c.suit === s && c.rank === v))
-    return `${SYMBOL[s]}${kort.join('') || '—'}`
-  }).join(' ')
 }
 
 function Pass({ tema }: { tema: Traningstema }) {
