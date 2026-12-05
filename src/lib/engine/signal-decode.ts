@@ -190,6 +190,7 @@ export function applySignalReads(
   const spelade: Card[] = []
   const tidigare: Record<Seat, Card[]> = { N: [], E: [], S: [], W: [] }
   const gangerLedd: Partial<Record<Suit, number>> = {}
+  const forstaLedare: Partial<Record<Suit, Seat>> = {}
   state.completedTricks.forEach((trick, stick) => {
     if (trick.cards.length === 0) return
     const ledSuit = trick.cards[0].card.suit
@@ -216,7 +217,17 @@ export function applySignalReads(
         // försök att vinna, ingen markering.
         const gickOver = plats >= 2 && hogst.suit === ledSuit && rankVal(pc.card.rank) > rankVal(hogst.rank)
         const trumfFargen = state.trump !== null && ledSuit === state.trump
-        if (!gickOver && !(trumfFargen && !partnerLedde)) {
+        // Färgpreferens efter attityd (§8.1, 2026-12-05): i trumf är andra
+        // kortet i partnerns färg, efter att attityden visats, ingen attityd.
+        const fargpreferens =
+          state.trump !== null &&
+          !trumfFargen &&
+          partnerLedde &&
+          (gangerLedd[ledSuit] ?? 0) === 1 &&
+          forstaLedare[ledSuit] !== undefined &&
+          side(forstaLedare[ledSuit]!) === side(s) &&
+          tidigare[s].some((c) => c.suit === ledSuit)
+        if (!gickOver && !fargpreferens && !(trumfFargen && !partnerLedde)) {
           const lasning: Markeringslasning = {
             card: pc.card,
             kind: partnerLedde ? 'attitude' : 'count',
@@ -234,6 +245,7 @@ export function applySignalReads(
     })
     for (const pc of trick.cards) tidigare[pc.seat].push(pc.card)
     gangerLedd[ledSuit] = (gangerLedd[ledSuit] ?? 0) + 1
+    forstaLedare[ledSuit] ??= leader
   })
   // Partnerns Lavinthal-sak: den önskade färgen bär minst en dam.
   // Bara en HÖG sak lovar något (inventeringen 2026-11-22): en färg begärs med
@@ -244,7 +256,58 @@ export function applySignalReads(
     suitHcpFloor(model[PARTNER_SEAT[seat]], sak.suit, 2)
     clampSeat(model, PARTNER_SEAT[seat], sak.suit)
   }
+  // Partnerns höga färgpreferens lovar likaså dam eller bättre i färgen.
+  const fp = sak ? null : partnerFargpreferens(state, seat)
+  if (fp?.hogt) {
+    suitHcpFloor(model[PARTNER_SEAT[seat]], fp.suit, 2)
+    clampSeat(model, PARTNER_SEAT[seat], fp.suit)
+  }
   return model
+}
+
+/**
+ * Partnerns FÄRGPREFERENS EFTER ATTITYD (§8.1, 2026-12-05), läst ur `seat`s
+ * synvinkel: i trumf, när JAG ledde min färg en andra gång och partnern (som
+ * följt första rundan) följde igen utan att ta sticket. Samma gränser som
+ * saken: sjua+ = den högre av de två andra färgerna (en riktig begäran, lovar
+ * dam eller bättre), femma− = den lägre eller ingenting, sexan säger inget.
+ * Den senaste sådana rundan gäller.
+ */
+export function partnerFargpreferens(state: PlayState, seat: Seat): { suit: Suit; hogt: boolean } | null {
+  if (state.trump === null || side(seat) === side(state.contract.declarer)) return null
+  const partner = PARTNER_SEAT[seat]
+  let svar: { suit: Suit; hogt: boolean } | null = null
+  const rundor: Partial<Record<Suit, number>> = {}
+  const forstaLedare: Partial<Record<Suit, Seat>> = {}
+  const partnerFoljde: Partial<Record<Suit, boolean>> = {}
+  for (const trick of state.completedTricks) {
+    const led = trick.cards[0]?.card.suit
+    if (!led) continue
+    const runda = rundor[led] ?? 0
+    const pc = trick.cards.find((c) => c.seat === partner)
+    if (
+      runda === 1 &&
+      led !== state.trump &&
+      trick.cards[0].seat === seat &&
+      forstaLedare[led] === seat &&
+      partnerFoljde[led] &&
+      pc &&
+      pc.card.suit === led &&
+      trick.winner !== partner &&
+      rankVal(pc.card.rank) < rankVal('10')
+    ) {
+      const andra = SUIT_RANK_LOW_TO_HIGH.filter((s) => s !== state.trump && s !== led)
+      const r = rankVal(pc.card.rank)
+      if (r >= rankVal('7')) svar = { suit: andra[1], hogt: true }
+      else if (r <= rankVal('5')) svar = { suit: andra[0], hogt: false }
+    }
+    if (runda === 0) {
+      forstaLedare[led] = trick.cards[0].seat
+      partnerFoljde[led] = pc?.card.suit === led
+    }
+    rundor[led] = runda + 1
+  }
+  return svar
 }
 
 /**

@@ -81,6 +81,8 @@ interface TemaDef extends Speltraningstema {
   /** Är det här Syds ögonblick i temat? Facit räknas här. */
   hitta: (state: PlayState, calls: ResolvedCall[], rng?: () => number) => Omit<Speluppgift, 'tema' | 'deal' | 'calls' | 'kontrakt' | 'state'> | null
   bedom: (u: Speluppgift, kort: Card) => Bedomning
+  /** Snabb kontroll under spelet: kan given inte längre ge läget? (Sparar tid.) */
+  avbryt?: (state: PlayState) => boolean
 }
 
 const botVal = (state: PlayState, calls: ResolvedCall[], rng?: () => number) =>
@@ -192,7 +194,7 @@ function sakText(b: SakBudskap): string {
   }
 }
 
-function bedomSak(u: Speluppgift, kort: Card): Bedomning {
+function bedomSak(u: Speluppgift, kort: Card, verb = 'sakar'): Bedomning {
   const facit = u.facit.card
   if (lika(kort, facit)) return { betyg: 'ratt', text: 'Samma kort som rebidz.' }
   const din = sakBudskap(u.state, kort)
@@ -200,7 +202,7 @@ function bedomSak(u: Speluppgift, kort: Card): Bedomning {
   // En riktig begäran (högt) måste peka på samma färg; ett lågt eller neutralt
   // kort lovar ingenting, så två sådana säger samma sak — utom när boten
   // faktiskt bad om färgen med sitt låga kort.
-  const bodOm = /ber om/.test(u.facit.reason)
+  const bodOm = /ber om/.test(u.facit.reason) && !/ingen färg att be om/.test(u.facit.reason)
   const samma =
     din.typ !== 'honnor' &&
     (dess.typ === 'hogt'
@@ -211,10 +213,10 @@ function bedomSak(u: Speluppgift, kort: Card): Bedomning {
   if (samma) {
     return {
       betyg: 'budskap',
-      text: `Rätt budskap — ditt ${visa(kort)} ${sakText(din)}. Men rebidz sakar ${visa(facit)}.`,
+      text: `Rätt budskap — ditt ${visa(kort)} ${sakText(din)}. Men rebidz ${verb} ${visa(facit)}.`,
     }
   }
-  return { betyg: 'fel', text: `Ditt ${visa(kort)} ${sakText(din)}. rebidz sakar ${visa(facit)}, som ${sakText(dess)}.` }
+  return { betyg: 'fel', text: `Ditt ${visa(kort)} ${sakText(din)}. rebidz ${verb} ${visa(facit)}, som ${sakText(dess)}.` }
 }
 
 // ── Temana ──────────────────────────────────────────────────────────────────
@@ -315,6 +317,54 @@ const TEMAN: TemaDef[] = [
     bedom: bedomSak,
   },
   {
+    id: 'fargpreferens',
+    halvvags: 'Rätt budskap — se kortet',
+    titel: 'Färgpreferens efter attityden',
+    beskrivning: 'Partnern fortsätter sin färg. Ditt andra kort säger vilken färg du vill ha.',
+    intro:
+      'I trumfkontrakt, när partnern fortsätter sin färg och du redan visat attityd: högt kort (sjua eller högre) ber om den högre av de två andra färgerna, lågt (femma eller lägre) om den lägre — eller ingenting. Trumfen och färgen själv räknas inte. Be bara om en färg där du har dam eller bättre.',
+    paragraf: '§8.1 Signaler — högt uppmuntrar',
+    forare: ['W'],
+    maxStick: 1,
+    avbryt: (state) => {
+      if (state.trump === null) return true
+      const t1 = state.completedTricks[0]
+      const utspel = t1?.cards[0] ?? state.currentTrick[0]
+      if (!utspel) return false
+      const farg = utspel.card.suit
+      if (farg === state.trump) return true
+      // Syd behöver tre kort i färgen (två fria i andra rundan) och dam eller
+      // bättre i en av de två andra färgerna — annars finns inget att be om.
+      const syd = [...state.hands.S, ...(t1 ? t1.cards.filter((p) => p.seat === 'S').map((p) => p.card) : [])]
+      if (syd.filter((k) => k.suit === farg).length < 3) return true
+      const andra = LAG_TILL_HOG.filter((f) => f !== state.trump && f !== farg)
+      if (!andra.some((f) => syd.some((k) => k.suit === f && rv(k.rank) >= rv('Q')))) return true
+      // Partnern måste vinna första sticket och fortsätta färgen.
+      if (t1 && t1.winner !== 'N') return true
+      if (t1 && state.currentTrick[0] && state.currentTrick[0].card.suit !== farg) return true
+      return false
+    },
+    hitta: (state, calls, rng) => {
+      const forst = state.currentTrick[0]
+      if (!forst || forst.seat !== 'N' || state.trump === null) return null
+      const bot = botVal(state, calls, rng)
+      if (!bot.reason.startsWith('Markering (§8.1): färgpreferens')) return null
+      // Bara riktiga begäranden: "ingen färg att be om" är inget att träna på.
+      if (!/ber om/.test(bot.reason) || /ingen färg att be om/.test(bot.reason)) return null
+      return {
+        facit: { card: bot.card, reason: bot.reason },
+        fraga: `Partnern fortsätter med ${visa(forst.card)}. Vilket kort lägger du — och vilken färg ber det om?`,
+      }
+    },
+    bedom: (u, kort) => {
+      const efter = [...u.state.currentTrick, { seat: 'S' as const, card: kort }]
+      if (!lika(kort, u.facit.card) && currentWinner(efter, u.state.trump) === 'S') {
+        return { betyg: 'fel', text: `Du tog partnerns stick. rebidz lägger under och visar färgpreferens med ${visa(u.facit.card)}.` }
+      }
+      return bedomSak(u, kort, 'lägger')
+    },
+  },
+  {
     id: 'fortsatt',
     halvvags: 'Rätt beslut — se kortet',
     titel: 'Fortsätt eller byt?',
@@ -324,6 +374,7 @@ const TEMAN: TemaDef[] = [
     paragraf: '§8.5 Hur bottarna lägger markeringar',
     forare: ['E'],
     maxStick: 1,
+    avbryt: (state) => state.completedTricks.length === 1 && state.completedTricks[0].winner !== 'S',
     hitta: (state, calls, rng) => {
       if (state.completedTricks.length !== 1 || state.currentTrick.length > 0) return null
       const t1 = state.completedTricks[0]
@@ -450,6 +501,7 @@ export function speltraningsgiv(
     if (!kontrakt || !t.forare.includes(kontrakt.declarer)) continue
     let state = startPlay(deal, kontrakt)
     while (!isComplete(state) && state.completedTricks.length <= t.maxStick) {
+      if (t.avbryt?.(state)) break
       if (state.toAct === 'S') {
         const u = uppgiftIStallning(temaId, state, calls, deal, rng)
         if (u) return u

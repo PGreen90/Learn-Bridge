@@ -7,9 +7,14 @@ description: Så lägger man till eller ändrar ett tema i rebidz motordrivna bu
 
 > **Motspelsträningen** (utspel, markeringar — ägarbeslut 2026-12-05: ALLT
 > sådant på EN sida, `/motspel`) följer samma princip men bor i
-> `src/lib/engine/speltraning.ts` (`SPELTRANINGSTEMAN`, `speltraningsgiv`,
-> bedömning med tre utfall) + `src/pages/Motspel.tsx`/`MotspelTema.tsx`.
-> Facit = `botCardSmartReasoned`; formen loggas under `motspel-<temaId>`.
+> `src/lib/engine/speltraning.ts`: ett tema = en rad i `TEMAN` med `forare`
+> (vem som är spelförare), `maxStick`, `hitta` (Syds ögonblick + facit =
+> `botCardSmartReasoned`), `bedom` (tre utfall: rätt · halvvägs = rätt
+> färg/budskap/beslut · fel) och gärna `avbryt` (snabbt nej under spelet — utan
+> den kan ett sällsynt läge ta sekunder). Givarna räknas i
+> `speltraning-worker.ts`; sidan är `src/pages/Motspel.tsx`/`MotspelTema.tsx`.
+> Formen loggas under `motspel-<temaId>`. Mät tiden per giv (probe med
+> `speltraningsgiv` över några frön) innan ett tema läggs till.
 
 Budträningen har INGA handskrivna övningar längre (de gamla JSON-filerna
 pensionerades 2026-11-11). Ett tema är en **budsituation**; motorn delar

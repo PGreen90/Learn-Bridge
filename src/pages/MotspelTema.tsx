@@ -8,7 +8,7 @@
 // fel. Formen över tid (procenten i temalistan) räknar bara rätt kort.
 // Nästa giv räknas fram medan du läser facit, så "Nästa giv" går direkt.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AuctionGrid } from '../components/AuctionGrid'
 import { Button } from '../components/Button'
@@ -62,7 +62,51 @@ const rubrik = (b: Betyg, tema: Speltraningstema) =>
 /** Botens skäl utan regelprefixet ("Markering (§8.1): …" → "…"). */
 const tanke = (reason: string) => reason.replace(/^(Markering|Sak) \(§[\d.]+\): /, '')
 
+/**
+ * Givkällan: räknar fram nästa läge i giv-workern (speltraning-worker.ts) så
+ * att sidan aldrig fryser. Saknas Worker (jsdom, äldre webbläsare) eller går
+ * något fel räknas given inline efter en kort paus.
+ */
+function useGivkalla(temaId: string) {
+  const worker = useRef<Worker | null>(null)
+  const nasta = useRef(0)
+  const vantar = useRef(new Map<number, (u: Speluppgift | null) => void>())
+  useEffect(
+    () => () => {
+      worker.current?.terminate()
+      worker.current = null
+    },
+    [],
+  )
+  return useCallback((): Promise<Speluppgift | null> => {
+    const inline = () =>
+      new Promise<Speluppgift | null>((ok) => window.setTimeout(() => ok(speltraningsgiv(temaId)), 30))
+    if (typeof Worker === 'undefined') return inline()
+    try {
+      if (!worker.current) {
+        const w = new Worker(new URL('../lib/engine/speltraning-worker.ts', import.meta.url), { type: 'module' })
+        w.onmessage = (e: MessageEvent<{ reqId: number; uppgift?: Speluppgift | null; error?: string }>) => {
+          const klar = vantar.current.get(e.data.reqId)
+          if (!klar) return
+          vantar.current.delete(e.data.reqId)
+          if (e.data.error) inline().then(klar)
+          else klar(e.data.uppgift ?? null)
+        }
+        worker.current = w
+      }
+      const reqId = ++nasta.current
+      return new Promise((ok) => {
+        vantar.current.set(reqId, ok)
+        worker.current!.postMessage({ reqId, temaId })
+      })
+    } catch {
+      return inline()
+    }
+  }, [temaId])
+}
+
 function Pass({ tema }: { tema: Speltraningstema }) {
+  const hamta = useGivkalla(tema.id)
   const logg0 = motspelLogg(tema.id)
   // undefined = delar fortfarande, null = hittade ingen giv.
   const [uppgift, setUppgift] = useState<Speluppgift | null | undefined>(undefined)
@@ -78,20 +122,32 @@ function Pass({ tema }: { tema: Speltraningstema }) {
   const bedomning = useMemo(() => (uppgift && valt ? bedomKort(uppgift, valt) : null), [uppgift, valt])
   const lagliga = useMemo(() => (uppgift ? legalCards(uppgift.state, 'S') : []), [uppgift])
 
-  // Första given räknas fram EFTER att sidan ritats (motorn tar upp till en
-  // sekund i vissa teman), så att man ser att något händer.
+  // Givar räknas i bakgrunden (giv-workern); "Delar en giv…" syns under tiden.
   useEffect(() => {
     if (uppgift !== undefined) return
-    const t = window.setTimeout(() => setUppgift(speltraningsgiv(tema.id)), 30)
-    return () => window.clearTimeout(t)
-  }, [uppgift, tema.id])
+    let aktiv = true
+    hamta().then((u) => {
+      if (aktiv) setUppgift(u)
+    })
+    return () => {
+      aktiv = false
+    }
+  }, [uppgift, hamta])
 
-  // Räkna fram nästa giv medan facit läses (motorn tar några tiondels sekunder).
+  // Räkna fram nästa giv medan facit läses.
+  const raknarNasta = useRef(false)
   useEffect(() => {
-    if (!svarat || nasta) return
-    const t = window.setTimeout(() => setNasta(speltraningsgiv(tema.id)), 60)
-    return () => window.clearTimeout(t)
-  }, [svarat, nasta, tema.id])
+    if (!svarat || nasta || raknarNasta.current) return
+    raknarNasta.current = true
+    let aktiv = true
+    hamta().then((u) => {
+      raknarNasta.current = false
+      if (aktiv) setNasta(u)
+    })
+    return () => {
+      aktiv = false
+    }
+  }, [svarat, nasta, hamta])
 
   function lagg(k: Card) {
     if (!uppgift || svarat) return

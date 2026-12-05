@@ -14,11 +14,10 @@ svarar på vad).
 > --limit 6`) — botspelet ska ha en `workflow_dispatch`-körning strax efter 23:05 UTC (väckningen, historik 12-02). Öppna ägarfrågor: 19+ efter cue-höjningen via andra cuen (§7.1) · sen cue efter 3m (§7.2) · stört 2♣ (§7.9): svararens första tur + är öppnarens färgbud krav · störd inverterad (§4.2): 3-läget · damfråga i lågfärgstrumf (§6.1) · stört MSS utan stopp · färgbytet (historik 11-24) · 1NT-svar med ♠AKJ6 (historik 11-26) · iakttagelserna i historik 11-15/11-22. Design-skills (`impeccable`,
 > `emilkowalski/skills`) ligger i `.agents/skills/` — se FACELIFTEN i senare.md.
 
-### 🔵 NU — Träna utspel och markeringar (ägarbeslut 2026-12-04)
-Byggs som budträningen: tema = spelläge, motorn delar givar, botens eget kort är facit.
-Allt motspel på EN sida `/motspel` (ägarbeslut 12-05). Tema 1 "Attityd" BYGGT (ej live,
-`speltraning.ts`). Färgpreferens efter attityd byggs här. Inventeringen KLAR & LIVE `d310606`
-(fyra ägarbeslut, bok §9). UI/UX-övergångarna LIVE v1.0.14 `0a9ee3f`.
+### 🔵 NU — (ledigt) Motspelsmodulen KLAR & LIVE 2026-12-05 — ägaren väljer nästa ur NÄST
+Sidan `/motspel` (ägarbeslut 12-05: allt motspel på ETT ställe): sex teman — utspel ·
+attityd · räkning · sak · färgpreferens · fortsätt eller byt — botens kort = facit, tre
+utfall. Färgpreferens efter attityd (bok §8.1) ges/läses/lyds av bottarna. Detalj: historik 12-05.
 Stjärntävlingen (kodnamn `guld`, `docs/nasta-niva-plan.md`) är parallellt ägarsteg (live-prov).
 Senast LIVE: `c305f12` §8.13 b + §8.14 (#134) · `9aebe8d` startsidans tryckkänsla · v1.0.11 startsidan i grupper.
 
