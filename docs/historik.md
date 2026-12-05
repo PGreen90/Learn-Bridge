@@ -10,6 +10,29 @@
 
 ---
 
+## 2026-12-04…05 (motspelsmodulen `/motspel` — sex teman + färgpreferens efter attityd)
+- **Ägarbeslut 12-04/05:** motspelet tränas som budträningen (temat = spelläge,
+  motorn delar, botens kort = facit, tre utfall där "rätt färg/budskap/beslut"
+  ger halvvägs) och ALLT motspel samlas på ett ställe: sidan `/motspel` med
+  temalista. Tema 1 (Attityd) LIVE `d6a7b13`; resten byggt autonomt
+  ("bygg klar hela markering och utspelsmodulen").
+- **Sex teman** (`src/lib/engine/speltraning.ts`, `SPELTRANINGSTEMAN`):
+  utspel · attityd · räkning · sak (Lavinthal) · färgpreferens · fortsätt eller
+  byt. Givar räknas i en Web Worker (`speltraning-worker.ts`, inline-reserv i
+  jsdom); nästa giv förberäknas medan facit läses.
+- **Ny botregel, bok §8.1 "Färgpreferens efter attityden":** i trumfkontrakt,
+  när partnern fortsätter sin färg och jag redan följt en gång, säger mitt
+  andra kort färgpreferens (högt = högre av de två andra icke-trumffärgerna,
+  lågt = lägre; ber bara om färg med dam+, annars lägsta kortet). Bottarna
+  ger (`fargpreferensEfterAttityd`, play-bot.ts), läser
+  (`partnerFargpreferens`, signal-decode.ts) och lyder. Inte i sang.
+- **Mätning, spelstyrka 120 givar (frö 20261200+i), summa spelförarstick:**
+  före 1115 · efter 1114 (tre givar skiljer: 20261261 och 20261268 −1 stick för
+  spelföraren, 20261284 +1). Spelstyrkan oförändrad. Kommando:
+  `STYRKA=1 STYRKA_GIVAR=120 STYRKA_UT=<fil> npx vitest run src/lib/engine/zz-styrka.probe.test.ts`
+  (proben är en lokal engångsfil, inte incheckad; kördes på en origin/main-worktree och på grenen).
+- Iakttagelse till `docs/senare.md`: "Attityd när träkarlen stjäl utspelet".
+
 ## 2026-12-02 (nattbottarna spelade inte — väckningen LIVE `e60ed57`)
 GitHubs schema för `tavling-botspelare.yml` kom 4–6 h sent i november, 12–17 h
 sent 1 december och inte alls natten till 2 december: bottarna spelade inte
