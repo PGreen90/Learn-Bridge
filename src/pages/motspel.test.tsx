@@ -36,3 +36,13 @@ describe('Motspelsträningen', () => {
     expect(loadTraningslogg('motspel-attityd')).toHaveLength(1)
   }, 30_000)
 })
+
+describe('Motspelsträningen — utspelet', () => {
+  it('träkarlen syns inte före utspelet, och alla tretton kort går att spela ut', async () => {
+    window.location.hash = '#/motspel/utspel'
+    const { container } = render(<App />)
+    await screen.findByText(/du spelar ut/i, undefined, { timeout: 20_000 })
+    expect(screen.queryByText(/träkarl/i)).not.toBeInTheDocument()
+    expect(container.querySelectorAll('[data-spelbart]')).toHaveLength(13)
+  }, 30_000)
+})
