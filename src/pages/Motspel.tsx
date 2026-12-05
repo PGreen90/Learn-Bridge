@@ -73,7 +73,8 @@ export function Motspel() {
         <Link to="/budsystem" className="text-accent underline">
           systemboken
         </Link>{' '}
-        (§8 Markeringar &amp; utspel). Fler teman — utspel, räkning och färgpreferens — kommer hit.
+        (§8 Markeringar &amp; utspel). Temana följer spelets gång: utspelet, partnerns utspel, spelförarens
+        färg, första saket, partnerns fortsättning och ditt nästa utspel.
       </p>
     </div>
   )

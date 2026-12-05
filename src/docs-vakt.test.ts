@@ -172,6 +172,7 @@ const MEDVETET_EJ_INKOPPLAD: Record<string, string> = {
   'botspelare.ts': 'Tävlingsbotens givspelare (beslut-b-plan.md, påbyggnaden) — driftvägen ÄR nattjobbet tavlingsbot.probe.test.ts (Actions); appen spelar via usePlayTable.',
   'botniva.ts': 'Trebottarnas nivårattar (beslut-b-plan.md, påbyggnad 2) — samma driftväg som botspelare.ts: nattjobbet tavlingsbot.probe.test.ts (Actions).',
   'resonemang-worker.ts': 'Web worker — laddas via new Worker(new URL(...)) i useGame.ts, inte via import.',
+  'speltraning-worker.ts': 'Web worker — laddas via new Worker(new URL(...)) i MotspelTema.tsx, inte via import.',
 }
 
 it('dokumentvakten: varje motormodul är inkopplad i produktionskoden', () => {

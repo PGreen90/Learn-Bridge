@@ -17,10 +17,16 @@ import type { ResolvedCall } from '../bidding'
 import { currentWinner, dummyOf, legalCards, NEXT_SEAT, PARTNER_SEAT, side, type PlayState } from './play'
 import { isSureWinner, playedCards, shownVoids, unseenTrumpCount, visibleSeats } from './card-counting'
 import { buildHandModel } from './hand-model'
-import { applyOpeningLeadSignal, applySignalReads, partnerAvskrackteUtspelet, partnerLavinthalSak } from './signal-decode'
+import {
+  applyOpeningLeadSignal,
+  applySignalReads,
+  partnerAvskrackteUtspelet,
+  partnerFargpreferens,
+  partnerLavinthalSak,
+} from './signal-decode'
 import { chooseCardMonteCarlo } from './monte-carlo'
 import { avblockering } from './unblock'
-import { foljBetydelse, foljKort, friaHackor, honorLead, leadFromSuit, type FoljLage } from './signals'
+import { foljBetydelse, foljKort, friaHackor, honorLead, leadFromSuit, spareCards, type FoljLage } from './signals'
 
 const RANK_LOW_TO_HIGH: Rank[] = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
 const rankVal = (r: Rank) => RANK_LOW_TO_HIGH.indexOf(r)
@@ -250,9 +256,60 @@ export function foljLageFor(state: PlayState, seat: Seat, legal: Hand = legalCar
  * färgen redan spelad 2+ ggr, motståndaren ledde (räkning = Steg 2), eller för
  * få kort att välja bland. Läser bara egen hand (ingen tjuvkik).
  */
+/**
+ * FÄRGPREFERENS EFTER ATTITYD (§8.1, ägarbeslut 2026-12-04, byggd 2026-12-05).
+ * I trumfkontrakt: partnern fortsätter sin färg och jag har redan visat attityd
+ * i den (följt partnerns första runda). Mitt andra kort säger vilken färg jag
+ * vill ha — samma språk som Lavinthal-saken (§8.2), så lägga och läsa delar
+ * gränserna: högt (sjua+) = den högre av de två andra färgerna (inte trumf,
+ * inte färgen själv), lågt (femma−) = den lägre eller ingenting. Bara en färg
+ * med dam eller bättre begärs. I sang ges ingen: där finns tre andra färger och
+ * kortet vore tvetydigt. Kortet väljs bland spare (kan aldrig kosta ett stick);
+ * finns inget val faller beslutet tillbaka på den vanliga följemarkeringen.
+ */
+function fargpreferensEfterAttityd(state: PlayState, seat: Seat, lage: FoljLage): CardChoice | null {
+  if (state.trump === null || lage.trumfFargen || !lage.partnerLedde) return null
+  const led = state.currentTrick[0].card.suit
+  const rundor = state.completedTricks.filter((t) => t.cards[0]?.card.suit === led)
+  if (rundor.length !== 1) return null
+  const forsta = rundor[0]
+  if (forsta.cards[0].seat !== PARTNER_SEAT[seat]) return null
+  if (!forsta.cards.some((pc) => pc.seat === seat && pc.card.suit === led)) return null
+  const spare = spareCards(lage.kandidater, lage.spelade).filter((c) => rankVal(c.rank) < rankVal('10'))
+  if (spare.length < 2) return null
+  const andra = SUIT_RANK_LOW_TO_HIGH.filter((s) => s !== state.trump && s !== led)
+  const hand = state.hands[seat]
+  const styrka = (s: Suit) => hand.filter((c) => c.suit === s).reduce((n, c) => n + (HCP_OF[c.rank] ?? 0), 0)
+  const harDam = (s: Suit) => hand.some((c) => c.suit === s && rankVal(c.rank) >= rankVal('Q'))
+  const onskad = [...andra.filter(harDam)].sort((a, b) => styrka(b) - styrka(a))[0] ?? null
+  const hog = highest(spare)
+  const lag = lowest(spare)
+  if (onskad !== null) {
+    const villHogt = andra[1] === onskad
+    if (villHogt && rankVal(hog.rank) >= rankVal('7')) {
+      return {
+        card: hog,
+        reason: `Markering (§8.1): färgpreferens – partnern fortsätter sin färg, och mitt höga kort ber om ${SUIT_NAME[onskad]}, den högre av de två andra färgerna.`,
+      }
+    }
+    if (!villHogt && rankVal(lag.rank) <= rankVal('5')) {
+      return {
+        card: lag,
+        reason: `Markering (§8.1): färgpreferens – partnern fortsätter sin färg, och mitt låga kort ber om ${SUIT_NAME[onskad]}, den lägre av de två andra färgerna.`,
+      }
+    }
+  }
+  return {
+    card: lag,
+    reason: 'Markering (§8.1): färgpreferens – jag har ingen färg att be om, så jag lägger mitt lägsta kort (det lovar ingenting).',
+  }
+}
+
 function defensiveFollowSignal(state: PlayState, seat: Seat, legal: Hand): CardChoice | null {
   const lage = foljLageFor(state, seat, legal)
   if (!lage) return null
+  const fp = fargpreferensEfterAttityd(state, seat, lage)
+  if (fp) return fp
   // Null = ingen räkning i TRUMFFÄRGEN (ägarbeslut 2026-11-23): jag följer med
   // mitt lägsta, utan markering.
   const vill = foljBetydelse(lage)
@@ -302,7 +359,9 @@ function defenderFollowsPartnerLavinthal(state: PlayState, seat: Seat, legal: Ha
   // en LÅG sak betyder "den lägre färgen, eller ingenting att be om" och lyds
   // först när utspelsfärgen inte har något att ge (mätningen 2026-11-23, frö
   // 20260779/20260752: annars överges den egna långa färgen för ett tips).
-  const sak = partnerLavinthalSak(state, seat)
+  // Partnerns första sak går före; annars färgpreferensen efter attityden (§8.1).
+  const lavinthal = partnerLavinthalSak(state, seat)
+  const sak = lavinthal ?? partnerFargpreferens(state, seat)
   if (!sak || sak.hogt !== hogt) return null
   const wanted = sak.suit
   const inSuit = legal.filter((c) => c.suit === wanted)
@@ -320,7 +379,9 @@ function defenderFollowsPartnerLavinthal(state: PlayState, seat: Seat, legal: Ha
   }
   return {
     card,
-    reason: `Partnerns markering (§8.2, Lavinthal-sak) bad om ${SUIT_NAME[wanted]} – jag spelar den färgen${ace ? ', esset först' : ''}.`,
+    reason: lavinthal
+      ? `Partnerns markering (§8.2, Lavinthal-sak) bad om ${SUIT_NAME[wanted]} – jag spelar den färgen${ace ? ', esset först' : ''}.`
+      : `Partnerns färgpreferens (§8.1) bad om ${SUIT_NAME[wanted]} – jag byter till den färgen${ace ? ', esset först' : ''}.`,
   }
 }
 

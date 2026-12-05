@@ -3571,10 +3571,24 @@ de första ~2 sticken i en färg:
 Efter att attityd/räkning är visad övergår korten till **färgpreferens**
 (Lavinthal, §8.2).
 
-*Bottarna (ägarbeslut 2026-12-04):* bottarna ger och läser **ännu inte**
-färgpreferens efter attityden — bara attityd, räkning och det första saket
-(§8.2). Det byggs när utspels- och markeringsträningen byggs, för det är där
-du har nytta av att läsa bot-partnerns kort.
+**Färgpreferens efter attityden (byggd 2026-12-05, ägarbeslut 2026-12-04).**
+I **trumfkontrakt**, när partnern **fortsätter sin färg** och du redan har visat
+attityd i den, säger ditt nästa kort vilken färg du vill ha — samma språk som
+saket i §8.2:
+- **högt kort (sjua eller högre)** = den **högre** av de två andra färgerna,
+- **lågt kort (femma eller lägre)** = den **lägre** — eller ingenting.
+
+De två andra färgerna är aldrig trumfen och aldrig färgen som spelas. Be bara om
+en färg där du har **dam eller bättre**; har du inget att be om lägger du lågt.
+Kortet tas bara bland hackor du kan avvara — en tia eller honnör offras aldrig.
+*Exempel: 4♣ av Väst. Partnern drar ♠A och du lägger ♠7 (uppmuntrar med ♠D-7-5-4).
+Partnern fortsätter ♠K: du lägger ♠4, som ber om ruter (den lägre av ruter och
+hjärter) — du har ♦E-kn.* I **sang** ges ingen färgpreferens på det här sättet:
+där finns tre andra färger och kortet vore tvetydigt.
+
+*Bottarna* ger färgpreferensen, läser den (ett högt kort lovar dam eller bättre
+i färgen) och byter till den begärda färgen när de är inne — som efter en hög
+sak.
 
 ### 8.2 Sak (avslag) — Lavinthal
 När du inte kan följa färg och **sakar**, visar **första saket färgpreferens**
@@ -3697,6 +3711,10 @@ Reglerna för *vilket* kort de väljer:
   som går att läsa (sjua+ för högt, femma− för lågt). Går det inte i den säkra
   färgen prövas en annan honnörslös färg. Har boten inget att be om lägger den
   lågt, vilket inte lovar något (§8.2).
+- **Färgpreferens efter attityden** (partnern fortsätter sin färg i ett
+  trumfkontrakt, §8.1): samma gränser och samma krav som Lavinthal — sjua+ ber om
+  den högre färgen, femma− om den lägre, och bara en färg med dam eller bättre.
+  Partnern läser kortet och byter till färgen när det var en riktig begäran (högt).
 
 **Gardregeln (viktig, ägarbeslut; skärpt 2026-11-22):** en markering får aldrig
 vara en grov blunder — *man offrar inte en oskyddad gard*.
@@ -4061,6 +4079,13 @@ partnern har visat renons i trumf. Bara ärlig information: egen hand och egna
 bud. Facit `play-bot-felrapport-134.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-05 — färgpreferens efter attityden + motspelsträningen (§8.1/§8.5):**
+  ägarbeslut 2 från 12-04 byggt: i trumf säger andra kortet i partnerns
+  fortsatta färg vilken färg man vill ha (Lavinthals gränser, dam eller bättre).
+  Bottarna ger, läser och lyder den; kortet läses inte längre som attityd en gång
+  till. I sang inget. Facit `play-bot-fargpreferens.test.ts`. Samma dag: sidan
+  Motspel (`/motspel`) med sex teman — utspel, attityd, räkning, sak, färgpreferens,
+  fortsätt eller byt — där botens eget kort är facit.
 - **2026-12-04 — fyra ägarbeslut om markeringar och utspel (§8.1/§8.3/§8.5/§8.7):**
   (1) utspelet läses bara i sang — mot trumf inte alls (oförändrat, nu i boken);
   (2) färgpreferens efter attityd byggs i träningssteget, boken säger ärligt att

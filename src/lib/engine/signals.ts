@@ -146,7 +146,7 @@ function sureWinnerInSuit(card: Card, mine: Card[], played: Card[]): boolean {
  * annat (rena små spotkort) är spare. Konservativt med flit – hellre färre
  * signaler än ett tappat stick.
  */
-function spareCards(mine: Card[], played: Card[]): Card[] {
+export function spareCards(mine: Card[], played: Card[]): Card[] {
   const desc = highToLow(mine)
   const protectedRanks = new Set<Rank>()
   // Honnörsledd topp-sekvens (kan promoveras till stick): skydda hela löpan.

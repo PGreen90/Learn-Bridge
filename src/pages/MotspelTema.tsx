@@ -1,13 +1,14 @@
 // Motspelsträningen — ett tema (NU 2026-12-05). En giv i taget: motorn har
 // delat, bjudit och spelat fram till Syds kort i temats läge
-// (engine/speltraning.ts). Du lägger ditt kort direkt ur handen och får veta
-// vilket kort rebidz lägger och varför.
+// (engine/speltraning.ts). Du väljer ditt kort och får veta vilket kort rebidz
+// lägger och varför. Samma sida för alla teman: utspel (träkarlen dold),
+// markeringar och läsningen av partnerns kort.
 //
 // Tre utfall (ägarbeslut 2026-12-04): rätt kort · rätt budskap, se kortvalet ·
 // fel. Formen över tid (procenten i temalistan) räknar bara rätt kort.
 // Nästa giv räknas fram medan du läser facit, så "Nästa giv" går direkt.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AuctionGrid } from '../components/AuctionGrid'
 import { Button } from '../components/Button'
@@ -21,9 +22,10 @@ import { loadTraningslogg, sparaTraningssvar } from '../lib/backend'
 import { SEAT_LABEL } from '../lib/bidding'
 import { REPORT_CATEGORIES } from '../lib/felrapport'
 import { hcp } from '../lib/engine/hand'
-import { legalCards, type Contract } from '../lib/engine/play'
+import { dummyOf, legalCards, type Contract } from '../lib/engine/play'
+import { HAND_SUITS } from '../lib/cardLayout'
 import {
-  bedomAttityd,
+  bedomKort,
   speltraningsgiv,
   speltraningstema,
   type Betyg,
@@ -55,15 +57,59 @@ const kortText = (k: Card) => `${SYM[k.suit]}${k.rank}`
 const kontraktText = (k: Contract) =>
   `${k.level}${k.strain === 'NT' ? 'NT' : SYM[k.strain]}${k.doubled ?? ''} av ${SEAT_LABEL[k.declarer]}`
 
-const RUBRIK: Record<Betyg, string> = {
-  ratt: '✓ Samma som rebidz',
-  budskap: '½ Rätt budskap — se kortvalet',
-  fel: 'rebidz lägger',
+const rubrik = (b: Betyg, tema: Speltraningstema) =>
+  b === 'ratt' ? '✓ Samma som rebidz' : b === 'budskap' ? `½ ${tema.halvvags}` : 'rebidz lägger'
+/** Botens skäl utan regelprefixet ("Markering (§8.1): …" → "…"). */
+const tanke = (reason: string) => reason.replace(/^(Markering|Sak) \(§[\d.]+\): /, '')
+
+/**
+ * Givkällan: räknar fram nästa läge i giv-workern (speltraning-worker.ts) så
+ * att sidan aldrig fryser. Saknas Worker (jsdom, äldre webbläsare) eller går
+ * något fel räknas given inline efter en kort paus.
+ */
+function useGivkalla(temaId: string) {
+  const worker = useRef<Worker | null>(null)
+  const nasta = useRef(0)
+  const vantar = useRef(new Map<number, (u: Speluppgift | null) => void>())
+  useEffect(
+    () => () => {
+      worker.current?.terminate()
+      worker.current = null
+    },
+    [],
+  )
+  return useCallback((): Promise<Speluppgift | null> => {
+    const inline = () =>
+      new Promise<Speluppgift | null>((ok) => window.setTimeout(() => ok(speltraningsgiv(temaId)), 30))
+    if (typeof Worker === 'undefined') return inline()
+    try {
+      if (!worker.current) {
+        const w = new Worker(new URL('../lib/engine/speltraning-worker.ts', import.meta.url), { type: 'module' })
+        w.onmessage = (e: MessageEvent<{ reqId: number; uppgift?: Speluppgift | null; error?: string }>) => {
+          const klar = vantar.current.get(e.data.reqId)
+          if (!klar) return
+          vantar.current.delete(e.data.reqId)
+          if (e.data.error) inline().then(klar)
+          else klar(e.data.uppgift ?? null)
+        }
+        worker.current = w
+      }
+      const reqId = ++nasta.current
+      return new Promise((ok) => {
+        vantar.current.set(reqId, ok)
+        worker.current!.postMessage({ reqId, temaId })
+      })
+    } catch {
+      return inline()
+    }
+  }, [temaId])
 }
 
 function Pass({ tema }: { tema: Speltraningstema }) {
+  const hamta = useGivkalla(tema.id)
   const logg0 = motspelLogg(tema.id)
-  const [uppgift, setUppgift] = useState<Speluppgift | null>(() => speltraningsgiv(tema.id))
+  // undefined = delar fortfarande, null = hittade ingen giv.
+  const [uppgift, setUppgift] = useState<Speluppgift | null | undefined>(undefined)
   const [nasta, setNasta] = useState<Speluppgift | null>(null)
   const [valt, setValt] = useState<Card | null>(null)
   const [pass, setPass] = useState({ ratt: 0, budskap: 0, antal: 0 })
@@ -73,19 +119,39 @@ function Pass({ tema }: { tema: Speltraningstema }) {
   const [rapporterar, setRapporterar] = useState(false)
 
   const svarat = valt !== null
-  const bedomning = useMemo(() => (uppgift && valt ? bedomAttityd(uppgift, valt) : null), [uppgift, valt])
+  const bedomning = useMemo(() => (uppgift && valt ? bedomKort(uppgift, valt) : null), [uppgift, valt])
   const lagliga = useMemo(() => (uppgift ? legalCards(uppgift.state, 'S') : []), [uppgift])
 
-  // Räkna fram nästa giv medan facit läses (motorn tar några tiondels sekunder).
+  // Givar räknas i bakgrunden (giv-workern); "Delar en giv…" syns under tiden.
   useEffect(() => {
-    if (!svarat || nasta) return
-    const t = window.setTimeout(() => setNasta(speltraningsgiv(tema.id)), 60)
-    return () => window.clearTimeout(t)
-  }, [svarat, nasta, tema.id])
+    if (uppgift !== undefined) return
+    let aktiv = true
+    hamta().then((u) => {
+      if (aktiv) setUppgift(u)
+    })
+    return () => {
+      aktiv = false
+    }
+  }, [uppgift, hamta])
+
+  // Räkna fram nästa giv medan facit läses.
+  const raknarNasta = useRef(false)
+  useEffect(() => {
+    if (!svarat || nasta || raknarNasta.current) return
+    raknarNasta.current = true
+    let aktiv = true
+    hamta().then((u) => {
+      raknarNasta.current = false
+      if (aktiv) setNasta(u)
+    })
+    return () => {
+      aktiv = false
+    }
+  }, [svarat, nasta, hamta])
 
   function lagg(k: Card) {
     if (!uppgift || svarat) return
-    const b = bedomAttityd(uppgift, k)
+    const b = bedomKort(uppgift, k)
     setValt(k)
     setPass((p) => ({
       ratt: p.ratt + (b.betyg === 'ratt' ? 1 : 0),
@@ -96,7 +162,7 @@ function Pass({ tema }: { tema: Speltraningstema }) {
   }
 
   function nastaGiv() {
-    setUppgift(nasta ?? speltraningsgiv(tema.id))
+    setUppgift(nasta ?? undefined)
     setNasta(null)
     setValt(null)
     setVisaAlla(false)
@@ -126,18 +192,34 @@ function Pass({ tema }: { tema: Speltraningstema }) {
       <div className="space-y-4">
         {huvud}
         <Panel className="space-y-3 text-center">
-          <p className="text-ink-soft">Hittade ingen passande giv den här gången.</p>
-          <Button onClick={nastaGiv}>Försök igen</Button>
+          {uppgift === undefined ? (
+            <p className="text-ink-soft" role="status">
+              Delar en giv…
+            </p>
+          ) : (
+            <>
+              <p className="text-ink-soft">Hittade ingen passande giv den här gången.</p>
+              <Button onClick={nastaGiv}>Försök igen</Button>
+            </>
+          )}
         </Panel>
       </div>
     )
   }
 
   const { state, deal } = uppgift
-  const [utspel, trakarl] = state.currentTrick
-  const ledd = utspel.card.suit
+  const trakarlen = dummyOf(uppgift.kontrakt)
+  // Träkarlen läggs upp först efter utspelet.
+  const bordetSyns = state.completedTricks.length > 0 || state.currentTrick.length > 0
   // Handen som överblick: kortet du lagt ligger i sticket, inte kvar i handen.
   const handen = valt ? state.hands.S.filter((k) => !(k.suit === valt.suit && k.rank === valt.rank)) : state.hands.S
+  const sticket: [string, Card | null][] = [
+    ...state.currentTrick.map((p): [string, Card | null] => [SEAT_LABEL[p.seat], p.card]),
+    ['Du', valt],
+  ]
+  // Valraden: dina lagliga kort, en rad per färg; stora kort när de är få.
+  const valrader = HAND_SUITS.map((f) => lagliga.filter((k) => k.suit === f)).filter((r) => r.length > 0)
+  const kortstorlek = lagliga.length <= 6 ? 'xl' : 'lg'
 
   return (
     <div className="space-y-2.5 sm:space-y-4">
@@ -186,26 +268,35 @@ function Pass({ tema }: { tema: Speltraningstema }) {
           />
         </div>
 
-        {/* Träkarlen (Öst) ligger uppe — det partnern och du ser. */}
-        <div className="border-t border-emerald-100/10 px-2 pb-2 pt-2">
-          <p className="mb-1 text-center text-xs text-emerald-50/80">Träkarl · Öst</p>
-          <div className="sm:hidden">
-            <HandFan hand={state.hands.E} flat kompakt />
+        {/* Träkarlen ligger uppe efter utspelet — det partnern och du ser. */}
+        {bordetSyns && (
+          <div className="border-t border-emerald-100/10 px-2 pb-2 pt-2">
+            <p className="mb-1 text-center text-xs text-emerald-50/80">Träkarl · {SEAT_LABEL[trakarlen]}</p>
+            <div className="sm:hidden">
+              <HandFan hand={state.hands[trakarlen]} flat kompakt />
+            </div>
+            <div className="hidden sm:block">
+              <HandFan hand={state.hands[trakarlen]} flat />
+            </div>
           </div>
-          <div className="hidden sm:block">
-            <HandFan hand={state.hands.E} flat />
-          </div>
-        </div>
+        )}
 
-        {/* Sticket så här långt: partnerns utspel, träkarlens kort, din plats. */}
+        {/* De stick som redan spelats, kort i rad. */}
+        {state.completedTricks.length > 0 && (
+          <ol className="space-y-0.5 border-t border-emerald-100/10 px-3 py-2 text-xs text-emerald-50/90">
+            {state.completedTricks.map((t, i) => (
+              <li key={i}>
+                Stick {i + 1}: {t.cards.map((p) => `${p.seat === 'S' ? 'du' : SEAT_LABEL[p.seat]} ${kortText(p.card)}`).join(' · ')}
+                {' — '}
+                {t.winner === 'S' ? 'du vann' : `${SEAT_LABEL[t.winner]} vann`}
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {/* Sticket så här långt, med din plats sist. */}
         <div className="flex items-end justify-center gap-3 px-2 py-2.5">
-          {(
-            [
-              ['Nord', utspel.card],
-              ['Öst', trakarl.card],
-              ['Du', valt],
-            ] as const
-          ).map(([namn, k]) => (
+          {sticket.map(([namn, k]) => (
             <div key={namn} className="flex flex-col items-center gap-1">
               {k ? (
                 <PlayingCard card={k} size="lg" />
@@ -217,16 +308,18 @@ function Pass({ tema }: { tema: Speltraningstema }) {
           ))}
         </div>
 
-        {/* Ditt val: korten i den spelade färgen, utspridda med stora tryckytor
+        {/* Ditt val: de lagliga korten, en rad per färg, med stora tryckytor
             (i den täta handraden syns bara en remsa av varje kort). */}
         {!svarat && (
           <div className="px-2 pb-3 pt-1">
-            <p className="mb-2 text-center text-sm font-medium text-emerald-50">
-              Partnern spelade ut {kortText(utspel.card)}. Vilket kort lägger du?
-            </p>
-            <div className="flex flex-wrap justify-center gap-1.5">
-              {lagliga.map((k) => (
-                <PlayingCard key={kortText(k)} card={k} size="xl" playable onClick={() => lagg(k)} />
+            <p className="mb-2 text-center text-sm font-medium text-emerald-50">{uppgift.fraga}</p>
+            <div className="space-y-1.5">
+              {valrader.map((rad) => (
+                <div key={rad[0].suit} className="flex flex-wrap justify-center gap-1">
+                  {rad.map((k) => (
+                    <PlayingCard key={kortText(k)} card={k} size={kortstorlek} playable onClick={() => lagg(k)} />
+                  ))}
+                </div>
               ))}
             </div>
           </div>
@@ -261,18 +354,18 @@ function Pass({ tema }: { tema: Speltraningstema }) {
                 >
                   <SuitText>
                     {bedomning.betyg === 'fel'
-                      ? `${RUBRIK.fel} ${kortText(uppgift.facit.card)}`
-                      : RUBRIK[bedomning.betyg]}
+                      ? `${rubrik('fel', tema)} ${kortText(uppgift.facit.card)}`
+                      : rubrik(bedomning.betyg, tema)}
                   </SuitText>
                 </p>
               </div>
-              {bedomning.betyg !== 'ratt' && (
+              {!bedomning.text.startsWith('Samma') && (
                 <p className="text-sm leading-relaxed text-ink-soft">
                   <SuitText>{bedomning.text}</SuitText>
                 </p>
               )}
               <p className="mt-2 border-t border-line pt-2 text-sm leading-relaxed text-ink-muted">
-                <SuitText>{`rebidz tänker: ${uppgift.facit.reason.replace(/^Markering \(§8\.1\): /, '')}`}</SuitText>
+                <SuitText>{`rebidz tänker: ${tanke(uppgift.facit.reason)}`}</SuitText>
               </p>
 
               <button
@@ -317,11 +410,13 @@ function Pass({ tema }: { tema: Speltraningstema }) {
           deal={deal}
           calls={uppgift.calls}
           contract={uppgift.kontrakt}
-          tricks={[]}
+          tricks={state.completedTricks}
           onClose={() => setRapporterar(false)}
-          lage={`Motspelsträning: ${tema.titel} — utspel ${kortText(utspel.card)}, träkarlen ${kortText(trakarl.card)}, rebidz ${kortText(uppgift.facit.card)}${valt ? `, jag lade ${kortText(valt)}` : ''} (färgen ${SYM[ledd]})`}
+          lage={`Motspelsträning: ${tema.titel} — stick ${state.completedTricks.length + 1}${
+            state.currentTrick.length > 0 ? ` (${state.currentTrick.map((p) => `${SEAT_LABEL[p.seat]} ${kortText(p.card)}`).join(', ')})` : ''
+          }, rebidz ${kortText(uppgift.facit.card)}${valt ? `, jag lade ${kortText(valt)}` : ''}`}
           title="Rapportera kortet"
-          intro="Hela given, budgivningen och sticket så här långt följer med automatiskt."
+          intro="Hela given, budgivningen och spelet så här långt följer med automatiskt."
           categories={REPORT_CATEGORIES}
         />
       )}
