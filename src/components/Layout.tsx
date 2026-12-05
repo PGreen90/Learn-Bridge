@@ -16,6 +16,7 @@ import { VaxUrNav } from './VaxUr'
 const NAV = [
   { to: '/', label: 'Hem', end: true },
   { to: '/budtraning', label: 'Budträning', end: false },
+  { to: '/motspel', label: 'Motspel', end: false },
   { to: '/budvisning', label: 'Budvisning', end: false },
   { to: '/spela-kort', label: 'Spela kort', end: false },
   { to: '/spela-med-vanner', label: 'Spela med vänner', end: false },

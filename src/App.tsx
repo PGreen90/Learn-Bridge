@@ -9,6 +9,8 @@ import { Home } from './pages/Home'
 // direkt. Suspense-gränsen + fallbacken ligger i Layout (runt <Outlet/>).
 // Budträningen (motordriven sedan 2026-11-11): temalistan + ett tema.
 const Budtraning = lazy(() => import('./pages/Budtraning').then((m) => ({ default: m.Budtraning })))
+const Motspel = lazy(() => import('./pages/Motspel').then((m) => ({ default: m.Motspel })))
+const MotspelTema = lazy(() => import('./pages/MotspelTema').then((m) => ({ default: m.MotspelTema })))
 const BudtraningTema = lazy(() =>
   import('./pages/BudtraningTema').then((m) => ({ default: m.BudtraningTema })),
 )
@@ -86,6 +88,8 @@ export default function App() {
           <Route index element={<Home />} />
           <Route path="budtraning" element={<Budtraning />} />
           <Route path="budtraning/:themeId" element={<BudtraningTema />} />
+          <Route path="motspel" element={<Motspel />} />
+          <Route path="motspel/:themeId" element={<MotspelTema />} />
           <Route path="budsystem" element={<BudSystem />} />
           {/* Budvisning = titta-läget. Routen hette förr "spela" men det krockade
               med "spela-kort" (det riktiga spelet); "budvisning" matchar etiketten

@@ -202,19 +202,12 @@ function defenderGuardDiscard(state: PlayState, seat: Seat, legal: Hand): Card |
 }
 
 /**
- * Försvarsmarkering när jag FÖLJER färg med ett värdelöst kort (markeringar
- * Steg 1, docs/budsystem.md §8.1). Attityd på partnerns utspelsfärg: uppmuntra
- * (lägg HÖGT — rättvänd markering, ägarbeslut 2026-11-23) med Q+ i färgen,
- * en kort färg (dubbel-/singelton att snart trumfa i trumfkontrakt) eller, i
- * sang mot partnerns honnörsutspel, fyra kort eller fler; annars avskräck
- * (lägg lågt).
- * Kortet väljs bland spare (`defensiveSignalCard` → kan aldrig kosta ett stick)
- * och läggs alltid UNDER partnerns vinnande kort (tar aldrig över partnerns
- * stick). Returnerar null när det inte gäller: spelförarsidan, jag leder/sakar,
- * färgen redan spelad 2+ ggr, motståndaren ledde (räkning = Steg 2), eller för
- * få kort att välja bland. Läser bara egen hand (ingen tjuvkik).
+ * Följeläget för en motspelare som ska följa färg med valfrihet (§8.1): null
+ * när ingen markering är aktuell (spelförarsidan, utspel, sakar, inget val,
+ * färgen spelad två gånger förut). Delas med spelträningen (speltraning.ts),
+ * som behöver samma läge för att bedöma ett kort som inte är botens.
  */
-function defensiveFollowSignal(state: PlayState, seat: Seat, legal: Hand): CardChoice | null {
+export function foljLageFor(state: PlayState, seat: Seat, legal: Hand = legalCards(state, seat)): FoljLage | null {
   if (side(seat) === side(state.contract.declarer)) return null // bara motspelet
   if (state.currentTrick.length === 0) return null // jag leder, inte följer
   const led = state.currentTrick[0].card.suit
@@ -233,7 +226,7 @@ function defensiveFollowSignal(state: PlayState, seat: Seat, legal: Hand): CardC
   // Vad handen vill visa och vilket kort som bär det avgörs av EN regel som
   // delas med läsaren (signals.ts `foljBetydelse`/`foljKort`, signal-decode.ts).
   const myInLed = state.hands[seat].filter((c) => c.suit === led)
-  const lage: FoljLage = {
+  return {
     iFargen: myInLed,
     kandidater: candidates,
     spelade: playedCards(state),
@@ -242,6 +235,24 @@ function defensiveFollowSignal(state: PlayState, seat: Seat, legal: Hand): CardC
     trumfFargen: state.trump !== null && led === state.trump,
     utspel: state.currentTrick[0].card.rank,
   }
+}
+
+/**
+ * Försvarsmarkering när jag FÖLJER färg med ett värdelöst kort (markeringar
+ * Steg 1, docs/budsystem.md §8.1). Attityd på partnerns utspelsfärg: uppmuntra
+ * (lägg HÖGT — rättvänd markering, ägarbeslut 2026-11-23) med Q+ i färgen,
+ * en kort färg (dubbel-/singelton att snart trumfa i trumfkontrakt) eller, i
+ * sang mot partnerns honnörsutspel, fyra kort eller fler; annars avskräck
+ * (lägg lågt).
+ * Kortet väljs bland spare (`defensiveSignalCard` → kan aldrig kosta ett stick)
+ * och läggs alltid UNDER partnerns vinnande kort (tar aldrig över partnerns
+ * stick). Returnerar null när det inte gäller: spelförarsidan, jag leder/sakar,
+ * färgen redan spelad 2+ ggr, motståndaren ledde (räkning = Steg 2), eller för
+ * få kort att välja bland. Läser bara egen hand (ingen tjuvkik).
+ */
+function defensiveFollowSignal(state: PlayState, seat: Seat, legal: Hand): CardChoice | null {
+  const lage = foljLageFor(state, seat, legal)
+  if (!lage) return null
   // Null = ingen räkning i TRUMFFÄRGEN (ägarbeslut 2026-11-23): jag följer med
   // mitt lägsta, utan markering.
   const vill = foljBetydelse(lage)
@@ -249,10 +260,13 @@ function defensiveFollowSignal(state: PlayState, seat: Seat, legal: Hand): CardC
   const card = foljKort(lage, vill.kind, vill.hogt)
   if (!card) return null
   if (vill.kind === 'attitude') {
+    // Skälet i klartext: styrka (D+) går före längd (sang) och kort färg (trumf).
     const reason = vill.hogt
-      ? vill.langd && !vill.hasQ
-        ? 'Markering (§8.1): jag lägger högt = jag uppmuntrar partnerns färg (jag har längd i den).'
-        : 'Markering (§8.1): jag lägger högt = jag uppmuntrar partnerns färg (jag har något där).'
+      ? vill.hasQ
+        ? 'Markering (§8.1): jag lägger högt = jag uppmuntrar partnerns färg (jag har något där).'
+        : vill.langd
+          ? 'Markering (§8.1): jag lägger högt = jag uppmuntrar partnerns färg (jag har längd i den).'
+          : 'Markering (§8.1): jag lägger högt = jag uppmuntrar partnerns färg (jag har kort färg — chans till stöld).'
       : 'Markering (§8.1): jag lägger lågt = jag avskräcker partnerns färg.'
     return { card, reason }
   }
