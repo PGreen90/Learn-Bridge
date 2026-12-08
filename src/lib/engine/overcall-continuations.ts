@@ -337,30 +337,13 @@ export function advancerRebidsAfter1NTOvercall(hand: Hand, f: AuctionFacts): Kun
   if (ours[1].seat !== f.seat) return null // mitt systemsvar
   if (ours[2].seat !== f.partner) return null // partnerns fullföljning
   const responseRule = ntResponseRule(1, ours[1].bid)
-  // Balanseringens 1NT (11–14, #138/#139): hela systemet, även överföringarna
-  // och inbjudningarna (inklivaren dömer dem i `overcallerThirdAfter1NT`).
-  if (svagare && responseRule && onlyPassOrTheirDoubleSince(f, ours[2])) {
-    const superaccept = responseRule === 'Jacoby-transfer' && ours[2].bid.startsWith('3')
-    const k = responderRebidIn1NTAuction({ call: ours[1].bid, rule: responseRule, explanation: '' }, { call: ours[2].bid, rule: superaccept ? 'superaccept' : '', explanation: '' }, hand, svagare)
-    if (k && (k.call === 'P' || legalCalls(f.history, f.seat).includes(k.call as Bid))) return { call: k.call, rule: k.rule, explanation: k.explanation }
-  }
-  if (!f.lastNonPass || f.lastNonPass !== ours[2]) return null // ostört (partnerns svar senast)
-  // Avgränsat till STAYMAN-vägen (live-provsfyndet: garbage 5-5 / Smolen 5-4).
-  // Transfer-fortsättningarna över inklivet sköts av det gamla lagret som förut
-  // — att fånga dem här ändrade fungerande auktioner (utgång → dellek).
-  if (responseRule !== 'Stayman') return null
-  const response: ResponseResult = { call: ours[1].bid, rule: responseRule, explanation: '' }
-  // responderRebidIn1NTAuction dispatchar på response.rule + rebid.call.
-  const rebid: ResponseResult = { call: ours[2].bid, rule: 'Stayman-svar', explanation: '' }
-  const res = responderRebidIn1NTAuction(response, rebid, hand)
-  if (!res) return null
-  // Bara de DEFINITIVA buden tas här: svag garbage-signoff (5-5 → 2M), Smolen
-  // (GF 5-4), 3NT och utgång. En INBJUDAN (2NT/3M) hänger — inklivaren har ingen
-  // rad som accepterar den ännu, så utgång skulle missas; den lämnas åt det gamla
-  // lagret som förut (som hoppar till utgång med fit). Live-prov 2026-09-12.
-  if (res.rule === 'inbjudan') return null
-  if (res.call !== 'P' && !legalCalls(f.history, f.seat).includes(res.call)) return null // olagligt → gamla lagret
-  return { call: res.call, rule: res.rule, explanation: res.explanation }
+  // Hela systemet, även överföringarna och inbjudningarna: inklivaren dömer dem
+  // i `overcallerThirdAfter1NT`. Sedan #138/#139 efter balanseringens 1NT (11–14),
+  // nu också efter det direkta inklivet (förr 4♠ på 9 hp och 3♠ på 7).
+  if (!responseRule || f.theirContractBids.length !== 1 || !onlyPassOrTheirDoubleSince(f, ours[2])) return null
+  const superaccept = responseRule === 'Jacoby-transfer' && ours[2].bid.startsWith('3')
+  const k = responderRebidIn1NTAuction({ call: ours[1].bid, rule: responseRule, explanation: '' }, { call: ours[2].bid, rule: superaccept ? 'superaccept' : '', explanation: '' }, hand, svagare)
+  return k && (k.call === 'P' || legalCalls(f.history, f.seat).includes(k.call as Bid)) ? { call: k.call, rule: k.rule, explanation: k.explanation } : null
 }
 
 /**

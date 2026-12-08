@@ -164,7 +164,7 @@ import { defendPreemptSeat, defendTheirPreempt, overcallNTSystemsOnSeat, preempt
 import { competitiveRKCPlace, competitiveSlamTry } from './competitive-slam'
 import { partnerShownTrumpLength, slamAnswerContinuation, slamAnswerSeat, slamAskTrump } from './slam-answer-continuations'
 import { answerStrong2cDouble, strong2cAnswersPenaltyX, strong2cDoubleToAnswer, strong2cOpenerActs, strong2cOpenerContestedSeat, strong2cOpenerSupports, strong2cPenaltyXSeat } from './strong-2c-contested'
-import { inklivEfter2cSvar, sangEfterNegativX, stord2cSomOstord } from './stort-som-ostort'
+import { inklivEfter2cSvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstord } from './stort-som-ostort'
 import { stördInverteradEfterKontrollsvar, stördInverteradFrågarEss, stördInverteradKontrollhoppAttSvara, stördInverteradSvarPåKontrollhopp, stördInverteradBjuderUtgång, stördInverteradEfterNyFärg, stördInverteradSvarPåNyFärg, stördInverteradSvararen, stördInverteradSvararenBjuder, stördInverteradUtgångskravStår, stördInverteradÖppnaren, stördInverteradÖppnarenAvslutar, stördInverteradÖppnarenBjuder, stördInverteradÖppnarenIgen } from './inverted-minor-contested'
 import { legalCalls, prettyBid } from './auction-rules'
 import { rkcAskerContinuation, rkcAskerSeat } from './rkc-asker-continuations'
@@ -3209,6 +3209,13 @@ export function decideFromTable(hand: Hand, facts: AuctionFacts, vulnerable: boo
   if (splinterX.length) {
     const utan = facts.history.map((c) => (splinterX.includes(c) ? ({ ...c, bid: 'P' } as ResolvedCall) : c))
     return decideFromRows(hand, auctionFacts(utan, facts.seat), vulnerable)
+  }
+  // Vår 1NT: deras X av Stayman-svaret, den fullföljda överföringen eller senare
+  // bud tar ingen budyta → systemet fortsätter som ostört (§4.3).
+  const utanSangX = facts.weOpened ? sangsvarXSomPass(facts.history) : null
+  if (utanSangX) {
+    const d = utanSangX.slice(-3).every((c) => c.bid === 'P') ? null : decideFromRows(hand, auctionFacts(utanSangX, facts.seat), vulnerable)
+    if (d) return d
   }
   // 2♣–svar–(inkliv) där öppnaren kunde bjuda som ostört: inklivet läses som pass
   // och systemet fortsätter (§7.9, #137/#141). Bara för vår egen sida.

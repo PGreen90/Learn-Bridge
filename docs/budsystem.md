@@ -652,12 +652,20 @@ tre kort i högfärgen → **3M** (trumfen satt), annars **3NT**. Över 3M bjude
 svararen 4M, eller 4NT (essfråga) med 16+. Efter 2♥–2♠–**3♥** (5-5) väljer
 öppnaren sin längsta högfärg på 4-läget.
 
+**Dubblar de** Stayman-svaret, den fullföljda överföringen eller ett senare bud
+(1NT–2♥–2♠–**X**) tar det ingen budyta: båda bjuder vidare som ostört, och en svag
+hand passar. *Förr hoppade svararen till 4♠ med 7 hp och sex spader.*
+
 **5-5 i högfärgerna (beslut 2026-07-01): transferriktningen kodar styrkan.**
 | Styrka | 1:a bud | 2:a bud |
 |---|---|---|
 | svag (0–7) | 2♣ (Stayman) | passa hf-svar; över 2♦ = 2 i bästa högfärg |
 | inbjudan (8–9) | 2♦ (transfer ♥) | 2♠ (visar 5-5, inbjudan) |
 | GF (10+) | 2♥ (transfer ♠) | 3♥ (visar 5-5, öppnaren väljer högfärg) |
+
+**Öppnarens svar på 2♦–2♥–2♠** (5-5, inbjudan): fiten är säker, välj den längsta
+högfärgen. Maximum → **4♥/4♠** (lika långa: 4♥). Minimum → **pass** på 2♠, eller
+**3♥** (till spel) med längre hjärter. *Förr 3NT trots fit.*
 
 #### Öppnarens svar på svararens inbjudan (efter Stayman/transfer)
 Principen är samma som för alla inbjudningar (ärliga portar): **accept = över
@@ -2318,7 +2326,8 @@ fritt svar) har fortfarande bara steg 1:s kontroll-kompletta 4NT.
   en 1NT-öppning** (Stayman, transfers m.m., §4.3), fast med 15–18 hp. Advancerns
   fortsättning efter Stayman är också densamma: **Smolen** (utgångskrav 5-4 → hopp
   i den kortare högfärgen efter inklivarens 2♦) och **garbage** (svag 5-5 → 2 i
-  bästa högfärg, pass-eller-rätta). Inbjudningshänder sköts som förut.
+  bästa högfärg, pass-eller-rätta). Även **överföringarna och inbjudningarna** är
+  som efter öppningen: 0–7 passar, 8–9 bjuder in, 10+ utgång (förr 4♠ på 9 hp).
   **Störs advancerns Minor Suit Stayman** (1x–1NT–P–2♠–(deras färgbud under
   3NT), felrapport #131, ägarbeslut 2026-11-22) bjuder inklivaren **3NT som
   slutbud med stopp i deras färg** — vi vet för lite om advancerns styrka för
@@ -2903,6 +2912,10 @@ färg bjuds den; ingen sang. *Öst ♠A8 ♥AT2 ♦AKT9 ♣AQ43 (21 hp) → X ig
   Nord (4 spader, 6 hp) svarar **2♠** och Syd höjer till **4♠**.
 
 ### 7.4 Övriga dubblingar (negativ, responsiv, stöd)
+- **Negativ-dubblaren med slamstyrka** mot öppnarens färgsvar: **4NT** (essfråga i
+  öppnarens färg) med fit och 31+ ihop mot visade 12 (16 efter ett hopp). Fit =
+  fyra kort, tre i en rebjuden ♦/♥/♠. Utan fit: **6NT** med jämn hand, stopp och 33
+  ihop. *1♦–(2♥)–X–P–3♦–**4NT** med ♠AT84 ♥KQJ ♦KQ73 ♣AK (förr 3NT).*
 - **Negativ dubbling** (när *vi* öppnat och de klivit in): svararens dubbling =
   upplysning, visar typiskt de objudna färgerna (särskilt objudna högfärger),
   ~6+ hp. *Ex:* 1♦–(1♠)–X = 4+ ♥. **Aldrig med stöd i partnerns öppnade
@@ -4125,6 +4138,10 @@ partnern har visat renons i trumf. Bara ärlig information: egen hand och egna
 bud. Facit `play-bot-felrapport-134.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-08 — fem hål ur felrapporterna:** negativ-dubblarens slamport (§7.4) ·
+  öppnarens svar på 5-5-inbjudan och deras X efter 1NT-svaret (§4.3) · hela systemet
+  efter direkt 1NT-inkliv (§7.1) · den kooperativa dubblingens förklaring säger
+  "längd eller honnörer". Facit `auction-fem-hal.test.ts`.
 - **2026-12-08 — fyra ägarbeslut ur felrapporterna #135–#142:** 1NT–3♣/3♦ byggt
   (§4.3) · svaren på balanseringens 1NT tre hp högre och 3M på ny färg efter
   överföringen (§4.3/§7.1) · inkliv efter 2♣ och svar (§7.9) + Gerber efter

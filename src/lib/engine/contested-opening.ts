@@ -832,6 +832,33 @@ export function showHandAfterOpenersDouble(hand: Hand, f: AuctionFacts): Kunskap
  * färg billigast, 2NT med stopp. 13+ (utgångsvärden) och svagare händer utan
  * något att säga lämnas åt det gamla lagret (null).
  */
+/**
+ * Negativ-dubblarens slamport mot partnerns FÄRGSVAR (kaptensregeln §5.2, hål ur
+ * felrapporterna #135–#142): 31+ ihop mot visat minimum (`min`: 12 efter billigt
+ * svar, 16 efter hopp). Med fit → 4NT (essfråga i partnerns färg); utan fit 6NT
+ * med 33 ihop, jämn hand och stopp i deras färg. Förr stannade 22 hp i 3NT.
+ */
+function negativeDoublerSlam(
+  hand: Hand, f: AuctionFacts,
+  s: { open: { strain: string }; answer: { strain: string }; their: { strain: string }; answerCall: ResolvedCall }, min: number,
+): Kunskap | null {
+  const suit = SUIT_OF_LETTER[s.answer.strain]
+  const ihop = hcp(hand) + min
+  if (!suit || ihop < 31) return null
+  const legal = legalCalls(f.history, f.seat)
+  // Ny färg och klöver kan vara fyra kort → fyra stöd; rebjuden öppningsfärg → tre.
+  const krav = s.answer.strain === s.open.strain && s.answer.strain !== 'C' ? 3 : 4
+  if (lengths(hand)[suit] >= krav && legal.includes('4NT')) return {
+    call: '4NT', rule: '1430 RKC',
+    explanation: `Fit i partnerns ${SWE_SYM[s.answer.strain]} och minst 31 ihop mot visade ${min} → 4NT (frågar nyckelkort).`,
+  }
+  if (ihop >= 33 && isBalanced(hand) && hasStopper(hand, SUIT_OF_LETTER[s.their.strain]) && legal.includes('6NT')) return {
+    call: '6NT', rule: '6NT till spel',
+    explanation: `Jämn hand, stopp i deras ${SWE_SYM[s.their.strain]} och minst 33 ihop mot visade ${min} → 6NT.`,
+  }
+  return null
+}
+
 /** `vulnerable`: zonen styr stoppfrågans hp-golv mot minimum-återbudet (ägarbeslut 2026-10-31). */
 export function negativeDoublerContinues(hand: Hand, f: AuctionFacts, vulnerable = false): Kunskap | null {
   const s = negativeDoublerSeat(f)
@@ -840,6 +867,8 @@ export function negativeDoublerContinues(hand: Hand, f: AuctionFacts, vulnerable
   const { open, answer, their: theirCb, answerCall } = s
 
   const suitAnswer = answer.strain !== 'NT'
+  const slam = negativeDoublerSlam(hand, f, s, 12)
+  if (slam) return slam
 
   // Höjningen av den svarade färgen (fit + tillräckliga stödpoäng) går före:
   // dubblaren får inte dra en egen sidofärg förbi en höjning (regressions-
@@ -1149,6 +1178,8 @@ export function negativeDoublerAnswersJump(hand: Hand, f: AuctionFacts): Kunskap
   if (!s) return null
   const { history, seat } = f
   const { open, answer, their, answerCall } = s
+  const slam = negativeDoublerSlam(hand, f, s, 16)
+  if (slam) return slam
   const suit = SUIT_OF_LETTER[answer.strain]
   const len = lengths(hand)
   const support = len[suit]

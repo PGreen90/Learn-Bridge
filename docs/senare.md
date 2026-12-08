@@ -61,12 +61,9 @@ EFTER etapp 1–3 (som ligger i NU/NÄST):
   (samtyckesregler = ägarfrågor) · per-kort-DD (`docs/bord-plan.md` "Medvetet
   utanför v1").
 
-### Ur felrapporterna #135–#142 (2026-12-08) — sedda hål, inte lagade
-- 1♦–(2♥)–X–P–3♦: en hand med 22 hp stannar i 3NT.
-- 1NT–2♦–2♥–2♠ (5–5, inbjudan): öppnaren bjuder 3NT trots fit.
-- Direkt 1NT-inkliv (15–18) + överföring: svararen hoppar till 4♠ med 9 hp.
-- 1NT–2♥–2♠–(X)–3♣: öppnaren kan missa spaderstödet när överföringen dubblas.
-- Dubblingens förklaring i #136 säger "oftast kort i ruter" fast Nord hade ♦AK42.
+### Ur de fem hålen (2026-12-08) — sett, inte lagat
+- Förklaringen av deras X på vår 1NT-svarares konstgjorda bud (1NT–P–2♥–X, 1NT–P–2♣–X) säger
+  "upplysningsdubbling, kort i färgen"; efter 1NT i balansering "negativ dubbling".
 
 ### Ur bevaka-översynen 2026-10-06 — kända hål utan giv (ingen vakt möjlig än)
 Flyttade från `docs/bevaka.md` när listan gjordes om till en vakt (bara rader
