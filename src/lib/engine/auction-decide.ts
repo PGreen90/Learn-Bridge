@@ -139,14 +139,14 @@ import { hcp, isBalanced, lengths } from './hand'
 import { gerberAsk, gerberRebidFirstStep, gerberTurn, quantitativeAnswer } from './nt-slam'
 import { classifyOpening } from './openings'
 import { openerAfterDelayedMinorSupport, openerAnswer2NTCheckback, openerAnswer2NTMajorSeek, openerAnswerFourthSuit, openerAnswerNaturalThirdSuit, openerAnswerNMF, openerSecondBid, openerThirdAfterSemiForcingRebid, openerThirdBidAfterInvertedBrake, openerThirdBidAfterOwnRaise, openerThirdBidAfterPassedBrake, openerThirdBidAfterReverse, openerThirdBidAfterSemiForcing1NT, openerThirdBidIn1NTAuction } from './rebids'
-import { NMF_SLAM_ZONE_HP, responderPlaceAfter2NTCheckback, responderPlaceAfterNMF, responderRebidIn2NTAuction, responderSecondBid } from './responder-rebids'
+import { NMF_SLAM_ZONE_HP, placeAfterTransferSupport, responderPlaceAfter2NTCheckback, responderPlaceAfterNMF, responderRebidIn2NTAuction, responderSecondBid } from './responder-rebids'
 import { openerRebidAfter2NTResponse, PUPPET } from './responses-2nt'
 import { respondToGerber } from './slam'
 import { exclusionFirstStep, exclusionTurn, mssFirstStep, mssSetup, mssTurn, slamCaptainFirstStep, slamTurn, type SlamBid, type SlamContext, type SlamRole, type SlamSetup, type SlamTurn } from './slam-auction'
 import { openerChoosesAfterSystemsOn, systemsOnFirstStep } from './strong-2nt-systemson'
 import { respondToMajor, respondToMinor, type ResponseResult } from './responses'
 import { respondToMajorPassed } from './responses-drury'
-import { respondTo1NT } from './responses-nt'
+import { LÅGFÄRGSKRAV, openerAnswersMinorForce, responderAfterMinorForce, respondTo1NT } from './responses-nt'
 import { openerThirdAfterSecondNegative, respondTo2C, responderAfterSecondNegative } from './responses-2c'
 import { respondTo2NT } from './responses-2nt'
 import { defendTheirGambling3NT, defendTheirGambling3NTSeat, respondToGambling3NT } from './gambling-3nt'
@@ -163,12 +163,13 @@ import { advancePartnerDONT, correctOwnDONTTwoSuiter, correctOwnDONTX, defendThe
 import { defendPreemptSeat, defendTheirPreempt, overcallNTSystemsOnSeat, preemptFollowUpSeat, respondInPreemptCompetition, respondToOvercallNTSystemsOn } from './preempt-defense-continuations'
 import { competitiveRKCPlace, competitiveSlamTry } from './competitive-slam'
 import { partnerShownTrumpLength, slamAnswerContinuation, slamAnswerSeat, slamAskTrump } from './slam-answer-continuations'
-import { answerStrong2cDouble, strong2cDoubleToAnswer, strong2cOpenerActs, strong2cOpenerContestedSeat } from './strong-2c-contested'
+import { answerStrong2cDouble, strong2cAnswersPenaltyX, strong2cDoubleToAnswer, strong2cOpenerActs, strong2cOpenerContestedSeat, strong2cOpenerSupports, strong2cPenaltyXSeat } from './strong-2c-contested'
+import { inklivEfter2cSvar, sangEfterNegativX, stord2cSomOstord } from './stort-som-ostort'
 import { stördInverteradEfterKontrollsvar, stördInverteradFrågarEss, stördInverteradKontrollhoppAttSvara, stördInverteradSvarPåKontrollhopp, stördInverteradBjuderUtgång, stördInverteradEfterNyFärg, stördInverteradSvarPåNyFärg, stördInverteradSvararen, stördInverteradSvararenBjuder, stördInverteradUtgångskravStår, stördInverteradÖppnaren, stördInverteradÖppnarenAvslutar, stördInverteradÖppnarenBjuder, stördInverteradÖppnarenIgen } from './inverted-minor-contested'
 import { legalCalls, prettyBid } from './auction-rules'
 import { rkcAskerContinuation, rkcAskerSeat } from './rkc-asker-continuations'
 import { answerTransferGameChoice, answerTwoOverOneRaise, forcedMinimumBid, fourthSuitPlacementSeat, maybePenaltyDouble, penaltyDoubleSeat, placeGameAfterFourthSuit, transferGameChoiceSeat, twoOverOneRaiseSeat } from './catch-all-continuations'
-import { artificialAnswerToMy1NTOvercall, overcallerAnswersCueInvite, secondCueBidderStops, advanceSeat, advancerCompetesToFit, advancerCompetesWithFourthTrump, balancingAdvanceSeat, overcallerCorrectsToOwnSuit, advancerPrefersOvercallSuit, advancerRebidsAfter1NTOvercall, advancerRespondsTo1NTOvercall, asCall, cueBidderContinues, our1NTOvercall, ourSideDoubled, overcallerAfterDisturbedMSS, overcallerAnswersAdvance, overcallerAnswersCue, overcallerAnswersFitJump, advancerDoubledTheirBidSeat, overcallerAfterAdvancersDouble, overcallerAfterSimpleRaise, overcallerAfterTryAnswer, overcallerCompetesAfterRaise, advancerAnswersOvercallerTry, overcallerCompetesAfterCue, overcallerPrefersAdvancerSuit, overcallerRaisesAdvance, overcallSeat, penaltyDoubleFirst, twoSuiterAdvanceSeat, twoSuiterContinues } from './overcall-continuations'
+import { artificialAnswerToMy1NTOvercall, overcallerAnswersCueInvite, secondCueBidderStops, advanceSeat, advancerCompetesToFit, advancerCompetesWithFourthTrump, balancingAdvanceSeat, overcallerCorrectsToOwnSuit, advancerPrefersOvercallSuit, advancerRebidsAfter1NTOvercall, advancerRespondsTo1NTOvercall, overcallerThirdAfter1NT, asCall, cueBidderContinues, our1NTOvercall, ourSideDoubled, overcallerAfterDisturbedMSS, overcallerAnswersAdvance, overcallerAnswersCue, overcallerAnswersFitJump, advancerDoubledTheirBidSeat, overcallerAfterAdvancersDouble, overcallerAfterSimpleRaise, overcallerAfterTryAnswer, overcallerCompetesAfterRaise, advancerAnswersOvercallerTry, overcallerCompetesAfterCue, overcallerPrefersAdvancerSuit, overcallerRaisesAdvance, overcallSeat, penaltyDoubleFirst, twoSuiterAdvanceSeat, twoSuiterContinues } from './overcall-continuations'
 import { side } from './play'
 import { advanceStrongDoubleRebid, advancerAnswersCueRaise, advancerAnswersDouble, advancerAnswersSecondDouble, answerCueAfterDouble, answerStrongDoubleGameForce, doubleFamily, doublerAnswersAdvancers2NT, doublerDoublesAgain, doublerReopens, doublerPlacesAfterCueRaise, doublerWeighsAdvance, doubleSideCompetes, ownStrongDoubleRebid, responsiveDoublerWeighsAnswer, strongDoublerSecondRebid, strongDoublerWithoutSuit, takeoutDoubleOverbidToAnswer, takeoutDoubleToAnswer, takeoutOfResponseSeat } from './double-continuations'
 import { kontrollbudslage, naturligtBud } from './kontrollbud'
@@ -235,7 +236,7 @@ export function responseDecision(openCall: string, hand: Hand, responderPassed =
     // NT-slam (§6.4): Gerber-handen frågar ess före den vanliga kedjan.
     const g = gerberAsk(hand, openCall)
     if (g) return { call: g.call as ResponseResult['call'], rule: g.rule, explanation: g.explanation }
-    return openCall === '1NT' ? respondTo1NT(hand) : respondTo2NT(hand)
+    return openCall === '1NT' ? respondTo1NT(hand, 0, true) : respondTo2NT(hand)
   }
   if (openCall === '3NT') return respondToGambling3NT(hand)
   const suit = OPEN_SUIT[openCall]
@@ -390,6 +391,10 @@ export function thirdAsSeen(f: AuctionFacts, index: number): ResponseResult {
 }
 
 const STRONG_2C_SHOWN_MIN = 22
+/** Slamuppsättningen efter 1NT–3m: lågfärgen är trumf, kaptenen räknar mot visade 15. */
+const minorForceSetup = (response: string, lastCall: string, partnerStarts: boolean): SlamSetup => ({
+  trump: response === '3C' ? 'clubs' : 'diamonds', lastCall, ctx: { partnerMin: 15, gameForcing: true }, ...(partnerStarts ? { partnerStarts } : {}),
+})
 /** Sangtrappan när öppnaren valde 3NT på svararens högfärgsvisning: 33+ → 6NT, 31–32 → 4NT kvantitativ, annars null (pass). */
 function ntLadderAfterNoFit(hand: Hand, shownMin: number): ResponseResult | null {
   const total = hcp(hand) + shownMin
@@ -998,6 +1003,15 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
     const minor: Suit = rebid.call === '3C' ? 'clubs' : 'diamonds'
     return { turn: asResponse(mssFirstStep(hand, minor, rebid.call)), plan: { kind: 'mss', minor, rebidCall: rebid.call } }
   }
+  // 1NT–3♣/3♦ (lågfärg, slamintresse, #135) och öppnarens stoppsvar.
+  if (openCall === '1NT' && response.rule === LÅGFÄRGSKRAV && /^(3NT|3[HS]|4[CD])$/.test(rebid.call)) {
+    const k = responderAfterMinorForce(hand, response.call, rebid.call)
+    if (k !== 'slam') return { turn: k, plan: { kind: 'call' } }
+    const setup = minorForceSetup(response.call, rebid.call, false)
+    const first = slamCaptainFirstStep(hand, setup.trump, rebid.call, setup.ctx)
+    const fem = `5${response.call[1]}`
+    return first ? { turn: asResponse(first), plan: { kind: 'slam', setup } } : { turn: { call: fem, rule: 'till spel', explanation: 'Slammen går inte att utreda → utgång i lågfärgen.' }, plan: { kind: 'call' } }
+  }
 
   // Öppnarens 1NT-återbud (12–14, §5.7): den JÄMNA handen utan färg frågar
   // Gerber 4♣ (räknar 33 mot visade 12) eller inbjuder kvantitativt 4NT
@@ -1039,6 +1053,7 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
  */
 export function openerRebidDecision(openCall: string, seen: ResponseResult, hand: Hand): ResponseResult | null {
   if (seen.rule === 'Gerber' && seen.call === '4C' && (openCall === '1NT' || openCall === '2NT')) return respondToGerber(hand)
+  if (openCall === '1NT' && seen.rule === LÅGFÄRGSKRAV) return openerAnswersMinorForce(hand, seen.call)
   return openerSecondBid(openCall, seen, hand)
 }
 
@@ -1148,9 +1163,15 @@ export function openerThirdDecision(openCall: string, response: ResponseResult, 
     }
   }
 
+  // 1NT–3♣/3♦ (#135): svararen placerade utgången (3NT/5m) efter mitt stoppsvar → pass.
+  if (openCall === '1NT' && response.rule === LÅGFÄRGSKRAV && (second.call === '3NT' || second.call === `5${response.call[1]}`)) {
+    return { call: 'P', rule: 'rebid: pass', explanation: 'Partnern placerade utgången efter mitt stoppsvar → pass.' }
+  }
+
   // Inbjudan i en 1NT-auktion (Stayman/transfer, felrapport #37) — och Smolen
   // efter Stayman (slutförandet 2026-09-13: svaret fanns bara efter 2NT).
-  if (openCall === '1NT' && (second.rule === 'inbjudan' || second.rule === 'Smolen')) {
+  // … och ny färg på 3-läget efter överföringen (utgångskrav, #138/#139).
+  if (openCall === '1NT' && (second.rule === 'inbjudan' || second.rule === 'Smolen' || (second.rule === 'ny färg (GF)' && response.rule === 'Jacoby-transfer'))) {
     const t = openerThirdBidIn1NTAuction(response, rebid, second, hand)
     if (t) return t
   }
@@ -1269,6 +1290,12 @@ export function responderThirdDecision(openCall: string, response: ResponseResul
         }
       }
     }
+  }
+  // 1NT–överföring–2M–ny färg–3M: trumfen är satt och utgångskravet står → 4M
+  // (med slamvärden, 16+, 4NT = essfrågan i högfärgen).
+  if (openCall === '1NT' && response.rule === 'Jacoby-transfer' && second.rule === 'ny färg (GF)') {
+    const placed = placeAfterTransferSupport(response.call, third.call, hand)
+    if (placed) return { turn: placed, plan: { kind: 'call' } }
   }
   const slamStep = (trump: Suit): ThirdDecision | null => {
     const c = slamContextAfterThird(openCall, response, second, third, trump)
@@ -1831,6 +1858,14 @@ function slamSituationSpecifik(f: AuctionFacts): SlamSituation | null {
       return { kind: 'slam', captain, prefix: 4, setup: { trump: openerSuit, lastCall: first, ctx, partnerStarts: true }, sofar: sofarFrom(4) }
     }
   }
+  // 1NT–3m (#135): svararens 4m sätter trumfen och öppnaren öppnar
+  // kontrollbudsronden; öppnarens 4m (inget stopp) → kaptenen börjar.
+  if (openCall === '1NT' && response.rule === LÅGFÄRGSKRAV) {
+    const fyra = `4${response.call[1]}`
+    if (rebid.call === fyra && first !== `5${response.call[1]}`) return { kind: 'slam', captain, prefix: 3, setup: minorForceSetup(response.call, fyra, false), sofar: sofarFrom(3) }
+    if (rebid.call !== fyra && first === fyra) return { kind: 'slam', captain, prefix: 4, setup: minorForceSetup(response.call, fyra, true), sofar: sofarFrom(4) }
+    return null
+  }
   // MSS: minorfit funnen efter 1NT–2♠–3m.
   if (openCall === '1NT' && response.rule === 'Minor Suit Stayman' && (rebid.call === '3C' || rebid.call === '3D')) {
     const minor: Suit = rebid.call === '3C' ? 'clubs' : 'diamonds'
@@ -1994,6 +2029,26 @@ function xOfOpeningWithNaturalResponse(f: AuctionFacts): ResolvedCall | null {
   if (!rb || rb.level !== 1 || rb.strain === 'NT') return null
   return marks[0]
 }
+/**
+ * De DUBBLAR i vår splinterlinje (1♥–3♠ / 1♠–3♥, felrapport #136/#140): trumfen
+ * är redan satt och dubblingen tar ingen budyta, så linjen fortsätter som
+ * ostört — `decideFromTable` läser X:en som pass. Bara X direkt över vårt bud,
+ * inga egna bud från dem och ingen XX från oss. Tom lista = inte läget. (Förr
+ * teg slamraden och 4♦ = "kort ruter" höjdes till 5♦ som en äkta färg.)
+ */
+function xInSplinterLine(f: AuctionFacts): ResolvedCall[] {
+  const marks = f.history.filter((c) => c.bid === 'X' || c.bid === 'XX')
+  if (!marks.length || !f.weOpened || f.theirContractBids.length > 0) return []
+  const ours = f.ourContractBids
+  if (ours.length < 2 || ours[1].seat !== PARTNER[ours[0].seat]) return []
+  if (!['1H 3S', '1S 3H'].includes(`${ours[0].bid} ${ours[1].bid}`)) return []
+  const svar = f.history.indexOf(ours[1])
+  const överVårtBud = (x: ResolvedCall) => {
+    const i = f.history.indexOf(x)
+    return x.bid === 'X' && side(x.seat) !== side(f.seat) && i > svar && ours.includes(f.history[i - 1])
+  }
+  return marks.every(överVårtBud) ? marks : []
+}
 /** Ostört (inga X/XX alls) — eller bara deras X av svaret, som linjen bjuder över. */
 function quietOrDoubledResponse(f: AuctionFacts): boolean {
   return !f.history.some((c) => c.bid === 'X' || c.bid === 'XX') || xOfResponse(f) !== null
@@ -2145,6 +2200,40 @@ const TABELL: Row[] = [
       const t = slamSituationTurn(mine, role, hand) ?? (allm ? slamSituationTurn(allm, facts.seat === allm.captain ? 'svarare' : 'öppnare', hand) : null)
       if (!t) return null
       return { seat: facts.seat, bid: t.call, rule: t.rule, explanation: t.explanation }
+    },
+  },
+  // 2♣ – positivt svar – (inkliv), felrapport #137/#141: stöd höjs som ostört
+  // (före straffdubblingen), och svararen tar ut X till 6NT med 33 ihop + stopp.
+  {
+    id: 'stört-2♣-positivt',
+    läge: (f) => inklivEfter2cSvar(f.history) !== null,
+    välj: ({ hand, facts }) => {
+      const k = strong2cOpenerSupports(hand, facts) ?? (strong2cPenaltyXSeat(facts) ? strong2cAnswersPenaltyX(hand, facts) : null)
+      return k ? asCall(facts.seat, k) : null
+    },
+  },
+  // Sang efter vår negativa dubbling (1♦–(1♥)–X–P–1NT, #137/#141): Gerber-
+  // /kvantitativdialogen som ostört, mot öppnarens visade 12.
+  {
+    id: 'gerber-efter-negativ-x',
+    läge: (f) => sangEfterNegativX(f.history) !== null,
+    välj: ({ hand, facts }) => {
+      const s = sangEfterNegativX(facts.history)!
+      const jag: SlamRole = facts.seat === s.dubblaren ? 'svarare' : 'öppnare'
+      const bud = s.efter.filter((c) => c.bid !== 'P')
+      let t: SlamTurn | null = null
+      if (bud.length === 0) {
+        const len = lengths(hand)
+        if (jag !== 'svarare' || s.efter.length || !isBalanced(hand) || RANK.some((x) => len[x] >= 5)) return null
+        const ihop = hcp(hand) + 12
+        if (ihop >= 33) t = { role: jag, call: '4C', rule: 'Gerber', explanation: `Jämn hand och minst 33 ihop mot partnerns visade 12 → 4♣ (Gerber, frågar ess).` }
+        else if (ihop >= 31) t = { role: jag, call: '4NT', rule: 'kvantitativ 4NT', explanation: `Jämn hand, 31–32 ihop mot partnerns visade 12 → 4NT (kvantitativ: partnern bjuder 6NT med mer än minimum).` }
+      } else if (bud[0].seat === s.dubblaren && bud[0].bid === '4C') {
+        t = gerberTurn(jag, hand, 12, bud.map((c) => ({ role: c.seat === s.dubblaren ? 'svarare' : 'öppnare', call: c.bid })))
+      } else if (bud.length === 1 && bud[0].seat === s.dubblaren && bud[0].bid === '4NT' && jag === 'öppnare') {
+        t = quantitativeAnswer(hand, 12)
+      }
+      return t ? { seat: facts.seat, bid: t.call as Bid, rule: t.rule, explanation: t.explanation } : null
     },
   },
   // Konkurrens-slam (etapp 7 hål D, §6.10; flyttad hit i etapp 4 familj 1 —
@@ -2484,6 +2573,8 @@ const TABELL: Row[] = [
         overcallerAfterTryAnswer(hand, facts) ??
         overcallerRaisesAdvance(hand, facts) ??
         overcallerAnswersAdvance(hand, facts) ??
+        // Felrapport #138/#139: mitt tredje bud i sangsystemet (inbjudan, utgångsval, ny färg)
+        overcallerThirdAfter1NT(hand, facts) ??
         // Felrapport #131: partnerns MSS stört → 3NT med stopp i deras färg
         overcallerAfterDisturbedMSS(hand, facts) ??
         overcallerCorrectsToOwnSuit(hand, facts) ??
@@ -3112,6 +3203,18 @@ export function decideFromTable(hand: Hand, facts: AuctionFacts, vulnerable: boo
   if (x && facts.theirContractBids.length === 0) {
     const utan = facts.history.map((c) => (c === x ? ({ ...c, bid: 'P' } as ResolvedCall) : c))
     const d = decideFromRows(hand, auctionFacts(utan, facts.seat), vulnerable)
+    if (d) return d
+  }
+  const splinterX = xInSplinterLine(facts)
+  if (splinterX.length) {
+    const utan = facts.history.map((c) => (splinterX.includes(c) ? ({ ...c, bid: 'P' } as ResolvedCall) : c))
+    return decideFromRows(hand, auctionFacts(utan, facts.seat), vulnerable)
+  }
+  // 2♣–svar–(inkliv) där öppnaren kunde bjuda som ostört: inklivet läses som pass
+  // och systemet fortsätter (§7.9, #137/#141). Bara för vår egen sida.
+  const utan2c = facts.weOpened ? stord2cSomOstord(facts.history) : null
+  if (utan2c) {
+    const d = decideFromRows(hand, auctionFacts(utan2c, facts.seat), vulnerable)
     if (d) return d
   }
   return decideFromRows(hand, facts, vulnerable)

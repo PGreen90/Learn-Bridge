@@ -51,8 +51,9 @@ describe('advanceDONT efter 2♥ (hjärter + spader) – välj den längre högf
   it('♠AKJT9 ♥A3 → 2♠', () => {
     expect(advanceDONT(parseHand('S:AKJT9 H:A3 D:64 C:T876'), '2H').call).toBe('2S')
   })
-  it('3+ hjärter → pass (stöd i den visade färgen)', () => {
-    expect(advanceDONT(parseHand('S:AKJT H:A32 D:64 C:T876'), '2H').call).toBe('P')
+  // Ägarbeslut 2026-12-08 (felrapport #142): längsta högfärgen även med tre hjärter.
+  it('fyra spader och tre hjärter → 2♠', () => {
+    expect(advanceDONT(parseHand('S:AKJT H:A32 D:64 C:T876'), '2H').call).toBe('2S')
   })
   it('två hjärter men lika kort i spader → pass (ingen bättre plats)', () => {
     expect(advanceDONT(parseHand('S:A3 H:K2 D:QT764 C:T876'), '2H').call).toBe('P')

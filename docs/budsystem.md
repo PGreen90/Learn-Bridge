@@ -292,6 +292,11 @@ billigaste kontrollbud under utgången, eller avslutar 4M — direkt när handen
 minimum 12: cue:ar tillbaka gratis, frågar 4NT med 31+ över öppnarens 4M-avslut
 (5M är aldrig en inbjudan, ägarbeslut 2026-10-10), annars utgång.
 
+**Dubblar de i splinterlinjen** (splintern, reläet eller kortfärgen) fortsätter
+vi som om dubblingen inte fanns (felrapport #136/#140, 2026-12-08): trumfen är
+redan satt och kortfärgen är aldrig en färg att höja.
+*1♥–3♠–3NT–4♦–(X)–**4♥** med ♠AKQ ♥AT732 ♦Q753 ♣7 (förr 5♦ mot en singel).*
+
 **Slamvärdering (nyckeln):** *nedvärdera honnörer mittemot den korta färgen.*
 Kung eller dam mittemot singleton/renons är nästan värdelös ("slöseri"); ess och
 hackor mittemot kort är guld. Är handen ren från slöseri och stark nog →
@@ -574,7 +579,7 @@ fynd 4 (2026-09-05).*
 | 2♥ | transfer till ♠ (5+ ♠) | Jacoby-transfer ● |
 | 2♠ | 5-4+ i minorerna, GF/slam, ingen 4-korts hf | Minor Suit Stayman ● |
 | 2NT | 8–9 hp, balanserad, inbjudan, ingen 4-korts hf | naturligt |
-| 3♣ / 3♦ | 6+ färg, GF med slamintresse | naturligt |
+| 3♣ / 3♦ | 6+ färg, GF med slamintresse: 10+ med singel/renons, annars 14+ | naturligt |
 | 3♥ / 3♠ | 6+ färg, GF med slamintresse | naturligt |
 | 3NT | ~10–15 hp, balanserad, till spel | naturligt |
 | 4♦ / 4♥ | transfer till ♥ / ♠ (6+, utgång, ej slam) | Texas ● |
@@ -642,6 +647,11 @@ och döljs för motståndarna.
 
 Spader-transfern (2♥→♠) fungerar spegelvänt.
 
+**Öppnarens svar på den nya färgen (3♣/3♦, utgångskrav; felrapport #138/#139):**
+tre kort i högfärgen → **3M** (trumfen satt), annars **3NT**. Över 3M bjuder
+svararen 4M, eller 4NT (essfråga) med 16+. Efter 2♥–2♠–**3♥** (5-5) väljer
+öppnaren sin längsta högfärg på 4-läget.
+
 **5-5 i högfärgerna (beslut 2026-07-01): transferriktningen kodar styrkan.**
 | Styrka | 1:a bud | 2:a bud |
 |---|---|---|
@@ -675,6 +685,25 @@ hp — en 15:a med kvalitet spelar som en 16:a och accepterar:
 En **platt quack-15** (damer och knektar, ingen färg att sätta upp) avböjer
 fortfarande. Golvet 16 är alltså oförändrat — det är *värderingen* av handen som
 blev ärligare (frö 20260744: ♠T72 ♥A83 ♦QT97 ♣AKQ → 3NT, 600 fanns).
+
+#### 3♣ / 3♦ — lång lågfärg med slamintresse (felrapport #135, 2026-12-08)
+6+ kort, utan fyrkorts högfärg, **utgångskrav**: **10+ hp med singel eller
+renons**, annars **14+**. Svagare långa lågfärger passar eller bjuder sang som
+förut; 5-4+ i lågfärgerna med 13+ går via 2♠. Öppnaren visar högfärgsstopp:
+
+| Öppnarens svar | Betydelse |
+|---|---|
+| 3NT | stopp i båda högfärgerna |
+| 3♥ / 3♠ | stopp bara i den högfärgen, krav |
+| 4 i lågfärgen | inget högfärgsstopp, krav |
+
+Svararen räknar slamvärden: **16+**, där en singel (+3) eller renons (+5) i
+högfärgen öppnaren *inte* stoppar räknas med. Med slamvärden sätter **4m
+trumfen** (krav, aldrig Gerber) och öppnaren visar sin billigaste kontroll. Utan:
+pass på 3NT, 3NT med eget stopp i luckan, annars 5m. Med eget stopp i luckan
+krävs 16 rena hp för 4m. *1NT–3♣–3♠–**4♣** … 6♣ med ♠A76 ♥Q ♦Q6 ♣KQJ9762 mot
+♠KQJ5 ♥93 ♦AJ543 ♣A5 (förr 3NT, bet på hjärtern).* Gäller över vår ostörda
+1NT-öppning.
 
 #### Texas-transfer (4♦ / 4♥)
 För en lång hf med **utgångsstyrka men utan slamintresse**:
@@ -2010,7 +2039,9 @@ färg (ägarbeslut 2026-09-05).
 under det står utgången. Visat minimum för sangbudet: 2NT-återbud 18 · 3NT som
 öppnarens placering 12 · svararens 3NT 13 (efter 2NT-återbud eller hoppskift 6,
 efter reverse eller öppnarens 16–18-inbjudan 8) · svararens 2NT 11. Stark 2♣
-har sitt eget sangsystem (§4.4) och står utanför.
+har sitt eget sangsystem (§4.4) och står utanför. **Även efter vår negativa
+dubbling** (1♦–(1♥)–X–P–1NT/2NT/3NT, 2026-12-08, #137/#141): jämn dubblare utan
+femkortsfärg räknar mot visade 12 — 21+ → 4♣, 19–20 → 4NT.
 
 **Ess-svar:**
 | Svar | Ess |
@@ -2311,6 +2342,11 @@ fritt svar) har fortfarande bara steg 1:s kontroll-kompletta 4NT.
   gånger och delkontraktsvärden blåses till utgång. Därför gäller generellt,
   över ALLA balanserade öppningar (1-läget hit; svaga tvåor/spärrar sedan
   fix 5a, §7.7):
+  - **Svar på partnerns balanserings-1NT (11–14; ägarbeslut 2026-12-08,
+    felrapport #138/#139):** hela sangsystemet (§4.3) med alla gränser **3 hp
+    högre** — **11–12 = inbjudan, 13+ = utgång**, svagare stannar. 1NT-budaren
+    accepterar inbjudan med 13–14. Deras X på vägen ändrar inget.
+    *1♦–P–P–1NT–P–2♥–P–2♠ med ♠KT983 ♥Q4 ♦T4 ♣A654 (9) → **pass** (förr 4♠).*
   - **Höjning av partnerns balansinkliv:** stödpoäng **−3**, och utan äkta
     utgångsvärden *efter* rabatten kapas höjningen vid **3-läget**. Exempel:
     1♥–P–P–1♠–P — 11 stödpoäng höjer 2♠ (inte invit-3♠), 14 bjuder invit-3♠
@@ -3145,8 +3181,9 @@ tvåfärgshänder och svagare enfärgshänder; den starka enfärgshanden bjuder 
 
 **Advancer:** efter X bjuds 2♣ som pass-eller-rätta; efter ett tvåfärgsbud passar
 man med stöd, annars frågar/rättar nästa steg — efter **2♥ (♥+♠)** väljs
-spader med **högst två hjärter och 4+ spader** (**2♠**, till spel; felrapport
-#83: ♠AKJT9 ♥A3 passade förr), annars pass. **Tänkande lagret bjuder aldrig DONT**
+alltid **den längsta högfärgen**: fler spader än hjärter → **2♠** (till spel),
+lika många eller fler hjärter → pass (ägarbeslut 2026-12-08, felrapport #142:
+♠T963 ♥AK3 → 2♠; ersätter gränsen från #83). **Tänkande lagret bjuder aldrig DONT**
 (eller annan konvention) självt — hade handen passat konventionen hade tabellen
 redan bjudit den (felrapport #83: 2♥ på ♠4 ♥QJ9764 bjöds som "naturlig
  sexkortsfärg"). Lätta, formstarka händer tillåtna
@@ -3552,6 +3589,15 @@ det går**:
   **längsta färg** billigast och lovar ingenting (kan vara noll poäng).
 
 *2♣–(2♠)–P–(P)–**3♦** med ♠AQ ♥A ♦AKJT964 ♣A85 (22 hp; förr pass — 2♠ spelades).*
+
+**Inkliv efter svararens bud (2♣–P–svar–(inkliv), ägarbeslut 2026-12-08,
+felrapport #137/#141):** systemet fortsätter som ostört när budet ryms.
+- **Efter väntebudet 2♦:** jämn hand med stopp → **2NT = 22–24**, **3NT =
+  25–27**, sedan 2NT-systemet (Puppet, överföringar). Annars som ovan: egen
+  femkortsfärg (krav), eller X som tvingar partnern. 2♦ är ingen ruterfärg.
+- **Efter ett positivt färgsvar:** 3+ stöd → **höj som ostört**
+  (*2♣–3♦–(3♥)–**4♦***). **X är straff och bara utan stöd.** Svararen tar ut X
+  till **6NT med 11+ och stopp** i deras färg (33 ihop), annars pass.
 
 Svararens **första** tur över inklivet (vad pass, X och ny färg betyder där) är
 inte beslutad än — den bjuds som förut.
@@ -4079,6 +4125,14 @@ partnern har visat renons i trumf. Bara ärlig information: egen hand och egna
 bud. Facit `play-bot-felrapport-134.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-08 — fyra ägarbeslut ur felrapporterna #135–#142:** 1NT–3♣/3♦ byggt
+  (§4.3) · svaren på balanseringens 1NT tre hp högre och 3M på ny färg efter
+  överföringen (§4.3/§7.1) · inkliv efter 2♣ och svar (§7.9) + Gerber efter
+  negativ dubbling (§6.4) · längsta högfärgen mot DONT 2♥ (§7.6). Facit
+  `auction-felrapport-135.test.ts` och motsvarande för de andra numren.
+- **2026-12-08 — dubbling i splinterlinjen (§4.1, felrapport #136/#140):** deras X
+  av splintern, reläet eller kortfärgen läses som pass, linjen fortsätter ostört.
+  Facit `auction-felrapport-136-140.test.ts`.
 - **2026-12-05 — färgpreferens efter attityden + motspelsträningen (§8.1/§8.5):**
   ägarbeslut 2 från 12-04 byggt: i trumf säger andra kortet i partnerns
   fortsatta färg vilken färg man vill ha (Lavinthals gränser, dam eller bättre).
