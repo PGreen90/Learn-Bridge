@@ -547,8 +547,9 @@ export function responderRebidAfterSemiForcing1NT(hand: Hand, M: Major, rebid: R
 
 // === Punkt 11: svararens andra bud i 1NT-auktioner, §4.3 ====================
 
-export function responderRebidIn1NTAuction(response: ResponseResult, rebid: ResponseResult, hand: Hand): ResponseResult | null {
-  const p = hcp(hand)
+export function responderRebidIn1NTAuction(response: ResponseResult, rebid: ResponseResult, hand: Hand, svagare = 0): ResponseResult | null {
+  // `svagare`: 3 när partnerns sang var balanseringens 11–14 (som i `respondTo1NT`).
+  const p = hcp(hand) - svagare
   const len = lengths(hand)
   const sp = len.spades
   const he = len.hearts
@@ -1116,4 +1117,17 @@ function fourthSuit(hand: Hand, x: Suit, y: Suit, second: Suit, rebid: ResponseR
     return { call: '2NT', rule: 'krav-svar', explanation: `Krav efter reverse, ingen preferens → 2NT.` }
   }
   return { call: 'P', rule: 'svararens pass', explanation: `Inget bättre → pass.` }
+}
+
+/**
+ * Svararens fjärde steg efter 1NT–överföring–2M–ny färg (utgångskrav)–**3M**
+ * (tre kort, trumfen satt): 4M, eller 4NT (essfråga) med slamvärden mot sangens
+ * minimum (31+ ihop). null = öppnaren bjöd något annat.
+ */
+export function placeAfterTransferSupport(transfer: string, support: string, hand: Hand, svagare = 0): ResponseResult | null {
+  const m: Suit = transfer === '2D' ? 'hearts' : 'spades'
+  if (support !== `3${BID[m]}`) return null
+  return hcp(hand) - svagare >= 16
+    ? { call: '4NT', rule: '1430 RKC', explanation: `Trumfen ${SYM[m]} är satt och slamvärden finns → 4NT (frågar nyckelkort).` }
+    : { call: `4${BID[m]}`, rule: 'utgång', explanation: `Partnern visade tre ${SYM[m]} → 4${SYM[m]} (5-3-fiten).` }
 }

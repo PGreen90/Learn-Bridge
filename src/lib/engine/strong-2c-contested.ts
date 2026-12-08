@@ -22,6 +22,8 @@ import { cheapestBidIn, legalCalls, letterOfSuit, prettyBid, SWE_SYM } from './a
 import { hcp, isBalanced, lengths } from './hand'
 import { hasStopper } from './overcalls'
 import type { Kunskap } from './overcall-continuations'
+import { openerRebidAfter2C } from './responses-2c'
+import { inklivEfter2cSvar } from './stort-som-ostort'
 import { side } from './play'
 
 const RANK_ORDER: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades']
@@ -35,6 +37,11 @@ function theirSuitBid(f: AuctionFacts): { suit: Suit; level: number; bid: string
   return { suit: SUIT_OF_LETTER[cb.strain], level: cb.level, bid: last.bid }
 }
 
+/** Vår sidas enda kontraktsbud är 2♣ — eller 2♣ och väntebudet 2♦ före deras inkliv. */
+function baraPassEllerVäntebud(f: AuctionFacts): boolean {
+  return f.ourContractBids.length === 1 || (f.ourContractBids.length === 2 && inklivEfter2cSvar(f.history)?.svar === '2D')
+}
+
 /**
  * Öppnarens stol: jag öppnade 2♣ (vår sidas ENDA kontraktsbud), motståndarna
  * har klivit in i en färg (ev. höjt den), partnern har bara passat, ingen av
@@ -43,7 +50,9 @@ function theirSuitBid(f: AuctionFacts): { suit: Suit; level: number; bid: string
 export function strong2cOpenerContestedSeat(f: AuctionFacts): { suit: Suit; level: number; bid: string } | null {
   const open = f.opening
   if (!open || open.seat !== f.seat || open.level !== 2 || open.strain !== 'C') return null
-  if (f.ourContractBids.length !== 1 || f.theirContractBids.length === 0) return null
+  // Partnern har passat — eller bara lagt väntebudet 2♦ (konstgjort, säger inget
+  // om ruter) före inklivet: samma plikt (felrapport #137/#141).
+  if (!baraPassEllerVäntebud(f) || f.theirContractBids.length === 0) return null
   if (!f.quietSinceLastContract) return null
   if (f.history.some((c) => side(c.seat) === side(f.seat) && (c.bid === 'X' || c.bid === 'XX'))) return null
   if (f.history.filter((c) => c.seat === f.seat).length !== 1) return null // bara min andra tur
@@ -70,7 +79,7 @@ export function strong2cOpenerActs(hand: Hand, f: AuctionFacts): Kunskap | null 
     if (nivå > (len[egen] >= 6 ? 5 : 4)) return null
     return {
       call: bud,
-      rule: 'stört 2♣: egen färg',
+      rule: f.ourContractBids.length === 2 ? 'rebid: krav-färg' : 'stört 2♣: egen färg', // efter 2♦: krav som ostört
       explanation: `2♣-öppnaren passar aldrig ut deras ${prettyBid(their.bid)}: ${len[egen]} ${SWE_SYM[letterOfSuit(egen)]} → ${prettyBid(bud)} (naturligt).`,
     }
   }
@@ -105,10 +114,10 @@ export function strong2cOpenerActs(hand: Hand, f: AuctionFacts): Kunskap | null 
 export function strong2cDoubleToAnswer(f: AuctionFacts): { suit: Suit; level: number; bid: string } | null {
   const open = f.opening
   if (!open || open.seat !== f.partner || open.level !== 2 || open.strain !== 'C') return null
-  if (f.ourContractBids.length !== 1) return null
+  if (!baraPassEllerVäntebud(f)) return null
   const last = f.lastNonPass
   if (!last || last.seat !== f.partner || last.bid !== 'X') return null
-  if (f.history.some((c) => c.seat === f.seat && c.bid !== 'P')) return null
+  if (f.history.some((c) => c.seat === f.seat && c.bid !== 'P' && c.bid !== '2D')) return null
   return theirSuitBid(f)
 }
 
@@ -129,4 +138,35 @@ export function answerStrong2cDouble(hand: Hand, f: AuctionFacts): Kunskap | nul
     rule: 'svar på 2♣-öppnarens dubbling',
     explanation: `Partnerns dubbling efter 2♣ tvingar mig att bjuda: längsta färgen (${len[val.s]} ${SWE_SYM[letterOfSuit(val.s)]}) → ${prettyBid(val.bud)}. Lovar ingenting.`,
   }
+}
+
+/**
+ * 2♣ – POSITIVT svar i färg – (inkliv), öppnarens tur (felrapport #137/#141,
+ * ägarbeslut 2026-12-08): med stöd (3+) höjs partnerns färg precis som ostört —
+ * straffdubblingen är bara för handen utan stöd. null = inget stöd, eller så har
+ * deras bud tagit höjningen.
+ */
+export function strong2cOpenerSupports(hand: Hand, f: AuctionFacts): Kunskap | null {
+  const l = inklivEfter2cSvar(f.history)
+  if (!l || l.opener !== f.seat || f.history.length !== l.inkliv + 1 || !/^[23][CDHS]$/.test(l.svar) || l.svar === '2D') return null
+  const k = openerRebidAfter2C(hand, { call: l.svar, rule: '2♣-positivt', explanation: '' })
+  if (k.rule !== 'rebid: stöd (GF)' || !legalCalls(f.history, f.seat).includes(k.call as Bid)) return null
+  return { call: k.call, rule: k.rule, explanation: k.explanation }
+}
+
+/** Svararens tur efter 2♣ – positivt svar – (inkliv) – X (straff, inget stöd) – pass. */
+export function strong2cPenaltyXSeat(f: AuctionFacts): Suit | null {
+  const l = inklivEfter2cSvar(f.history)
+  if (!l || l.svar === '2D' || l.opener !== f.partner) return null
+  if (f.history.length !== l.inkliv + 3 || f.history[l.inkliv + 1].bid !== 'X') return null
+  return SUIT_OF_LETTER[f.history[l.inkliv].bid[1]]
+}
+
+/** 11+ (33 mot visade 22) med stopp i deras färg → 6NT; annars står straffdubblingen. */
+export function strong2cAnswersPenaltyX(hand: Hand, f: AuctionFacts): Kunskap | null {
+  const suit = strong2cPenaltyXSeat(f)
+  if (!suit) return null
+  return hcp(hand) >= 11 && hasStopper(hand, suit)
+    ? { call: '6NT', rule: 'slamavslut', explanation: `Minst 33 ihop mot partnerns visade 22 och stopp i ${SWE_SYM[letterOfSuit(suit)]} → 6NT (värt mer än boten).` }
+    : { call: 'P', rule: 'pass', explanation: `Partnerns dubbling är straff och vi når inte en säker sangslam → pass.` }
 }

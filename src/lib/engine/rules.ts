@@ -644,6 +644,9 @@ const FORCING_BY_RULE: Record<string, Forcing> = {
   'redubbling (värden)': 'krav-1-rond',
   'svar på stöddubbling': 'ej-krav',
   // Störd stark 2♣ (felrapport #127, §7.9): öppnaren passar aldrig ut inklivet.
+  'lågfärg, slamintresse (1NT)': 'utgangskrav', // 1NT–3♣/3♦ (#135, 2026-12-08)
+  'stoppsvar på lågfärgen (1NT)': 'utgangskrav',
+  'stöd efter transfer (krav)': 'utgangskrav', // 1NT–2♥–2♠–3♣–3♠ (#138/#139, 2026-12-08)
   'stört 2♣: egen färg': 'ej-krav',
   'stört 2♣: sang': 'ej-krav',
   'stört 2♣: dubbling': 'krav-1-rond',

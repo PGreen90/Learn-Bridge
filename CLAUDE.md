@@ -19,7 +19,7 @@ Sidan `/motspel` (ägarbeslut 12-05: allt motspel på ETT ställe): sex teman �
 attityd · räkning · sak · färgpreferens · fortsätt eller byt — botens kort = facit, tre
 utfall. Färgpreferens efter attityd (bok §8.1) ges/läses/lyds av bottarna. Detalj: historik 12-05.
 Stjärntävlingen (kodnamn `guld`, `docs/nasta-niva-plan.md`) är parallellt ägarsteg (live-prov).
-Senast LIVE: `c305f12` §8.13 b + §8.14 (#134) · `9aebe8d` startsidans tryckkänsla · v1.0.11 startsidan i grupper.
+Senast LIVE: #135–#142 (historik 12-08) · `9aebe8d` startsidans tryckkänsla · v1.0.11 startsidan i grupper.
 
 **LIVE `2776fa5` (bok §6.1):** 4NT gäller alltid den senast ÄKTA bjudna färgen ·
 slamtabellen: 5 nyckelkort = slam · 4 + dam = slam · 4 utan dam

@@ -10,6 +10,16 @@
 
 ---
 
+## 2026-12-08 (felrapporterna #135–#142, fem givar)
+Ägarbeslut: "Ja, bygg alla fyra" (förslagen för #135, #137/#141, #138/#139, #142).
+- **#135:** 3♣/3♦ över vår ostörda 1NT = krav med slamintresse (§4.1).
+- **#136/#140:** dubbling i splinterlinjen läses som pass → 4♥, inte 5♦ (§6.4).
+- **#137/#141:** 2♣ stört efter svararens bud, Gerber efter negativ dubbling (§7.9).
+- **#138/#139:** balanseringens 1NT är 11–14, svararen kräver 3 poäng mer; 3M visar stöd (§4.3, §7.1).
+- **#142:** mot DONT 2♥ väljs den längsta högfärgen, även 3–2 (§7.6).
+- Facit: `auction-felrapport-135/136-140/137-141/138-139/142`. Kvarvarande hål: `docs/senare.md`
+  "Ur felrapporterna #135–#142".
+
 ## 2026-12-04…05 (motspelsmodulen `/motspel` — sex teman + färgpreferens efter attityd)
 - **Ägarbeslut 12-04/05:** motspelet tränas som budträningen (temat = spelläge,
   motorn delar, botens kort = facit, tre utfall där "rätt färg/budskap/beslut"

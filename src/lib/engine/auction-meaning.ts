@@ -22,7 +22,9 @@ import type { Bid, Forcing, Seat } from '../../types/bridge'
 import type { ResolvedCall } from '../bidding'
 import { forcingOf, isAlertRule, ruleInfo } from './rules'
 import { PUPPET } from './responses-2nt'
+import { LÅGFÄRGSKRAV, LÅGFÄRGSKRAV_SVAR } from './responses-nt'
 import { senCueLage } from './sen-cue-continuations'
+import { inklivEfter2cSvar, sangEfterNegativX, stord2cSomOstord } from './stort-som-ostort'
 import { cueRaiseSequenceIn, cueRaiseSteg } from './cue-raise-sequence'
 
 /** Hur säker tolkningen är. Visas för användaren så hen vet hur mycket att lita på. */
@@ -439,6 +441,69 @@ function interpretSenCue(call: ResolvedCall, prior: ResolvedCall[]): CallInterpr
   return null
 }
 
+/**
+ * LÄGEN DÄR STÖRNINGEN INTE ÄNDRAR SYSTEMET (felrapporterna #137–#141,
+ * 2026-12-08). Speglar besluten i tabellen genom samma läsare
+ * (`stort-som-ostort.ts`):
+ *  · 2♣–svar–(inkliv): öppnarens ostörda bud och allt därefter läses som ostört;
+ *    X efter väntebudet 2♦ är §7.9-dubblingen.
+ *  · sang efter vår negativa dubbling: 4♣ = Gerber, 4NT = kvantitativt.
+ *  · vårt 1NT-INKLIV: fortsättningen läses som efter en 1NT-öppning (systems on);
+ *    balanseringens 11–14 har tre hp högre gränser.
+ */
+function interpretSomOstort(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
+  const open = opening(prior)
+  if (!open || call.bid === 'P') return null
+  const viÖppnade = SIDE[open.seat] === SIDE[call.seat]
+
+  const l = viÖppnade ? inklivEfter2cSvar(prior) : null
+  if (l) {
+    const ostörd = stord2cSomOstord([...prior, call])
+    if (ostörd) return deriveUndisturbed(call, ostörd.slice(0, -1))
+    if (l.svar === '2D') {
+      const passat = prior.map((c, k) => (k === l.inkliv - 1 ? ({ seat: c.seat, bid: 'P' } as ResolvedCall) : c))
+      return interpretStrong2cContested(call, passat)
+    }
+  }
+
+  const s = viÖppnade ? sangEfterNegativX(prior) : null
+  if (s) {
+    const bud = s.efter.filter((c) => c.bid !== 'P')
+    const cb = parseBid(call.bid)
+    if (bud.length === 0 && call.seat === s.dubblaren) {
+      if (call.bid === '4C') return R('Gerber', `4♣ — Gerber: essfråga över partnerns sang. Partnern svarar 4♦ = 0/4 ess, 4♥ = 1, 4♠ = 2, 4NT = 3. Säger inget om klöver.`)
+      if (call.bid === '4NT') return R('4NT kvantitativ', `4 sang — kvantitativ slaminbjudan över partnerns sang: bjud 6 sang med mer än minimum, passa annars.`)
+    }
+    if (cb && bud[0]?.bid === '4C' && bud[0].seat === s.dubblaren) {
+      const svar = (vad: string, en: string): string | undefined => ({ D: `0 eller 4 ${vad}`, H: `1 ${en}`, S: `2 ${vad}`, NT: `3 ${vad}` } as Record<string, string>)[cb.strain]
+      const ess = svar('ess', 'ess')
+      if (bud.length === 1 && cb.level === 4 && ess) return R('Gerber', `${B(cb)} — svar på Gerber: ${ess}. Säger inget om ${NAME[cb.strain]}.`)
+      if (bud.length === 2 && call.bid === '4NT') return R('Gerber: stannar', `4 sang — stannar efter Gerber-svaret: två ess saknas. Till spel, ingen essfråga.`)
+      if (bud.length === 2 && call.bid === '5C') return R('Gerber kungfråga', `5♣ — kungfråga (Gerber) efter ess-svaret. Partnern svarar 5♦ = 0/4 kungar, 5♥ = 1, 5♠ = 2, 5 sang = 3. Säger inget om klöver.`)
+      const kungar = svar('kungar', 'kung')
+      if (bud.length === 3 && bud[2].bid === '5C' && cb.level === 5 && kungar) return R('Gerber kungfråga', `${B(cb)} — svar på Gerbers kungfråga: ${kungar}. Säger inget om ${NAME[cb.strain]}.`)
+    }
+  }
+
+  // Vårt naturliga 1NT-inkliv över deras 1-läges färgöppning: vår sidas första
+  // aktion, och sedan dess bara pass eller X från dem.
+  if (!viÖppnade && open.cb.level === 1 && open.cb.strain !== 'NT' && parseBid(call.bid)) {
+    const k = prior.findIndex((c) => SIDE[c.seat] === SIDE[call.seat] && c.bid !== 'P')
+    if (k < 0 || prior[k].bid !== '1NT') return null
+    const efter = prior.slice(k)
+    const öppningen = prior.findIndex((c) => c.bid !== 'P')
+    if (prior.slice(öppningen + 1, k).some((c) => c.bid !== 'P')) return null
+    if (efter.some((c) => SIDE[c.seat] !== SIDE[call.seat] && c.bid !== 'P' && c.bid !== 'X') || efter[1]?.bid === 'X') return null
+    const våra = efter.filter((c) => SIDE[c.seat] === SIDE[call.seat] && c.bid !== 'P')
+    // Första svaret på 2-läget läses redan av sangsystemet i `interpretContractBidRaw`.
+    if (våra.length === 1 && !/^(2NT|3[CDHS]|3NT)$/.test(call.bid)) return null
+    const d = deriveUndisturbed(call, efter.map((c) => (c.bid === 'X' ? ({ seat: c.seat, bid: 'P' } as ResolvedCall) : c)))
+    if (k !== öppningen + 3) return d
+    return { ...d, text: d.text.replace('8–9 hp', '11–12 hp').replace('16–17 hp', '13–14 hp').replace('15–17', '11–14') }
+  }
+  return null
+}
+
 function deriveMeaning(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation {
   const senCue = interpretSenCue(call, prior)
   if (senCue) return senCue
@@ -456,6 +521,8 @@ function deriveMeaning(call: ResolvedCall, prior: ResolvedCall[]): CallInterpret
   if (weakTwo) return weakTwo
   const adv3 = interpretAdvanceOver3LevelOvercall(call, prior)
   if (adv3) return adv3
+  const somOstört = interpretSomOstort(call, prior)
+  if (somOstört) return somOstört
   const stort2c = interpretStrong2cContested(call, prior)
   if (stort2c) return stort2c
   const inverterad = interpretInvertedContested(call, prior)
@@ -2210,7 +2277,7 @@ function interpretNTDefenseSuit(seat: Seat, cb: ParsedBid, prior: ResolvedCall[]
     // Vår FÖRSTA aktion: direkt/balanserande DONT-tvåfärg (ej 2♠, som är naturlig).
     if (ourActions.length === 0) {
       if (cb.level === 2 && cb.strain !== 'S') {
-        return R('DONT tvåfärg', `${cb.level}${SYMBOL[cb.strain]} (DONT) — tvåfärgshand: ${NAME[cb.strain]} och en högre färg (minst 4–4). Konstlat.`)
+        return R('DONT tvåfärg', `${cb.level}${SYMBOL[cb.strain]} (DONT) — tvåfärgshand: ${NAME[cb.strain]} och en högre färg (minst 5–4). Konstlat.`)
       }
       return null // 2♠ / annan nivå: naturligt inkliv
     }
@@ -2891,8 +2958,8 @@ function slamZone(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: ResolvedCall
   // Ägarbeslut 2026-10-09: Gerber överallt där sang är utgången — även över ett
   // naturligt 3NT (den svaga handen som satte 3NT vet inget om partnerns styrka).
   // Naturligt bara när budgivaren själv redan bjudit klöver två gånger.
-  const ownClubsTwice = (k: number) => u.bids.slice(0, k).filter((x) => x.seat === u.bids[k]?.seat && x.cb.strain === 'C').length >= 2
-  if (partnerNT && !trump && last.level <= 3 && same(cb, 4, 'C') && !jumpRaise2over1(n) && u.bids.slice(0, n).filter((x) => x.seat === seat && x.cb.strain === 'C').length < 2) {
+  const ownClubsTwice = (k: number) => klöverkrav(u) || u.bids.slice(0, k).filter((x) => x.seat === u.bids[k]?.seat && x.cb.strain === 'C').length >= 2
+  if (partnerNT && !trump && last.level <= 3 && same(cb, 4, 'C') && !jumpRaise2over1(n) && !klöverkrav(u) && u.bids.slice(0, n).filter((x) => x.seat === seat && x.cb.strain === 'C').length < 2) {
     return R('Gerber', `4♣ — Gerber: essfråga över partnerns sang. Partnern svarar 4♦ = 0/4 ess, 4♥ = 1, 4♠ = 2, 4NT = 3. Säger inget om klöver.`)
   }
   if (n >= 2 && same(last, 4, 'C') && partnerLast && !trump && !jumpRaise2over1(n - 1) && !ownClubsTwice(n - 1) && u.bids[n - 2].seat === seat && u.bids[n - 2].cb.strain === 'NT' && u.bids[n - 2].cb.level <= 3 && isNaturalNT(u, n - 2) && cb.level === 4) {
@@ -3075,6 +3142,7 @@ function naturalSuits(u: Undisturbed, gf: boolean): NaturalSuits {
           if (same(r, L + 1, 'C') && cb.strain === 'D') return true // Stayman: ingen högfärg
           if ((same(r, L + 1, 'D') || same(r, L + 1, 'H')) && cb.level >= L + 1) return true // fullföljd transfer / superaccept
           if (same(r, 2, 'S') && L === 1 && isMajor(cb.strain)) return true // MSS: stoppvisning
+          if (r.level === 3 && isMinor(r.strain) && L === 1 && cb.level === 3 && isMajor(cb.strain)) return true // 1NT–3m: stoppvisning
         }
         // Puppet Stayman över 2 sang (2026-09-15): svararens fortsättning efter
         // 3♦ är konstlad (3♥ = 4 spader, 3♠ = 4 hjärter, 4♦/4♣ = båda).
@@ -3120,7 +3188,7 @@ function naturalSuits(u: Undisturbed, gf: boolean): NaturalSuits {
     if (gerber >= 0 && k > gerber && cb.level <= 5) return
     const prev = k >= 1 ? u.bids[k - 1] : null
     const hopphöjning2över1 = k === 3 && same(open, 1, 'C') && same(u.bids[1].cb, 2, 'D') && same(u.bids[2].cb, 2, 'NT') && !u.responderPassed
-    const egnaKlöver = u.bids.slice(0, k).filter((x) => x.seat === b.seat && x.cb.strain === 'C').length
+    const egnaKlöver = u.bids.slice(0, k).filter((x) => x.seat === b.seat && x.cb.strain === 'C').length + (klöverkrav(u) ? 1 : 0)
     if (same(cb, 4, 'C') && !trump && prev && prev.seat !== b.seat && prev.cb.strain === 'NT' && prev.cb.level <= 3 && isNaturalNT(u, k - 1) && !hopphöjning2över1 && egnaKlöver < 2) {
       gerber = k
       return
@@ -3181,6 +3249,9 @@ function isNaturalNT(u: Undisturbed, k: number): boolean {
 
 // ---- Sangsystemet (§4.3) över 1NT / 2NT / 2♣–2♦–2NT ----------------------
 
+/** 1NT–3♣ (6+ klöver, utgångskrav): ett senare 4♣ är klöver, aldrig Gerber. */
+const klöverkrav = (u: Undisturbed): boolean => u.bids.length >= 2 && same(u.bids[0].cb, 1, 'NT') && same(u.bids[1].cb, 3, 'C')
+
 function overNaturalNT(seat: Seat, cb: ParsedBid, u: Undisturbed, k: number): CallInterpretation | null {
   const rel = u.bids.slice(k)
   const base = rel[0].cb
@@ -3210,6 +3281,9 @@ function overNaturalNT(seat: Seat, cb: ParsedBid, u: Undisturbed, k: number): Ca
       }
       if (cb.strain === 'NT' && L === 1) return R('inbjudan', `2 sang — inbjudan till 3 sang: 8–9 hp balanserad, ingen 4-korts högfärg.`)
       if (cb.strain === 'NT' && L === 2) return R('3NT till spel', `3 sang — till spel mittemot ${mot} balanserad.`)
+    }
+    if (cb.level === 3 && isMinor(cb.strain) && L === 1) {
+      return R(LÅGFÄRGSKRAV, `3${sym} — naturligt: 6+ ${name}, utgångskrav med slamintresse. Partnern visar högfärgsstopp: 3 sang = båda, 3♥/3♠ = bara den, 4${sym} = ingen.`)
     }
     if (cb.level === L + 2 && cb.strain !== 'NT' && L === 1) {
       return N(`3${sym} — naturligt: 6+ ${name} med utgångsstyrka och slamintresse. Utgångskrav.`, 'utgangskrav')
@@ -3264,6 +3338,11 @@ function overNaturalNT(seat: Seat, cb: ParsedBid, u: Undisturbed, k: number): Ca
     }
     if (same(r, L + 1, 'NT') && L === 1) {
       if (same(cb, 3, 'NT')) return R('accepterar inbjudan', `3 sang — accepterar inbjudan (16–17 hp).`)
+    }
+    if (r.level === 3 && isMinor(r.strain) && L === 1) {
+      if (same(cb, 3, 'NT')) return R(LÅGFÄRGSKRAV_SVAR, `3 sang — stopp i båda högfärgerna.`, 'ej-krav')
+      if (cb.level === 3 && isMajor(cb.strain)) return R(LÅGFÄRGSKRAV_SVAR, `${B(cb)} — stopp i ${name} men inte i ${NAME[otherMajor(cb.strain)]}. Krav. Säger inget om längd.`)
+      if (same(cb, 4, r.strain)) return R(LÅGFÄRGSKRAV_SVAR, `${B(cb)} — inget högfärgsstopp; ${name} blir trumf. Krav till 5${sym}.`)
     }
     if (r.level === 3 && r.strain !== 'NT' && L === 1) {
       if (same(cb, 3, 'NT')) return N(`3 sang — inget stöd för partnerns ${NAME[r.strain]}; till spel i sang.`, 'avslut')
@@ -3325,6 +3404,9 @@ function overNaturalNT(seat: Seat, cb: ParsedBid, u: Undisturbed, k: number): Ca
       if (same(cb, 3, 'NT')) return R('till spel', `3 sang — till spel efter minorfrågan.`)
       if (isMinor(cb.strain)) return N(`${B(cb)} — sätter ${name} som trumf, slamintresse.`, below(cb, 'slamintresse'))
     }
+    if (mine.level === 3 && isMinor(mine.strain) && L === 1 && same(cb, 4, mine.strain)) {
+      return R('sätter trumfen (krav)', `${B(cb)} — sätter ${name} som trumf: utgångskrav, slamintresse. Partnern visar sin billigaste kontroll, sedan essfråga eller 5${sym}.`, 'utgangskrav')
+    }
     if (mine.level === 3 && mine.strain !== 'NT' && L === 1 && (cb.strain === mine.strain || cb.strain === 'NT') && isGameLevel(cb)) {
       return R('till spel', `${B(cb)} — utgång till spel.`)
     }
@@ -3339,6 +3421,13 @@ function overNaturalNT(seat: Seat, cb: ParsedBid, u: Undisturbed, k: number): Ca
       if (c) return c
       // Svararens kvantitativa 4NT efter transfern: 6 i högfärgen / 6 sang = accept, pass = avböjer.
       if (same(inv, 4, 'NT') && cb.level === 6) return R('accepterar slaminbjudan', `${B(cb)} — accepterar den kvantitativa slaminbjudan (maximum${cb.strain !== 'NT' ? ', med 3-korts stöd' : ''}).`)
+    }
+    // Ny färg på 3-läget efter överföringen = utgångskrav, ingen inbjudan (#138/#139).
+    const mål = L === 1 && same(rel[1].cb, 2, 'D') ? 'H' : L === 1 && same(rel[1].cb, 2, 'H') ? 'S' : null
+    if (mål && inv.level === 3 && inv.strain !== 'NT' && inv.strain !== mål) {
+      if (same(cb, 3, mål)) return R('stöd efter transfer (krav)', `${B(cb)} — tre kort i partnerns ${name}: trumfen är satt, utgångskravet står.`)
+      if (same(cb, 3, 'NT')) return R('till spel', `3 sang — högst två kort i partnerns ${NAME[mål]}, till spel.`)
+      if (cb.level === 4 && isMajor(cb.strain)) return R('väljer högfärgsutgång', `${B(cb)} — väljer utgång i ${name}.`)
     }
     if (isGameLevel(cb)) return R('accepterar inbjudan', `${B(cb)} — accepterar partnerns inbjudan (mer än minimum).`)
     if (cb.strain === inv.strain || (isMajor(cb.strain) && cb.level === 3)) return R('avböjer inbjudan: rättelse', `${B(cb)} — minimum: avböjer inbjudan och rättar till ${name} som slutkontrakt (3-korts stöd). Partnern passar.`)

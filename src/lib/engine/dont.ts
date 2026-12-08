@@ -65,12 +65,11 @@ export function advanceDONT(hand: Hand, partnerCall: string): ResponseResult {
     const relaySym = partnerCall === '2C' ? '2♦' : '2♥'
     return { call: relay, rule: 'DONT pass-eller-rätta', explanation: `Korthet i ${SYM[shown]} → ${relaySym} (pass-eller-rätta: partnern rättar till sin högre färg).` }
   }
-  // Efter 2♥ (hjärter+spader): med högst två hjärter och 4+ spader väljs
-  // spader — 2♠ till spel (felrapport #83: ♠AKJT9 ♥A3 passade 2♥). Annars
-  // passa (3-2 räcker inte: 2♥ säger inget om vilken högfärg partnern har
-  // längst, så vi rör den inte i onödan).
-  if (partnerCall === '2H' && len.hearts <= 2 && len.spades >= 4) {
-    return { call: '2S', rule: 'DONT pass-eller-rätta', explanation: `Högst två hjärter och 4+ spader mot partnerns 2♥ (♥+♠) → 2♠ (till spel).` }
+  // Efter 2♥ (hjärter+spader, 5-4+): välj alltid den LÄNGSTA högfärgen, lika
+  // långa → pass (ägarbeslut 2026-12-08, felrapport #142: ♠T963 ♥AK3 passade).
+  // Ersätter #83-gränsen "högst två hjärter och 4+ spader".
+  if (partnerCall === '2H' && len.spades > len.hearts) {
+    return { call: '2S', rule: 'DONT pass-eller-rätta', explanation: `Fler spader än hjärter mot partnerns 2♥ (♥+♠) → 2♠ (till spel).` }
   }
   // Efter 2♥ med hjärterstöd, eller 2♠ (enfärg): passa.
   return { call: 'P', rule: 'pass', explanation: 'stöd i partnerns visade färg → pass.' }

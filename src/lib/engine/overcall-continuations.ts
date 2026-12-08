@@ -25,9 +25,9 @@ import { dummyPoints, pointsWithFloor } from './evaluation'
 import { hcp, lengths } from './hand'
 import { penaltyDouble } from './doubles'
 import { hasStopper } from './overcalls'
-import { openerRebidAfter1NTResponse } from './rebids'
+import { openerRebidAfter1NTResponse, openerThirdBidIn1NTAuction } from './rebids'
 import type { ResponseResult } from './responses'
-import { responderRebidIn1NTAuction } from './responder-rebids'
+import { placeAfterTransferSupport, responderRebidIn1NTAuction } from './responder-rebids'
 import { respondTo1NT } from './responses-nt'
 import { side } from './play'
 
@@ -192,6 +192,24 @@ export function our1NTOvercall(f: AuctionFacts): { overcaller: Seat } | null {
 }
 
 /**
+ * Hur många hp vårt 1NT-inkliv ligger UNDER 15–17-skalan: balanseringens 1NT
+ * (deras öppning, två pass) visar 11–14 → 3; direkt sits (15–18) → 0.
+ * Ägarbeslut 2026-12-08, felrapport #138/#139: mot 11–14 är 11–12 inbjudan och
+ * 13+ utgång. Läses ur auktionen, aldrig ur handen.
+ */
+export function ntOvercallSvagare(f: AuctionFacts): number {
+  const open = theirOneSuitOpening(f)
+  if (!open || !our1NTOvercall(f)) return 0
+  const [a, b, c] = f.history.slice(open.index + 1)
+  return a?.bid === 'P' && b?.bid === 'P' && c?.bid === '1NT' ? 3 : 0
+}
+
+/** Har inget hänt sedan `call` utom pass och ev. deras dubbling (som inte tar någon budyta)? */
+function onlyPassOrTheirDoubleSince(f: AuctionFacts, call: ResolvedCall): boolean {
+  return f.history.slice(f.history.indexOf(call) + 1).every((c) => c.bid === 'P' || (c.bid === 'X' && side(c.seat) !== side(f.seat)))
+}
+
+/**
  * PARTNERN klev in 1NT och det är advancerns (`seat`) tur att svara första gången,
  * ostört (RHO passade) → sangsystemet (`respondTo1NT`, §4.3 systems on): Stayman/
  * transfer/Texas/MSS. Uppföljning felrapport #53.
@@ -203,7 +221,7 @@ export function advancerRespondsTo1NTOvercall(hand: Hand, f: AuctionFacts): Kuns
   if (f.history.some((c) => c.seat === f.seat && c.bid !== 'P')) return null
   const last = f.lastNonPass
   if (!last || last.seat !== oc.overcaller || last.bid !== '1NT') return null
-  const res = respondTo1NT(hand)
+  const res = respondTo1NT(hand, ntOvercallSvagare(f))
   return { call: res.call, rule: res.rule, explanation: res.explanation }
 }
 
@@ -250,7 +268,7 @@ export function overcallerAnswersAdvance(hand: Hand, f: AuctionFacts): Kunskap |
   if (!f.lastNonPass || f.lastNonPass !== ourContracts[1]) return null
   const rule = ntResponseRule(1, ourContracts[1].bid)
   if (!rule) return null
-  const res = openerRebidAfter1NTResponse({ call: ourContracts[1].bid, rule, explanation: '' }, hand)
+  const res = openerRebidAfter1NTResponse({ call: ourContracts[1].bid, rule, explanation: '' }, hand, ntOvercallSvagare(f))
   if (!res) return null
   return { call: res.call, rule: res.rule, explanation: res.explanation }
 }
@@ -308,12 +326,25 @@ export function advancerRebidsAfter1NTOvercall(hand: Hand, f: AuctionFacts): Kun
   const oc = our1NTOvercall(f)
   if (!oc || oc.overcaller !== f.partner) return null
   const ours = f.ourContractBids
+  const svagare = ntOvercallSvagare(f)
+  // Överföring – 2M – min nya färg (utgångskrav) – partnerns 3M: placera utgången.
+  if (ours.length === 5 && ['2D', '2H'].includes(ours[1].bid) && /^3[CDH]$/.test(ours[3].bid) && onlyPassOrTheirDoubleSince(f, ours[4])) {
+    const k = placeAfterTransferSupport(ours[1].bid, ours[4].bid, hand, svagare)
+    return k ? { call: k.call, rule: k.rule, explanation: k.explanation } : null
+  }
   if (ours.length !== 3) return null
   if (ours[0].bid !== '1NT' || ours[0].seat !== f.partner) return null // partnerns inkliv
   if (ours[1].seat !== f.seat) return null // mitt systemsvar
   if (ours[2].seat !== f.partner) return null // partnerns fullföljning
-  if (!f.lastNonPass || f.lastNonPass !== ours[2]) return null // ostört (partnerns svar senast)
   const responseRule = ntResponseRule(1, ours[1].bid)
+  // Balanseringens 1NT (11–14, #138/#139): hela systemet, även överföringarna
+  // och inbjudningarna (inklivaren dömer dem i `overcallerThirdAfter1NT`).
+  if (svagare && responseRule && onlyPassOrTheirDoubleSince(f, ours[2])) {
+    const superaccept = responseRule === 'Jacoby-transfer' && ours[2].bid.startsWith('3')
+    const k = responderRebidIn1NTAuction({ call: ours[1].bid, rule: responseRule, explanation: '' }, { call: ours[2].bid, rule: superaccept ? 'superaccept' : '', explanation: '' }, hand, svagare)
+    if (k && (k.call === 'P' || legalCalls(f.history, f.seat).includes(k.call as Bid))) return { call: k.call, rule: k.rule, explanation: k.explanation }
+  }
+  if (!f.lastNonPass || f.lastNonPass !== ours[2]) return null // ostört (partnerns svar senast)
   // Avgränsat till STAYMAN-vägen (live-provsfyndet: garbage 5-5 / Smolen 5-4).
   // Transfer-fortsättningarna över inklivet sköts av det gamla lagret som förut
   // — att fånga dem här ändrade fungerande auktioner (utgång → dellek).
@@ -330,6 +361,32 @@ export function advancerRebidsAfter1NTOvercall(hand: Hand, f: AuctionFacts): Kun
   if (res.rule === 'inbjudan') return null
   if (res.call !== 'P' && !legalCalls(f.history, f.seat).includes(res.call)) return null // olagligt → gamla lagret
   return { call: res.call, rule: res.rule, explanation: res.explanation }
+}
+
+/**
+ * JAG klev in 1NT, partnern svarade med Stayman/överföring, jag fullföljde och
+ * partnern bjöd igen: samma tredje bud som efter en 1NT-öppning (inbjudan, ny
+ * färg = utgångskrav → 3M med tre kort, annars 3NT; 3NT = välj utgång). Deras X
+ * på vägen ändrar inget. Felrapport #138/#139 (förr 5♣ på "stöd" med tre spader).
+ */
+export function overcallerThirdAfter1NT(hand: Hand, f: AuctionFacts): Kunskap | null {
+  const oc = our1NTOvercall(f)
+  if (!oc || oc.overcaller !== f.seat) return null
+  const ours = f.ourContractBids
+  if (ours.length !== 4 || ours[1].seat !== f.partner || ours[2].seat !== f.seat || ours[3].seat !== f.partner) return null
+  if (f.theirContractBids.length !== 1 || !onlyPassOrTheirDoubleSince(f, ours[3])) return null
+  const rule = ntResponseRule(1, ours[1].bid)
+  if (rule !== 'Stayman' && rule !== 'Jacoby-transfer') return null
+  const steg = (c: ResolvedCall, r: string): ResponseResult => ({ call: c.bid, rule: r, explanation: '' })
+  if (rule === 'Jacoby-transfer' && ours[3].bid === '3NT') {
+    const m: Suit = ours[1].bid === '2D' ? 'hearts' : 'spades'
+    const stöd = lengths(hand)[m] >= 3
+    return stöd
+      ? { call: `4${letterOfSuit(m)}`, rule: 'till spel', explanation: `Partnerns 3NT efter överföringen = välj utgång: 3+ stöd i ${SWE_SYM[letterOfSuit(m)]} → 4${SWE_SYM[letterOfSuit(m)]}.` }
+      : { call: 'P', rule: 'pass', explanation: `Partnerns 3NT efter överföringen = välj utgång: utan 3-stöd i ${SWE_SYM[letterOfSuit(m)]} → pass.` }
+  }
+  const k = openerThirdBidIn1NTAuction(steg(ours[1], rule), steg(ours[2], ''), steg(ours[3], ''), hand, ntOvercallSvagare(f))
+  return k && (k.call === 'P' || legalCalls(f.history, f.seat).includes(k.call as Bid)) ? { call: k.call, rule: k.rule, explanation: k.explanation } : null
 }
 
 // ============================================================================

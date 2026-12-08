@@ -618,8 +618,9 @@ export function openerThirdAfterSemiForcingRebid(hand: Hand, M: Major, respSuit:
 
 // === Punkt 9: öppnarens fullföljanden efter 1NT-svar, §4.3 ==================
 
-export function openerRebidAfter1NTResponse(response: ResponseResult, hand: Hand): ResponseResult | null {
-  const p = hcp(hand)
+export function openerRebidAfter1NTResponse(response: ResponseResult, hand: Hand, svagare = 0): ResponseResult | null {
+  // `svagare`: 3 när sangen var balanseringens 11–14 (som i `respondTo1NT`).
+  const p = hcp(hand) + svagare
   const len = lengths(hand)
 
   switch (response.rule) {
@@ -629,7 +630,7 @@ export function openerRebidAfter1NTResponse(response: ResponseResult, hand: Hand
       return { call: '2D', rule: 'Stayman-svar', explanation: 'ingen 4+ högfärg → 2♦.' }
     case 'Jacoby-transfer': {
       const target: Suit = response.call === '2D' ? 'hearts' : 'spades'
-      if (len[target] >= 4 && p >= 17) return { call: `3${BID[target]}`, rule: 'superaccept', explanation: `4+ stöd + max → 3${SYM[target]} (superaccept).` }
+      if (len[target] >= 4 && hcp(hand) >= 17) return { call: `3${BID[target]}`, rule: 'superaccept', explanation: `4+ stöd + max → 3${SYM[target]} (superaccept).` }
       return { call: `2${BID[target]}`, rule: 'fullföljd transfer', explanation: `fullföljer transfern → 2${SYM[target]}.` }
     }
     case 'Texas': {
@@ -646,7 +647,7 @@ export function openerRebidAfter1NTResponse(response: ResponseResult, hand: Hand
       // en 15:a med 5-korts färg, bra ess/tior eller en tät honnörsklump (AKQ)
       // spelar som en 16:a och accepterar; en platt quack-15:a avböjer. Golvat
       // vid HP. Frö 20260744: ♠T72 ♥A83 ♦QT97 ♣AKQ = 15 hp → 3NT (600 fanns).
-      const ntp = Math.max(p, notrumpPoints(hand))
+      const ntp = Math.max(p, notrumpPoints(hand) + svagare)
       return ntp >= 16 ? { call: '3NT', rule: 'accepterar inbjudan', explanation: `Accepterar inbjudan → 3NT.` } : { call: 'P', rule: 'rebid: pass', explanation: `Minimum → pass.` }
     }
     case '3NT till spel':
@@ -1150,8 +1151,9 @@ export function openerThirdBidIn1NTAuction(
   rebid: ResponseResult,
   second: ResponseResult,
   hand: Hand,
+  svagare = 0, // 3 när sangen var balanseringens 11–14 (som i `respondTo1NT`)
 ): ResponseResult | null {
-  const p = hcp(hand)
+  const p = hcp(hand) + svagare
   const len = lengths(hand)
 
   /**
@@ -1160,12 +1162,12 @@ export function openerThirdBidIn1NTAuction(
    * som den direkta 2NT-inbjudan i `openerRebidAfter1NTResponse`).
    */
   const accepts = (trump: Suit | null): boolean =>
-    p >= 16 || (p === 15 && trump !== null && len[trump] >= 5) || (trump === null && notrumpPoints(hand) >= 16)
+    p >= 16 || (p === 15 && trump !== null && len[trump] >= 5) || (trump === null && notrumpPoints(hand) + svagare >= 16)
 
   const acceptGame = (call: string, why: string): ResponseResult =>
-    ({ call, rule: 'accepterar inbjudan', explanation: `Maximum (16–17) – ${why} → ${pretty(call)}.` })
+    ({ call, rule: 'accepterar inbjudan', explanation: `Maximum (${svagare ? '13–14' : '16–17'}) – ${why} → ${pretty(call)}.` })
   const decline = (why: string): ResponseResult =>
-    ({ call: 'P', rule: 'pass', explanation: `Minimum (15) – ${why} → passar inbjudan.` })
+    ({ call: 'P', rule: 'pass', explanation: `Minimum${svagare ? '' : ' (15)'} – ${why} → passar inbjudan.` })
 
   // ---- Stayman (1NT–2♣) ----------------------------------------------------
   if (response.rule === 'Stayman') {
@@ -1222,6 +1224,18 @@ export function openerThirdBidIn1NTAuction(
         ? acceptGame(`4${BID[target]}`, `accepterar inbjudan mot partnerns 6+ ${SYM[target]}`)
         : decline(`partnerns 6+ ${SYM[target]} till trots – inget extra`)
     }
+    // Ny färg på 3-läget = utgångskrav (felrapport #138/#139, 2026-12-08).
+    // 2♥–2♠–3♥ är 5-5 i högfärgerna: välj den längsta. Annars 5+ i högfärgen
+    // och 4+ i den bjudna: trekortsstödet visas med 3M, utan stöd 3NT.
+    if (target === 'spades' && second.call === '3H') {
+      const m: Suit = len.spades > len.hearts ? 'spades' : 'hearts'
+      return { call: `4${BID[m]}`, rule: 'väljer högfärgsutgång', explanation: `Partnern visade 5-5 i högfärgerna → 4${SYM[m]} (min längsta).` }
+    }
+    if (/^3[CDHS]$/.test(second.call) && !(target === 'hearts' && second.call === '3S')) {
+      return len[target] >= 3
+        ? { call: `3${BID[target]}`, rule: 'stöd efter transfer (krav)', explanation: `Partnern visade 5+ ${SYM[target]} och en sidofärg (utgångskrav); tre kort i ${SYM[target]} → 3${SYM[target]} (trumfen satt, 5-3-fit).` }
+        : { call: '3NT', rule: 'till spel', explanation: `Partnern visade 5+ ${SYM[target]} och en sidofärg (utgångskrav); utan 3-stöd → 3NT.` }
+    }
     // 2NT = inbjudan med exakt 5-korts högfärg, balanserad: välj färg efter fit.
     if (second.call === '2NT') {
       const fit = len[target] >= 3
@@ -1233,7 +1247,7 @@ export function openerThirdBidIn1NTAuction(
       // Minimum MED fit: rätta till 3M (5-3-fiten spelar bättre än 2NT).
       if (fit) {
         return { call: `3${BID[target]}`, rule: 'avböjer inbjudan: rättelse',
-          explanation: `Minimum (15) – avböjer men rättar till 5-3-fiten i ${SYM[target]} → 3${SYM[target]}.` }
+          explanation: `Minimum${svagare ? '' : ' (15)'} – avböjer men rättar till 5-3-fiten i ${SYM[target]} → 3${SYM[target]}.` }
       }
       return decline('ingen fit och ingen extra styrka')
     }

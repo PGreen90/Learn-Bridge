@@ -1183,7 +1183,7 @@ describe('R1-fynd #5 – svar på takeout-X av en svag tvåa (ej 1-lägesantagan
 // Fynd #2 delbit 1 – DONT mot deras 1NT (systembok §7.5) inkopplad i budlådan.
 // Ägarbeslut 2026-07-04: golv 8 hp direkt / 6 hp balansering + rätt form.
 describe('Fynd #2 delbit 1 – DONT mot deras 1NT', () => {
-  it('direkt tvåfärg: E 1NT – S 2♥ (5-4 hjärter/spader), advancern passar', () => {
+  it('direkt tvåfärg: E 1NT – S 2♥ (5-4 hjärter/spader), advancern väljer längsta högfärgen (#142)', () => {
     const deal = dealOf('E', {
       E: 'S:A5 H:KQ4 D:Q432 C:KJ32',   // 15 → 1NT
       S: 'S:KQ1098 H:KJ32 D:5 C:432',  // 5-4 S/H, 11 hp → 2♥ (lägre färgen visar ♥+♠)
@@ -1191,7 +1191,7 @@ describe('Fynd #2 delbit 1 – DONT mot deras 1NT', () => {
       N: 'S:762 H:A5 D:KT98 C:T985',
     })
     expect(decideCall(deal, [call('E', '1NT')], 'S')).toMatchObject({ bid: '2H', rule: 'DONT tvåfärg' })
-    expect(decideCall(deal, [call('E', '1NT'), call('S', '2H'), call('W', 'P')], 'N').bid).toBe('P')
+    expect(decideCall(deal, [call('E', '1NT'), call('S', '2H'), call('W', 'P')], 'N').bid).toBe('2S') // 3-2 → 5-3-fiten
   })
 
   it('direkt enfärg: E 1NT – S X – (P) – N 2♣ (relä) – (P) – S 2♥ (rättelse)', () => {

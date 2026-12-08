@@ -181,6 +181,8 @@ const ALL_ENGINE_RULES: string[] = [
   'störd inverterad: utgång efter utgångskravet', 'störd inverterad: svararen stöder nya färgen',
   'svar på kontrollhopp: kontrollbud', 'svar på kontrollhopp: ingen kontroll', 'efter kontrollsvaret: stannar i utgång',
   'stört MSS efter 1NT-inkliv: 3NT',
+  // 2026-12-08: felrapport #135 (1NT–3m) och #138/#139 (ny färg efter överföringen).
+  'lågfärg, slamintresse (1NT)', 'stoppsvar på lågfärgen (1NT)', 'stöd efter transfer (krav)',
   // 2026-11-16: redubblingens betydelse (ägarstruktur, förslag #128).
   'pass på partnerns redubbling',
   'redubbling (tre stöd)', 'stödredubbling', 'ny färg över X', '1NT över X',

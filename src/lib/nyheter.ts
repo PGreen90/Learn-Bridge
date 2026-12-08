@@ -27,6 +27,20 @@ export interface Nyhet {
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.16',
+    datum: '2026-12-08',
+    punkter: [
+      {
+        rubrik: 'Nytt bud: 3♣ och 3♦ över 1NT',
+        text: 'Visar en stark hand med lång lågfärg och slamintresse. Partnern får inte passa.',
+      },
+      {
+        rubrik: 'Säkrare bud i störda lägen',
+        text: 'Bottarna hittar rätt efter 2♣ med inkliv och efter en dubblad splinter.',
+      },
+    ],
+  },
+  {
     version: '1.0.15',
     datum: '2026-12-08',
     punkter: [
