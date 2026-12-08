@@ -1224,6 +1224,15 @@ export function openerThirdBidIn1NTAuction(
         ? acceptGame(`4${BID[target]}`, `accepterar inbjudan mot partnerns 6+ ${SYM[target]}`)
         : decline(`partnerns 6+ ${SYM[target]} till trots – inget extra`)
     }
+    // 2♦–2♥–2♠ = 5-5 i högfärgerna, inbjudan (8–9): åttakortsfiten är säker, välj
+    // den längsta. Maximum → utgång; minimum → pass på 2♠, 3♥ med längre hjärter.
+    if (target === 'hearts' && second.call === '2S') {
+      const m: Suit = len.spades > len.hearts ? 'spades' : 'hearts'
+      if (accepts(m)) return acceptGame(`4${BID[m]}`, `partnern visade 5-5 i högfärgerna, ${SYM[m]} är min bästa`)
+      return len.hearts > len.spades
+        ? { call: '3H', rule: 'avböjer inbjudan: rättelse', explanation: `Minimum${svagare ? '' : ' (15)'} – partnern visade 5-5 i högfärgerna och mina hjärter är längre → 3♥ (till spel).` }
+        : decline('partnern visade 5-5 i högfärgerna, spaderfiten räcker på 2-läget')
+    }
     // Ny färg på 3-läget = utgångskrav (felrapport #138/#139, 2026-12-08).
     // 2♥–2♠–3♥ är 5-5 i högfärgerna: välj den längsta. Annars 5+ i högfärgen
     // och 4+ i den bjudna: trekortsstödet visas med 3M, utan stöd 3NT.

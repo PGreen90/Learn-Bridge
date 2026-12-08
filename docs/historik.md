@@ -17,8 +17,8 @@
 - **#137/#141:** 2♣ stört efter svararens bud, Gerber efter negativ dubbling (§7.9).
 - **#138/#139:** balanseringens 1NT är 11–14, svararen kräver 3 poäng mer; 3M visar stöd (§4.3, §7.1).
 - **#142:** mot DONT 2♥ väljs den längsta högfärgen, även 3–2 (§7.6).
-- Facit: `auction-felrapport-135/136-140/137-141/138-139/142`. Kvarvarande hål: `docs/senare.md`
-  "Ur felrapporterna #135–#142".
+- Facit: `auction-felrapport-135/136-140/137-141/138-139/142`. De fem hål som
+  sågs på vägen lagades samma dag (§9): facit `auction-fem-hal.test.ts`.
 
 ## 2026-12-04…05 (motspelsmodulen `/motspel` — sex teman + färgpreferens efter attityd)
 - **Ägarbeslut 12-04/05:** motspelet tränas som budträningen (temat = spelläge,

@@ -60,3 +60,19 @@ export function sangEfterNegativX(history: ResolvedCall[]): { dubblaren: Seat; e
   if (rest.some((c) => !same(c.seat, open.seat) && c.bid !== 'P')) return null
   return { dubblaren: x.seat, efter: rest.filter((c) => same(c.seat, open.seat)) }
 }
+
+/**
+ * De DUBBLAR efter vår 1NT–Stayman/överföring–öppnarens svar (2♥–2♠–X): auktionen
+ * med deras X lästa som pass, när varje X ligger efter öppnarens svar, de inte
+ * bjudit något och vi inte redubblat. Annars null (X av själva 2♣/2♦/2♥ har egna
+ * regler). Hål ur felrapporterna #135–#142, 2026-12-08.
+ */
+export function sangsvarXSomPass(history: ResolvedCall[]): ResolvedCall[] | null {
+  const i = history.findIndex((c) => c.bid !== 'P')
+  const [öppning, p1, svar, p2, återbud] = i < 0 ? [] : history.slice(i)
+  if (öppning?.bid !== '1NT' || p1?.bid !== 'P' || !['2C', '2D', '2H'].includes(svar?.bid) || p2?.bid !== 'P' || !återbud || !isBid(återbud.bid)) return null
+  const rest = history.slice(i + 5)
+  const deras = rest.filter((c) => !same(c.seat, öppning.seat) && c.bid !== 'P')
+  if (!deras.length || deras.some((c) => c.bid !== 'X') || rest.some((c) => c.bid === 'XX')) return null
+  return history.map((c) => (deras.includes(c) ? ({ ...c, bid: 'P' as Bid }) as ResolvedCall : c))
+}

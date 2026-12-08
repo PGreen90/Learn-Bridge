@@ -24,7 +24,7 @@ import { forcingOf, isAlertRule, ruleInfo } from './rules'
 import { PUPPET } from './responses-2nt'
 import { LÅGFÄRGSKRAV, LÅGFÄRGSKRAV_SVAR } from './responses-nt'
 import { senCueLage } from './sen-cue-continuations'
-import { inklivEfter2cSvar, sangEfterNegativX, stord2cSomOstord } from './stort-som-ostort'
+import { inklivEfter2cSvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstord } from './stort-som-ostort'
 import { cueRaiseSequenceIn, cueRaiseSteg } from './cue-raise-sequence'
 
 /** Hur säker tolkningen är. Visas för användaren så hen vet hur mycket att lita på. */
@@ -447,6 +447,7 @@ function interpretSenCue(call: ResolvedCall, prior: ResolvedCall[]): CallInterpr
  * (`stort-som-ostort.ts`):
  *  · 2♣–svar–(inkliv): öppnarens ostörda bud och allt därefter läses som ostört;
  *    X efter väntebudet 2♦ är §7.9-dubblingen.
+ *  · vår 1NT där de dubblar efter öppnarens svar på Stayman/överföring: som ostört.
  *  · sang efter vår negativa dubbling: 4♣ = Gerber, 4NT = kvantitativt.
  *  · vårt 1NT-INKLIV: fortsättningen läses som efter en 1NT-öppning (systems on);
  *    balanseringens 11–14 har tre hp högre gränser.
@@ -465,6 +466,9 @@ function interpretSomOstort(call: ResolvedCall, prior: ResolvedCall[]): CallInte
       return interpretStrong2cContested(call, passat)
     }
   }
+
+  const utanX = viÖppnade && parseBid(call.bid) ? sangsvarXSomPass(prior) : null
+  if (utanX) return deriveUndisturbed(call, utanX)
 
   const s = viÖppnade ? sangEfterNegativX(prior) : null
   if (s) {
@@ -2470,7 +2474,7 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
   // (8) KOOPERATIV/STRAFF DUBBLING — låg dubbling där vår sida redan bjudit men
   //     ingen maximal-sits: värden + kort i färgen, ej krav (partnern väljer
   //     straff, bud eller pass). Registrets 'straffdubbling' bär ej krav.
-  return R('straffdubbling', `Kooperativ dubbling — visar värden och oftast kort i ${doubledName}. Ingen ren straffdubbling: partnern väljer att straffa, bjuda vidare eller passa.`)
+  return R('straffdubbling', `Kooperativ dubbling — visar värden och längd eller honnörer i ${doubledName}. Ingen ren straffdubbling: partnern väljer att straffa, bjuda vidare eller passa.`)
 }
 
 function interpretRedouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation {
