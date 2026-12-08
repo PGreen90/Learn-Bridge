@@ -27,6 +27,20 @@ export interface Nyhet {
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.15',
+    datum: '2026-12-08',
+    punkter: [
+      {
+        rubrik: 'Nytt: Motspelsträning',
+        text: 'Sex teman på ett ställe: utspel, attityd, räkning, sak, färgpreferens, fortsätt eller byt.',
+      },
+      {
+        rubrik: 'Facit direkt',
+        text: 'Du lägger ditt kort och ser direkt vilket kort rebidz lägger och varför.',
+      },
+    ],
+  },
+  {
     version: '1.0.14',
     datum: '2026-12-04',
     punkter: [
