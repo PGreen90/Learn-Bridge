@@ -12,24 +12,26 @@ import { NyhetsRuta, VersionsKnapp } from './Nyheter'
 import pkg from '../../package.json'
 import { Byt } from './Byt'
 import { VaxUrNav } from './VaxUr'
+import { t as katalog, useT } from '../i18n/sprak'
 
+// Etiketterna bor i språkkatalogen (språkplanen etapp 1): `nyckel` pekar in i t.nav.
 const NAV = [
-  { to: '/', label: 'Hem', end: true },
-  { to: '/budtraning', label: 'Budträning', end: false },
-  { to: '/motspel', label: 'Motspel', end: false },
-  { to: '/budvisning', label: 'Budvisning', end: false },
-  { to: '/spela-kort', label: 'Spela kort', end: false },
-  { to: '/spela-med-vanner', label: 'Spela med vänner', end: false },
-  { to: '/budsystem', label: 'Budsystem', end: false },
-  { to: '/installningar', label: 'Inställningar', end: false },
-]
+  { to: '/', nyckel: 'home', end: true },
+  { to: '/budtraning', nyckel: 'biddingPractice', end: false },
+  { to: '/motspel', nyckel: 'defensivePlay', end: false },
+  { to: '/budvisning', nyckel: 'watchBidding', end: false },
+  { to: '/spela-kort', nyckel: 'playHand', end: false },
+  { to: '/spela-med-vanner', nyckel: 'playWithFriends', end: false },
+  { to: '/budsystem', nyckel: 'biddingSystem', end: false },
+  { to: '/installningar', nyckel: 'settings', end: false },
+] as const
 
 /** Diskret laddningsindikator medan en lat-laddad sida hämtas: guldspadern
  *  som andas mjukt (faceliften 2026-08-02 — ersatte den generiska snurrande
  *  ringen; sådana detaljer gör "app" av en webbsida). */
 function PageLoading() {
   return (
-    <div className="flex justify-center py-24" role="status" aria-label="Laddar sidan">
+    <div className="flex justify-center py-24" role="status" aria-label={katalog().nav.loadingPage}>
       <BrandMark bare className="gold-pulse h-10 w-10" />
     </div>
   )
@@ -41,6 +43,7 @@ function PageLoading() {
  *  (impeccable-provet 2026-10-27): hela länkraden mäter ~843 px, så mellan
  *  640 och ~1000 px bröts den till två rader på alla skärmar. */
 export function Layout() {
+  const t = useT()
   const [theme, setTheme] = useState(currentTheme)
   const [menuOpen, setMenuOpen] = useState(false)
   // Mobilmenyns tangentbordsstöd (impeccable-provet 2026-10-27): Escape stänger
@@ -105,8 +108,8 @@ export function Layout() {
       type="button"
       onClick={() => setTheme(toggleTheme())}
       className="focus-ring -my-[4px] flex h-[40px] w-[40px] items-center justify-center rounded-lg text-base hover:bg-white/10 transition-colors"
-      aria-label={theme === 'dark' ? 'Byt till ljust läge' : 'Byt till mörkt läge'}
-      title={theme === 'dark' ? 'Ljust läge' : 'Mörkt läge'}
+      aria-label={theme === 'dark' ? t.theme.switchToLight : t.theme.switchToDark}
+      title={theme === 'dark' ? t.theme.lightMode : t.theme.darkMode}
     >
       <Byt nyckel={theme}>{theme === 'dark' ? '☀️' : '🌙'}</Byt>
     </button>
@@ -144,7 +147,7 @@ export function Layout() {
 
   // Kontots mål + etikett beror på inloggningsläget.
   const accountTo = signedIn ? '/konto' : '/logga-in'
-  const accountLabel = signedIn ? (profile?.display_name ?? 'Mitt konto') : 'Logga in'
+  const accountLabel = signedIn ? (profile?.display_name ?? t.nav.myAccount) : t.nav.logIn
 
   return (
     <div className="min-h-screen bg-surface text-ink">
@@ -169,7 +172,7 @@ export function Layout() {
           </NavLink>
 
           {/* Större skärmar: alla länkar i rad. */}
-          <nav aria-label="Huvudmeny" className="hidden lg:flex flex-wrap items-center gap-1 ml-auto">
+          <nav aria-label={t.nav.mainMenu} className="hidden lg:flex flex-wrap items-center gap-1 ml-auto">
             {NAV.map((item) => (
               <NavLink
                 key={item.to}
@@ -177,7 +180,7 @@ export function Layout() {
                 end={item.end}
                 className={({ isActive }) => navLinkClass(isActive)}
               >
-                {item.label}
+                {t.nav[item.nyckel]}
               </NavLink>
             ))}
             {!authLoading && (
@@ -199,7 +202,7 @@ export function Layout() {
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               className="focus-ring -my-[4px] flex h-[40px] w-[40px] items-center justify-center rounded-lg text-lg hover:bg-white/10 transition-colors"
-              aria-label={menuOpen ? 'Stäng menyn' : 'Öppna menyn'}
+              aria-label={menuOpen ? t.nav.closeMenu : t.nav.openMenu}
               aria-expanded={menuOpen}
               aria-controls="mobilmeny"
             >
@@ -233,7 +236,7 @@ export function Layout() {
             <VaxUrNav
               id="mobilmeny"
               extraRef={menuRef}
-              aria-label="Huvudmeny"
+              aria-label={t.nav.mainMenu}
               className="menu-drop absolute right-3 top-full z-40 mt-2 flex w-60 flex-col gap-1 rounded-2xl bg-white/65 p-2 shadow-xl ring-1 ring-gold-400/30 backdrop-blur-2xl backdrop-saturate-150 dark:bg-club-900/55 lg:hidden"
             >
               {NAV.map((item) => (
@@ -244,7 +247,7 @@ export function Layout() {
                   onClick={() => setMenuOpen(false)}
                   className={({ isActive }) => menuLinkClass(isActive)}
                 >
-                  {item.label}
+                  {t.nav[item.nyckel]}
                 </NavLink>
               ))}
               {!authLoading && (
@@ -308,18 +311,18 @@ export function Layout() {
           }`}
         >
           <div className="flex items-center gap-3 rounded-2xl bg-white/75 px-4 py-2 shadow-xl ring-1 ring-gold-400/40 backdrop-blur-2xl backdrop-saturate-150 dark:bg-club-900/70">
-            <span className="text-sm text-ink">Ny version finns</span>
+            <span className="text-sm text-ink">{t.newVersion.available}</span>
             <button
               type="button"
               onClick={() => nyVersion.update()}
               className="focus-ring rounded-lg bg-emerald-600 px-3 py-1 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
             >
-              Uppdatera
+              {t.newVersion.update}
             </button>
             <button
               type="button"
               onClick={() => setNyVersion(null)}
-              aria-label="Dölj uppdateringsraden"
+              aria-label={t.newVersion.hide}
               className="text-sm text-ink-faint hover:text-ink"
             >
               ✕
@@ -345,17 +348,17 @@ export function Layout() {
               />{' '}
               ·{' '}
               <NavLink to="/om" className="-my-1.5 inline-block py-1.5 underline underline-offset-2 hover:text-ink">
-                Om rebidz
+                {t.footer.about}
               </NavLink>{' '}
               ·{' '}
               <TyckTillKnapp className="-my-1.5 inline-block py-1.5 font-semibold underline underline-offset-2 hover:text-ink" />{' '}
               ·{' '}
               <NavLink to="/integritet" className="-my-1.5 inline-block py-1.5 underline underline-offset-2 hover:text-ink">
-                Integritet
+                {t.footer.privacy}
               </NavLink>{' '}
               ·{' '}
               <NavLink to="/villkor" className="-my-1.5 inline-block py-1.5 underline underline-offset-2 hover:text-ink">
-                Villkor
+                {t.footer.terms}
               </NavLink>
             </p>
           </div>

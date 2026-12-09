@@ -11,8 +11,14 @@ import { setupPwaUpdate } from './pwa-update.ts'
 // Fångar webbläsarens installationsfråga tidigt (den skickas bara en gång).
 import './lib/installera.ts'
 
+import { startaSprak } from './i18n/sprak.ts'
+
 // Fånga inloggningslänkar från mejl innan HashRouter startar (Beslut B etapp 1).
 hoistAuthCallbackToHash()
+
+// Språket väljs innan något ritas (språkplanen etapp 1): ?lang=-flaggan,
+// sparat val, annars svenska (engelskan är dold till etapp 7).
+startaSprak()
 
 // Service workern registreras manuellt (prompt-läget) — se pwa-update.ts.
 setupPwaUpdate()

@@ -13,7 +13,8 @@ import {
 } from '../lib/backend'
 import { setThemeChoice, themeChoice, type ThemeChoice } from '../lib/theme'
 import { isSoundEnabled, setSoundEnabled } from '../lib/sound'
-import { SPEED_LABEL, type PlaySpeed } from './play/tempo'
+import { type PlaySpeed } from './play/tempo'
+import { SPRAK, useSprak, useT, valjSprak, visaSprakval, type SprakKod } from '../i18n/sprak'
 
 // Felrapporterna behöver ingen nyckel i webbläsaren längre (2026-11-11): de
 // skickas via den öppna mottagaren /api/rapport, och nyckeln bor i Vercels miljö.
@@ -93,6 +94,12 @@ function ChoiceRow<T extends string>({
 }
 
 export function Settings() {
+  const t = useT()
+  const s = t.settings
+  // Språkväljaren (språkplanen etapp 1): syns före etapp 7 bara för den som
+  // kommit in via ?lang=en. Pseudospråket (dev) visas som svenska i väljaren.
+  const sprak = useSprak()
+  const [visaSprak] = useState(() => visaSprakval())
   // Spelinställningarna (Etapp D, granskningen 2026-08-02): samma lagrings-
   // nycklar som spelets ⋮-meny — förr fanns de BARA där, gömda mitt i spelet.
   // En ändring här slår igenom när nästa giv/bord monteras.
@@ -111,19 +118,31 @@ export function Settings() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Inställningar">
-        Här hanterar du appen och dina framsteg.
+      <PageHeader title={s.title}>
+        {s.intro}
       </PageHeader>
 
+      {visaSprak && (
+        <Panel>
+          <h2 className="text-lg font-semibold mb-1">{s.languageHeading}</h2>
+          <ChoiceRow<SprakKod>
+            label={s.languageLabel}
+            value={sprak === 'pseudo' ? 'sv' : sprak}
+            options={SPRAK.map((x) => ({ value: x.kod, label: x.namn }))}
+            onChange={valjSprak}
+          />
+        </Panel>
+      )}
+
       <Panel>
-        <h2 className="text-lg font-semibold mb-1">Utseende</h2>
+        <h2 className="text-lg font-semibold mb-1">{s.appearance}</h2>
         <ChoiceRow
-          label="Läge"
+          label={s.theme}
           value={theme}
           options={[
-            { value: 'light', label: 'Ljust' },
-            { value: 'dark', label: 'Mörkt' },
-            { value: 'system', label: 'Följ systemet' },
+            { value: 'light', label: s.themeLight },
+            { value: 'dark', label: s.themeDark },
+            { value: 'system', label: s.themeSystem },
           ]}
           onChange={(v) => {
             setTheme(v)
@@ -133,15 +152,12 @@ export function Settings() {
       </Panel>
 
       <Panel>
-        <h2 className="text-lg font-semibold mb-1">Spelet</h2>
-        <p className="text-xs text-ink-muted mb-2">
-          Samma inställningar finns i ⋮-menyn vid spelbordet. En ändring här
-          gäller från nästa giv.
-        </p>
+        <h2 className="text-lg font-semibold mb-1">{s.game}</h2>
+        <p className="text-xs text-ink-muted mb-2">{s.gameHint}</p>
         <div className="divide-y divide-line">
           <ToggleRow
-            label="Budstöd"
-            hint="motorns hintar och förklaringar i budlådan"
+            label={s.bidAid}
+            hint={s.bidAidHint}
             on={bidHelp}
             onToggle={() => {
               saveBidHelp(!bidHelp)
@@ -149,8 +165,8 @@ export function Settings() {
             }}
           />
           <ToggleRow
-            label="Ljud"
-            hint="diskreta kortljud"
+            label={s.sound}
+            hint={s.soundHint}
             on={sound}
             onToggle={() => {
               setSoundEnabled(!sound)
@@ -158,8 +174,8 @@ export function Settings() {
             }}
           />
           <ToggleRow
-            label="Auto Claim"
-            hint="säkra stick tas automatiskt i slutet av given"
+            label={s.autoClaim}
+            hint={s.autoClaimHint}
             on={autoClaim}
             onToggle={() => {
               saveAutoClaim(!autoClaim)
@@ -167,11 +183,11 @@ export function Settings() {
             }}
           />
           <ChoiceRow
-            label="Tempo"
+            label={s.speed}
             value={speed}
             options={(['lugn', 'normal', 'snabb'] as PlaySpeed[]).map((v) => ({
               value: v,
-              label: SPEED_LABEL[v],
+              label: s.speedOptions[v],
             }))}
             onChange={(v) => {
               savePlaySpeed(v)
@@ -182,19 +198,12 @@ export function Settings() {
       </Panel>
 
       <Panel>
-        <h2 className="text-lg font-semibold mb-2">Nollställ framsteg</h2>
-        <p className="text-ink-soft mb-4">
-          Raderar allt appen sparat i den här webbläsaren (t.ex. vilka frågor du
-          klarat och din Dagens giv-svit). Går inte att ångra.
-        </p>
+        <h2 className="text-lg font-semibold mb-2">{s.resetHeading}</h2>
+        <p className="text-ink-soft mb-4">{s.resetText}</p>
         <Button variant="secondary" onClick={handleReset}>
-          Nollställ mina framsteg
+          {s.resetButton}
         </Button>
-        {done && (
-          <p className="text-accent mt-3">
-            ✓ Klart – framstegen är nollställda.
-          </p>
-        )}
+        {done && <p className="text-accent mt-3">{s.resetDone}</p>}
       </Panel>
 
     </div>

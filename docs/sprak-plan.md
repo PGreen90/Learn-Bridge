@@ -165,13 +165,35 @@ förrän etapp 7. Ingen långlivad gren.
   samma sak alltid heter samma sak.
 - **Grind:** ägaren godkänner ordlistan och produktnamnen.
 
-### Etapp 1 — Ramverket
+### Etapp 1 — Ramverket — BYGGD 2026-12-09 (väntar på grinden)
 - Katalogkärnan, språklistan, detekteringen, språkväljaren i Inställningar,
   `<html lang>` som följer språket, `Intl`-hjälparna, pseudospråket,
-  spärrhaken. Kontokolumnen för språk (ny migration).
+  spärrhaken.
 - Bevis: menyn och Inställningar fungerar på båda språken; pseudospråket visar
   allt som är kvar att flytta.
-- **Grind:** ägaren provar språkbytet på telefonen.
+- **Grind:** ägaren provar språkbytet på telefonen (rebidz.com/?lang=en, sedan
+  Inställningar → Svenska för att gå tillbaka).
+
+**Så blev det (2026-12-09):**
+- Kärnan: `sprak.ts` (aktivt språk i en modulvariabel + `useT()`/`t()`,
+  flaggan, detekteringen, `Intl`-hjälparna), `sv.ts` (källan, typen
+  `Katalog`), `en.ts`, `katalog.ts` (pseudospråket + `medReserv` för
+  ofullständiga framtida språk). Tester: `sprak.test.tsx`.
+- Brytaren `SPRAKVAL_PUBLIKT = false` i `sprak.ts` = engelskan dold. Etapp 7
+  slår om den.
+- Språkvalet sparas i webbläsaren under en egen nyckel, så "Nollställ framsteg"
+  byter inte språk på någon.
+- Spärrhaken: `sparrhake.test.ts` + taklistan `sparrhake-undantag.json` (filer
+  som inte är flyttade än, med antal svenska rader som tak som bara får sjunka).
+  Gäller .tsx-filerna; motorns .ts-filer kommer in i etapp 4. Antal filer kvar:
+  `node -e "console.log(Object.keys(require('./src/i18n/sparrhake-undantag.json')).length)"`.
+- **Flyttat till etapp 6:** kontokolumnen för språk. Den gör nytta först när
+  e-post och notiser ska ha rätt språk, och en databasändring medan engelskan är
+  dold vore risk utan vinst.
+- **Fynd — ägarfråga:** menyraden på datorskärm bryts redan i dag till TVÅ rader
+  på svenska (raden behöver ~930 px, sidhuvudet ger ~890 px; mätt 2026-12-09 vid
+  1024 och 1440 px). Den engelska raden behöver ~1020 px. Lagas inte i etapp 1
+  (utseendet på svenska ska inte ändras utan ägarens beslut).
 
 ### Etapp 2 — Skalet
 - Allt runt spelet: menyn, startsidan, Om, Inställningar, konto- och
@@ -203,6 +225,8 @@ förrän etapp 7. Ingen långlivad gren.
 - **Grind:** ägaren (eller en engelsktalande granskare) läser två valda kapitel.
 
 ### Etapp 6 — Juridik, e-post, appnamn
+- Kontokolumnen för språk (flyttad hit från etapp 1): valet följer med mellan
+  enheter och styr e-postens språk.
 - Privacy policy och Terms på engelska — **ägaren godkänner** texten (juridik).
 - Supabase e-postmallarna på två språk (mallen väljer språk efter kontots
   inställning).
@@ -278,4 +302,4 @@ engelsk Facebook-/marknadsföringstext, ett tredje språk.
 - Katalogen och språkkärnan: mappen `src/i18n/` (etapp 1).
 - Ordlistan: `docs/ordlista-en.md` (etapp 0) — **klar och låst 2026-12-09**.
 - Den engelska boken: `docs/budsystem.en.md` (etapp 5).
-- Kontots språkkolumn: nästa lediga migration i `supabase/migrations/` (etapp 1).
+- Kontots språkkolumn: nästa lediga migration i `supabase/migrations/` (etapp 6).
