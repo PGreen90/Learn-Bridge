@@ -27,6 +27,16 @@ export interface Nyhet {
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.17',
+    datum: '2026-12-09',
+    punkter: [
+      {
+        rubrik: 'Ny: filmen Så funkar rebidz',
+        text: 'En minut med tal som visar appen. Finns under Så funkar rebidz på startsidan.',
+      },
+    ],
+  },
+  {
     version: '1.0.16',
     datum: '2026-12-08',
     punkter: [
