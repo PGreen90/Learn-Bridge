@@ -9,10 +9,13 @@ import { Button } from '../../components/Button'
 import { useAuth } from '../../components/AuthProvider'
 import { updatePassword } from '../../lib/backend/auth'
 import { Field, FormError, FormNote, errorText } from './parts'
+import { useT } from '../../i18n/hooks'
 
 export function NyttLosenord() {
   const navigate = useNavigate()
   const { signedIn, loading } = useAuth()
+  const t = useT()
+  const n = t.auth.newPassword
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -23,7 +26,7 @@ export function NyttLosenord() {
     e.preventDefault()
     setError(null)
     if (password !== repeat) {
-      setError('Lösenorden matchar inte.')
+      setError(n.mismatch)
       return
     }
     setBusy(true)
@@ -40,18 +43,18 @@ export function NyttLosenord() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <PageHeader title="Nytt lösenord" />
+      <PageHeader title={n.title} />
       <Panel>
         {done ? (
-          <FormNote>Lösenordet är uppdaterat. Skickar dig vidare…</FormNote>
+          <FormNote>{n.done}</FormNote>
         ) : !loading && !signedIn ? (
           <div className="space-y-3">
             <FormError>
-              Länken verkar ha gått ut eller redan använts. Begär en ny från "Glömt lösenord".
+              {n.expired}
             </FormError>
             <p className="text-sm text-ink-soft">
               <Link to="/glomt-losenord" className="underline underline-offset-2 hover:text-ink">
-                Begär ny återställningslänk
+                {n.requestNew}
               </Link>
             </p>
           </div>
@@ -60,8 +63,8 @@ export function NyttLosenord() {
             {error && <FormError>{error}</FormError>}
             <Field
               id="password"
-              label="Nytt lösenord"
-              hint="Minst 8 tecken."
+              label={n.label}
+              hint={t.auth.passwordHint}
               type="password"
               autoComplete="new-password"
               minLength={8}
@@ -71,7 +74,7 @@ export function NyttLosenord() {
             />
             <Field
               id="repeat"
-              label="Upprepa lösenord"
+              label={n.repeat}
               type="password"
               autoComplete="new-password"
               minLength={8}
@@ -81,7 +84,7 @@ export function NyttLosenord() {
             />
             <div className="flex justify-end">
               <Button type="submit" disabled={busy}>
-                {busy ? 'Sparar…' : 'Spara lösenord'}
+                {busy ? n.busy : n.submit}
               </Button>
             </div>
           </form>

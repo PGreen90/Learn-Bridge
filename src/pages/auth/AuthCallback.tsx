@@ -12,6 +12,9 @@ import { BrandMark } from '../../components/BrandMark'
 import { exchangeCodeForSession, verifyEmailOtp } from '../../lib/backend/auth'
 import { hamtaMal } from '../../lib/efter-inloggning'
 import { FormError, errorText } from './parts'
+import { t as katalog } from '../../i18n/sprak'
+import { useT } from '../../i18n/hooks'
+import { Rik } from '../../i18n/Rik'
 
 export function AuthCallback() {
   const navigate = useNavigate()
@@ -37,7 +40,7 @@ export function AuthCallback() {
 
     async function run() {
       if (linkError) {
-        setError('Länken gick inte att använda: ' + linkError)
+        setError(katalog().auth.callback.linkFailed({ fel: linkError }))
         return
       }
       try {
@@ -46,7 +49,7 @@ export function AuthCallback() {
         } else if (code) {
           await exchangeCodeForSession(code)
         } else {
-          setError('Ogiltig länk — parametrar saknas.')
+          setError(katalog().auth.callback.invalid)
           return
         }
         navigate(target, { replace: true })
@@ -58,25 +61,31 @@ export function AuthCallback() {
     void run()
   }, [params, navigate])
 
+  const c = useT().auth.callback
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <PageHeader title="Loggar in" />
+      <PageHeader title={c.title} />
       <Panel>
         {error ? (
           <div className="space-y-3">
             <FormError>{error}</FormError>
             <p className="text-sm text-ink-soft">
-              Prova att{' '}
-              <a href="#/logga-in" className="underline underline-offset-2 hover:text-ink">
-                logga in
-              </a>{' '}
-              eller begära en ny länk.
+              <Rik
+                text={c.tryAgain}
+                delar={{
+                  lank: (
+                    <a href="#/logga-in" className="underline underline-offset-2 hover:text-ink">
+                      {c.loginLink}
+                    </a>
+                  ),
+                }}
+              />
             </p>
           </div>
         ) : (
           <div className="flex items-center gap-3 text-ink-soft">
             <BrandMark bare className="gold-pulse h-6 w-6" />
-            <span>Ett ögonblick — vi slutför inloggningen…</span>
+            <span>{c.finishing}</span>
           </div>
         )}
       </Panel>

@@ -13,10 +13,10 @@ import {
   SPRAKVAL_PUBLIKT,
   startaSprak,
   t,
-  useT,
   valjSprak,
   visaSprakval,
 } from './sprak'
+import { useT } from './hooks'
 import { sv } from './sv'
 import { en } from './en'
 import { medReserv, pseudo, pseudoText } from './katalog'

@@ -9,6 +9,12 @@
 // Rutan visas en gång per användare och version, bara på lugna sidor (aldrig
 // över en pågående giv). Alla poster går att läsa igen via versionsnumret i
 // sidfoten.
+//
+// SPRÅK (språkplanen etapp 2): `punkter` är svenskan. Från och med posten EFTER
+// 1.0.17 ska varje post också ha `oversattningar.en` (testet kräver det). Äldre
+// poster finns bara på svenska och visas inte på andra språk.
+
+import type { AktivKod, SprakKod } from '../i18n/sprak'
 
 export interface Nyhetspunkt {
   /** Vad det är — två-tre ord. */
@@ -21,8 +27,22 @@ export interface Nyhet {
   version: string
   /** ISO-datum då versionen släpptes. */
   datum: string
+  /** Punkterna på svenska (källan). */
   punkter: Nyhetspunkt[]
+  /** Samma punkter på andra språk. */
+  oversattningar?: Partial<Record<Exclude<SprakKod, 'sv'>, Nyhetspunkt[]>>
 }
+
+/** Postens punkter på ett språk, eller null om posten saknar det språket.
+ *  Pseudospråket (dev) visar svenskan. */
+export function punkterPa(nyhet: Nyhet, sprak: AktivKod): Nyhetspunkt[] | null {
+  if (sprak === 'sv' || sprak === 'pseudo') return nyhet.punkter
+  return nyhet.oversattningar?.[sprak] ?? null
+}
+
+/** Den sista versionen som bara finns på svenska. Poster efter den måste ha
+ *  engelska (nyheter.test.ts). */
+export const SISTA_ENBART_SVENSKA = '1.0.17'
 
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [

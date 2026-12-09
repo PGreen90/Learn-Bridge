@@ -5,15 +5,22 @@ import { skickaRapport } from '../lib/backend/rapport'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { RAPPORT_KONTAKT } from './FelrapportDialog'
+import { aktivtSprak, t as katalog } from '../i18n/sprak'
+import { useT } from '../i18n/hooks'
+import { Rik } from '../i18n/Rik'
 
 /** Ägarens två frågor till användarna (2026-11-11). */
-export const TYCK_TILL_FRAGOR = ['Vad saknar du på rebidz?', 'Hur kan appen bli bättre?'] as const
+/** De två frågorna på det aktiva språket (de följer med in i rapporten). */
+export function tyckTillFragor(): [string, string] {
+  const f = katalog().feedback
+  return [f.question1, f.question2]
+}
 
 /** Rapporttexten: frågorna som rubriker + var i appen den skrevs. Tomma svar
  *  markeras, så ägaren ser att frågan lämnades obesvarad (inte tappades bort). */
 export function byggTyckTillText(svar: readonly string[], sida: string): string {
-  const delar = TYCK_TILL_FRAGOR.flatMap((fraga, i) => [`**${fraga}**`, svar[i]?.trim() || '_(inget svar)_', ''])
-  delar.push(`**Sida:** ${sida || '/'} · **Version:** ${MOTORSTAMPEL ?? 'utvecklingsbygge'}`)
+  const delar = tyckTillFragor().flatMap((fraga, i) => [`**${fraga}**`, svar[i]?.trim() || '_(inget svar)_', ''])
+  delar.push(`**Sida:** ${sida || '/'} · **Version:** ${MOTORSTAMPEL ?? 'utvecklingsbygge'} · **Språk:** ${aktivtSprak()}`)
   return delar.join('\n')
 }
 
@@ -21,7 +28,10 @@ type Status = 'idle' | 'sending' | 'sent' | 'error'
 
 /** "Tyck till"-dialogen: två öppna frågor, inget konto, ett klick. */
 export function TyckTillDialog({ onClose }: { onClose: () => void }) {
-  const [svar, setSvar] = useState<string[]>(TYCK_TILL_FRAGOR.map(() => ''))
+  const t = useT()
+  const f = t.feedback
+  const fragor = [f.question1, f.question2]
+  const [svar, setSvar] = useState<string[]>(fragor.map(() => ''))
   const [webbplats, setWebbplats] = useState('')
   const [status, setStatus] = useState<Status>('idle')
   const [errorMsg, setErrorMsg] = useState('')
@@ -41,7 +51,7 @@ export function TyckTillDialog({ onClose }: { onClose: () => void }) {
       })
       setStatus('sent')
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : 'Något gick fel.')
+      setErrorMsg(e instanceof Error ? e.message : t.common.somethingWrong)
       setStatus('error')
     }
   }
@@ -49,12 +59,12 @@ export function TyckTillDialog({ onClose }: { onClose: () => void }) {
   if (status === 'sent') {
     return (
       <Dialog onClose={onClose} className="w-full max-w-sm p-4 text-left">
-        <h2 className="text-sm font-bold text-accent">✓ Tack – det här hjälper rebidz att bli bättre!</h2>
+        <h2 className="text-sm font-bold text-accent">{f.thanks}</h2>
         <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-          Allt som skickas in läses. Kom gärna tillbaka när du har fler idéer.
+          {f.thanksText}
         </p>
         <div className="mt-3 flex justify-end">
-          <Button onClick={onClose}>Stäng</Button>
+          <Button onClick={onClose}>{t.common.close}</Button>
         </div>
       </Dialog>
     )
@@ -64,12 +74,12 @@ export function TyckTillDialog({ onClose }: { onClose: () => void }) {
   // klick utanför rutan — bara Avbryt stänger.
   return (
     <Dialog className="max-h-[calc(100dvh-1.5rem)] w-full max-w-sm overflow-y-auto p-4 text-left">
-      <h2 className="text-sm font-bold text-ink">Tyck till om rebidz</h2>
+      <h2 className="text-sm font-bold text-ink">{f.title}</h2>
       <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-        Svara på en eller båda frågorna – kort eller långt. Inget konto behövs.
+        {f.intro}
       </p>
 
-      {TYCK_TILL_FRAGOR.map((fraga, i) => (
+      {fragor.map((fraga, i) => (
         <div key={fraga} className="mt-3">
           <label className="block text-xs font-semibold text-ink-soft" htmlFor={`tyck-till-${i}`}>
             {fraga}
@@ -89,7 +99,7 @@ export function TyckTillDialog({ onClose }: { onClose: () => void }) {
       {/* Lockfällan mot robotar (samma som i felrapporten). */}
       <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label>
-          Webbplats
+          {t.common.honeypot}
           <input
             type="text"
             tabIndex={-1}
@@ -102,24 +112,30 @@ export function TyckTillDialog({ onClose }: { onClose: () => void }) {
 
       {status === 'error' && (
         <p role="alert" className="mt-2 rounded-lg bg-rose-50 p-2 text-xs leading-relaxed text-rose-700">
-          {errorMsg} Fungerar det inte alls? Mejla{' '}
-          <a href={`mailto:${RAPPORT_KONTAKT}`} className="underline underline-offset-2">
-            {RAPPORT_KONTAKT}
-          </a>
-          .
+{errorMsg}{' '}
+          <Rik
+            text={t.common.mailUs}
+            delar={{
+              mejl: (
+                <a href={`mailto:${RAPPORT_KONTAKT}`} className="underline underline-offset-2">
+                  {RAPPORT_KONTAKT}
+                </a>
+              ),
+            }}
+          />
         </p>
       )}
 
       <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-        Skriv inget personligt: texten sparas i projektets öppna ärendelista.
+        {t.common.noPersonal}
       </p>
 
       <div className="mt-3 flex justify-end gap-2">
         <Button variant="secondary" onClick={onClose} disabled={sending}>
-          Avbryt
+          {t.common.cancel}
         </Button>
         <Button onClick={skicka} disabled={sending || tomt}>
-          {sending ? 'Skickar …' : 'Skicka ✓'}
+          {sending ? t.common.sending : f.send}
         </Button>
       </div>
     </Dialog>
@@ -128,12 +144,13 @@ export function TyckTillDialog({ onClose }: { onClose: () => void }) {
 
 /** Länk-knappen som öppnar dialogen. Äger sitt eget öppet/stängt-läge, så den
  *  kan läggas var som helst (sidfoten, startsidan, tävlingsöversikten). */
-export function TyckTillKnapp({ className, children = 'Tyck till' }: { className?: string; children?: React.ReactNode }) {
+export function TyckTillKnapp({ className, children }: { className?: string; children?: React.ReactNode }) {
+  const t = useT()
   const [oppen, setOppen] = useState(false)
   return (
     <>
       <button type="button" onClick={() => setOppen(true)} className={className}>
-        {children}
+        {children ?? t.feedback.button}
       </button>
       {/* Portal till <body>: knappen sitter ofta inne i en animerad behållare
           (sidans page-in, startsidans filt) där en "fixed" dialog annars fångas

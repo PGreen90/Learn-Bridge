@@ -6,6 +6,7 @@
 
 import { dailyNumber, guldNummer, stockholmDateISO, veckansMandag } from './engine/daily'
 import type { TavlingsForm } from './engine/matchpoints'
+import { t } from '../i18n/sprak'
 
 export type TavlingsLage = 'ny' | 'pagar' | 'klar'
 export interface TavlingsStatus {
@@ -52,7 +53,8 @@ export function tavlingsStatus(
       antal = Math.max(antal, Math.floor(s.antal))
     }
   }
-  if (antal <= 0) return { text: form === 'guld' ? 'Öppen till söndag' : `${STORLEK} givar`, lage: 'ny', antal: 0 }
-  if (antal >= STORLEK) return { text: 'Klar ✓', lage: 'klar', antal: STORLEK }
-  return { text: `${antal} av ${STORLEK} spelade`, lage: 'pagar', antal }
+  const c = t().competition
+  if (antal <= 0) return { text: form === 'guld' ? c.openUntilSunday : c.deals({ n: STORLEK }), lage: 'ny', antal: 0 }
+  if (antal >= STORLEK) return { text: c.doneCheck, lage: 'klar', antal: STORLEK }
+  return { text: c.played({ antal, av: STORLEK }), lage: 'pagar', antal }
 }

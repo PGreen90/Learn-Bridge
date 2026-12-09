@@ -195,17 +195,40 @@ förrän etapp 7. Ingen långlivad gren.
   1024 och 1440 px). Den engelska raden behöver ~1020 px. Lagas inte i etapp 1
   (utseendet på svenska ska inte ändras utan ägarens beslut).
 
-### Etapp 2 — Skalet
+### Etapp 2 — Skalet — BYGGD 2026-12-09 (väntar på grinden)
 - Allt runt spelet: menyn, startsidan, Om, Inställningar, konto- och
   inloggningssidorna, dialogerna, felsidorna, felrapport/Tyck till, nyheterna
   (nya poster på båda språken; äldre poster visas bara på svenska).
-- Servern: felkoderna (§3.3).
 - **Grind:** genomgång med pseudospråket — skalet ska vara rent.
+
+**Så blev det (2026-12-09):**
+- Flyttat till katalogen: startsidan, Om, Sidan hittades inte, felskärmen,
+  Logga in, Skapa konto, Glömt/Nytt lösenord, inloggningslänken, Mitt konto,
+  felrapporten, Tyck till, nyhetsrutan. Även texterna i lib-filerna bakom dem
+  (tävlingsstatus och tävlingsnamn, inloggningsfel, namnkontrollen, rapportfel).
+- `Rik.tsx`: meningar med fetstil eller länk mitt i ligger HELA i katalogen
+  med `{platshållare}`, så översättaren kan flytta ordningen.
+- React-krokarna (`useT`, `useSprak`) ligger nu i `hooks.ts`, så `sprak.ts`
+  är fri från React och kan användas av motorn och servern i etapp 4.
+- Språklänken högst upp på Logga in / Skapa konto (bara när språkväljaren syns).
+- Felrapporter och Tyck till får raden **Språk:** så vi ser vilket språk
+  rapportören hade.
+- Nyheterna: `oversattningar.en` per post. Testet kräver engelska på varje
+  post efter 1.0.17; äldre poster visas bara på svenska. Saknas engelska helt
+  säger rutan det.
+- Filmen (svenskt tal) visas bara på svenska — på Om och i Mitt konto.
+- Felkategorierna i felrapporten VISAS översatta men skickas som de svenska
+  nycklarna (`t.report.categories`), så issue-etiketterna inte ändras.
+- **Flyttat till etapp 3:** serverns felkoder. De svenska `fel:`-texterna
+  ligger i `api-src/bord.ts` och tävlingsendpointsen och visas bara på
+  sidorna i etapp 3. Rapportmottagarens fel översätts redan i klienten.
+- **Kvar till etapp 6:** Integritet och Villkor (juridisk text).
 
 ### Etapp 3 — Spelbordet och tävlingarna
 - Spela kort, Budvisning, budlådan, claim, rondrapporten, tävlingarna (dagens,
   IMP, stjärntävlingen), resultat och topplistor, granskningen, "Play with
   friends", Budträning och Motspel (sidorna — inte motorns texter).
+- Servern: felkoderna (§3.3), flyttade hit från etapp 2.
 - **Grind:** ägaren spelar en hel tävling med `?lang=en`.
 
 ### Etapp 4 — Motorns texter (största kodetappen)

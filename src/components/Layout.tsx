@@ -12,7 +12,8 @@ import { NyhetsRuta, VersionsKnapp } from './Nyheter'
 import pkg from '../../package.json'
 import { Byt } from './Byt'
 import { VaxUrNav } from './VaxUr'
-import { t as katalog, useT } from '../i18n/sprak'
+import { t as katalog } from '../i18n/sprak'
+import { useT } from '../i18n/hooks'
 
 // Etiketterna bor i språkkatalogen (språkplanen etapp 1): `nyckel` pekar in i t.nav.
 const NAV = [

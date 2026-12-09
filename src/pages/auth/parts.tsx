@@ -2,6 +2,8 @@
 // Håller utseendet enhetligt och i rebidz tokens (emerald/guld, bg-control osv).
 
 import type { InputHTMLAttributes, ReactNode } from 'react'
+import { SPRAK, t, valjSprak, visaSprakval } from '../../i18n/sprak'
+import { useSprak } from '../../i18n/hooks'
 
 /** Ett textfält med etikett (och valfri hjälptext under). */
 export function Field({
@@ -46,5 +48,29 @@ export function FormNote({ children }: { children: ReactNode }) {
 
 /** Plocka ut ett läsbart felmeddelande ur ett okänt fångat fel. */
 export function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : 'Något gick fel. Försök igen.'
+  return err instanceof Error ? err.message : t().common.somethingWrongRetry
+}
+
+/** Språklänken högst upp på Logga in / Skapa konto (språkplanen §1): en ny
+ *  användare börjar här och har inte hittat Inställningar än. Visar de ANDRA
+ *  språken med sina egna namn. Syns bara när språkväljaren gör det (före
+ *  etapp 7: bara efter ?lang=en). */
+export function SprakLank() {
+  const aktiv = useSprak()
+  if (!visaSprakval()) return null
+  return (
+    <p className="text-right text-sm">
+      {SPRAK.filter((s) => s.kod !== aktiv).map((s) => (
+        <button
+          key={s.kod}
+          type="button"
+          lang={s.kod}
+          onClick={() => valjSprak(s.kod)}
+          className="ml-3 text-ink-soft underline underline-offset-2 hover:text-ink"
+        >
+          {s.namn}
+        </button>
+      ))}
+    </p>
+  )
 }

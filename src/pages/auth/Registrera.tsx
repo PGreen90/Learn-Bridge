@@ -9,11 +9,15 @@ import { useAuth } from '../../components/AuthProvider'
 import { signUp } from '../../lib/backend/auth'
 import { validateDisplayName } from '../../lib/backend/display-name'
 import { inloggLank, kommIhagMal, malEfterInloggning } from '../../lib/efter-inloggning'
-import { Field, FormError, FormNote, errorText } from './parts'
+import { Field, FormError, FormNote, SprakLank, errorText } from './parts'
+import { useT } from '../../i18n/hooks'
+import { Rik } from '../../i18n/Rik'
 
 export function Registrera() {
   const navigate = useNavigate()
   const { signedIn } = useAuth()
+  const t = useT()
+  const r = t.auth.register
   const [params] = useSearchParams()
   const till = params.get('till')
   const mal = useRef<string | null>(null)
@@ -60,15 +64,23 @@ export function Registrera() {
   if (done) {
     return (
       <div className="mx-auto max-w-md space-y-6">
-        <PageHeader title="Nästan klar" />
+        <PageHeader title={r.almostDone} />
         <Panel>
           <div className="space-y-4">
             <FormNote>
-              Vi har skickat ett bekräftelsemejl till <strong>{email}</strong>. Klicka på länken
-              i mejlet för att aktivera kontot och logga in. Kolla även skräpposten.
+              <Rik text={r.sent} delar={{ epost: <strong>{email}</strong> }} />
             </FormNote>
             <p className="text-sm text-ink-soft">
-              När du bekräftat: <Link to={inloggLank('/logga-in', till)} className="font-semibold text-emerald-700 underline underline-offset-2 dark:text-emerald-300">logga in här</Link>.
+              <Rik
+                text={r.whenConfirmed}
+                delar={{
+                  lank: (
+                    <Link to={inloggLank('/logga-in', till)} className="font-semibold text-emerald-700 underline underline-offset-2 dark:text-emerald-300">
+                      {r.loginHere}
+                    </Link>
+                  ),
+                }}
+              />
             </p>
           </div>
         </Panel>
@@ -78,15 +90,16 @@ export function Registrera() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <PageHeader title="Skapa konto" />
+      <SprakLank />
+      <PageHeader title={r.title} />
       <Panel>
         <form onSubmit={onSubmit} className="space-y-4">
           {error && <FormError>{error}</FormError>}
           <Field
             id="displayName"
-            label="Visningsnamn"
+            label={r.displayName}
             hint={
-              nameError ?? '4–10 tecken: bokstäver, siffror, _ och -. Syns för andra spelare. Låst efteråt — välj med omsorg.'
+              nameError ?? r.displayNameHint
             }
             autoComplete="off"
             maxLength={10}
@@ -96,7 +109,7 @@ export function Registrera() {
           />
           <Field
             id="email"
-            label="E-post"
+            label={t.auth.email}
             type="email"
             autoComplete="email"
             required
@@ -105,8 +118,8 @@ export function Registrera() {
           />
           <Field
             id="password"
-            label="Lösenord"
-            hint="Minst 8 tecken."
+            label={t.auth.password}
+            hint={t.auth.passwordHint}
             type="password"
             autoComplete="new-password"
             minLength={8}
@@ -122,7 +135,7 @@ export function Registrera() {
               checked={is13Plus}
               onChange={(e) => setIs13Plus(e.target.checked)}
             />
-            <span>Jag är minst 13 år.</span>
+            <span>{r.age}</span>
           </label>
 
           <label className="flex items-start gap-2 text-sm text-ink-soft">
@@ -133,24 +146,35 @@ export function Registrera() {
               onChange={(e) => setAcceptTerms(e.target.checked)}
             />
             <span>
-              Jag har läst och godkänner{' '}
-              <Link to="/villkor" className="underline underline-offset-2 hover:text-ink">användarvillkoren</Link>{' '}
-              och{' '}
-              <Link to="/integritet" className="underline underline-offset-2 hover:text-ink">integritetspolicyn</Link>.
+              <Rik
+                text={r.terms}
+                delar={{
+                  villkor: (
+                    <Link to="/villkor" className="underline underline-offset-2 hover:text-ink">
+                      {r.termsLink}
+                    </Link>
+                  ),
+                  integritet: (
+                    <Link to="/integritet" className="underline underline-offset-2 hover:text-ink">
+                      {r.privacyLink}
+                    </Link>
+                  ),
+                }}
+              />
             </span>
           </label>
 
           <div className="flex justify-end">
             <Button type="submit" disabled={!canSubmit}>
-              {busy ? 'Skapar konto…' : 'Skapa konto'}
+              {busy ? r.busy : r.submit}
             </Button>
           </div>
         </form>
       </Panel>
       <p className="text-center text-sm text-ink-soft">
-        Har du redan ett konto?{' '}
+        {r.haveAccount}{' '}
         <Link to={inloggLank('/logga-in', till)} className="font-semibold text-emerald-700 underline underline-offset-2 dark:text-emerald-300">
-          Logga in
+          {r.logIn}
         </Link>
       </p>
     </div>

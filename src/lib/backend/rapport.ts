@@ -3,6 +3,8 @@
 // ingen inloggning och ingen nyckel i webbläsaren. Kastar ett Error med ett
 // begripligt svenskt meddelande så dialogen kan visa det rakt av.
 
+import { t } from '../../i18n/sprak'
+
 export type RapportTyp = 'felrapport' | 'forslag' | 'tycktill'
 
 export interface Rapport {
@@ -23,12 +25,11 @@ export async function skickaRapport(rapport: Rapport): Promise<void> {
       body: JSON.stringify(rapport),
     })
   } catch {
-    throw new Error('Kunde inte nå servern – kontrollera din internetanslutning.')
+    throw new Error(t().report.errors.network)
   }
   if (res.ok) return
-  if (res.status === 429) {
-    throw new Error('Du har skickat många rapporter på kort tid – vänta några minuter och försök igen.')
-  }
-  if (res.status === 413) throw new Error('Texten är för lång – korta ner den lite.')
-  throw new Error(`Rapporten kunde inte tas emot just nu (felkod ${res.status}).`)
+  const e = t().report.errors
+  if (res.status === 429) throw new Error(e.tooMany)
+  if (res.status === 413) throw new Error(e.tooLong)
+  throw new Error(e.other({ status: res.status }))
 }

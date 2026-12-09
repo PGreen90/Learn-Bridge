@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { t } from '../i18n/sprak'
 
 // Felfångaren (Etapp A ur granskningen 2026-08-02): utan den avmonterar React
 // hela appen vid ett okänt fel → helvit sida utan förklaring eller väg tillbaka.
@@ -64,23 +65,25 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.error === null) return this.props.children
+    // Felskärmen läser katalogen direkt (t(), inte useT): en klasskomponent, och
+    // språket byts aldrig medan den visas.
+    const k = t().errorBoundary
 
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-surface px-6 text-center text-ink">
         <div aria-hidden className="text-4xl">
           ♠
         </div>
-        <h1 className="font-brand text-2xl">Något gick fel</h1>
+        <h1 className="font-brand text-2xl">{k.title}</h1>
         <p className="max-w-sm text-sm text-ink-faint">
-          Ett oväntat fel stoppade appen. Ladda om sidan och försök igen — om
-          det händer flera gånger, rapportera det gärna.
+          {k.text}
         </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
           className="rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-600"
         >
-          Ladda om
+          {k.reload}
         </button>
         <a
           className="text-sm text-ink-faint underline"
@@ -90,7 +93,7 @@ export class ErrorBoundary extends Component<Props, State> {
             window.setTimeout(() => window.location.reload(), 0)
           }}
         >
-          ← Till startsidan
+          {k.home}
         </a>
       </div>
     )

@@ -15,6 +15,8 @@ import {
   type SpeladeGivar,
 } from '../../lib/backend/account'
 import { errorText, FormError } from './parts'
+import { useSprak, useT } from '../../i18n/hooks'
+import { Rik } from '../../i18n/Rik'
 
 /** En etikett-/värde-rad, med valfri dämpad underrad under värdet. */
 function Row({ label, value, sub }: { label: string; value: string; sub?: string }) {
@@ -32,6 +34,11 @@ function Row({ label, value, sub }: { label: string; value: string; sub?: string
 export function Konto() {
   const navigate = useNavigate()
   const { loading, signedIn, user, profile, signOut } = useAuth()
+  const t = useT()
+  const k = t.auth.account
+  // Filmen har svenskt tal — länken visas bara på svenska (se Om.tsx).
+  const sprak = useSprak()
+  const visaFilm = sprak === 'sv' || sprak === 'pseudo'
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmText, setConfirmText] = useState('')
@@ -106,69 +113,70 @@ export function Konto() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <PageHeader title="Mitt konto" />
+      <PageHeader title={k.title} />
 
       {error && <FormError>{error}</FormError>}
 
       <Panel>
         <div className="space-y-1">
-          <Row label="Visningsnamn" value={profile?.display_name ?? '—'} />
-          <Row label="E-post" value={user?.email ?? '—'} />
+          <Row label={k.displayName} value={profile?.display_name ?? '—'} />
+          <Row label={t.auth.email} value={user?.email ?? '—'} />
           {/* Spelade givar (Påbyggnad 3): tävlingsgivar + Dagens giv, räknade ur
               dina egna rader på servern. Fritt spel mot datorn räknas inte. */}
           <Row
-            label="Spelade givar"
+            label={k.played}
             value={spelade === undefined ? '…' : spelade === null ? '—' : String(spelade.totalt)}
-            sub={spelade ? `tävling ${spelade.tavling} · dagens giv ${spelade.dagensGiv}` : undefined}
+            sub={spelade ? k.playedSub({ tavling: spelade.tavling, dagensGiv: spelade.dagensGiv }) : undefined}
           />
         </div>
       </Panel>
 
       {/* Nya medlemmar landar här efter bekräftelsemejlet (AuthCallback) —
           filmen "Så funkar rebidz" visar appen på en minut (2026-12-09). */}
+      {visaFilm && (
       <Link
         to="/om"
         className="focus-ring flex items-center gap-3 rounded-2xl bg-emerald-50/60 px-4 py-3 text-sm ring-1 ring-emerald-600/20 transition-colors hover:bg-emerald-50 dark:bg-emerald-950/40 dark:ring-emerald-50/10 dark:hover:bg-emerald-950/60"
       >
         <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white">▶</span>
         <span>
-          <span className="block font-semibold text-ink">Ny på rebidz? Se filmen</span>
-          <span className="block text-ink-soft">Så funkar rebidz – på en minut</span>
+          <span className="block font-semibold text-ink">{k.filmTitle}</span>
+          <span className="block text-ink-soft">{k.filmSub}</span>
         </span>
       </Link>
+      )}
 
       <div className="flex items-center justify-between gap-3">
         <Button variant="secondary" onClick={onExport} disabled={busy}>
-          Exportera min data
+          {k.export}
         </Button>
         <Button variant="secondary" onClick={onSignOut} disabled={busy}>
-          {busy ? 'Loggar ut…' : 'Logga ut'}
+          {busy ? k.signingOut : k.signOut}
         </Button>
       </div>
 
       {/* Farozon: radera konto. Kräver att man skriver RADERA för att undvika
           olyckor — åtgärden är oåterkallelig och tar bort ALLT. */}
       <div className="rounded-2xl border border-red-500/30 bg-red-500/5 p-5">
-        <h2 className="text-base font-semibold text-red-700 dark:text-red-300">Radera konto</h2>
+        <h2 className="text-base font-semibold text-red-700 dark:text-red-300">{k.deleteHeading}</h2>
         <p className="mt-1 text-sm text-ink-soft">
-          Tar bort ditt konto och <strong>all</strong> din data permanent. Detta går inte att
-          ångra. Skriv <strong>RADERA</strong> i rutan för att bekräfta.
+          <Rik text={k.deleteText} delar={{ all: <strong>{k.all}</strong>, ord: <strong>{k.deleteWord}</strong> }} />
         </p>
         <input
-          aria-label="Skriv RADERA för att bekräfta"
+          aria-label={k.deleteAria({ ord: k.deleteWord })}
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
-          placeholder="RADERA"
+          placeholder={k.deleteWord}
           className="mt-3 w-full rounded-lg border border-control-line bg-control px-3 py-2 text-ink placeholder:text-ink-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-red-500"
         />
         <div className="mt-3 flex justify-end">
           <button
             type="button"
             onClick={onDelete}
-            disabled={busy || confirmText !== 'RADERA'}
+            disabled={busy || confirmText !== k.deleteWord}
             className="rounded-lg bg-red-600 px-4 py-2 font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {busy ? 'Raderar…' : 'Radera konto permanent'}
+            {busy ? k.deleting : k.deleteButton}
           </button>
         </div>
       </div>

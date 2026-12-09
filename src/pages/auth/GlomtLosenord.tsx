@@ -7,8 +7,12 @@ import { Panel } from '../../components/Panel'
 import { Button } from '../../components/Button'
 import { sendPasswordReset } from '../../lib/backend/auth'
 import { Field, FormError, FormNote, errorText } from './parts'
+import { useT } from '../../i18n/hooks'
+import { Rik } from '../../i18n/Rik'
 
 export function GlomtLosenord() {
+  const t = useT()
+  const g = t.auth.forgot
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -30,22 +34,21 @@ export function GlomtLosenord() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <PageHeader title="Glömt lösenord" />
+      <PageHeader title={g.title} />
       <Panel>
         {sent ? (
           <FormNote>
-            Om det finns ett konto med <strong>{email}</strong> har vi skickat en
-            återställningslänk dit. Öppna länken i mejlet för att välja ett nytt lösenord.
+            <Rik text={g.sent} delar={{ epost: <strong>{email}</strong> }} />
           </FormNote>
         ) : (
           <form onSubmit={onSubmit} className="space-y-4">
             {error && <FormError>{error}</FormError>}
             <p className="text-sm text-ink-soft">
-              Skriv din e-postadress så skickar vi en länk där du kan välja ett nytt lösenord.
+              {g.intro}
             </p>
             <Field
               id="email"
-              label="E-post"
+              label={t.auth.email}
               type="email"
               autoComplete="email"
               required
@@ -54,7 +57,7 @@ export function GlomtLosenord() {
             />
             <div className="flex justify-end">
               <Button type="submit" disabled={busy}>
-                {busy ? 'Skickar…' : 'Skicka länk'}
+                {busy ? g.busy : g.submit}
               </Button>
             </div>
           </form>
@@ -62,7 +65,7 @@ export function GlomtLosenord() {
       </Panel>
       <p className="text-center text-sm text-ink-soft">
         <Link to="/logga-in" className="underline underline-offset-2 hover:text-ink">
-          Tillbaka till inloggning
+          {g.back}
         </Link>
       </p>
     </div>

@@ -9,6 +9,7 @@ import type { TavlingsForm } from '../lib/engine/matchpoints'
 import { tavlingsStatus } from '../lib/tavlingsstatus'
 import { fetchMittLage, fetchVeckansStjarna, talText, type MittLage, type VeckansStjarna } from '../lib/backend/tavling'
 import { guldVecka } from '../lib/engine/daily'
+import { useT } from '../i18n/hooks'
 
 // Egna linje-ikoner i guld, ritade i samma språk som logotypen (BrandMark):
 // inline-SVG → knivskarpa i alla storlekar och alltid på varumärket.
@@ -146,6 +147,7 @@ function TavlingRad({
   server: MittLage | null
 }) {
   const { signedIn } = useAuth()
+  const t = useT()
   // Utloggad: aldrig ett gammalt kontos framsteg på en delad enhet.
   // Det lokala visas direkt; serverns besked (alla enheter) rättar raden när
   // det kommer (ägarbeslut 2026-11-22: läget följer kontot, inte enheten).
@@ -163,7 +165,7 @@ function TavlingRad({
         {/* Klar: bocken i ikonrutan säger det (ägarbeslut 2026-11-22: "räcker
             med symbolen"). Texten finns kvar för skärmläsare. */}
         {status.lage === 'klar' ? (
-          <span className="sr-only">Klar</span>
+          <span className="sr-only">{t.home.done}</span>
         ) : (
           <div className="text-sm text-emerald-100/90">{status.text}</div>
         )}
@@ -182,11 +184,11 @@ function TavlingRad({
       </div>
       {status.lage === 'pagar' ? (
         <span className="ml-auto shrink-0 rounded-lg bg-gold-400 px-3 py-1.5 text-sm font-semibold text-emerald-950 transition-colors group-hover:bg-gold-300">
-          Fortsätt
+          {t.home.continue}
         </span>
       ) : (
         <span className={`${PIL} text-gold-100`}>
-          {status.lage === 'klar' ? 'Resultat' : 'Spela'}
+          {status.lage === 'klar' ? t.home.results : t.home.play}
           <Pil />
         </span>
       )}
@@ -240,6 +242,7 @@ function Stjarna() {
  *  spärr om den regeln ändras. Höjden är FAST så sidan inte hoppar när svaret
  *  kommer. */
 function Stjarnhuvud() {
+  const t = useT()
   const [stjarna, setStjarna] = useState<VeckansStjarna | null>(null)
   useEffect(() => {
     let lever = true
@@ -254,7 +257,7 @@ function Stjarnhuvud() {
     <div className="flex h-[4.25rem] w-full max-w-xl items-center gap-3" data-testid="veckans-stjarna">
       <span aria-hidden className="h-px min-w-4 flex-1 bg-gold-400/40" />
       <div className="min-w-0 text-center">
-        <div className="text-xs text-emerald-100">Veckans stjärna</div>
+        <div className="text-xs text-emerald-100">{t.home.starOfWeek}</div>
         {stjarna ? (
           <>
             <div className="flex items-center justify-center gap-2 font-brand text-xl text-gold-100">
@@ -263,14 +266,14 @@ function Stjarnhuvud() {
               <Stjarna />
             </div>
             <div className="text-xs text-gold-200">
-              {stjarna.nummer > 0 && `vann vecka ${guldVecka(stjarna.nummer)} · `}
+              {stjarna.nummer > 0 && `${t.home.wonWeek({ vecka: guldVecka(stjarna.nummer) })} · `}
               {talText(stjarna.snitt, 'guld', 1)}
             </div>
           </>
         ) : (
           <div className="flex items-center justify-center gap-2 py-1 text-sm text-gold-100">
             <Stjarna />
-            <span>Koras på måndag</span>
+            <span>{t.home.crownedMonday}</span>
             <Stjarna />
           </div>
         )}
@@ -289,6 +292,7 @@ const PANEL = 'overflow-hidden rounded-2xl divide-y divide-emerald-50/10'
 
 export function Home() {
   const { loading, signedIn } = useAuth()
+  const t = useT()
   // Mitt läge från servern: ETT anrop för alla tre tävlingarna, bara inloggad.
   const [mittLage, setMittLage] = useState<MittLage | null>(null)
   useEffect(() => {
@@ -328,25 +332,25 @@ export function Home() {
         {/* TÄVLA — flaggskeppen i EN guldramad panel. Ordningen är fast:
             MP%, IMP, stjärntävlingen. */}
         <section className="w-full max-w-xl" aria-labelledby="grupp-tavla">
-          <GruppRubrik id="grupp-tavla">Tävla</GruppRubrik>
+          <GruppRubrik id="grupp-tavla">{t.home.compete}</GruppRubrik>
           <div className="gold-frame relative rounded-2xl bg-emerald-950/45 ring-1 ring-gold-400/25">
             <div className={PANEL}>
-              <TavlingRad to="/spela-kort/tavling" form="mp" titel="Dagens MP%" ikon="calendar" server={mittLage} />
-              <TavlingRad to="/spela-kort/tavling?form=imp" form="imp" titel="Dagens IMP" ikon="calendar" server={mittLage} />
-              <TavlingRad to="/spela-kort/tavling?form=guld" form="guld" titel="Veckans stjärntävling" ikon="star" server={mittLage} />
+              <TavlingRad to="/spela-kort/tavling" form="mp" titel={t.competition.names.mp} ikon="calendar" server={mittLage} />
+              <TavlingRad to="/spela-kort/tavling?form=imp" form="imp" titel={t.competition.names.imp} ikon="calendar" server={mittLage} />
+              <TavlingRad to="/spela-kort/tavling?form=guld" form="guld" titel={t.competition.names.guld} ikon="star" server={mittLage} />
             </div>
           </div>
           {/* Utloggad: EN rad om kontot. Visas först när inloggningsläget är
               känt, så den inte blinkar. */}
           {!loading && !signedIn && (
             <p className="mt-3 text-sm text-emerald-100">
-              Tävlingarna kräver ett gratis konto.{' '}
+              {t.home.needAccount}{' '}
               <Link to="/registrera" className={TEXTLANK}>
-                Skapa konto
+                {t.home.createAccount}
               </Link>
               {' · '}
               <Link to="/logga-in" className={TEXTLANK}>
-                Logga in
+                {t.home.logIn}
               </Link>
             </p>
           )}
@@ -354,18 +358,18 @@ export function Home() {
 
         {/* TRÄNA — fyra brickor: två i bredd på telefon, fyra från 640 px. */}
         <section className="w-full max-w-xl" aria-labelledby="grupp-trana">
-          <GruppRubrik id="grupp-trana">Träna</GruppRubrik>
+          <GruppRubrik id="grupp-trana">{t.home.practice}</GruppRubrik>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <Bricka to="/spela-kort" icon="cards" title="Spela kort" />
-            <Bricka to="/budtraning" icon="target" title="Budträning" />
-            <Bricka to="/motspel" icon="shield" title="Motspel" />
-            <Bricka to="/budvisning" icon="eye" title="Budvisning" />
+            <Bricka to="/spela-kort" icon="cards" title={t.nav.playHand} />
+            <Bricka to="/budtraning" icon="target" title={t.nav.biddingPractice} />
+            <Bricka to="/motspel" icon="shield" title={t.nav.defensivePlay} />
+            <Bricka to="/budvisning" icon="eye" title={t.nav.watchBidding} />
           </div>
           {/* Det som varken är tävling eller träning. */}
           <div className="mt-2.5 rounded-2xl bg-emerald-950/30 ring-1 ring-emerald-50/10">
             <div className={PANEL}>
-              <LankRad to="/spela-med-vanner" icon="friends" title="Spela med vänner" />
-              <LankRad to="/budsystem" icon="book" title="Budsystem" />
+              <LankRad to="/spela-med-vanner" icon="friends" title={t.nav.playWithFriends} />
+              <LankRad to="/budsystem" icon="book" title={t.nav.biddingSystem} />
             </div>
           </div>
         </section>
@@ -375,16 +379,14 @@ export function Home() {
             nås från sidfoten på alla sidor. */}
         <p className="text-sm text-emerald-100">
           <Link to="/om" className={TEXTLANK}>
-            <span aria-hidden>▶ </span>Så funkar rebidz
+            <span aria-hidden>▶ </span>{t.home.howItWorks}
           </Link>
           {' · '}
           <Link to="/sa-bjuder-rebidz" className={TEXTLANK}>
-            Så bjuder datorn
+            {t.home.howComputerBids}
           </Link>
           {' · '}
-          <TyckTillKnapp className={TEXTLANK}>
-            Tyck till
-          </TyckTillKnapp>
+          <TyckTillKnapp className={TEXTLANK}>{t.feedback.button}</TyckTillKnapp>
         </p>
       </div>
     </Felt>

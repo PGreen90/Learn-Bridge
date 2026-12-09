@@ -10,6 +10,8 @@
 // blocklistan MEDVETET kort och konservativ (undviker att oskyldiga namn som
 // råkar innehålla en delsträng nekas, "Scunthorpe-problemet").
 
+import { t } from '../../i18n/sprak'
+
 export const DISPLAY_NAME_MIN = 4
 export const DISPLAY_NAME_MAX = 10
 
@@ -69,17 +71,17 @@ export function validateDisplayName(raw: string): DisplayNameCheck {
   if (name.length < DISPLAY_NAME_MIN || name.length > DISPLAY_NAME_MAX) {
     return {
       ok: false,
-      message: `Visningsnamnet måste vara ${DISPLAY_NAME_MIN}–${DISPLAY_NAME_MAX} tecken.`,
+      message: t().auth.errors.nameLength({ min: DISPLAY_NAME_MIN, max: DISPLAY_NAME_MAX }),
     }
   }
   if (!FORMAT.test(name)) {
     return {
       ok: false,
-      message: 'Bara bokstäver, siffror, _ och - är tillåtna (inga mellanslag).',
+      message: t().auth.errors.nameChars,
     }
   }
   if (isBlockedName(name)) {
-    return { ok: false, message: 'Det namnet är inte tillåtet. Välj ett annat.' }
+    return { ok: false, message: t().auth.errors.nameBlocked }
   }
   return { ok: true }
 }

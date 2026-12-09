@@ -8,11 +8,14 @@ import { Button } from '../../components/Button'
 import { useAuth } from '../../components/AuthProvider'
 import { signIn } from '../../lib/backend/auth'
 import { inloggLank, malEfterInloggning } from '../../lib/efter-inloggning'
-import { Field, FormError, errorText } from './parts'
+import { Field, FormError, SprakLank, errorText } from './parts'
+import { useT } from '../../i18n/hooks'
 
 export function LoggaIn() {
   const navigate = useNavigate()
   const { signedIn } = useAuth()
+  const t = useT()
+  const l = t.auth.login
   // Vart man var på väg (t.ex. Dagens tävling) — dit ska man tillbaka efteråt.
   const [params] = useSearchParams()
   const till = params.get('till')
@@ -48,13 +51,14 @@ export function LoggaIn() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <PageHeader title="Logga in" />
+      <SprakLank />
+      <PageHeader title={l.title} />
       <Panel>
         <form onSubmit={onSubmit} className="space-y-4">
           {error && <FormError>{error}</FormError>}
           <Field
             id="email"
-            label="E-post"
+            label={t.auth.email}
             type="email"
             autoComplete="email"
             required
@@ -63,7 +67,7 @@ export function LoggaIn() {
           />
           <Field
             id="password"
-            label="Lösenord"
+            label={t.auth.password}
             type="password"
             autoComplete="current-password"
             required
@@ -75,18 +79,18 @@ export function LoggaIn() {
               to="/glomt-losenord"
               className="text-sm text-ink-soft underline underline-offset-2 hover:text-ink"
             >
-              Glömt lösenordet?
+              {l.forgot}
             </Link>
             <Button type="submit" disabled={busy}>
-              {busy ? 'Loggar in…' : 'Logga in'}
+              {busy ? l.busy : l.submit}
             </Button>
           </div>
         </form>
       </Panel>
       <p className="text-center text-sm text-ink-soft">
-        Har du inget konto?{' '}
+        {l.noAccount}{' '}
         <Link to={inloggLank('/registrera', till)} className="font-semibold text-emerald-700 underline underline-offset-2 dark:text-emerald-300">
-          Skapa konto
+          {l.createAccount}
         </Link>
       </p>
     </div>

@@ -42,7 +42,11 @@ const ACCENT: Record<string, string> = {
 }
 
 export function pseudoText(s: string): string {
-  const accent = [...s].map((c) => ACCENT[c] ?? c).join('')
+  // Platshållarna ({lank}, se Rik.tsx) lämnas orörda — de är nycklar, inte text.
+  const accent = s
+    .split(/(\{\w+\})/)
+    .map((bit) => (/^\{\w+\}$/.test(bit) ? bit : [...bit].map((c) => ACCENT[c] ?? c).join('')))
+    .join('')
   const utfyllnad = '~'.repeat(Math.max(1, Math.round(s.length * 0.4)))
   return `[${accent} ${utfyllnad}]`
 }

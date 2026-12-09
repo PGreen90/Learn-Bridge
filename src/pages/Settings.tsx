@@ -14,7 +14,8 @@ import {
 import { setThemeChoice, themeChoice, type ThemeChoice } from '../lib/theme'
 import { isSoundEnabled, setSoundEnabled } from '../lib/sound'
 import { type PlaySpeed } from './play/tempo'
-import { SPRAK, useSprak, useT, valjSprak, visaSprakval, type SprakKod } from '../i18n/sprak'
+import { SPRAK, valjSprak, visaSprakval, type SprakKod } from '../i18n/sprak'
+import { useSprak, useT } from '../i18n/hooks'
 
 // Felrapporterna behöver ingen nyckel i webbläsaren längre (2026-11-11): de
 // skickas via den öppna mottagaren /api/rapport, och nyckeln bor i Vercels miljö.

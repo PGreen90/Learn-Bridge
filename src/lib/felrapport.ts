@@ -7,6 +7,7 @@
 import type { Card, Deal, Hand, Rank, Seat, Suit, Vulnerability } from '../types/bridge'
 import { SEAT_LABEL, type ResolvedCall } from './bidding'
 import { MOTORSTAMPEL } from './build'
+import { aktivtSprak } from '../i18n/sprak'
 import type { Rapport } from './backend/rapport'
 import { auctionComplete } from './engine/auction-live'
 import { side, type Contract, type Trick } from './engine/play'
@@ -175,7 +176,7 @@ export function buildIssueBody(input: FelrapportInput): string {
   lines.push('')
   // Var rapporten skrevs + vilken version av appen (motorstämpeln = byggets
   // commit) — så /felrapporter kan reproducera mot rätt motor.
-  lines.push(`**Läge:** ${lage ?? 'okänt'} · **Version:** ${MOTORSTAMPEL ?? 'utvecklingsbygge'}`)
+  lines.push(`**Läge:** ${lage ?? 'okänt'} · **Version:** ${MOTORSTAMPEL ?? 'utvecklingsbygge'} · **Språk:** ${aktivtSprak()}`)
   lines.push('')
   lines.push(`**Bricka ${deal.board}** · Giv: ${SEAT_LABEL[deal.dealer]} · ${VUL_TEXT[deal.vulnerability]}`)
   if (contract) {

@@ -15,6 +15,7 @@ import type { Strain } from '../engine/play'
 import type { ResolvedCall } from '../bidding'
 import type { TavlingsForm } from '../engine/matchpoints'
 import { getCurrentSession } from './auth'
+import { t } from '../../i18n/sprak'
 
 // Dagens IMP (ägarbeslut 2026-09-26, docs/imp-tavling-plan.md): två tävlingar
 // per dag — MP% (som förr) och IMP (tolv egna givar, cross-IMP, summa). Alla
@@ -38,7 +39,7 @@ export function enhetText(form: TavlingsForm | undefined): string {
 /** Rubriken för en tävlingsform i gränssnittet (ägarbeslut 2026-09-26;
  *  guld-tävlingen 2026-11-11). */
 export function formTitel(form: TavlingsForm | undefined): string {
-  return form === 'imp' ? 'Dagens IMP' : form === 'guld' ? 'Veckans stjärntävling' : 'Dagens MP%'
+  return t().competition.names[form === 'imp' ? 'imp' : form === 'guld' ? 'guld' : 'mp']
 }
 
 /** Tolka en form ur något okänt (adressfält, serversvar): 'imp' och 'guld' är

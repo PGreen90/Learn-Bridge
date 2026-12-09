@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import pkg from '../../package.json'
-import { NYHETER, nyareAn, olastNyhet } from './nyheter'
+import { NYHETER, nyareAn, olastNyhet, punkterPa, SISTA_ENBART_SVENSKA } from './nyheter'
 
 describe('nyhetslistan', () => {
   it('senaste posten bär appens versionsnummer (package.json) — EN sanning', () => {
@@ -26,6 +26,26 @@ describe('nyhetslistan', () => {
         expect(p.text.length, p.text).toBeLessThanOrEqual(90)
       }
     }
+  })
+
+  // Språkplanen etapp 2: varje ny post skrivs på båda språken, lika kort.
+  it('poster efter den sista enbart svenska har engelska med lika många, lika korta punkter', () => {
+    for (const n of NYHETER.filter((x) => nyareAn(x.version, SISTA_ENBART_SVENSKA))) {
+      const en = n.oversattningar?.en
+      expect(en, `${n.version} saknar engelska`).toBeDefined()
+      expect(en!.length, n.version).toBe(n.punkter.length)
+      for (const p of en!) {
+        expect(p.rubrik.length, p.rubrik).toBeLessThanOrEqual(30)
+        expect(p.text.length, p.text).toBeLessThanOrEqual(90)
+        expect(`${p.rubrik} ${p.text}`, p.rubrik).not.toMatch(/[åäöÅÄÖ]/)
+      }
+    }
+  })
+
+  it('äldre poster visas bara på svenska; engelska utan översättning ger inget', () => {
+    const gammal = NYHETER.find((x) => x.version === SISTA_ENBART_SVENSKA)!
+    expect(punkterPa(gammal, 'sv')).toBe(gammal.punkter)
+    expect(punkterPa(gammal, 'en')).toBeNull()
   })
 })
 

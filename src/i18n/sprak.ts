@@ -6,14 +6,14 @@
 //    och `npx tsc` ligger i deploygrinden;
 //  · det aktiva språket bor i en modulvariabel (inte i React-kontext), så att
 //    även kod utanför React (motorn, webworkers — etapp 4) kan fråga t();
-//  · React-komponenter läser katalogen med useT(), som ritar om dem direkt när
-//    språket byts (useSyncExternalStore).
+//  · React-komponenter läser katalogen med useT() i hooks.ts, som ritar om dem
+//    direkt när språket byts. Den här filen importerar INTE React — motorn och
+//    serverfunktionerna ska kunna fråga t() utan att dra in React (etapp 4).
 //
 // ENGELSKAN ÄR DOLD tills etapp 7: SPRAKVAL_PUBLIKT = false. Då gäller svenska
 // för alla, utom den som öppnat appen med ?lang=en (beta-flaggan) — hen får
 // engelska och ser språkväljaren i Inställningar.
 
-import { useSyncExternalStore } from 'react'
 import { sv, type Katalog } from './sv'
 import { en } from './en'
 import { pseudo } from './katalog'
@@ -46,7 +46,7 @@ const BETA_NYCKEL = 'rebidz:sprak-beta'
 const LOCALE: Record<AktivKod, string> = { sv: 'sv-SE', en: 'en-US', pseudo: 'sv-SE' }
 
 let pseudoKatalog: Katalog | undefined
-function katalogFor(kod: AktivKod): Katalog {
+export function katalogFor(kod: AktivKod): Katalog {
   if (kod === 'en') return en
   if (kod === 'pseudo') return (pseudoKatalog ??= pseudo(sv))
   return sv
@@ -150,21 +150,12 @@ export function t(): Katalog {
   return katalogFor(aktiv)
 }
 
-function prenumerera(f: () => void): () => void {
+/** Lyssna på språkbyten (React-krokarna i hooks.ts). Returnerar avregistreringen. */
+export function prenumerera(f: () => void): () => void {
   lyssnare.add(f)
   return () => {
     lyssnare.delete(f)
   }
-}
-
-/** Det aktiva språket i en React-komponent — ritar om vid byte. */
-export function useSprak(): AktivKod {
-  return useSyncExternalStore(prenumerera, aktivtSprak, aktivtSprak)
-}
-
-/** Katalogen i en React-komponent — ritar om vid byte. */
-export function useT(): Katalog {
-  return katalogFor(useSprak())
 }
 
 // --- Tal, datum, plural (webbläsarens Intl med det aktiva språket) -------------

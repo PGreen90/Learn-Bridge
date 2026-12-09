@@ -10,6 +10,7 @@
 
 import { getSupabase } from './supabase'
 import { fetchProfile } from './auth'
+import { t as katalog } from '../../i18n/sprak'
 
 /** Radera det egna kontot och ALL data ("radera allt"-beslutet). Anropar RPC:n
  *  delete_own_account (0003) som tar bort auth.users-raden; kaskaden tar
@@ -36,7 +37,7 @@ export async function fetchSpeladeGivar(): Promise<SpeladeGivar> {
   const supabase = getSupabase()
   const { data: userData } = await supabase.auth.getUser()
   const id = userData.user?.id
-  if (!id) throw new Error('Inte inloggad.')
+  if (!id) throw new Error(katalog().auth.account.notSignedIn)
   const [tavling, logg] = await Promise.all([
     supabase
       .from('daily_results')

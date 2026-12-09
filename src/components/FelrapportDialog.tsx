@@ -6,9 +6,10 @@ import { REPORT_CATEGORIES, byggRapport, rapportTyp } from '../lib/felrapport'
 import { skickaRapport } from '../lib/backend/rapport'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
+import { useT } from '../i18n/hooks'
+import { Rik } from '../i18n/Rik'
 
 /** Standardtexten (Spela kort): hela given inklusive sticken följer med. */
-const DEFAULT_INTRO = 'Hela given (händerna, budgivningen och sticken) följer med automatiskt.'
 
 /** Dit man vänder sig om rapporten inte går att skicka. */
 export const RAPPORT_KONTAKT = 'rebidz.bridge@gmail.com'
@@ -33,8 +34,8 @@ export function FelrapportDialog({
   tricks,
   onClose,
   lage,
-  title = 'Rapportera fel i given',
-  intro = DEFAULT_INTRO,
+  title,
+  intro,
   categories = REPORT_CATEGORIES,
 }: {
   deal: Deal
@@ -47,6 +48,10 @@ export function FelrapportDialog({
   intro?: string
   categories?: readonly string[]
 }) {
+  const t = useT()
+  const r = t.report
+  /** Kategorin VISAS på användarens språk men skickas som den svenska nyckeln. */
+  const kategoriText = (c: string) => (r.categories as Record<string, string>)[c] ?? c
   const [category, setCategory] = useState<string>(categories[0])
   const [description, setDescription] = useState('')
   const [expected, setExpected] = useState('')
@@ -67,7 +72,7 @@ export function FelrapportDialog({
       })
       setStatus('sent')
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : 'Något gick fel.')
+      setErrorMsg(e instanceof Error ? e.message : t.common.somethingWrong)
       setStatus('error')
     }
   }
@@ -76,13 +81,13 @@ export function FelrapportDialog({
     return (
       <Dialog onClose={onClose} className="w-full max-w-sm p-4 text-left">
         <h2 className="text-sm font-bold text-accent">
-          ✓ Tack – {forslag ? 'förslaget är skickat' : 'rapporten är skickad'}!
+          {forslag ? r.sentSuggestion : r.sentReport}
         </h2>
         <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-          Hela given följde med. Du behöver inte göra något mer.
+          {r.sentText}
         </p>
         <div className="mt-3 flex justify-end">
-          <Button onClick={onClose}>Stäng</Button>
+          <Button onClick={onClose}>{t.common.close}</Button>
         </div>
       </Dialog>
     )
@@ -94,11 +99,11 @@ export function FelrapportDialog({
   // utanför rutan — bara Avbryt-knappen stänger.
   return (
     <Dialog className="max-h-[calc(100dvh-1.5rem)] w-full max-w-sm overflow-y-auto p-4 text-left">
-        <h2 className="text-sm font-bold text-ink">{title}</h2>
-        <p className="mt-1 text-xs leading-relaxed text-ink-muted">{intro}</p>
+        <h2 className="text-sm font-bold text-ink">{title ?? r.defaultTitle}</h2>
+        <p className="mt-1 text-xs leading-relaxed text-ink-muted">{intro ?? r.defaultIntro}</p>
 
         <fieldset className="mt-3 space-y-1.5" disabled={sending}>
-          <legend className="sr-only">Vad gäller det?</legend>
+          <legend className="sr-only">{r.legend}</legend>
           {categories.map((c) => (
             <label key={c} className="flex cursor-pointer items-center gap-2 text-sm text-ink-soft">
               <input
@@ -108,7 +113,7 @@ export function FelrapportDialog({
                 onChange={() => setCategory(c)}
                 className="accent-emerald-600"
               />
-              {c}
+              {kategoriText(c)}
             </label>
           ))}
         </fieldset>
@@ -119,19 +124,15 @@ export function FelrapportDialog({
           rows={3}
           maxLength={4000}
           disabled={sending}
-          aria-label={forslag ? 'Beskriv ditt förslag' : 'Beskriv vad som kändes fel'}
-          placeholder={
-            forslag
-              ? 'Beskriv med egna ord vad du hade gjort i stället …'
-              : 'Beskriv gärna med egna ord vad som kändes fel …'
-          }
+          aria-label={forslag ? r.describeSuggestionAria : r.describeErrorAria}
+          placeholder={forslag ? r.describeSuggestion : r.describeError}
           className="mt-3 w-full rounded-lg border border-line-strong p-2 text-sm text-ink focus:border-emerald-500 focus:outline-none disabled:opacity-60"
         />
 
         {/* Ägarbeslut 2026-10-06: "Rätt bud + varför" är det som gör en fix hållbar —
             ifyllt blir det facit för /felrapporter, tomt tvingar kommandot att fråga. */}
         <label className="mt-3 block text-xs font-semibold text-ink-soft" htmlFor="felrapport-ratt">
-          Rätt bud eller kort + varför
+          {r.expectedLabel}
         </label>
         <textarea
           id="felrapport-ratt"
@@ -140,18 +141,18 @@ export function FelrapportDialog({
           rows={2}
           maxLength={2000}
           disabled={sending}
-          placeholder="T.ex. 3♥ – visar fem spader och fyra hjärter. Eller: ♠A – ta sticket, annars tappas det."
+          placeholder={r.expectedPlaceholder}
           className="mt-1 w-full rounded-lg border border-line-strong p-2 text-sm text-ink focus:border-emerald-500 focus:outline-none disabled:opacity-60"
         />
         <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-          Frivilligt, men det gör att saken kan rättas mycket snabbare.
+          {r.expectedHint}
         </p>
 
         {/* Lockfällan mot robotar: utanför skärmen, utan tabbstopp, dold för
             skärmläsare. En människa ser och fyller aldrig i den. */}
         <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
           <label>
-            Webbplats
+            {t.common.honeypot}
             <input
               type="text"
               tabIndex={-1}
@@ -164,25 +165,30 @@ export function FelrapportDialog({
 
         {status === 'error' && (
           <p role="alert" className="mt-2 rounded-lg bg-rose-50 p-2 text-xs leading-relaxed text-rose-700">
-            {errorMsg} Fungerar det inte alls? Mejla{' '}
-            <a href={`mailto:${RAPPORT_KONTAKT}`} className="underline underline-offset-2">
-              {RAPPORT_KONTAKT}
-            </a>
-            .
+{errorMsg}{' '}
+            <Rik
+              text={t.common.mailUs}
+              delar={{
+                mejl: (
+                  <a href={`mailto:${RAPPORT_KONTAKT}`} className="underline underline-offset-2">
+                    {RAPPORT_KONTAKT}
+                  </a>
+                ),
+              }}
+            />
           </p>
         )}
 
         <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-          Skickas direkt – inget konto behövs. Skriv inget personligt: texten sparas i
-          projektets öppna ärendelista.
+          {r.sendsDirect} {t.common.noPersonal}
         </p>
 
         <div className="mt-3 flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose} disabled={sending}>
-            Avbryt
+            {t.common.cancel}
           </Button>
           <Button onClick={skicka} disabled={sending}>
-            {sending ? 'Skickar …' : forslag ? 'Skicka förslag ✓' : 'Skicka rapport ✓'}
+            {sending ? t.common.sending : forslag ? r.sendSuggestion : r.sendReport}
           </Button>
         </div>
     </Dialog>

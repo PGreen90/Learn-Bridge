@@ -9,6 +9,7 @@
 import type { EmailOtpType, Session } from '@supabase/supabase-js'
 import { getSupabase } from './supabase'
 import { validateDisplayName } from './display-name'
+import { t } from '../../i18n/sprak'
 
 /** En rad ur profiles-tabellen (0001_profiles.sql). Mejladressen finns INTE här
  *  — den bor i auth-kontot och visas aldrig för andra. */
@@ -39,7 +40,7 @@ function authRedirectUrl(flow: 'signup' | 'reset'): string {
 export async function signUp(input: SignUpInput): Promise<{ needsEmailConfirm: boolean }> {
   const check = validateDisplayName(input.displayName)
   if (!check.ok) throw new Error(check.message)
-  if (!input.is13Plus) throw new Error('Du måste bekräfta att du är minst 13 år.')
+  if (!input.is13Plus) throw new Error(t().auth.errors.age)
 
   const { data, error } = await getSupabase().auth.signUp({
     email: input.email.trim(),
@@ -127,24 +128,17 @@ export async function fetchProfile(): Promise<Profile | null> {
   return (data as Profile | null) ?? null
 }
 
-/** Översätt Supabases (engelska) auth-fel till enkel svenska. Okända fel går
- *  igenom oöversatta så inget döljs. */
+/** Översätt Supabases (engelska) auth-fel till enkel text på appens språk.
+ *  Okända fel går igenom oöversatta så inget döljs. */
 export function translateAuthError(message: string): string {
   const m = message.toLowerCase()
-  if (m.includes('invalid login credentials')) return 'Fel e-post eller lösenord.'
-  if (m.includes('email not confirmed')) return 'Bekräfta din e-post först — kolla mejlen (även skräpposten).'
-  if (m.includes('already registered') || m.includes('already been registered')) {
-    return 'Det finns redan ett konto med den e-postadressen.'
-  }
-  if (m.includes('password should be at least')) return 'Lösenordet måste vara minst 8 tecken.'
-  if (m.includes('for security purposes') || m.includes('rate limit') || m.includes('too many')) {
-    return 'För många försök — vänta en liten stund och prova igen.'
-  }
-  if (m.includes('database error saving new user')) {
-    return 'Kunde inte skapa kontot — visningsnamnet kan vara upptaget. Prova ett annat namn.'
-  }
-  if (m.includes('unable to validate email') || m.includes('invalid email')) {
-    return 'Ogiltig e-postadress.'
-  }
+  const e = t().auth.errors
+  if (m.includes('invalid login credentials')) return e.wrongCredentials
+  if (m.includes('email not confirmed')) return e.confirmEmail
+  if (m.includes('already registered') || m.includes('already been registered')) return e.alreadyRegistered
+  if (m.includes('password should be at least')) return e.passwordLength
+  if (m.includes('for security purposes') || m.includes('rate limit') || m.includes('too many')) return e.tooMany
+  if (m.includes('database error saving new user')) return e.nameTaken
+  if (m.includes('unable to validate email') || m.includes('invalid email')) return e.invalidEmail
   return message
 }
