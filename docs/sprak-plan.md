@@ -194,6 +194,9 @@ förrän etapp 7. Ingen långlivad gren.
   på svenska (raden behöver ~930 px, sidhuvudet ger ~890 px; mätt 2026-12-09 vid
   1024 och 1440 px). Den engelska raden behöver ~1020 px. Lagas inte i etapp 1
   (utseendet på svenska ska inte ändras utan ägarens beslut).
+  **LÖST 2026-12-09 (ägarbeslut "bredda"):** sidhuvudet max-w-7xl + länkarna
+  px-2 under 1280 px. Svenska: en rad på alla datorbredder. Engelska: en rad
+  från ca 1180 px, två rader under det.
 
 ### Etapp 2 — Skalet — BYGGD 2026-12-09 (väntar på grinden)
 - Allt runt spelet: menyn, startsidan, Om, Inställningar, konto- och

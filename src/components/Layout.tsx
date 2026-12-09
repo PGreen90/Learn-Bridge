@@ -120,7 +120,7 @@ export function Layout() {
     // Aktiv flik: diskret guldmarkering (mjuk guldton + guldtext + fin guldkant)
     // i stället för den skrikiga vita pillen (ägarbeslut 2026-07-31). Inaktiva
     // länkar något dämpade så den aktiva sticker ut lugnt; guldton vid hover.
-    return `focus-ring px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+    return `focus-ring px-2 xl:px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
       isActive
         ? 'bg-gold-400/15 text-gold-100 ring-1 ring-inset ring-gold-400/30'
         : 'text-white/80 hover:bg-white/10 hover:text-gold-100'
@@ -141,7 +141,7 @@ export function Layout() {
   // Kontopillret i topbaren: guldkantad så det står lugnt skilt från de vita
   // navlänkarna. Samma stil för "Logga in" och för visningsnamnet.
   function accountPillClass(isActive: boolean): string {
-    return `focus-ring ml-1 rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-inset ring-gold-400/40 transition-colors ${
+    return `focus-ring ml-1 rounded-lg px-2 xl:px-3 py-1.5 text-sm font-medium ring-1 ring-inset ring-gold-400/40 transition-colors ${
       isActive ? 'bg-gold-400/15 text-gold-100' : 'text-white/90 hover:bg-white/10 hover:text-gold-100'
     }`
   }
@@ -161,10 +161,13 @@ export function Layout() {
           man tar sig ut via "Avsluta spel" i ⋮-menyn. Övriga sidor har headern. */}
       {!immersive && (
       <header className="relative border-b border-gold-400/40 bg-brand-bar text-white shadow pt-[env(safe-area-inset-top)]">
-        {/* Sidhuvudet är bredare (max-w-5xl) än sidspalten (max-w-3xl) så hela
-            länkraden ryms på EN rad från 1024 px; innehållet under behåller
-            sin smala spalt. */}
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
+        {/* Sidhuvudet är bredare (max-w-7xl) än sidspalten (max-w-3xl) så hela
+            länkraden ryms på EN rad; innehållet under behåller sin smala spalt.
+            Breddat 2026-12-09 (ägarbeslut): den svenska raden bröts redan till
+            två rader och den engelska är längre. Mellan 1024 och 1279 px har
+            länkarna smalare sidmarginal (px-2) så den svenska raden ryms där
+            också; den engelska ryms på en rad från ca 1180 px (mätt 2026-12-09). */}
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
           {/* Logotypen + ordmärket (tvåfärgat guldserif-skimmer, spader-prick på
               i:et, frameless). "re"/"z" ärver text-white från baren. */}
           <NavLink to="/" className="flex items-center gap-2 whitespace-nowrap">
