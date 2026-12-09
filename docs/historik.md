@@ -10,6 +10,19 @@
 
 ---
 
+## 2026-12-09 (X efter konstgjorda sangsvar · filmen Så funkar rebidz · inbjudan — LIVE `e8a6a75` + `3dcf444`)
+- **§7.6:** X av Stayman/överföring/lågfärgsfråga/Texas/2NT-svar (och Stayman-svaret
+  2♦) förklaras som längd + honnörer = utspelsbud, ej krav. Facit
+  `auction-x-sangsvar.test.ts`. Fynd kvar i senare.md: botens utspel efter
+  människans X av överföringen räknar färgen som deras.
+- **Filmen (v1.0.17):** 69 s stående med ägarens ElevenLabs-röst; överst på Om rebidz,
+  länk på Mitt konto (nya medlemmar landar där) + ▶ på startsidan. Webbfil
+  `public/video/` (precachas ej). Manus `docs/inbjudan/video-manus.md`.
+  Ägarval: mörkt läge i hela filmen, bytet visas i scen 1.
+- **Inbjudan omgjord** (`docs/inbjudan/inbjudan.html`, ägarval "hybrid": mörkgrön ruta
+  + ljust papper, mycket mindre text) + Facebook-bild 1080×1350 (`facebook.html`).
+  PDF:en är git-ignorerad — byggs om med kommandot i filhuvudet.
+
 ## 2026-12-08 (felrapporterna #135–#142, fem givar)
 Ägarbeslut: "Ja, bygg alla fyra" (förslagen för #135, #137/#141, #138/#139, #142).
 - **#135:** 3♣/3♦ över vår ostörda 1NT = krav med slamintresse (§4.1).

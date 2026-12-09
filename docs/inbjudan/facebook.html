@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- Inbjudan som bild för Facebook (1080×1350, 4:5 — visas i full höjd i flödet).
+     Samma form som A4-inbjudan, men utan QR-kod: man kan inte skanna sin egen
+     skärm, så rebidz.com står stort och länken läggs i inläggets text.
+     Ny bild: msedge --headless=new --allow-file-access-from-files --hide-scrollbars
+              --window-size=1080,1350 --screenshot=facebook.png facebook.html -->
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>rebidz – inbjudan för Facebook</title>
+<style>
+@font-face { font-family: Fraunces; src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2); font-weight: 100 900; }
+@font-face { font-family: Inter; src: url(../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --natt: #031510; --filt: #064e3b; --filt-ljus: #0b6b50; --guld: #c39a33; --guld-ljus: #e2c472;
+  --text: #0b1f19; --text-mjuk: #3d5249; --linje: #d9e3dd;
+  --spader: #0f172a; --hjarter: #dc2626; --ruter: #ea580c; --klover: #15803d; }
+body { width: 1080px; height: 1350px; padding: 40px; background: #fff; color: var(--text);
+  font: 400 30px/1.4 Inter, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+
+.filt { position: relative; height: 860px; border-radius: 36px; padding: 64px 68px 0; color: #fff;
+  background: radial-gradient(120% 90% at 18% 0%, var(--filt-ljus) 0%, var(--filt) 48%, var(--natt) 100%); }
+.marke { display: flex; align-items: center; gap: 14px; font: 600 46px/1 Fraunces, serif; letter-spacing: -.02em; }
+.marke svg { width: 36px; height: 42px; }
+.marke b { color: var(--guld-ljus); font-weight: inherit; }
+h1 { margin-top: 74px; font: 600 82px/1.04 Fraunces, serif; letter-spacing: -.03em; white-space: nowrap; }
+h1 span { display: block; color: var(--guld-ljus); }
+.under { margin-top: 30px; font-size: 34px; color: #cfe8dd; max-width: 820px; text-wrap: balance; }
+
+.kortrad { position: absolute; left: 50%; bottom: -70px; transform: translateX(-50%); display: flex; }
+.kort { width: 150px; height: 212px; margin: 0 -14px; border-radius: 14px; background: #fff; position: relative;
+  box-shadow: 0 10px 26px rgba(3,21,16,.38); transform-origin: 50% 140%; }
+.kort:nth-child(1) { transform: rotate(-12deg); } .kort:nth-child(2) { transform: rotate(-4deg); }
+.kort:nth-child(3) { transform: rotate(4deg); } .kort:nth-child(4) { transform: rotate(12deg); }
+.kort i { position: absolute; left: 12px; top: 10px; font: 600 30px/1 Fraunces, serif; font-style: normal; }
+.kort i svg { display: block; width: 22px; height: 22px; margin-top: 4px; }
+.kort > svg { position: absolute; left: 50%; top: 52%; width: 72px; height: 72px; transform: translate(-50%, -50%); }
+
+.papper { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 28px 6px; }
+.gor { display: grid; grid-template-columns: repeat(3, 1fr); }
+.gor div { padding: 0 26px; border-left: 2px solid var(--linje); }
+.gor div:first-child { padding-left: 0; border-left: 0; }
+.gor h2 { font: 600 36px/1.1 Fraunces, serif; color: var(--filt); letter-spacing: -.015em; }
+.gor p { margin-top: 8px; font-size: 25px; line-height: 1.35; color: var(--text-mjuk); }
+.slut { margin-top: 44px; display: flex; justify-content: space-between; align-items: baseline; }
+.slut b { font: 600 60px/1 Fraunces, serif; color: var(--filt); letter-spacing: -.02em; }
+.slut span { font-size: 26px; color: var(--text-mjuk); text-align: right; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="spader" d="M32 7 C 26 15, 11 26, 11 37 C 11 45, 18 49.5, 24.5 47.5 C 27.5 46.5, 29.5 44.5, 30.5 42 C 30 49, 27 54, 22.5 56.5 L 41.5 56.5 C 37 54, 34 49, 33.5 42 C 34.5 44.5, 36.5 46.5, 39.5 47.5 C 46 49.5, 53 45, 53 37 C 53 26, 38 15, 32 7 Z"/>
+    <path id="hjarter" d="M32 56 C 20 46, 8 36, 8 23.5 C 8 14.5, 14.5 8.5, 22 8.5 C 27 8.5, 30.5 11.5, 32 16 C 33.5 11.5, 37 8.5, 42 8.5 C 49.5 8.5, 56 14.5, 56 23.5 C 56 36, 44 46, 32 56 Z"/>
+    <path id="ruter" d="M32 5 L 53 32 L 32 59 L 11 32 Z"/>
+    <g id="klover"><circle cx="32" cy="18" r="11.5"/><circle cx="19" cy="35" r="11.5"/><circle cx="45" cy="35" r="11.5"/><path d="M29 36 C 29 47, 26.5 53, 22 57 L 42 57 C 37.5 53, 35 47, 35 36 Z"/></g>
+  </defs>
+</svg>
+
+<section class="filt">
+  <div class="marke"><svg viewBox="10 6 44 52"><use href="#spader" fill="var(--guld)"/></svg><span>re<b>bid</b>z</span></div>
+  <h1>Välkommen till rebidz. <span>Spela mer bridge.</span></h1>
+  <p class="under">Tävla, träna och spela med vänner. Gratis, i mobilen eller på datorn.</p>
+  <div class="kortrad" aria-hidden="true">
+    <div class="kort" style="color:var(--spader)"><i>A<svg viewBox="4 4 56 56"><use href="#spader" fill="currentColor"/></svg></i><svg viewBox="4 4 56 56"><use href="#spader" fill="currentColor"/></svg></div>
+    <div class="kort" style="color:var(--hjarter)"><i>A<svg viewBox="4 4 56 56"><use href="#hjarter" fill="currentColor"/></svg></i><svg viewBox="4 4 56 56"><use href="#hjarter" fill="currentColor"/></svg></div>
+    <div class="kort" style="color:var(--ruter)"><i>A<svg viewBox="4 4 56 56"><use href="#ruter" fill="currentColor"/></svg></i><svg viewBox="4 4 56 56"><use href="#ruter" fill="currentColor"/></svg></div>
+    <div class="kort" style="color:var(--klover)"><i>A<svg viewBox="4 4 56 56"><use href="#klover" fill="currentColor"/></svg></i><svg viewBox="4 4 56 56"><use href="#klover" fill="currentColor"/></svg></div>
+  </div>
+</section>
+
+<main class="papper">
+  <div class="gor">
+    <div><h2>Tävla</h2><p>Två tävlingar varje dag, samma givar för alla.</p></div>
+    <div><h2>Träna</h2><p>Bud och motspel, med facit direkt.</p></div>
+    <div><h2>Med vänner</h2><p>Eget bord. Datorn fyller tomma stolar.</p></div>
+  </div>
+  <div class="slut"><b>rebidz.com</b><span>Gratis konto · Se filmen<br>”Så funkar rebidz” i appen</span></div>
+</main>
+</body>
+</html>
