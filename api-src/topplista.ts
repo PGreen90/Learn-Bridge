@@ -26,6 +26,7 @@ import { byggStallning, forraStjarnveckan, MIN_PER_GIV, veckansStjarna } from '.
 import { kvotOk } from './_lib/kvot'
 import { restGet } from './_lib/supabase-rest'
 import { lasDag, lasForm, tavlingsdagFor } from './_lib/tavlingsdag'
+import { felSvar } from './_lib/fel-svar'
 
 /** Vem kallar? Verifiera en valfri inloggnings-token mot Supabase och lämna
  *  tillbaka user-id, eller null (ingen/ogiltig token = anonym — endpointen
@@ -128,9 +129,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (url.searchParams.get('lage') === '1') {
       res.setHeader('cache-control', 'private, no-store')
       const jag = await kallarId(base, key, req.headers.authorization)
-      if (!jag) return json(401, { ok: false, fel: 'Inte inloggad' })
+      if (!jag) return json(401, felSvar('ej-inloggad'))
       if (!(await kvotOk(base, key, jag, 'mitt-lage'))) {
-        return json(429, { ok: false, fel: 'För många anrop — vänta en liten stund' })
+        return json(429, felSvar('for-manga-anrop'))
       }
       const idag = stockholmDateISO()
       const villkor = `(and(comp_date.eq.${idag},form.in.(mp,imp)),and(comp_date.eq.${veckansMandag(idag)},form.eq.guld))`
@@ -157,11 +158,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     }
     // Idag som standard; `?dag=` för en tidigare dag (historiken, Påbyggnad 3).
     const ravDag = lasDag(url)
-    if (ravDag === 'ogiltig') return json(400, { ok: false, fel: 'Ogiltig dag' })
+    if (ravDag === 'ogiltig') return json(400, felSvar('ogiltig-dag'))
     // MP eller IMP (`?form=`, saknas = MP; Dagens IMP, 2026-09-26). Formen
     // väljer set och räkning (strategin i matchpoints.ts).
     const form = lasForm(url.searchParams.get('form'))
-    if (form === 'ogiltig') return json(400, { ok: false, fel: 'Ogiltig tävlingsform' })
+    if (form === 'ogiltig') return json(400, felSvar('ogiltig-tavlingsform'))
     // Guld-tävlingen ligger på veckans måndag, och "idag" betyder då att veckan
     // pågår (tjuvkiksgrinden och "provisorisk" gäller hela veckan).
     const valdDag = tavlingsdagFor(form, ravDag)
@@ -173,7 +174,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       `daily_sets?comp_date=eq.${today}&form=eq.${form}&select=id,daily_number,size`,
     )) as Array<{ id: string; daily_number: number; size: number }>
     if (!sets.length) {
-      return json(404, { ok: false, fel: valdDag.idag ? 'Ingen tävling idag' : 'Ingen tävling den dagen' })
+      return json(404, felSvar(valdDag.idag ? 'ingen-tavling-idag' : 'ingen-tavling-den-dagen'))
     }
     const set = sets[0]
 
@@ -205,7 +206,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // Anropskvoten (Beslut B etapp 3) för inloggade kallare — anonyma läsare
     // har inget konto att räkna på och listan är ändå bara aggregat.
     if (meId && !(await kvotOk(base, key, meId, 'topplista'))) {
-      return json(429, { ok: false, fel: 'För många anrop — vänta en liten stund' })
+      return json(429, felSvar('for-manga-anrop'))
     }
 
     // Räkna topplistan + kallarens egna siffror med den rena aggregatfunktionen.

@@ -29,12 +29,11 @@ import {
   fetchDagensTavling,
   fetchGivResultat,
   fetchTopplista,
-  behöverSkickasOm,
+  behoverSkickasOm,
   inskickUrFramsteg,
-  slåIhopFramsteg,
+  slaIhopFramsteg,
   submitTavlingGiv,
   formQuery,
-  formTitel,
   tolkaForm,
   type BrickaRad,
   type DagensTavling as TavlingData,
@@ -51,14 +50,15 @@ import { RondRapportView } from './play/RondRapport'
 import { byggGranskning } from './play/granska-tavling'
 import type { TavlingSpel } from './play/tavling-mode'
 import { MOTORSTAMPEL } from '../lib/build'
+import { useT } from '../i18n/hooks'
 import { GivGranskning } from './tavling/GivGranskning'
 import {
-  DelaStällning,
-  DinStällning,
+  DelaStallning,
+  DinStallning,
   GivDetalj,
-  HemLänk,
+  HemLank,
   Resultattabell,
-  Skärm,
+  Skarm,
   TopplistaVy,
   ovningsResultatUr,
   type OvningsResultat,
@@ -66,7 +66,7 @@ import {
 
 /** Index i givar-listan för den första ospelade given, eller null om alla är
  *  klara. Robust mot ordning: matchar på bricknummer, inte listindex. */
-function förstaOspelade(tavling: TavlingData, klara: GivResultat[]): number | null {
+function forstaOspelade(tavling: TavlingData, klara: GivResultat[]): number | null {
   const klaraBrickor = new Set(klara.map((k) => k.board))
   const i = tavling.givar.findIndex((g) => !klaraBrickor.has(g.deal.board))
   return i === -1 ? null : i
@@ -81,7 +81,9 @@ export function DagensTavling() {
 }
 
 function DagensTavlingInner({ form }: { form: TavlingsForm }) {
-  const titel = formTitel(form)
+  const t = useT()
+  const d = t.tournament.daily
+  const titel = t.competition.names[form]
   const { loading: authLoading, signedIn } = useAuth()
   const tillbaka = useTillbakaHit()
   // null = laddar; annars utfallet av hämtningen.
@@ -93,10 +95,10 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
   const [detaljBoard, setDetaljBoard] = useState<number | null>(null)
   // Index i givar-listan för given som spelas om i ÖVNINGSLÄGE (2026-08-12) från
   // giv-detaljvyn, null = ingen. Skilt från spelIndex: övningen bokför ALDRIG.
-  const [övningIndex, setÖvningIndex] = useState<number | null>(null)
+  const [ovningIndex, setOvningIndex] = useState<number | null>(null)
   // Senaste övningsresultatet per bricka (2026-11-21) → fiktiv rad i givens
   // resultatlista. Bara i minnet: sparas aldrig, skickas aldrig in.
-  const [övningsResultat, setÖvningsResultat] = useState<Record<number, OvningsResultat>>({})
+  const [ovningsResultat, setOvningsResultat] = useState<Record<number, OvningsResultat>>({})
   // Genomgången "Så spelade X given" (Påbyggnad 3): vilken spelares rad i
   // travellern som stegas igenom, null = ingen. `rapport` = din EGEN givs
   // rondgenomgång med förklaringar (steg 5), öppnas ur genomgången.
@@ -115,7 +117,7 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
   const [uppdaterar, setUppdaterar] = useState(false)
   // Bumpas när en omsändning av tappade inskick landat, så topplistan hämtas
   // om och den omsända given får sin MP% (2026-09-13).
-  const [omsäntNonce, setOmsäntNonce] = useState(0)
+  const [omsantNonce, setOmsantNonce] = useState(0)
   // Alltid senaste framsteget (utan att fastna i en gammal closure) — så
   // bokföring på färdig giv och "nästa giv"-navigeringen läser samma sanning.
   const framstegRef = useRef<TavlingFramsteg | null>(null)
@@ -156,12 +158,12 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
     const nummer = resultat.tavling.nummer
     const f = framstegRef.current?.nummer === nummer ? framstegRef.current : loadTavlingFramsteg(form)
     if (!f || f.nummer !== nummer) return
-    const osända = f.klara.filter(behöverSkickasOm)
-    if (osända.length === 0) return
+    const osanda = f.klara.filter(behoverSkickasOm)
+    if (osanda.length === 0) return
     let active = true
     ;(async () => {
       const statusar = new Map<number, InskickStatus>()
-      for (const rad of osända) {
+      for (const rad of osanda) {
         const inskick = inskickUrFramsteg(rad, form)
         if (!inskick) continue
         const svar = await submitTavlingGiv(inskick)
@@ -178,7 +180,7 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
         saveTavlingFramsteg(nf, form)
         return nf
       })
-      if ([...statusar.values()].some((s) => s !== 'fel')) setOmsäntNonce((n) => n + 1)
+      if ([...statusar.values()].some((s) => s !== 'fel')) setOmsantNonce((n) => n + 1)
     })()
     return () => {
       active = false
@@ -190,85 +192,76 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
   useEffect(() => {
     if (!resultat || resultat.status !== 'ok' || spelIndex !== null) return
     let active = true
-    fetchTopplista(undefined, form).then((t) => {
+    fetchTopplista(undefined, form).then((svar) => {
       if (active) {
-        setTopplista(t)
+        setTopplista(svar)
         setUppdaterar(false)
       }
     })
     return () => {
       active = false
     }
-  }, [resultat, spelIndex, uppdateraNonce, omsäntNonce, form])
+  }, [resultat, spelIndex, uppdateraNonce, omsantNonce, form])
 
   // --- Grindar: konto krävs -------------------------------------------------
   if (authLoading) {
-    return <Skärm><p className="text-emerald-100/80">Laddar …</p></Skärm>
+    return <Skarm><p className="text-emerald-100/80">{d.loading}</p></Skarm>
   }
   if (!signedIn) {
     return (
-      <Skärm>
+      <Skarm>
         <div className="max-w-sm space-y-4 text-center">
           <h1 className="text-2xl font-semibold text-emerald-50">{titel}</h1>
           <p className="text-emerald-100/80">
-            {form === 'imp'
-              ? 'Samma 12 givar för alla varje dag, räknade i IMP. '
-              : form === 'guld'
-                ? 'Tolv utvalda, svåra givar — samma för alla, öppen hela veckan. Här spelar du utan budhjälp. '
-                : 'Samma 12 givar för alla varje dag. '}
-            I tävlingen deltar även datorspelare.
-            För att spela tävlingen och komma med på topplistan behöver du ett konto.
+            {d.signedOutIntro[form]} {d.signedOutRest}
           </p>
           <div className="flex flex-col items-center gap-2">
             <Link to={tillbaka.loggaIn}>
-              <Button>Logga in</Button>
+              <Button>{t.nav.logIn}</Button>
             </Link>
             <Link
               to={tillbaka.registrera}
               className="text-sm font-medium text-gold-200 underline underline-offset-2 hover:text-gold-100"
             >
-              Skapa konto
+              {d.createAccount}
             </Link>
           </div>
-          <HemLänk />
+          <HemLank />
         </div>
-      </Skärm>
+      </Skarm>
     )
   }
 
   // --- Laddar / fel / ingen tävling ----------------------------------------
   if (!resultat) {
-    return <Skärm><p className="text-emerald-100/80">Hämtar {titel} …</p></Skärm>
+    return <Skarm><p className="text-emerald-100/80">{d.fetching({ titel })}</p></Skarm>
   }
   if (resultat.status === 'ingen') {
     return (
-      <Skärm>
+      <Skarm>
         <div className="max-w-sm space-y-3 text-center">
           <h1 className="text-2xl font-semibold text-emerald-50">{titel}</h1>
-          <p className="text-emerald-100/80">
-            Dagens givar är inte klara än. De skapas strax efter midnatt — titta in
-            om en liten stund.
-          </p>
-          <HemLänk />
+          <p className="text-emerald-100/80">{d.notReady}</p>
+          <HemLank />
         </div>
-      </Skärm>
+      </Skarm>
     )
   }
   if (resultat.status === 'fel') {
     return (
-      <Skärm>
+      <Skarm>
         <div className="max-w-sm space-y-3 text-center">
           <h1 className="text-2xl font-semibold text-emerald-50">{titel}</h1>
           <p className="text-emerald-100/80">{resultat.fel}</p>
-          <HemLänk />
+          <HemLank />
         </div>
-      </Skärm>
+      </Skarm>
     )
   }
 
   const tavling = resultat.tavling
   if (!framsteg) {
-    return <Skärm><p className="text-emerald-100/80">Laddar framsteg …</p></Skärm>
+    return <Skarm><p className="text-emerald-100/80">{d.loadingProgress}</p></Skarm>
   }
 
   // Vad översikten VISAR = lokalt framsteg (den här enheten, bär rondgenomgången)
@@ -277,7 +270,7 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
   // OBS: bokföringen på färdig giv (nedan) skriver fortfarande bara det LOKALA
   // framsteget via framstegRef — servern är källan, localStorage bara denna enhet.
   const serverInskick = topplista?.status === 'ok' ? topplista.data.dinaInskick ?? [] : []
-  const klara = slåIhopFramsteg(framsteg.klara, serverInskick)
+  const klara = slaIhopFramsteg(framsteg.klara, serverInskick)
 
   // --- Spela en giv (tävlingsläge i den vanliga spelskärmen) ----------------
   if (spelIndex !== null) {
@@ -316,7 +309,7 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
         // här given sparas läget till budträningen (lokalt, först EFTER att
         // given är klar — inget facit läcker in i tävlingen).
         try {
-          const miss = forstaMissen(giv.deal, inskick.history, `${titel} nr ${tavling.nummer}, giv ${giv.deal.board}`)
+          const miss = forstaMissen(giv.deal, inskick.history, d.missLabel({ titel, nummer: tavling.nummer, board: giv.deal.board }))
           if (miss) saveTraningsmissar(laggTillMiss(loadTraningsmissar(), miss))
         } catch {
           // Träningskön är en bonus — den får aldrig störa bokföringen av given.
@@ -345,18 +338,18 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
       },
       // Efter en klar giv landar man på ÖVERSIKTEN (ägarbeslut 2026-08-11) — där
       // ser man sina framsteg + ställningen och startar nästa giv med "Fortsätt".
-      onNästa: () => {
+      onNasta: () => {
         setHistoria(null)
         setSpelIndex(null)
       },
-      onÖversikt: () => {
+      onOversikt: () => {
         setHistoria(null)
         setSpelIndex(null)
       },
       // Bubblan ritas av spelskärmen själv, i bordets layout (täcker inga kort).
       historia:
         historia?.board === giv.deal.board
-          ? { text: historia.text, onStäng: () => setHistoria(null) }
+          ? { text: historia.text, onStang: () => setHistoria(null) }
           : undefined,
     }
     return <Play key={`tavling-${form}-${tavling.nummer}-${giv.deal.board}`} tavling={spel} />
@@ -374,19 +367,17 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
     const tillbaka = () => setRapport(null)
     if (!giv || !kontrakt || !plays) {
       return (
-        <Skärm>
+        <Skarm>
           <div className="max-w-sm space-y-3 text-center">
-            <p className="text-emerald-100/80">
-              Genomgången är inte tillgänglig för den här given.
-            </p>
+            <p className="text-emerald-100/80">{d.reviewUnavailable}</p>
             <button
               onClick={tillbaka}
               className="text-sm font-semibold text-gold-200 underline underline-offset-2 hover:text-gold-100"
             >
-              ← Tillbaka
+              {d.back}
             </button>
           </div>
-        </Skärm>
+        </Skarm>
       )
     }
     const g = byggGranskning(giv.deal, plays, kontrakt)
@@ -428,27 +419,27 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
   // (saveTavlingFramsteg/framstegRef orörda) → din riktiga MP% står kvar. Både
   // "Tillbaka" och en klar övningsgiv landar på detaljvyn (detaljBoard står
   // kvar bakom övningen). `övning: true` sätter märkning + knappar i Play.
-  if (övningIndex !== null) {
-    const giv = tavling.givar[övningIndex]
-    const övningsSpel: TavlingSpel = {
+  if (ovningIndex !== null) {
+    const giv = tavling.givar[ovningIndex]
+    const ovningsSpel: TavlingSpel = {
       giv,
       nummer: tavling.nummer,
       form,
       board: giv.deal.board,
       total: tavling.storlek,
       sista: false,
-      övning: true,
+      ovning: true,
       onResultat: (r) => {
         /* ÖVNING — räknas inte: bokför inget, skicka inget in. Resultatet
            hålls bara i minnet för den fiktiva raden i resultatlistan. */
-        const ö = ovningsResultatUr(r, giv.deal.vulnerability)
-        if (ö) setÖvningsResultat((nu) => ({ ...nu, [giv.deal.board]: ö }))
+        const ov = ovningsResultatUr(r, giv.deal.vulnerability)
+        if (ov) setOvningsResultat((nu) => ({ ...nu, [giv.deal.board]: ov }))
       },
-      onNästa: () => setÖvningIndex(null),
-      onÖversikt: () => setÖvningIndex(null),
+      onNasta: () => setOvningIndex(null),
+      onOversikt: () => setOvningIndex(null),
     }
     return (
-      <Play key={`ovning-${form}-${tavling.nummer}-${giv.deal.board}`} tavling={övningsSpel} />
+      <Play key={`ovning-${form}-${tavling.nummer}-${giv.deal.board}`} tavling={ovningsSpel} />
     )
   }
 
@@ -460,11 +451,11 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
         form={form}
         onBack={() => setDetaljBoard(null)}
         onGranska={(rad) => setGranska({ board: detaljBoard, rad })}
-        onÖvning={() => {
+        onOvning={() => {
           const i = tavling.givar.findIndex((g) => g.deal.board === detaljBoard)
-          if (i >= 0) setÖvningIndex(i)
+          if (i >= 0) setOvningIndex(i)
         }}
-        övning={övningsResultat[detaljBoard]}
+        ovning={ovningsResultat[detaljBoard]}
       />
     )
   }
@@ -479,10 +470,10 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
     validSparadTavlingsgiv(pagaende) && pagaende.nummer === tavling.nummer && !klara.some((k) => k.board === pagaende.board)
       ? tavling.givar.findIndex((g) => g.deal.board === pagaende.board)
       : -1
-  const nästa = pagaendeIndex >= 0 ? pagaendeIndex : förstaOspelade(tavling, klara)
+  const nasta = pagaendeIndex >= 0 ? pagaendeIndex : forstaOspelade(tavling, klara)
 
   return (
-    <Skärm>
+    <Skarm>
       <div className="w-full max-w-xl space-y-6">
         {/* Kompakt topp (ägaren 2026-08-11): titel vänster, nedräkning höger — allt
             på EN rad. Förklaringstexten ("12 givar — samma för alla …") borttagen
@@ -505,36 +496,36 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
                 to={`/spela-kort/tavling${formQuery(f)}`}
                 className="text-xs font-semibold text-emerald-100/70 underline underline-offset-2 hover:text-emerald-50"
               >
-                Till {formTitel(f)} →
+                {d.goTo({ titel: t.competition.names[f] })}
               </Link>
             ))}
         </div>
         {form === 'guld' && (
           <p className="-mt-2 text-center text-xs text-emerald-100/70">
-            Utvalda svåra givar · öppen till söndag kväll · ingen budhjälp
+            {d.starSubtitle}
           </p>
         )}
 
-        {/* Spela nästa ospelade giv. Progress-stapeln + 12-rutnätet + "allt klart"-
+        {/* Spela nasta ospelade giv. Progress-stapeln + 12-rutnätet + "allt klart"-
             kortet borttagna (ägaren 2026-08-11 — kändes onödiga i alla lägen). Är
             allt spelat finns ingen ospelad giv → ingen knapp; sidan går direkt
             vidare till ställningen nedan. */}
-        {nästa !== null && (
+        {nasta !== null && (
           <div className="flex justify-center">
-            <Button onClick={() => setSpelIndex(nästa)}>
+            <Button onClick={() => setSpelIndex(nasta)}>
               {pagaendeIndex >= 0
-                ? `Fortsätt – giv ${tavling.givar[nästa].deal.board} (pågår) →`
+                ? d.continueOngoing({ board: tavling.givar[nasta].deal.board })
                 : antalKlara === 0
-                  ? 'Starta tävlingen →'
-                  : `Fortsätt – giv ${tavling.givar[nästa].deal.board} →`}
+                  ? d.start
+                  : d.continueBoard({ board: tavling.givar[nasta].deal.board })}
             </Button>
           </div>
         )}
 
         {/* Din ställning (steg 3) → dina givar (steg 4) → topplistan (Led 3). */}
-        <DinStällning resultat={topplista} total={tavling.storlek} />
-        <DelaStällning resultat={topplista} total={tavling.storlek} nummer={tavling.nummer} />
-        <Resultattabell klara={klara} topplista={topplista} onÖppna={setDetaljBoard} form={form} />
+        <DinStallning resultat={topplista} total={tavling.storlek} />
+        <DelaStallning resultat={topplista} total={tavling.storlek} nummer={tavling.nummer} />
+        <Resultattabell klara={klara} topplista={topplista} onOppna={setDetaljBoard} form={form} />
         <TopplistaVy resultat={topplista} kort />
 
         {/* Tidigare dagar + medaljtabellen (Påbyggnad 3, etapp D3). */}
@@ -544,7 +535,7 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
             to={`/spela-kort/tavling/historik${formQuery(form)}`}
             className="text-sm font-semibold text-gold-200 underline underline-offset-2 hover:text-gold-100"
           >
-            Tidigare tävlingar & medaljer →
+            {d.historyLink}
           </Link>
         </div>
 
@@ -552,12 +543,12 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
             så "Tyck till" behöver en egen väg in här. */}
         <div className="flex justify-center">
           <TyckTillKnapp className="text-sm text-emerald-100 underline underline-offset-2 hover:text-gold-100">
-            Tyck till om rebidz
+            {d.feedback}
           </TyckTillKnapp>
         </div>
 
         <div className="flex justify-center">
-          <HemLänk />
+          <HemLank />
         </div>
       </div>
 
@@ -570,8 +561,8 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
           setUppdaterar(true)
           setUppdateraNonce((n) => n + 1)
         }}
-        aria-label="Uppdatera ställningen"
-        title="Uppdatera ställningen"
+        aria-label={d.refreshStandings}
+        title={d.refreshStandings}
         className="fixed z-20 flex h-11 w-11 items-center justify-center rounded-full bg-emerald-900/85 text-gold-200 shadow-lg ring-1 ring-gold-400/30 backdrop-blur transition-colors hover:bg-emerald-800 active:scale-95"
         style={{
           bottom: 'max(1rem, env(safe-area-inset-bottom))',
@@ -580,7 +571,7 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
       >
         <UppdateraIkon snurrar={uppdaterar} />
       </button>
-    </Skärm>
+    </Skarm>
   )
 }
 
@@ -610,6 +601,7 @@ function UppdateraIkon({ snurrar }: { snurrar: boolean }) {
 /** Tid kvar till nästa tävling: midnatt för de dagliga, nästa måndag för
  *  guld-tävlingen (`vecka`). Mer än ett dygn kvar visas som "3 d 5 h". */
 function Nedrakning({ vecka = false }: { vecka?: boolean }) {
+  const d = useT().tournament.daily
   const kvar = vecka ? msTillNastaGuld : msTillNastaTavling
   const [ms, setMs] = useState(() => kvar())
   useEffect(() => {
@@ -618,10 +610,12 @@ function Nedrakning({ vecka = false }: { vecka?: boolean }) {
   }, [kvar])
   const DYGN = 24 * 60 * 60 * 1000
   const text =
-    ms >= DYGN ? `${Math.floor(ms / DYGN)} d ${Math.floor((ms % DYGN) / (60 * 60 * 1000))} h` : formatNedrakning(ms)
+    ms >= DYGN
+      ? d.countdownDays({ d: Math.floor(ms / DYGN), h: Math.floor((ms % DYGN) / (60 * 60 * 1000)) })
+      : formatNedrakning(ms)
   return (
     <span
-      title="Tid kvar till nästa tävling"
+      title={d.timeLeft}
       className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-950/50 px-2.5 py-1 text-sm text-emerald-100/80 ring-1 ring-emerald-100/10"
     >
       <svg

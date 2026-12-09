@@ -3,6 +3,12 @@
 // the deploy gate). Terms follow docs/ordlista-en.md; American English.
 
 import type { Katalog } from './sv'
+import { bridgeEn } from './omraden/bridge'
+import { tableEn } from './omraden/table'
+import { tournamentEn } from './omraden/tournament'
+import { friendsEn } from './omraden/friends'
+import { trainingEn } from './omraden/training'
+import { serverErrorsEn } from './omraden/serverErrors'
 
 export const en: Katalog = {
   nav: {
@@ -299,4 +305,12 @@ export const en: Katalog = {
     versionAria: (p) => `Version ${p.version} — show what's new`,
     noneInLanguage: 'No release notes in English yet — they start with the next update.',
   },
+
+  // --- Stage 3: the areas (omraden/) ----------------------------------------------
+  bridge: bridgeEn,
+  table: tableEn,
+  tournament: tournamentEn,
+  friends: friendsEn,
+  training: trainingEn,
+  serverErrors: serverErrorsEn,
 }

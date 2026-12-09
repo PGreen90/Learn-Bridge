@@ -47,12 +47,12 @@ vi.mock('./Play', async () => {
           { board: tavling.board, history: [], plays: [], declarerTricks: 1 },
         )
       }, [tavling.board])
-      const märke = tavling.övning ? 'ÖVNING' : 'TÄVLING'
+      const märke = tavling.ovning ? 'ÖVNING' : 'TÄVLING'
       return React.createElement(
         'div',
         null,
         React.createElement('span', null, `${märke}-${tavling.board}`),
-        React.createElement('button', { onClick: tavling.onNästa }, `TILLBAKA-${tavling.board}`),
+        React.createElement('button', { onClick: tavling.onNasta }, `TILLBAKA-${tavling.board}`),
       )
     },
   }

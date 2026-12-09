@@ -35,6 +35,7 @@ import { botDecisionSeed, playIndexOf } from '../../lib/engine/play-seed'
 import { controls, sameCard, svepStartFas } from './common'
 import { botPausMs, ms, sweepHoldMs, type PlaySpeed } from './tempo'
 import { useCardFlight } from './useCardFlight'
+import { t as katalog } from '../../i18n/sprak'
 import { isSoundEnabled, playSound, setSoundEnabled, vibrera } from '../../lib/sound'
 
 // Nodbudget för facit-lösaren: ~2 milj. noder (≈ 1–2 s i värsta fall) så
@@ -507,9 +508,9 @@ export function usePlayTable(
       setClaiming(false)
       setClaimMsg(null)
     } else if (v.verdict === 'nekad') {
-      setClaimMsg(`Claim nekad — ${total} stick går inte att säkra mot bästa motspel. Spela vidare!`)
+      setClaimMsg(katalog().table.play.claimDenied({ n: total }))
     } else {
-      setClaimMsg('Ställningen är för tung att kontrollera just nu — spela något stick till och försök igen.')
+      setClaimMsg(katalog().table.play.claimTooHeavy)
     }
   }
 

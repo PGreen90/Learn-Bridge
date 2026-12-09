@@ -4,6 +4,8 @@
 // annars visas "Claim nekad" och spelet fortsätter.
 
 import { Dialog } from '../../components/Dialog'
+import { useT } from '../../i18n/hooks'
+import { Rik } from '../../i18n/Rik'
 
 export function ClaimDialog({
   won,
@@ -20,31 +22,39 @@ export function ClaimDialog({
   onClaim: (total: number) => void
   onClose: () => void
 }) {
+  const t = useT()
+  const c = t.table.claim
   const totals: number[] = []
-  for (let t = won; t <= won + remaining; t++) totals.push(t)
-  const diffLabel = (t: number) => (t === needed ? 'kontrakt' : t > needed ? `+${t - needed}` : `${t - needed}`)
+  for (let n = won; n <= won + remaining; n++) totals.push(n)
+  const diffLabel = (n: number) => (n === needed ? c.making : n > needed ? `+${n - needed}` : `${n - needed}`)
   return (
     <Dialog onClose={onClose} className="w-full max-w-sm p-4 text-center">
         <p className="text-sm font-bold text-ink">Claim tricks</p>
         <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-          Din sida har <strong>{won}</strong> stick och <strong>{remaining}</strong> återstår.
-          Hur många stick tar ni <strong>totalt</strong> i given?
+          <Rik
+            text={c.status({ won, remaining })}
+            delar={{
+              vunna: <strong>{won}</strong>,
+              kvar: <strong>{remaining}</strong>,
+              totalt: <strong>{c.totalWord}</strong>,
+            }}
+          />
         </p>
         <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-          {totals.map((t) => (
+          {totals.map((n) => (
             <button
-              key={t}
+              key={n}
               type="button"
-              onClick={() => onClaim(t)}
+              onClick={() => onClaim(n)}
               className={`min-w-12 rounded-lg px-2 py-1.5 ring-1 transition-colors ${
-                t >= needed
+                n >= needed
                   ? 'bg-accent-soft ring-accent-line hover:ring-accent'
                   : 'bg-panel-2 ring-line hover:bg-panel'
               }`}
             >
-              <span className="block text-sm font-bold text-ink">{t}</span>
-              <span className={`block text-[10px] font-medium ${t >= needed ? 'text-accent' : 'text-ink-muted'}`}>
-                {diffLabel(t)}
+              <span className="block text-sm font-bold text-ink">{n}</span>
+              <span className={`block text-[10px] font-medium ${n >= needed ? 'text-accent' : 'text-ink-muted'}`}>
+                {diffLabel(n)}
               </span>
             </button>
           ))}
@@ -55,7 +65,7 @@ export function ClaimDialog({
           onClick={onClose}
           className="mt-3 w-full border-t border-line pt-2.5 text-sm font-semibold text-sky-600 hover:text-sky-500 dark:text-sky-400 dark:hover:text-sky-300"
         >
-          Avbryt — spela vidare
+          {c.cancel}
         </button>
     </Dialog>
   )

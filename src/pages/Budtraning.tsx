@@ -12,19 +12,21 @@ import { Panel } from '../components/Panel'
 import { SuitText } from '../components/SuitText'
 import { loadTraningslogg, loadTraningsmissar } from '../lib/backend'
 import { MISSTEMA, TRANINGSTEMAN } from '../lib/engine/traning'
+import { useT } from '../i18n/hooks'
+import { Rik } from '../i18n/Rik'
 
 /** Guldspadern delas ut när formen är riktigt bra över ett rimligt antal svar. */
 const GULD_MIN_SVAR = 10
 const GULD_ANDEL = 0.9
 
 export function Budtraning() {
+  const t = useT()
+  const s = t.training.shared
+  const b = t.training.bidding
   const antalMissar = loadTraningsmissar().length
   return (
     <div className="space-y-6">
-      <PageHeader title="Budträning">
-        Välj en situation. Du får en ny giv varje gång, bjuder i budlådan — och ser direkt
-        vad rebidz bjuder och varför.
-      </PageHeader>
+      <PageHeader title={t.nav.biddingPractice}>{b.intro}</PageHeader>
 
       {/* Dina egna lägen ur tävlingen — bara när det finns några att öva på. */}
       {antalMissar > 0 && (
@@ -38,45 +40,45 @@ export function Budtraning() {
           </div>
           <div className="shrink-0 text-right">
             <div className="font-brand text-lg leading-tight text-gold-600 dark:text-gold-300">{antalMissar}</div>
-            <div className="text-xs text-ink-faint">{antalMissar === 1 ? 'läge' : 'lägen'}</div>
+            <div className="text-xs text-ink-faint">{b.missCount({ n: antalMissar })}</div>
           </div>
         </Link>
       )}
 
       <Panel>
         <div className="space-y-2">
-          {TRANINGSTEMAN.map((t) => {
-            const logg = loadTraningslogg(t.id)
+          {TRANINGSTEMAN.map((tema) => {
+            const logg = loadTraningslogg(tema.id)
             const ratt = logg.filter(Boolean).length
             const guld = logg.length >= GULD_MIN_SVAR && ratt / logg.length >= GULD_ANDEL
             return (
               <Link
-                key={t.id}
-                to={`/budtraning/${t.id}`}
+                key={tema.id}
+                to={`/budtraning/${tema.id}`}
                 className="focus-ring flex items-center justify-between gap-3 rounded-xl border border-line p-4 transition-colors hover:bg-control-hover"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 font-semibold text-ink">
-                    <SuitText>{t.titel}</SuitText>
+                    <SuitText>{tema.titel}</SuitText>
                     {/* Guld = belöning (faceliften 2026-08-02). */}
                     {guld && (
-                      <span title="Minst nio av tio rätt på de senaste svaren">
+                      <span title={s.goldTitle}>
                         <BrandMark bare className="h-4 w-4" />
                       </span>
                     )}
                   </div>
-                  <div className="text-sm text-ink-muted">{t.beskrivning}</div>
+                  <div className="text-sm text-ink-muted">{tema.beskrivning}</div>
                 </div>
                 <div className="shrink-0 text-right">
                   {logg.length > 0 ? (
                     <>
                       <div className="font-brand text-lg leading-tight text-gold-600 dark:text-gold-300">
-                        {Math.round((ratt / logg.length) * 100)} %
+                        {s.percent({ n: Math.round((ratt / logg.length) * 100) })}
                       </div>
-                      <div className="text-xs text-ink-faint">senaste {logg.length}</div>
+                      <div className="text-xs text-ink-faint">{s.lastN({ n: logg.length })}</div>
                     </>
                   ) : (
-                    <div className="text-xs text-ink-faint">inte provat</div>
+                    <div className="text-xs text-ink-faint">{s.notTried}</div>
                   )}
                 </div>
               </Link>
@@ -86,15 +88,21 @@ export function Budtraning() {
       </Panel>
 
       <p className="px-1 text-sm text-ink-muted">
-        Facit är alltid det bud rebidz själv gör i läget, enligt{' '}
-        <Link to="/budsystem" className="text-accent underline">
-          systemboken
-        </Link>
-        . Är du ny på 2 över 1? Börja med{' '}
-        <Link to="/sa-bjuder-rebidz" className="text-accent underline">
-          Så bjuder rebidz
-        </Link>
-        .
+        <Rik
+          text={b.footer}
+          delar={{
+            bok: (
+              <Link to="/budsystem" className="text-accent underline">
+                {b.systemBookLink}
+              </Link>
+            ),
+            saBjuder: (
+              <Link to="/sa-bjuder-rebidz" className="text-accent underline">
+                {b.howRebidzBidsLink}
+              </Link>
+            ),
+          }}
+        />
       </p>
     </div>
   )

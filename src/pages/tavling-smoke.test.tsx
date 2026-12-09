@@ -47,11 +47,11 @@ function tavlingsSpel(
   total: number,
   sista: boolean,
   onResultat: (r: GivResultat, inskick: unknown) => void = () => {},
-  onNästa: () => void = () => {},
-  onÖversikt: () => void = () => {},
+  onNasta: () => void = () => {},
+  onOversikt: () => void = () => {},
 ): TavlingSpel {
   const deal = gameFromSeed(seed).deal
-  return { giv: { deal, playSeed: 42 }, nummer: 9, board, total, sista, onResultat, onNästa, onÖversikt }
+  return { giv: { deal, playSeed: 42 }, nummer: 9, board, total, sista, onResultat, onNasta, onOversikt }
 }
 
 describe('Spela kort — tävlingsläget', () => {
@@ -64,8 +64,8 @@ describe('Spela kort — tävlingsläget', () => {
 
   it('utpassad giv bokförs DIREKT via onResultat och "Nästa giv →" navigerar', async () => {
     const onResultat = vi.fn()
-    const onNästa = vi.fn()
-    const spel = tavlingsSpel(705, 1, 12, false, onResultat, onNästa)
+    const onNasta = vi.fn()
+    const spel = tavlingsSpel(705, 1, 12, false, onResultat, onNasta)
     // Resultatets board = seriepositionen (tavling.board), inte den slumpade
     // brickan i testfröet. I skarp drift sammanfaller de (server-givar 1..12).
     const board = spel.board
@@ -102,7 +102,7 @@ describe('Spela kort — tävlingsläget', () => {
 
     // Klick navigerar (bokför inte igen).
     fireEvent.click(screen.getByRole('button', { name: /Till översikten/ }))
-    expect(onNästa).toHaveBeenCalledTimes(1)
+    expect(onNasta).toHaveBeenCalledTimes(1)
     expect(onResultat).toHaveBeenCalledTimes(1)
   })
 

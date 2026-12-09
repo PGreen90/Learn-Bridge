@@ -7,13 +7,15 @@
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { BidChip } from '../components/BidChip'
-import { SEAT_LABEL } from '../lib/bidding'
 import { validHistorik, type SpelResultat } from '../lib/engine/spel-historik'
 import { loadSpelHistorik } from '../lib/backend'
+import { useT } from '../i18n/hooks'
+import { locale } from '../i18n/sprak'
+import { Rik } from '../i18n/Rik'
 
 /** "3 aug 14:02" — kort nog för en rad, tydligt nog för att minnas kvällen. */
 function whenLabel(when: number): string {
-  return new Date(when).toLocaleString('sv-SE', {
+  return new Date(when).toLocaleString(locale(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -22,6 +24,7 @@ function whenLabel(when: number): string {
 }
 
 function ResultRow({ r }: { r: SpelResultat }) {
+  const t = useT()
   return (
     <li className="flex items-center gap-3 rounded-xl bg-panel p-3 ring-1 ring-line">
       <div className="flex shrink-0 items-center gap-1">
@@ -33,7 +36,7 @@ function ResultRow({ r }: { r: SpelResultat }) {
           {r.headline}
         </div>
         <div className="text-xs text-ink-muted">
-          av {SEAT_LABEL[r.declarer]} · {r.myTricks} stick till er
+          {t.tournament.recent.line({ seat: t.bridge.seats[r.declarer], stick: r.myTricks })}
           {r.scoreLabel ? ` · ${r.scoreLabel}` : ''} · {whenLabel(r.when)}
         </div>
       </div>
@@ -41,39 +44,49 @@ function ResultRow({ r }: { r: SpelResultat }) {
         to={`/spela-kort?giv=${r.seed}`}
         className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink ring-1 ring-line transition-colors hover:bg-surface"
       >
-        Spela om →
+        {t.tournament.recent.replay}
       </Link>
     </li>
   )
 }
 
 export function SpelHistorik() {
+  const r = useT().tournament.recent
   const stored = loadSpelHistorik()
   const list = validHistorik(stored) ? stored : []
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Dina senaste givar">
-        Frispelets resultat, nyast överst. Varje giv sparas med sitt frö — så "Spela om" ger dig
-        exakt samma kort igen. Dagens giv bokförs i stället i{' '}
-        <Link to="/spela-kort/dagens/arkiv" className="font-semibold text-ink underline underline-offset-2">
-          kalenderarkivet
-        </Link>
-        .
+      <PageHeader title={r.title}>
+        <Rik
+          text={r.intro}
+          delar={{
+            lank: (
+              <Link to="/spela-kort/dagens/arkiv" className="font-semibold text-ink underline underline-offset-2">
+                {r.introLink}
+              </Link>
+            ),
+          }}
+        />
       </PageHeader>
 
       {list.length === 0 ? (
         <p className="text-ink-soft">
-          Inga spelade givar ännu.{' '}
-          <Link to="/spela-kort" className="font-semibold text-ink underline underline-offset-2">
-            Spela en fri giv
-          </Link>{' '}
-          så hamnar den här.
+          <Rik
+            text={r.empty}
+            delar={{
+              lank: (
+                <Link to="/spela-kort" className="font-semibold text-ink underline underline-offset-2">
+                  {r.emptyLink}
+                </Link>
+              ),
+            }}
+          />
         </p>
       ) : (
         <ul className="mx-auto w-full max-w-xl space-y-2">
-          {list.map((r) => (
-            <ResultRow key={`${r.seed}-${r.when}`} r={r} />
+          {list.map((rad) => (
+            <ResultRow key={`${rad.seed}-${rad.when}`} r={rad} />
           ))}
         </ul>
       )}

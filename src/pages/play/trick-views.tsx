@@ -2,11 +2,11 @@
 // miniatyr och det klickbara spelade kortet (botens motivering).
 
 import type { Card, Seat } from '../../types/bridge'
-import { SEAT_LABEL } from '../../lib/bidding'
 import { isComplete, type PlayedCard, type PlayState, type Trick } from '../../lib/engine/play'
 import { PlayingCard } from '../../components/PlayingCard'
 import { CARD_IN, sameCard, SWEEP_OUT, type Sweep } from './common'
 import type { Flight } from './useCardFlight'
+import { useT } from '../../i18n/hooks'
 
 /** Ett spelat kort på bordet: klickbart när boten har en motivering —
  *  trycket visar förklaringen i raden under listen. `glow` = vinnarkortet
@@ -27,6 +27,7 @@ export function PlayedCardView({
   glow?: boolean
   size?: 'sm' | 'smPlus' | 'md' | 'lg'
 }) {
+  const t = useT()
   const face = (
     <PlayingCard
       card={pc.card}
@@ -40,7 +41,7 @@ export function PlayedCardView({
       type="button"
       onClick={onClick}
       className="cursor-pointer"
-      aria-label={`Varför spelade ${SEAT_LABEL[pc.seat]} det här kortet?`}
+      aria-label={t.table.tricks.whyCard({ seat: t.bridge.seats[pc.seat] })}
     >
       {face}
     </button>
@@ -59,6 +60,7 @@ export function LastTrickPanel({
   onCardClick: (pc: PlayedCard) => void
   hasReason: (pc: PlayedCard) => boolean
 }) {
+  const t = useT()
   const at = (seat: Seat) => trick.cards.find((pc) => pc.seat === seat)
   const card = (seat: Seat, pos: string, rotate = '') => {
     const pc = at(seat)
@@ -76,7 +78,7 @@ export function LastTrickPanel({
   }
   return (
     <div className="rounded-xl bg-emerald-950/45 px-1.5 pb-1.5 pt-0.5 ring-1 ring-emerald-100/10">
-      <div className="pb-0.5 text-center text-[10px] font-medium text-emerald-50/70">Förra sticket</div>
+      <div className="pb-0.5 text-center text-[10px] font-medium text-emerald-50/70">{t.table.tricks.lastTrick}</div>
       <div className="relative h-32 w-26">
         {card('N', 'top-0 left-1/2 -translate-x-1/2')}
         {card('S', 'bottom-0 left-1/2 -translate-x-1/2')}
@@ -188,6 +190,7 @@ export function TrickCenterLive({
   onCardClick: (pc: PlayedCard) => void
   hasReason: (pc: PlayedCard) => boolean
 }) {
+  const t = useT()
   // Under svepet visas det just avslutade sticket; annars det pågående.
   // (Gamla "förra sticket ligger kvar tills nästa kort"-fallbacken är borta —
   // historiken bor i Förra sticket-panelen i hörnet.)
@@ -233,7 +236,7 @@ export function TrickCenterLive({
   // Platsetikett som färgpiller (Synrey-känsla, 2026-07-31): S guld (du), N grön
   // (partner), V/Ö mörka (motståndare). Turljuskäglan lyser kvar bakom den aktiva
   // platsen (den som ska spela); pillret får en gul ring när det är dess tur.
-  const seatPill = (seat: Seat, label: string, pos: string) => {
+  const seatPill = (seat: Seat, pos: string) => {
     const active = toAct === seat
     const role =
       seat === 'S'
@@ -244,7 +247,7 @@ export function TrickCenterLive({
     return (
       <span
         className={`absolute ${pos} flex items-center justify-center`}
-        title={active ? (thinking ? 'Bot-hjärnan räknar …' : 'Ska spela') : undefined}
+        title={active ? (thinking ? t.table.tricks.botThinking : t.table.tricks.toPlay) : undefined}
       >
         {/* Ljuskäglan: vitt radiellt ljus som tonar ut mot kanterna. mix-blend-mode
             screen ljusar bara UPP det som ligger under — färgerna ändras inte. */}
@@ -265,7 +268,7 @@ export function TrickCenterLive({
             active ? 'tur-glod scale-110' : ''
           }`}
         >
-          {label}
+          {t.bridge.seatLetters[seat]}
         </span>
       </span>
     )
@@ -282,15 +285,15 @@ export function TrickCenterLive({
     <div
       className={`relative h-40 w-40 shrink-0 ${sweep && sweep.phase !== 'slide' ? 'cursor-pointer' : ''}`}
       onClick={sweep ? onSkipSweep : undefined}
-      aria-label={sweep?.phase === 'vanta' ? 'Tryck för att gå vidare till nästa stick' : undefined}
+      aria-label={sweep?.phase === 'vanta' ? t.table.tricks.tapToContinue : undefined}
     >
       <div className="absolute left-1/2 top-1/2 h-24 w-20 -translate-x-1/2 -translate-y-1/2 rounded-xl bg-emerald-950/50 ring-1 ring-emerald-100/10" />
       {sweep?.phase === 'vanta' && sweep.hint && <StickHint />}
       {sweep?.phase === 'hold' && sweep.holdMs !== undefined && <HoldRing ms={sweep.holdMs} />}
-      {seatPill('N', 'N', 'top-1 left-1/2 -translate-x-1/2')}
-      {seatPill('S', 'S', 'bottom-1 left-1/2 -translate-x-1/2')}
-      {seatPill('W', 'V', 'left-0 top-1/2 -translate-y-1/2')}
-      {seatPill('E', 'Ö', 'right-0 top-1/2 -translate-y-1/2')}
+      {seatPill('N', 'top-1 left-1/2 -translate-x-1/2')}
+      {seatPill('S', 'bottom-1 left-1/2 -translate-x-1/2')}
+      {seatPill('W', 'left-0 top-1/2 -translate-y-1/2')}
+      {seatPill('E', 'right-0 top-1/2 -translate-y-1/2')}
       {/* Korten i en egen grupp: under 'slide' får hela gruppen svep-klassen
           och alla fyra glider ihop mot vinnarens sida medan de tonar ut. */}
       <div

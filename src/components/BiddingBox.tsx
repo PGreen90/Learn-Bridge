@@ -17,6 +17,7 @@ import { isAlertRule } from '../lib/engine/alerts'
 import { interpretCall } from '../lib/engine/auction-interpret'
 import { BidChip, bidChipTone, BidChipContent } from './BidChip'
 import { SuitText } from './SuitText'
+import { useT } from '../i18n/hooks'
 
 const LEVELS = [1, 2, 3, 4, 5, 6, 7]
 // Kolumnordning som i Synrey: NT längst till vänster, sedan ♠ ♥ ♦ ♣ (fallande).
@@ -36,6 +37,7 @@ function BoxChip({
   recommended: false | 'tabell' | 'resonemang'
   onClick: () => void
 }) {
+  const t = useT()
   return (
     <button
       type="button"
@@ -53,13 +55,13 @@ function BoxChip({
       {recommended === 'tabell' && !selected && (
         <span
           className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-emerald-600 ring-1 ring-white"
-          title="Motorns rekommenderade bud"
+          title={t.table.biddingBox.recommendedTitle}
         />
       )}
       {recommended === 'resonemang' && !selected && (
         <span
           className="absolute top-1 right-1 h-2 w-2 bg-amber-400 ring-1 ring-white"
-          title="Resonemangslagrets bud"
+          title={t.table.biddingBox.reasoningTitle}
         />
       )}
       <BidChipContent bid={bid} />
@@ -83,6 +85,7 @@ export function BiddingBox({
   /** Budstöd av (false) döljer ALL hjälp: pricken, förklaringen och "Motorn hade valt". */
   showHelp?: boolean
 }) {
+  const t = useT()
   const allowed = new Set(legal)
   const [selected, setSelected] = useState<Bid | null>(null)
   // Tangentbordets halvskrivna bud: en tryckt siffra (1–7) som väntar på sin
@@ -176,9 +179,11 @@ export function BiddingBox({
   const selInterp =
     selected !== null && !isRec ? interpretCall([...history, { seat: 'S', bid: selected }], history.length) : null
   const selExpl = isRec
-    ? recommendation?.explanation ?? 'Motorns rekommenderade bud.'
+    ? recommendation?.explanation ?? t.table.biddingBox.recommendedFallback
     : selInterp
-      ? `${selInterp.text}${selInterp.confidence === 'gissning' ? ' (osäker tolkning)' : ''}`
+      ? selInterp.confidence === 'gissning'
+        ? t.table.auction.uncertain({ text: selInterp.text })
+        : selInterp.text
       : ''
   const selAlert = isRec ? isAlertRule(recommendation?.rule) : false
 
@@ -226,14 +231,14 @@ export function BiddingBox({
           du ser motorns val men bjuder som du vill. */}
       {showHelp && selected && (
         <p className="px-1 text-xs leading-snug text-emerald-50/90">
-          {isRec && recKind === 'resonemang' && <span className="mr-1 rounded bg-amber-400 px-1 text-[10px] font-bold text-emerald-950">RESONEMANG</span>}
-          {isRec && recKind === 'tabell' && <span className="mr-1 rounded bg-emerald-600 px-1 text-[10px] font-bold text-white">MOTORNS BUD</span>}
+          {isRec && recKind === 'resonemang' && <span className="mr-1 rounded bg-amber-400 px-1 text-[10px] font-bold text-emerald-950">{t.table.biddingBox.reasoningTag}</span>}
+          {isRec && recKind === 'tabell' && <span className="mr-1 rounded bg-emerald-600 px-1 text-[10px] font-bold text-white">{t.table.biddingBox.engineTag}</span>}
           {selAlert && <span className="mr-1 rounded bg-sky-600 px-1 text-[10px] font-bold text-white">ALERT</span>}
           <SuitText>{selExpl}</SuitText>
           {recBid && selected !== recBid && (
             <>
               {' '}
-              <span className="text-emerald-50/70">— Motorn hade valt</span>{' '}
+              <span className="text-emerald-50/70">{t.table.biddingBox.engineWouldChoose}</span>{' '}
               <BidChip bid={recBid} className="scale-90" />
             </>
           )}

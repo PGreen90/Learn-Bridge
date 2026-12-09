@@ -35,16 +35,20 @@ import {
 import { handText } from '../lib/handText'
 import type { Card, Seat, Suit } from '../types/bridge'
 import { motspelLogg } from './Motspel'
+import { useT } from '../i18n/hooks'
+import { Rik } from '../i18n/Rik'
+import type { Katalog } from '../i18n/sv'
 
 export function MotspelTema() {
   const { themeId = '' } = useParams()
+  const t = useT()
   const tema = speltraningstema(themeId)
   if (!tema) {
     return (
       <Panel>
-        <p className="text-ink-soft">Temat hittades inte.</p>
+        <p className="text-ink-soft">{t.training.shared.themeNotFound}</p>
         <Link to="/motspel" className="text-accent underline">
-          Tillbaka till motspelsträningen
+          {t.training.defense.backToList}
         </Link>
       </Panel>
     )
@@ -54,11 +58,11 @@ export function MotspelTema() {
 
 const SYM: Record<Suit, string> = { spades: '♠', hearts: '♥', diamonds: '♦', clubs: '♣' }
 const kortText = (k: Card) => `${SYM[k.suit]}${k.rank}`
-const kontraktText = (k: Contract) =>
-  `${k.level}${k.strain === 'NT' ? 'NT' : SYM[k.strain]}${k.doubled ?? ''} av ${SEAT_LABEL[k.declarer]}`
+/** Kontraktet som bud (4♥X); spelföraren läggs till av katalogtexten. */
+const kontraktBud = (k: Contract) => `${k.level}${k.strain === 'NT' ? 'NT' : SYM[k.strain]}${k.doubled ?? ''}`
 
-const rubrik = (b: Betyg, tema: Speltraningstema) =>
-  b === 'ratt' ? '✓ Samma som rebidz' : b === 'budskap' ? `½ ${tema.halvvags}` : 'rebidz lägger'
+const rubrik = (b: Betyg, tema: Speltraningstema, tr: Katalog['training']) =>
+  b === 'ratt' ? tr.shared.sameAsRebidz : b === 'budskap' ? `½ ${tema.halvvags}` : tr.defense.rebidzPlays
 /** Botens skäl utan regelprefixet ("Markering (§8.1): …" → "…"). */
 const tanke = (reason: string) => reason.replace(/^(Markering|Sak) \(§[\d.]+\): /, '')
 
@@ -106,6 +110,9 @@ function useGivkalla(temaId: string) {
 }
 
 function Pass({ tema }: { tema: Speltraningstema }) {
+  const t = useT()
+  const s = t.training.shared
+  const d = t.training.defense
   const hamta = useGivkalla(tema.id)
   const logg0 = motspelLogg(tema.id)
   // undefined = delar fortfarande, null = hittade ingen giv.
@@ -176,13 +183,14 @@ function Pass({ tema }: { tema: Speltraningstema }) {
         </h1>
         <p className="text-xs text-ink-muted">
           {pass.antal > 0
-            ? `Det här passet: ${pass.ratt} rätt${pass.budskap > 0 ? `, ${pass.budskap} rätt budskap` : ''} av ${pass.antal}`
-            : 'Ny giv varje gång'}
-          {logg.length > 0 && ` · senaste ${logg.length}: ${Math.round((logg.filter(Boolean).length / logg.length) * 100)} %`}
+            ? d.sessionScore({ ratt: pass.ratt, budskap: pass.budskap, antal: pass.antal })
+            : s.newDealEachTime}
+          {logg.length > 0 &&
+            ` · ${s.recentForm({ n: logg.length, pct: Math.round((logg.filter(Boolean).length / logg.length) * 100) })}`}
         </p>
       </div>
       <Link to="/motspel" className="shrink-0 text-sm text-accent underline">
-        Alla teman
+        {s.allThemes}
       </Link>
     </div>
   )
@@ -194,12 +202,12 @@ function Pass({ tema }: { tema: Speltraningstema }) {
         <Panel className="space-y-3 text-center">
           {uppgift === undefined ? (
             <p className="text-ink-soft" role="status">
-              Delar en giv…
+              {d.dealing}
             </p>
           ) : (
             <>
-              <p className="text-ink-soft">Hittade ingen passande giv den här gången.</p>
-              <Button onClick={nastaGiv}>Försök igen</Button>
+              <p className="text-ink-soft">{s.noDealFound}</p>
+              <Button onClick={nastaGiv}>{s.tryAgain}</Button>
             </>
           )}
         </Panel>
@@ -214,8 +222,8 @@ function Pass({ tema }: { tema: Speltraningstema }) {
   // Handen som överblick: kortet du lagt ligger i sticket, inte kvar i handen.
   const handen = valt ? state.hands.S.filter((k) => !(k.suit === valt.suit && k.rank === valt.rank)) : state.hands.S
   const sticket: [string, Card | null][] = [
-    ...state.currentTrick.map((p): [string, Card | null] => [SEAT_LABEL[p.seat], p.card]),
-    ['Du', valt],
+    ...state.currentTrick.map((p): [string, Card | null] => [t.bridge.seats[p.seat], p.card]),
+    [d.you, valt],
   ]
   // Valraden: dina lagliga kort, en rad per färg; stora kort när de är få.
   const valrader = HAND_SUITS.map((f) => lagliga.filter((k) => k.suit === f)).filter((r) => r.length > 0)
@@ -233,7 +241,7 @@ function Pass({ tema }: { tema: Speltraningstema }) {
           aria-expanded={visaIntro}
           className="focus-ring flex w-full items-center justify-between gap-2 text-left font-semibold text-ink"
         >
-          Om läget
+          {d.aboutPosition}
           <span aria-hidden className="text-ink-faint">{visaIntro ? '–' : '+'}</span>
         </button>
         {visaIntro && (
@@ -242,11 +250,17 @@ function Pass({ tema }: { tema: Speltraningstema }) {
               <SuitText>{tema.intro}</SuitText>
             </p>
             <p className="text-xs text-ink-muted">
-              Reglerna står i{' '}
-              <Link to="/budsystem" className="text-accent underline">
-                Budsystem
-              </Link>
-              : <SuitText>{tema.paragraf}</SuitText>.
+              <Rik
+                text={s.rulesIn}
+                delar={{
+                  lank: (
+                    <Link to="/budsystem" className="text-accent underline">
+                      {t.nav.biddingSystem}
+                    </Link>
+                  ),
+                  paragraf: <SuitText>{tema.paragraf}</SuitText>,
+                }}
+              />
             </p>
           </div>
         )}
@@ -257,7 +271,7 @@ function Pass({ tema }: { tema: Speltraningstema }) {
           {/* Vit text på filten: färgtecknen i SuitText (grön klöver, svart
               spader) försvinner mot den gröna duken. */}
           <p className="mb-1.5 text-center text-sm font-semibold text-emerald-50">
-            Kontrakt {kontraktText(uppgift.kontrakt)}
+            {d.contract({ bud: kontraktBud(uppgift.kontrakt), spelforare: t.bridge.seats[uppgift.kontrakt.declarer] })}
           </p>
           <AuctionGrid
             calls={uppgift.calls}
@@ -271,7 +285,7 @@ function Pass({ tema }: { tema: Speltraningstema }) {
         {/* Träkarlen ligger uppe efter utspelet — det partnern och du ser. */}
         {bordetSyns && (
           <div className="border-t border-emerald-100/10 px-2 pb-2 pt-2">
-            <p className="mb-1 text-center text-xs text-emerald-50/80">Träkarl · {SEAT_LABEL[trakarlen]}</p>
+            <p className="mb-1 text-center text-xs text-emerald-50/80">{d.dummy({ seat: t.bridge.seats[trakarlen] })}</p>
             <div className="sm:hidden">
               <HandFan hand={state.hands[trakarlen]} flat kompakt />
             </div>
@@ -284,11 +298,15 @@ function Pass({ tema }: { tema: Speltraningstema }) {
         {/* De stick som redan spelats, kort i rad. */}
         {state.completedTricks.length > 0 && (
           <ol className="space-y-0.5 border-t border-emerald-100/10 px-3 py-2 text-xs text-emerald-50/90">
-            {state.completedTricks.map((t, i) => (
+            {state.completedTricks.map((stick, i) => (
               <li key={i}>
-                Stick {i + 1}: {t.cards.map((p) => `${p.seat === 'S' ? 'du' : SEAT_LABEL[p.seat]} ${kortText(p.card)}`).join(' · ')}
-                {' — '}
-                {t.winner === 'S' ? 'du vann' : `${SEAT_LABEL[t.winner]} vann`}
+                {d.trickLine({
+                  n: i + 1,
+                  kort: stick.cards
+                    .map((p) => `${p.seat === 'S' ? d.youInTrick : t.bridge.seats[p.seat]} ${kortText(p.card)}`)
+                    .join(' · '),
+                  vinnare: stick.winner === 'S' ? d.youWon : d.seatWon({ seat: t.bridge.seats[stick.winner] }),
+                })}
               </li>
             ))}
           </ol>
@@ -334,7 +352,7 @@ function Pass({ tema }: { tema: Speltraningstema }) {
             <HandFan hand={handen} flat />
           </div>
           <div className="absolute bottom-1.5 right-2 rounded-md bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">
-            {hcp(deal.hands.S)} hp
+            {s.hcp({ n: hcp(deal.hands.S) })}
           </div>
         </div>
 
@@ -354,8 +372,8 @@ function Pass({ tema }: { tema: Speltraningstema }) {
                 >
                   <SuitText>
                     {bedomning.betyg === 'fel'
-                      ? `${rubrik('fel', tema)} ${kortText(uppgift.facit.card)}`
-                      : rubrik(bedomning.betyg, tema)}
+                      ? `${rubrik('fel', tema, t.training)} ${kortText(uppgift.facit.card)}`
+                      : rubrik(bedomning.betyg, tema, t.training)}
                   </SuitText>
                 </p>
               </div>
@@ -365,7 +383,7 @@ function Pass({ tema }: { tema: Speltraningstema }) {
                 </p>
               )}
               <p className="mt-2 border-t border-line pt-2 text-sm leading-relaxed text-ink-muted">
-                <SuitText>{`rebidz tänker: ${tanke(uppgift.facit.reason)}`}</SuitText>
+                <SuitText>{d.rebidzThinks({ tanke: tanke(uppgift.facit.reason) })}</SuitText>
               </p>
 
               <button
@@ -374,16 +392,16 @@ function Pass({ tema }: { tema: Speltraningstema }) {
                 aria-expanded={visaAlla}
                 className="mt-2 text-xs font-semibold text-accent underline underline-offset-2"
               >
-                {visaAlla ? 'Dölj händerna' : 'Visa hela given'}
+                {visaAlla ? s.hideHands : s.showFullDeal}
               </button>
               {visaAlla && (
                 <dl className="mt-1.5 space-y-0.5 text-sm">
-                  {(['N', 'E', 'S', 'W'] as Seat[]).map((s) => (
-                    <div key={s} className="flex gap-2">
-                      <dt className="w-10 shrink-0 text-ink-muted">{SEAT_LABEL[s]}</dt>
+                  {(['N', 'E', 'S', 'W'] as Seat[]).map((plats) => (
+                    <div key={plats} className="flex gap-2">
+                      <dt className="w-10 shrink-0 text-ink-muted">{t.bridge.seats[plats]}</dt>
                       <dd className="min-w-0 break-words text-ink">
-                        <SuitText>{handText(deal.hands[s])}</SuitText>{' '}
-                        <span className="text-xs text-ink-faint">{hcp(deal.hands[s])} hp</span>
+                        <SuitText>{handText(deal.hands[plats])}</SuitText>{' '}
+                        <span className="text-xs text-ink-faint">{s.hcp({ n: hcp(deal.hands[plats]) })}</span>
                       </dd>
                     </div>
                   ))}
@@ -396,9 +414,9 @@ function Pass({ tema }: { tema: Speltraningstema }) {
                   onClick={() => setRapporterar(true)}
                   className="text-xs text-ink-muted underline underline-offset-2 hover:text-ink"
                 >
-                  Håller du inte med? Rapportera
+                  {s.disagreeReport}
                 </button>
-                <Button onClick={nastaGiv}>Nästa giv →</Button>
+                <Button onClick={nastaGiv}>{s.nextDeal}</Button>
               </div>
             </div>
           </div>
@@ -412,11 +430,13 @@ function Pass({ tema }: { tema: Speltraningstema }) {
           contract={uppgift.kontrakt}
           tricks={state.completedTricks}
           onClose={() => setRapporterar(false)}
+          // Lägesraden följer med i rapporten till ägaren (/felrapporter) och
+          // skrivs därför alltid på svenska, som rapportLage i play/tavling-mode.ts.
           lage={`Motspelsträning: ${tema.titel} — stick ${state.completedTricks.length + 1}${
             state.currentTrick.length > 0 ? ` (${state.currentTrick.map((p) => `${SEAT_LABEL[p.seat]} ${kortText(p.card)}`).join(', ')})` : ''
           }, rebidz ${kortText(uppgift.facit.card)}${valt ? `, jag lade ${kortText(valt)}` : ''}`}
-          title="Rapportera kortet"
-          intro="Hela given, budgivningen och spelet så här långt följer med automatiskt."
+          title={d.reportTitle}
+          intro={d.reportIntro}
           categories={REPORT_CATEGORIES}
         />
       )}

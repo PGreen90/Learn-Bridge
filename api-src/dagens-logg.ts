@@ -13,6 +13,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { dailyNumber } from '../src/lib/engine/daily'
 import { kvotOk } from './_lib/kvot'
+import { felSvar } from './_lib/fel-svar'
 
 function readJson(req: IncomingMessage): Promise<unknown> {
   return new Promise((resolve, reject) => {
@@ -50,16 +51,16 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // Vem? (samma verifiering som skicka-in.ts)
     const authz = req.headers.authorization
     const token = authz && authz.startsWith('Bearer ') ? authz.slice(7) : null
-    if (!token) return json(401, { ok: false, fel: 'Inte inloggad' })
+    if (!token) return json(401, felSvar('ej-inloggad'))
     const userRes = await fetch(`${base}/auth/v1/user`, {
       headers: { apikey: key, Authorization: `Bearer ${token}` },
     })
-    if (!userRes.ok) return json(401, { ok: false, fel: 'Ogiltig session' })
+    if (!userRes.ok) return json(401, felSvar('ogiltig-session'))
     const userId = ((await userRes.json()) as { id?: string }).id
-    if (!userId) return json(401, { ok: false, fel: 'Ogiltig session' })
+    if (!userId) return json(401, felSvar('ogiltig-session'))
 
     if (!(await kvotOk(base, key, userId, 'dagens-logg'))) {
-      return json(429, { ok: false, fel: 'För många anrop — vänta en liten stund' })
+      return json(429, felSvar('for-manga-anrop'))
     }
 
     if (req.method === 'GET') {

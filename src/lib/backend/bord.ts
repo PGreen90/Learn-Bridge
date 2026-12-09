@@ -13,6 +13,9 @@
 import type { Card, Seat } from '../../types/bridge'
 import { getCurrentSession } from './auth'
 import { getSupabase, hasSupabaseConfig } from './supabase'
+import { serverFelText } from './serverfel'
+import { t } from '../../i18n/sprak'
+import { arServerFelKod, type ServerFelKod } from '../../i18n/omraden/serverErrors'
 
 // ---------------------------------------------------------------------------
 // Former (speglar serverns svar i api-src/bord.ts).
@@ -77,8 +80,10 @@ export interface BordLage {
   begaranden?: BordBegaran[]
 }
 
-/** Alla anrop svarar i den här formen — kallaren grenkar på `ok` utan try/catch. */
-export type BordSvar<T> = ({ ok: true } & T) | { ok: false; fel: string; status?: number }
+/** Alla anrop svarar i den här formen — kallaren grenkar på `ok` utan try/catch.
+ *  `fel` är redan på användarens språk (serverFelText); `kod` är serverns
+ *  felkod när den skickade en. */
+export type BordSvar<T> = ({ ok: true } & T) | { ok: false; fel: string; kod?: ServerFelKod; status?: number }
 
 // ---------------------------------------------------------------------------
 // Anropen.
@@ -90,7 +95,7 @@ async function anrop<T>(
 ): Promise<BordSvar<T>> {
   const session = await getCurrentSession()
   const token = session?.access_token
-  if (!token) return { ok: false, fel: 'Inte inloggad' }
+  if (!token) return { ok: false, fel: t().serverErrors['ej-inloggad'], kod: 'ej-inloggad' }
   let res: Response
   try {
     res = await fetch(`/api/bord?h=${handling}${query}`, {
@@ -103,15 +108,17 @@ async function anrop<T>(
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     })
   } catch {
-    return { ok: false, fel: 'Kunde inte nå servern. Kontrollera nätet och försök igen.' }
+    return { ok: false, fel: t().serverErrors.natverk }
   }
   const data = (await res.json().catch(() => null)) as
-    | ({ ok?: boolean; fel?: string } & T)
+    | ({ ok?: boolean; fel?: string; kod?: string } & T)
     | null
   if (!res.ok || !data || data.ok !== true) {
+    const kod = data?.kod
     return {
       ok: false,
-      fel: data?.fel ?? `Servern svarade ${res.status}.`,
+      fel: serverFelText(data, res.status),
+      ...(arServerFelKod(kod) ? { kod } : {}),
       status: res.status,
     }
   }

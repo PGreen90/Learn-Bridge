@@ -1,7 +1,7 @@
 // Delade småbitar för Spela kort-sidan (budfas + spelfas). Ren hjälpkod utan
 // eget tillstånd — allt tillstånd bor i useGame/usePlayTable.
 
-import type { Card, Deal, Seat } from '../../types/bridge'
+import type { Card, Seat } from '../../types/bridge'
 import { SuitSymbol } from '../../components/SuitSymbol'
 import {
   isComplete,
@@ -11,8 +11,9 @@ import {
   type PlayState,
   type Trick,
 } from '../../lib/engine/play'
-import { SPEED_LABEL, type PlaySpeed } from './tempo'
+import { SPEED_FACTOR, type PlaySpeed } from './tempo'
 import { Byt } from '../../components/Byt'
+import { useT } from '../../i18n/hooks'
 
 /** Sticksvepet (etapp 2 + stickväntan 2026-09-14): 'hold' = korten ligger kvar
  *  med vinnarglow i sweepHold (boten leder nästa stick), 'vanta' = korten ligger
@@ -59,13 +60,6 @@ export function CardLabel({ card }: { card: Card }) {
   )
 }
 
-export const VUL_TEXT: Record<Deal['vulnerability'], string> = {
-  none: 'Ingen i zon',
-  ns: 'NS i zon',
-  ew: 'ÖV i zon',
-  all: 'Alla i zon',
-}
-
 export const STRAIN_CODE: Record<string, string> = {
   clubs: 'C',
   diamonds: 'D',
@@ -110,6 +104,7 @@ export function MenuToggleRow({
   on: boolean
   onToggle: () => void
 }) {
+  const t = useT()
   return (
     <div className="mt-2 flex items-center justify-between rounded-lg bg-panel-2 px-2.5 py-1.5">
       <span className="text-xs font-medium text-ink-soft">
@@ -123,7 +118,7 @@ export function MenuToggleRow({
           on ? 'bg-emerald-600 text-white' : 'bg-panel-2 text-ink-muted ring-1 ring-line'
         }`}
       >
-        <Byt nyckel={on ? 'pa' : 'av'} slag="text">{on ? 'På' : 'Av'}</Byt>
+        <Byt nyckel={on ? 'pa' : 'av'} slag="text">{on ? t.table.common.on : t.table.common.off}</Byt>
       </button>
     </div>
   )
@@ -138,21 +133,23 @@ export function MenuTempoRow({
   speed: PlaySpeed
   onChange: (next: PlaySpeed) => void
 }) {
+  const t = useT()
+  const labels = t.settings.speedOptions
   return (
     <div className="mt-2 flex items-center justify-between rounded-lg bg-panel-2 px-2.5 py-1.5">
-      <span className="text-xs font-medium text-ink-soft">Tempo</span>
+      <span className="text-xs font-medium text-ink-soft">{t.settings.speed}</span>
       <div className="flex gap-1">
-        {(Object.keys(SPEED_LABEL) as PlaySpeed[]).map((s) => (
+        {(Object.keys(SPEED_FACTOR) as PlaySpeed[]).map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => onChange(s)}
-            aria-label={`Tempo ${SPEED_LABEL[s]}`}
+            aria-label={t.table.common.speedAria({ speed: labels[s] })}
             className={`focus-ring rounded-full px-2 py-0.5 text-xs font-bold ${
               speed === s ? 'bg-emerald-600 text-white' : 'bg-panel-2 text-ink-muted ring-1 ring-line'
             }`}
           >
-            {SPEED_LABEL[s]}
+            {labels[s]}
           </button>
         ))}
       </div>

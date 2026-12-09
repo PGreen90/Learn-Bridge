@@ -7,6 +7,16 @@
 //  · nycklarna är engelska och beskriver VAR texten används, inte vad den säger.
 //
 // Typen `Katalog` härleds ur det här objektet: en.ts måste ha exakt samma form.
+//
+// Från etapp 3 bor de stora områdena i egna filer under omraden/ (en fil per
+// område, svenska och engelska bredvid varandra) och kopplas in längst ner.
+
+import { bridgeSv } from './omraden/bridge'
+import { tableSv } from './omraden/table'
+import { tournamentSv } from './omraden/tournament'
+import { friendsSv } from './omraden/friends'
+import { trainingSv } from './omraden/training'
+import { serverErrorsSv } from './omraden/serverErrors'
 
 export const sv = {
   nav: {
@@ -307,6 +317,14 @@ export const sv = {
     versionAria: (p: { version: string }) => `Version ${p.version} — visa nyheter`,
     noneInLanguage: 'Inga nyheter att visa än.',
   },
+
+  // --- Etapp 3: områdena (omraden/) ---------------------------------------------
+  bridge: bridgeSv,
+  table: tableSv,
+  tournament: tournamentSv,
+  friends: friendsSv,
+  training: trainingSv,
+  serverErrors: serverErrorsSv,
 }
 
 export type Katalog = typeof sv

@@ -12,7 +12,7 @@
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import type { Deal } from '../../types/bridge'
 import { Felt, type FeltTone } from '../../components/Felt'
-import { VUL_TEXT } from './common'
+import { useT } from '../../i18n/hooks'
 
 /** Färgerna per ton — samma nycklar, bara nyanserna skiljer. */
 export const RAM_TON: Record<
@@ -119,7 +119,8 @@ export function SpelbordRam({
   /** Efter Syd-listen: flyglagret, claim-rutor och annat absolut placerat. */
   efter?: ReactNode
 }) {
-  const t = RAM_TON[tone]
+  const t = useT()
+  const ton = RAM_TON[tone]
   return (
     <Felt
       tone={tone}
@@ -128,8 +129,8 @@ export function SpelbordRam({
       onClick={
         onFriDuk &&
         ((e) => {
-          const t = e.target as HTMLElement
-          if (t.closest('button, a, input, select, textarea, [data-kort], [role="dialog"], [role="group"], [role="menu"]')) return
+          const mal = e.target as HTMLElement
+          if (mal.closest('button, a, input, select, textarea, [data-kort], [role="dialog"], [role="group"], [role="menu"]')) return
           onFriDuk()
         })
       }
@@ -155,9 +156,9 @@ export function SpelbordRam({
       </div>
 
       {/* Bricka + zon nere till vänster. */}
-      <div className={`px-3 pb-2 text-xs leading-tight ${t.text}`}>
-        <div>Bricka {board}</div>
-        <div>{VUL_TEXT[vulnerability]}</div>
+      <div className={`px-3 pb-2 text-xs leading-tight ${ton.text}`}>
+        <div>{t.table.common.board({ n: board })}</div>
+        <div>{t.table.common.vulnerability[vulnerability]}</div>
       </div>
 
       {/* Svarta listen: kontraktet + ställningen (+ knapp). */}
@@ -168,7 +169,7 @@ export function SpelbordRam({
           duken går edge-to-edge. Toppmarginalen (pt-9) är den RESERVERADE
           platsen för "◀ Alla färger", som svävar ovanför vald färg — bordet
           hoppar aldrig när knappen visas (etapp A, 2026-11-15). */}
-      <div className={`border-t ${t.sydList} px-2 pt-9 pb-[calc(1.25rem+env(safe-area-inset-bottom))]`}>{syd}</div>
+      <div className={`border-t ${ton.sydList} px-2 pt-9 pb-[calc(1.25rem+env(safe-area-inset-bottom))]`}>{syd}</div>
       {efter}
     </Felt>
   )
@@ -198,14 +199,15 @@ export function AllaFargerKnapp({
   plats: 'over' | 'under'
   onClick: () => void
 }) {
-  const t = RAM_TON[tone]
+  const t = useT()
+  const ton = RAM_TON[tone]
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`overlay-in absolute left-1/2 z-20 -translate-x-1/2 whitespace-nowrap ${plats === 'over' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'} rounded-full ${t.knapp} px-3 py-1 text-xs font-semibold ${t.knappText} ring-1 ring-gold-400/30 transition-colors`}
+      className={`overlay-in absolute left-1/2 z-20 -translate-x-1/2 whitespace-nowrap ${plats === 'over' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'} rounded-full ${ton.knapp} px-3 py-1 text-xs font-semibold ${ton.knappText} ring-1 ring-gold-400/30 transition-colors`}
     >
-      ◀ Alla färger
+      {t.table.common.allSuits}
     </button>
   )
 }

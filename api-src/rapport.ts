@@ -22,6 +22,7 @@ import { stockholmDateISO } from '../src/lib/engine/daily'
 import { kvotOk } from './_lib/kvot'
 import { lasJson } from './_lib/las-json'
 import { ALLA_RAPPORTER, anonymNyckel, granskaRapport, kallarIp } from './_lib/rapport-logik'
+import { felSvar, felSvarUrText } from './_lib/fel-svar'
 
 const STANDARD_REPO = 'PGreen90/Learn-Bridge'
 
@@ -39,7 +40,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const salt = process.env.DAILY_SEED_SECRET
   const githubNyckel = process.env.GITHUB_RAPPORT_TOKEN
   if (!base || !key || !salt || !githubNyckel) {
-    return json(503, { ok: false, fel: 'Rapporteringen är inte påslagen ännu' })
+    return json(503, felSvar('rapport-avstangd'))
   }
   const repo = /^[\w.-]+\/[\w.-]+$/.test(process.env.RAPPORT_REPO ?? '')
     ? (process.env.RAPPORT_REPO as string)
@@ -50,20 +51,20 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     try {
       body = await lasJson(req, 100_000)
     } catch {
-      return json(400, { ok: false, fel: 'Ogiltig rapport' })
+      return json(400, felSvar('ogiltig-rapport'))
     }
 
     const g = granskaRapport(body)
-    if (!g.ok) return json(g.status, { ok: false, fel: g.fel })
+    if (!g.ok) return json(g.status, felSvarUrText(g.fel))
     if ('tyst' in g) return json(200, { ok: true })
 
     // Kvoten: per avsändare (tio minuter) och för alla tillsammans (ett dygn).
     const avsandare = anonymNyckel(salt, kallarIp(req.headers), stockholmDateISO())
     if (!(await kvotOk(base, key, avsandare, 'rapport'))) {
-      return json(429, { ok: false, fel: 'För många rapporter på kort tid — vänta några minuter' })
+      return json(429, felSvar('for-manga-rapporter'))
     }
     if (!(await kvotOk(base, key, ALLA_RAPPORTER, 'rapport-alla'))) {
-      return json(429, { ok: false, fel: 'Rapportlådan är full för i dag — försök igen i morgon' })
+      return json(429, felSvar('rapportladan-full'))
     }
 
     const r = await fetch(`https://api.github.com/repos/${repo}/issues`, {
@@ -81,11 +82,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       // Svaret från GitHub lämnas aldrig ut till klienten (kan nämna nyckeln
       // eller repot) — bara statuskoden, i serverloggen.
       console.error(`rapport: GitHub svarade ${r.status}`)
-      return json(502, { ok: false, fel: 'Rapporten kunde inte sparas just nu' })
+      return json(502, felSvar('rapport-ej-sparad'))
     }
     return json(200, { ok: true })
   } catch (err) {
     console.error('rapport:', err instanceof Error ? err.message : err)
-    return json(500, { ok: false, fel: 'Något gick fel på servern' })
+    return json(500, felSvar('serverfel'))
   }
 }

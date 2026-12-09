@@ -7,6 +7,7 @@
 // att låsa med tester; själva skicket bor i rapport.ts.
 
 import { createHmac } from 'node:crypto'
+import { felText } from './fel-svar'
 
 /** Typ → etikett på ärendet + hur rubriken måste börja. */
 export const RAPPORT_TYPER = {
@@ -39,7 +40,7 @@ function utanStyrtecken(s: string): string {
 }
 
 export function granskaRapport(body: unknown): Granskad {
-  if (!body || typeof body !== 'object') return { ok: false, status: 400, fel: 'Ogiltig rapport' }
+  if (!body || typeof body !== 'object') return { ok: false, status: 400, fel: felText('ogiltig-rapport') }
   const b = body as Record<string, unknown>
 
   // Lockfällan: fältet är osynligt för människor, robotar fyller i det.
@@ -47,18 +48,18 @@ export function granskaRapport(body: unknown): Granskad {
 
   const typ = b.typ
   if (typeof typ !== 'string' || !Object.prototype.hasOwnProperty.call(RAPPORT_TYPER, typ)) {
-    return { ok: false, status: 400, fel: 'Okänd rapporttyp' }
+    return { ok: false, status: 400, fel: felText('okand-rapporttyp') }
   }
   const regler = RAPPORT_TYPER[typ as RapportTyp]
 
   if (typeof b.titel !== 'string' || typeof b.text !== 'string') {
-    return { ok: false, status: 400, fel: 'Ogiltig rapport' }
+    return { ok: false, status: 400, fel: felText('ogiltig-rapport') }
   }
   if (b.titel.length > MAX_TITEL || b.text.length > MAX_TEXT) {
-    return { ok: false, status: 413, fel: 'Rapporten är för lång' }
+    return { ok: false, status: 413, fel: felText('rapport-for-lang') }
   }
-  if (!b.titel.startsWith(regler.prefix)) return { ok: false, status: 400, fel: 'Ogiltig rubrik' }
-  if (b.text.trim() === '') return { ok: false, status: 400, fel: 'Rapporten är tom' }
+  if (!b.titel.startsWith(regler.prefix)) return { ok: false, status: 400, fel: felText('ogiltig-rubrik') }
+  if (b.text.trim() === '') return { ok: false, status: 400, fel: felText('rapport-tom') }
 
   const titel = utanOmnamnanden(utanStyrtecken(b.titel).replace(/\s+/g, ' ').trim())
   const text = utanOmnamnanden(utanStyrtecken(b.text))

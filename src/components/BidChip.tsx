@@ -42,12 +42,12 @@ export function BidChip({
   small?: boolean
 }) {
   const isCall = bid === 'P' || bid === 'X' || bid === 'XX'
-  const mått = small
+  const matt = small
     ? `min-w-7 px-1 py-0 ${isCall ? 'text-[10px]' : 'text-xs'}`
     : `min-w-9 px-1.5 py-0.5 ${isCall ? 'text-xs' : 'text-sm'}`
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-md font-bold shadow-sm ${mått} ${bidChipTone(bid)} ${className}`}
+      className={`inline-flex items-center justify-center rounded-md font-bold shadow-sm ${matt} ${bidChipTone(bid)} ${className}`}
     >
       <BidChipContent bid={bid} />
     </span>

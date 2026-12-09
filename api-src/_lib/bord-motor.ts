@@ -49,6 +49,7 @@ import {
 } from '../../src/lib/engine/play'
 import { botCardSmart, type SmartOpts } from '../../src/lib/engine/play-bot'
 import { botDecisionSeed, playIndexOf } from '../../src/lib/engine/play-seed'
+import { felText } from './fel-svar'
 import { nsScore } from '../../src/lib/engine/matchpoints'
 import { declarerTricksWon, remainingTricks } from '../../src/lib/engine/claim'
 import { botBud } from '../../src/lib/engine/resonemang'
@@ -273,33 +274,33 @@ export function utforDrag(
   drag: BordDrag,
 ): { ok: true; handelse: NyHandelse } | { ok: false; fel: string } {
   if (drag.typ === 'bud') {
-    if (lage.fas !== 'bud') return { ok: false, fel: 'Budgivningen är avslutad' }
+    if (lage.fas !== 'bud') return { ok: false, fel: felText('budgivning-avslutad') }
     const seat = seatToAct(deal.dealer, lage.history.length)
-    if (seat !== stol) return { ok: false, fel: 'Inte din tur att bjuda' }
+    if (seat !== stol) return { ok: false, fel: felText('inte-din-tur-bud') }
     if (!legalCalls(lage.history, stol).includes(drag.bid)) {
-      return { ok: false, fel: 'Ogiltigt bud' }
+      return { ok: false, fel: felText('ogiltigt-bud') }
     }
     return { ok: true, handelse: { giv: givNr, typ: 'bud', seat: stol, data: { bid: drag.bid } } }
   }
 
   if (lage.fas !== 'spel' || !lage.state || !lage.contract) {
-    return { ok: false, fel: 'Kortspelet pågår inte' }
+    return { ok: false, fel: felText('kortspel-pagar-inte') }
   }
   // Etapp 3: medan en föreslagen claim väntar på svar spelas inga kort —
   // dialogen kräver ett val (OK eller spela klart) av var och en.
   if (lage.claim && !lage.claim.avbojd) {
-    return { ok: false, fel: 'Claimen väntar på svar' }
+    return { ok: false, fel: felText('claim-vantar') }
   }
   const toAct = lage.state.toAct
   if (agerande(lage.contract, toAct) !== stol) {
-    return { ok: false, fel: 'Inte din tur att spela' }
+    return { ok: false, fel: felText('inte-din-tur-kort') }
   }
   const card = drag.card
   if (
     !card ||
     !legalCards(lage.state, toAct).some((c) => c.suit === card.suit && c.rank === card.rank)
   ) {
-    return { ok: false, fel: 'Ogiltigt kort' }
+    return { ok: false, fel: felText('ogiltigt-kort') }
   }
   return { ok: true, handelse: { giv: givNr, typ: 'kort', seat: toAct, data: { card } } }
 }

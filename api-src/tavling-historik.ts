@@ -19,6 +19,7 @@ import { avslutadFore, byggStallning, MIN_PER_GIV, raknaMedaljer } from '../src/
 import { kvotOk } from './_lib/kvot'
 import { restGet, restGetAlla } from './_lib/supabase-rest'
 import { lasForm } from './_lib/tavlingsdag'
+import { felSvar } from './_lib/fel-svar'
 
 /** Så många ofrusna dagar räknas i farten (resten listas utan siffror). */
 const I_FARTEN_MAX = 3
@@ -53,22 +54,22 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // Vem frågar? Inloggning KRÄVS (dina placeringar).
     const authz = req.headers.authorization
     const token = authz && authz.startsWith('Bearer ') ? authz.slice(7) : null
-    if (!token) return json(401, { ok: false, fel: 'Inte inloggad' })
+    if (!token) return json(401, felSvar('ej-inloggad'))
     const userRes = await fetch(`${base}/auth/v1/user`, {
       headers: { apikey: key, Authorization: `Bearer ${token}` },
     })
-    if (!userRes.ok) return json(401, { ok: false, fel: 'Ogiltig session' })
+    if (!userRes.ok) return json(401, felSvar('ogiltig-session'))
     const meId = ((await userRes.json()) as { id?: string }).id
-    if (!meId) return json(401, { ok: false, fel: 'Ogiltig session' })
+    if (!meId) return json(401, felSvar('ogiltig-session'))
 
     if (!(await kvotOk(base, key, meId, 'tavling-historik'))) {
-      return json(429, { ok: false, fel: 'För många anrop — vänta en liten stund' })
+      return json(429, felSvar('for-manga-anrop'))
     }
 
     // MP eller IMP (`?form=`, saknas = MP; Dagens IMP, 2026-09-26): dagslistan
     // OCH medaljtabellen per form (ägarbeslut: en medaljtabell per form).
     const form = lasForm(new URL(req.url ?? '', 'http://x').searchParams.get('form'))
-    if (form === 'ogiltig') return json(400, { ok: false, fel: 'Ogiltig tävlingsform' })
+    if (form === 'ogiltig') return json(400, felSvar('ogiltig-tavlingsform'))
     // Guld-tävlingen (historik sedan 2026-11-12): listan är avslutade VECKOR.
     // `dag` i svaret är då veckans måndag, och veckan som pågår är inte med.
     const idag = stockholmDateISO()

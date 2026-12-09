@@ -5,7 +5,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Deal, Seat } from '../../types/bridge'
-import { SEAT_LABEL, type ResolvedCall } from '../../lib/bidding'
+import type { ResolvedCall } from '../../lib/bidding'
 import { side, type Contract, type PlayResult, type Trick } from '../../lib/engine/play'
 import type { ScoreLine } from '../../lib/engine/scoring'
 import { ddForStick, ddResultatRader, type DdRad } from '../../lib/engine/rond-dd'
@@ -19,6 +19,7 @@ import { Button } from '../../components/Button'
 import { PlayingCard } from '../../components/PlayingCard'
 import { SuitText } from '../../components/SuitText'
 import { useDdAnalys } from './useDdAnalys'
+import { useT } from '../../i18n/hooks'
 
 /** Ett kapitel = en hopfällbar <details> i samma stil som Spela-sidans fördjupning. */
 function Kapitel({
@@ -41,11 +42,9 @@ function Kapitel({
   )
 }
 
-/** Sätesbokstaven vid varje kort i väderstrecksvyn. */
-const SEAT_BOKSTAV: Record<Seat, string> = { N: 'N', E: 'Ö', S: 'S', W: 'V' }
-
 /** Ett stick som egen nästlad dropdown: rubrikrad + korten i väderstrecken + punkterna. */
 function StickRad({ stick, ddRad }: { stick: StickPunkt; ddRad: DdRad | null }) {
+  const t = useT()
   // Tryck på ett kort med botmotivering visar den under korten (samma idé som
   // "tryck på spelat kort" på bordet). Samma kort igen stänger.
   const [visadNyckel, setVisadNyckel] = useState<string | null>(null)
@@ -60,7 +59,7 @@ function StickRad({ stick, ddRad }: { stick: StickPunkt; ddRad: DdRad | null }) 
     const inre = (
       <span className="flex flex-col items-center gap-0.5">
         <span className="text-[9px] font-semibold leading-none text-ink-faint">
-          {SEAT_BOKSTAV[seat]}
+          {t.bridge.seatLetters[seat]}
         </span>
         <PlayingCard
           card={pc.card}
@@ -74,7 +73,7 @@ function StickRad({ stick, ddRad }: { stick: StickPunkt; ddRad: DdRad | null }) 
         type="button"
         className="cursor-pointer"
         onClick={() => setVisadNyckel((n) => (n === nyckel ? null : nyckel))}
-        aria-label={`Varför ${pc.card.rank}?`}
+        aria-label={t.table.review.whyCard({ rank: pc.card.rank })}
       >
         {inre}
       </button>
@@ -162,6 +161,8 @@ export function RondRapportView({
    *  "← Tillbaka". */
   onNewGame?: () => void
 }) {
+  const t = useT()
+  const r = t.table.review
   const rapport = useMemo(
     () => buildRondRapport({ deal, contract, calls, tricks, result, score, claimed, botReasons }),
     [deal, contract, calls, tricks, result, score, claimed, botReasons],
@@ -175,20 +176,19 @@ export function RondRapportView({
   return (
     <div className="mx-auto max-w-2xl space-y-3">
       <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1">
-        <h2 className="text-lg font-bold text-ink">Rondgenomgång</h2>
+        <h2 className="text-lg font-bold text-ink">{r.title}</h2>
         <p className="text-sm text-ink-soft">
           {rapport.rubrik.brickText} · {rapport.rubrik.zonText} ·{' '}
           <SuitText>{rapport.rubrik.kontraktText}</SuitText>
         </p>
       </header>
 
-      <Kapitel rubrik={`Budgivningen (${rapport.budgivning.length} bud)`}>
+      <Kapitel rubrik={r.biddingChapter({ n: rapport.budgivning.length })}>
         <ol className="space-y-2">
           {rapport.budgivning.map((p, i) => (
             <li key={i} className="flex items-start gap-3">
               <span className={`w-16 shrink-0 text-sm font-semibold ${p.du ? 'text-accent' : ''}`}>
-                {SEAT_LABEL[p.seat]}
-                {p.du ? ' (du)' : ''}
+                {p.du ? r.seatYou({ seat: t.bridge.seats[p.seat] }) : t.bridge.seats[p.seat]}
               </span>
               <span className="w-14 shrink-0">
                 <BidChip bid={p.bid} />
@@ -200,8 +200,9 @@ export function RondRapportView({
                   </span>
                 )}
                 <SuitText>{p.text}</SuitText>
-                {p.confidence !== 'säker' && (
-                  <span className="text-ink-faint"> ({p.confidence} tolkning)</span>
+                {/* Osäker tolkning (trolig/gissning) märks; en säker står utan. */}
+                {(p.confidence === 'trolig' || p.confidence === 'gissning') && (
+                  <span className="text-ink-faint"> {r.interpretation[p.confidence]}</span>
                 )}
               </span>
             </li>
@@ -209,7 +210,7 @@ export function RondRapportView({
         </ol>
       </Kapitel>
 
-      <Kapitel rubrik={`Spelföringen (${rapport.spelforing.length} stick)`}>
+      <Kapitel rubrik={r.playChapter({ n: rapport.spelforing.length })}>
         <div className="space-y-2">
           {rapport.spelforing.map((stick) => (
             <StickRad
@@ -220,20 +221,20 @@ export function RondRapportView({
           ))}
           {claimed && (
             <p className="pt-1 text-xs text-ink-muted">
-              Resten av sticken spelades aldrig — de bokfördes enligt claimen.
+              {r.claimedNote}
             </p>
           )}
         </div>
       </Kapitel>
 
-      <Kapitel rubrik="Resultatet" open>
+      <Kapitel rubrik={r.resultChapter} open>
         <ul className="space-y-1.5">
           {rapport.resultat.map((rad, i) => (
             <li key={i} className={`text-sm ${TON_KLASS[rad.ton]}`}>
               • <SuitText>{rad.text}</SuitText>
             </li>
           ))}
-          {running && <li className="text-sm italic text-ink-faint">• Facit-analysen beräknas …</li>}
+          {running && <li className="text-sm italic text-ink-faint">• {r.ddRunning}</li>}
           {ddRader.map((rad, i) => (
             <li key={`dd-${i}`} className={`text-sm ${TON_KLASS[rad.ton]}`}>
               • <SuitText>{rad.text}</SuitText>
@@ -244,9 +245,9 @@ export function RondRapportView({
 
       <div className="flex justify-between pt-1">
         <Button variant="secondary" onClick={onBack}>
-          ← Tillbaka
+          {t.table.buttons.back}
         </Button>
-        {onNewGame && <Button onClick={onNewGame}>Ny giv →</Button>}
+        {onNewGame && <Button onClick={onNewGame}>{t.table.buttons.newDeal}</Button>}
       </div>
     </div>
   )

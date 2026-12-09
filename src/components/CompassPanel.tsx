@@ -6,23 +6,18 @@
 
 import type { ReactNode } from 'react'
 import type { Seat, Vulnerability } from '../types/bridge'
-
-const VUL_TEXT: Record<Vulnerability, string> = {
-  none: 'Ingen i zon',
-  ns: 'NS i zon',
-  ew: 'ÖV i zon',
-  all: 'Alla i zon',
-}
+import { useT } from '../i18n/hooks'
 
 function CompassLetter({ letter, dealer }: { letter: Seat; dealer: Seat }) {
+  const t = useT()
   const isDealer = letter === dealer
-  const label = { N: 'N', E: 'Ö', S: 'S', W: 'V' }[letter]
+  const label = t.bridge.seatLetters[letter]
   return (
     <span
       className={`text-sm font-semibold ${
         isDealer ? 'text-yellow-300 underline underline-offset-2' : 'text-emerald-50/90'
       }`}
-      title={isDealer ? 'Given (börjar buda)' : undefined}
+      title={isDealer ? t.table.common.dealerTitle : undefined}
     >
       {label}
     </span>
@@ -41,6 +36,7 @@ export function CompassPanel({
   /** Valfritt innehåll längst ner i panelen (budfasens Mål-knapp). */
   footer?: ReactNode
 }) {
+  const t = useT()
   return (
     <div className="flex w-24 shrink-0 flex-col rounded-lg bg-emerald-950/60 p-2 ring-1 ring-emerald-100/10 sm:w-32 sm:p-2.5">
       {/* Kompassrosen med väderstrecken runt om. */}
@@ -69,8 +65,8 @@ export function CompassPanel({
       {/* Bricka/zon direkt under rosen (uppflyttade 2026-08-02) → botten fri
           för footern. */}
       <div className="mt-1 text-[10px] leading-tight text-emerald-50/90 sm:text-[11px]">
-        <div>Bricka {board}</div>
-        <div>{VUL_TEXT[vulnerability]}</div>
+        <div>{t.table.common.board({ n: board })}</div>
+        <div>{t.table.common.vulnerability[vulnerability]}</div>
       </div>
       {footer && <div className="mt-auto pt-1.5">{footer}</div>}
     </div>

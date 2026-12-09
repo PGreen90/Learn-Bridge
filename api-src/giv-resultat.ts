@@ -21,6 +21,7 @@ import { byggBrickresultat, type Brickrad } from '../src/lib/engine/brickresulta
 import { kvotOk } from './_lib/kvot'
 import { restGet } from './_lib/supabase-rest'
 import { lasDag, lasForm, tavlingsdagFor } from './_lib/tavlingsdag'
+import { felSvar } from './_lib/fel-svar'
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const json = (status: number, data: unknown) => {
@@ -37,30 +38,30 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // Vilken bricka? (?board=N)
     const url = new URL(req.url ?? '', 'http://x')
     const board = Number(url.searchParams.get('board'))
-    if (!Number.isInteger(board) || board < 1) return json(400, { ok: false, fel: 'Ogiltig bricka' })
+    if (!Number.isInteger(board) || board < 1) return json(400, felSvar('ogiltig-bricka'))
 
     // Vem frågar? Inloggning KRÄVS (travellern är post-spel).
     const authz = req.headers.authorization
     const token = authz && authz.startsWith('Bearer ') ? authz.slice(7) : null
-    if (!token) return json(401, { ok: false, fel: 'Inte inloggad' })
+    if (!token) return json(401, felSvar('ej-inloggad'))
     const userRes = await fetch(`${base}/auth/v1/user`, {
       headers: { apikey: key, Authorization: `Bearer ${token}` },
     })
-    if (!userRes.ok) return json(401, { ok: false, fel: 'Ogiltig session' })
+    if (!userRes.ok) return json(401, felSvar('ogiltig-session'))
     const meId = ((await userRes.json()) as { id?: string }).id
-    if (!meId) return json(401, { ok: false, fel: 'Ogiltig session' })
+    if (!meId) return json(401, felSvar('ogiltig-session'))
 
     // Anropskvoten (Beslut B etapp 3): samma Postgres-räknare som borden.
     if (!(await kvotOk(base, key, meId, 'giv-resultat'))) {
-      return json(429, { ok: false, fel: 'För många anrop — vänta en liten stund' })
+      return json(429, felSvar('for-manga-anrop'))
     }
 
     // Dagens tävling — eller en tidigare dag via `?dag=` (historiken).
     const ravDag = lasDag(url)
-    if (ravDag === 'ogiltig') return json(400, { ok: false, fel: 'Ogiltig dag' })
+    if (ravDag === 'ogiltig') return json(400, felSvar('ogiltig-dag'))
     // MP eller IMP (`?form=`, saknas = MP; Dagens IMP, 2026-09-26).
     const form = lasForm(url.searchParams.get('form'))
-    if (form === 'ogiltig') return json(400, { ok: false, fel: 'Ogiltig tävlingsform' })
+    if (form === 'ogiltig') return json(400, felSvar('ogiltig-tavlingsform'))
     // Guld-tävlingen ligger på veckans måndag, och "idag" betyder då att veckan
     // pågår (tjuvkiksgrinden och "provisorisk" gäller hela veckan).
     const valdDag = tavlingsdagFor(form, ravDag)
@@ -71,7 +72,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       `daily_sets?comp_date=eq.${today}&form=eq.${form}&select=id`,
     )) as Array<{ id: string }>
     if (!sets.length) {
-      return json(404, { ok: false, fel: valdDag.idag ? 'Ingen tävling idag' : 'Ingen tävling den dagen' })
+      return json(404, felSvar(valdDag.idag ? 'ingen-tavling-idag' : 'ingen-tavling-den-dagen'))
     }
     const setId = sets[0].id
 
@@ -91,7 +92,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // Ingen tjuvkik: kallaren måste själv ha spelat brickan — gäller DAGENS
     // tävling. En avslutad dag har inget att kika på; där räcker inloggning.
     if (valdDag.idag && !rows.some((r) => r.user_id === meId)) {
-      return json(403, { ok: false, fel: 'Du har inte spelat den här given än' })
+      return json(403, felSvar('giv-ej-spelad'))
     }
 
     // Givens berättelse (2026-11-13, migration 0016): en valfri kort text om hur

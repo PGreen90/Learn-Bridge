@@ -89,7 +89,7 @@ describe('OvningsJamforelseRuta', () => {
 describe('TravellerTabell — raden "Du (övning)"', () => {
   it('skjuts in på den plats talet hade gett, fältets tal orörda', () => {
     const { container } = render(
-      <TravellerTabell data={FALT} onVälj={() => {}} form="mp" övning={{ kontrakt: K(4, 0), nsScore: 420 }} />,
+      <TravellerTabell data={FALT} onValj={() => {}} form="mp" ovning={{ kontrakt: K(4, 0), nsScore: 420 }} />,
     )
     // 420 mot [450, 420, 420] = 1 av 3 = 33 % → efter 50 %-raderna, före din 0 %.
     // (De klickbara raderna har role="button" → läs raderna ur tbody.)
@@ -107,13 +107,13 @@ describe('TravellerTabell — raden "Du (övning)"', () => {
 
   it('sämst av alla hamnar sist; utan övning ingen rad', () => {
     const { container, unmount } = render(
-      <TravellerTabell data={FALT} onVälj={() => {}} form="mp" övning={{ kontrakt: K(4, -3), nsScore: -150 }} />,
+      <TravellerTabell data={FALT} onValj={() => {}} form="mp" ovning={{ kontrakt: K(4, -3), nsScore: -150 }} />,
     )
     const rader = [...container.querySelectorAll<HTMLElement>('tbody tr')]
     expect(rader).toHaveLength(5)
     expect(rader[rader.length - 1]).toHaveTextContent('Du (övning)')
     unmount()
-    render(<TravellerTabell data={FALT} onVälj={() => {}} form="mp" />)
+    render(<TravellerTabell data={FALT} onValj={() => {}} form="mp" />)
     expect(screen.queryByText('Du (övning)')).not.toBeInTheDocument()
   })
 })

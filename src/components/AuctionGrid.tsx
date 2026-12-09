@@ -7,13 +7,15 @@
 import { useState } from 'react'
 import type { Forcing, Seat, Vulnerability } from '../types/bridge'
 import type { ResolvedCall } from '../lib/bidding'
-import { SEAT_LABEL } from '../lib/bidding'
-import { FORCING_LABEL, ruleInfo } from '../lib/engine/rules'
+import { ruleInfo } from '../lib/engine/rules'
 import { interpretCall } from '../lib/engine/auction-interpret'
 import { BidChip } from './BidChip'
 import { BidLabel } from './BidLabel'
 import { ClickAway } from './Dialog'
 import { SuitText } from './SuitText'
+import { useT } from '../i18n/hooks'
+import { t as katalog } from '../i18n/sprak'
+import { Rik } from '../i18n/Rik'
 
 // Kolumnordning V N Ö S (medurs), så Syd – din plats – står längst till höger.
 const ORDER: Seat[] = ['W', 'N', 'E', 'S']
@@ -51,7 +53,7 @@ function shortLabel(rule: string | undefined): string | null {
 function systemicText(calls: ResolvedCall[], index: number): string {
   const stripped = calls.map((c, i) => (i === index ? { seat: c.seat, bid: c.bid } : c))
   const interp = interpretCall(stripped, index)
-  return interp.confidence === 'gissning' ? `${interp.text} (osäker tolkning)` : interp.text
+  return interp.confidence === 'gissning' ? katalog().table.auction.uncertain({ text: interp.text }) : interp.text
 }
 
 export function AuctionGrid({
@@ -88,6 +90,8 @@ export function AuctionGrid({
    */
   dense?: boolean
 }) {
+  const t = useT()
+  const seats = t.bridge.seats
   const [selected, setSelected] = useState<number | null>(null)
   const full = explanations === 'full'
 
@@ -120,9 +124,9 @@ export function AuctionGrid({
             className={`pb-0.5 text-center font-semibold ${dense ? 'text-[11px]' : 'text-xs sm:text-sm'} ${
               vulnerable(seat, vulnerability) ? 'text-red-300' : 'text-yellow-100/90'
             } ${dealer === seat ? 'underline underline-offset-4 decoration-yellow-300' : ''}`}
-            title={dealer === seat ? 'Given (börjar buda)' : undefined}
+            title={dealer === seat ? t.table.common.dealerTitle : undefined}
           >
-            {SEAT_LABEL[seat]}
+            {seats[seat]}
           </div>
         ))}
         {cells.map((cell, i) => (
@@ -140,7 +144,7 @@ export function AuctionGrid({
             ) : i === activeCell ? (
               <span
                 className={`animate-pulse rounded-md bg-teal-300/90 shadow ${dense ? 'h-5 w-8' : 'h-6 w-10'}`}
-                title="Väntar på bud"
+                title={t.table.auction.waitingForBid}
               />
             ) : null}
           </div>
@@ -166,7 +170,7 @@ export function AuctionGrid({
               type="button"
               onClick={() => setSelected(null)}
               className="focus-ring absolute right-1.5 top-1.5 z-10 flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-900/45 text-xl leading-none text-white shadow-lg ring-1 ring-white/40 backdrop-blur-md transition-colors hover:bg-slate-900/60"
-              aria-label="Stäng"
+              aria-label={t.common.close}
             >
               {/* Glansdager: ljus topp som tonar ut → blank glas-look. */}
               <span
@@ -181,18 +185,18 @@ export function AuctionGrid({
               <BidChip bid={chosen.bid} />
               <span className="text-sm font-semibold text-ink-soft">
                 {full ? (
-                  <>Förklaring · {SEAT_LABEL[chosen.seat]}</>
+                  t.table.auction.explanationFor({ seat: seats[chosen.seat] })
                 ) : (
                   // Minimal: bara det korta regelnamnet (sitsen om regel saknas).
-                  shortLabel(chosen.rule) ?? SEAT_LABEL[chosen.seat]
+                  shortLabel(chosen.rule) ?? seats[chosen.seat]
                 )}
               </span>
               {full && chosenInfo?.forcing && (
                 <span
                   className={`rounded px-1.5 text-[10px] font-semibold ${FORCING_BADGE[chosenInfo.forcing]}`}
-                  title="Kravnivå: vad budet kräver av partnern"
+                  title={t.table.auction.forcingTitle}
                 >
-                  {FORCING_LABEL[chosenInfo.forcing]}
+                  {t.table.auction.forcing[chosenInfo.forcing]}
                 </span>
               )}
               {/* ALERT visas ALLTID — vid riktigt bord alertas konstgjorda bud
@@ -207,7 +211,7 @@ export function AuctionGrid({
                   <SuitText>{explanationText}</SuitText>
                 ) : (
                   <span className="text-ink-faint">
-                    Ingen förklaring för <BidLabel bid={chosen.bid} />.
+                    <Rik text={t.table.auction.noExplanation} delar={{ bud: <BidLabel bid={chosen.bid} /> }} />
                   </span>
                 )}
               </p>

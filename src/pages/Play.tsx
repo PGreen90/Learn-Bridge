@@ -4,10 +4,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Deal, Seat, Suit } from '../types/bridge'
-import { parseHand, SEAT_LABEL, type ResolvedCall } from '../lib/bidding'
+import { parseHand, type ResolvedCall } from '../lib/bidding'
 import { dummyOf, side, type Contract } from '../lib/engine/play'
 import { declarerTricksWon, remainingTricks } from '../lib/engine/claim'
-import { describeTarget, describeTargetShort } from '../lib/engine/contract-target'
 import { dailyNumber, dailyStreak, shareText } from '../lib/engine/daily'
 import { contractFromCalls } from '../lib/engine/auction-live'
 import { resultHeadline } from '../lib/engine/scoring'
@@ -54,6 +53,8 @@ import { FlightLayer } from './play/FlightLayer'
 import { hornKnappKlass, ListChip, overlayTopp, SpelbordRam } from './play/SpelbordRam'
 import { armSound } from '../lib/sound'
 import { VaxUr } from '../components/VaxUr'
+import { useT } from '../i18n/hooks'
+import { Rik } from '../i18n/Rik'
 
 // ===========================================================================
 // Fas-styrning: budgivning → spel. Tillståndet bor i useGame.
@@ -168,7 +169,7 @@ function initialGame(daily: boolean, nr: number | null, sitt: Seat | null): Star
  *  auktionen hittills, de spelade korten och ångra-golvet. Annars färskt ur
  *  serverns giv. Övningsläget (omspel ur giv-detaljvyn) rör aldrig sparningen. */
 export function initialTavlingGame(t: TavlingSpel): Startlage {
-  if (!t.övning) {
+  if (!t.ovning) {
     const saved = loadTavlingPagaende(t.form ?? 'mp')
     if (validSparadTavlingsgiv(saved) && saved.nummer === t.nummer && saved.board === t.board) {
       const contract = saved.phase === 'play' ? contractFromCalls(saved.history) : null
@@ -185,6 +186,7 @@ export function initialTavlingGame(t: TavlingSpel): Startlage {
 }
 
 export function Play({ daily = false, tavling }: { daily?: boolean; tavling?: TavlingSpel }) {
+  const t = useT()
   // Det aktiva givnumret i dagens giv-läget: en arkivdag ur adressen (?dag=N,
   // kalenderarkivet) eller dagens. Läses EN gång — rutten i App.tsx bär dagen
   // i React-nyckeln, så ett dagbyte monterar om hela sidan.
@@ -234,7 +236,7 @@ export function Play({ daily = false, tavling }: { daily?: boolean; tavling?: Ta
   useEffect(() => {
     if (game.phase !== 'bidding') return
     if (tavling) {
-      if (tavling.övning) return
+      if (tavling.ovning) return
       saveTavlingPagaende(
         {
           v: 1,
@@ -268,7 +270,7 @@ export function Play({ daily = false, tavling }: { daily?: boolean; tavling?: Ta
   // Tävlingsgiv: det finns ingen "ny giv" i en tävling — knappen lämnar i
   // stället till översikten (att slutföra given görs med "Nästa giv →").
   const onNewGame = tavling
-    ? tavling.onÖversikt
+    ? tavling.onOversikt
     : daily
       ? () => {
           window.location.hash = '#/spela-kort'
@@ -298,7 +300,7 @@ export function Play({ daily = false, tavling }: { daily?: boolean; tavling?: Ta
         contract={game.contract}
         calls={game.history}
         onNewGame={onNewGame}
-        onPlayAgain={tavling && !tavling.övning ? undefined : startSameGame}
+        onPlayAgain={tavling && !tavling.ovning ? undefined : startSameGame}
         bidHelp={bidHelp}
         onToggleBidHelp={toggleBidHelp}
         daily={daily}
@@ -318,18 +320,18 @@ export function Play({ daily = false, tavling }: { daily?: boolean; tavling?: Ta
         onBid={onBid}
         onConfirm={confirmContract}
         onNewGame={onNewGame}
-        onPlayAgain={tavling && !tavling.övning ? undefined : startSameGame}
-        targetLabel={describeTargetShort(target)}
+        onPlayAgain={tavling && !tavling.ovning ? undefined : startSameGame}
+        targetLabel={t.table.picker.targetsShort[target]}
         onOpenPicker={() => setPicking(true)}
         bidHelp={bidHelp}
         onToggleBidHelp={toggleBidHelp}
         dailyBadge={
           tavling
-            ? tavling.övning
-              ? `Övning · Giv ${tavling.board} — räknas inte`
-              : `${formTitel(tavling.form)} · Giv ${tavling.board}/${tavling.total}`
+            ? tavling.ovning
+              ? t.table.play.practiceBadge({ board: tavling.board })
+              : t.table.play.tournamentBadge({ name: formTitel(tavling.form), board: tavling.board, total: tavling.total })
             : daily
-              ? `Dagens giv #${dailyNr}`
+              ? t.table.play.dailyBadge({ n: dailyNr ?? dailyNumber() })
               : undefined
         }
         tavling={tavling}
@@ -346,7 +348,7 @@ export function Play({ daily = false, tavling }: { daily?: boolean; tavling?: Ta
         <SearchOverlay
           tried={search.tried}
           gaveUp={search.gaveUp}
-          label={describeTarget(target)}
+          label={t.table.picker.targets[target]}
           onCancel={cancelSearch}
           onRetry={() => startNewGame(target)}
           onRandom={() => pickTarget('random')}
@@ -428,17 +430,23 @@ export function PlayTable({
    *  "Nästa giv →"/"Se ställningen" och lämnar aldrig spår i den fria historiken. */
   tavling?: TavlingSpel
 }) {
+  const t = useT()
+  const seats = t.bridge.seats
+  const tb = t.table.buttons
+  const tr = t.table.result
+  const tp = t.table.play
   // Guld-tävlingen: inga hjälpmedel vid bordet (se tavling-mode.ts).
   const utanHjalp = utanHjalpmedel(tavling)
   // DEV-förhandsvisning av historiebubblan: `/?bubbla=1#/spela-kort` lägger en
   // exempeltext på resultatskärmen (riktiga texter kommer bara efter en spelad
   // tävlingsgiv). Ignoreras helt i den byggda appen.
-  const [devBubblaStängd, setDevBubblaStängd] = useState(false)
+  const [devBubblaStangd, setDevBubblaStangd] = useState(false)
   const devHistoria =
-    import.meta.env.DEV && !devBubblaStängd && /[?&]bubbla=1/.test(window.location.search)
+    import.meta.env.DEV && !devBubblaStangd && /[?&]bubbla=1/.test(window.location.search)
       ? {
-          text: 'EXEMPELTEXT (279 tecken, som veckans längsta). EM 1974. Tony Priday hade din hand och hoppade till 5♣. Här berättas vem som satt med korten, vad de bjöd, hur spelet gick och varför given blev ihågkommen — så här mycket text ryms i en riktig historia från veckans givar. Slut på exemplet.',
-          onStäng: () => setDevBubblaStängd(true),
+          // Bara längden spelar roll (~280 tecken, som veckans längsta historia).
+          text: 'EXAMPLE TEXT (about 280 characters, as long as the longest story of the week). European Championship 1974. Tony Priday held your hand and jumped to 5♣. The story tells who held the cards, what they bid, how the play went and why the deal is remembered. End of the example.',
+          onStang: () => setDevBubblaStangd(true),
         }
       : undefined
   // DEV-förhandsvisning av övningens fiktiva jämförelse:
@@ -509,7 +517,7 @@ export function PlayTable({
   // ångra-golvet så en omladdning inte låser upp ett nytt ångra. Övning: inget.
   useEffect(() => {
     if (tavling) {
-      if (tavling.övning) return
+      if (tavling.ovning) return
       const form = tavling.form ?? 'mp'
       if (done) {
         saveTavlingPagaende(null, form)
@@ -559,8 +567,8 @@ export function PlayTable({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
-      const t = e.target as HTMLElement | null
-      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
+      const mal = e.target as HTMLElement | null
+      if (mal && /^(INPUT|TEXTAREA|SELECT)$/.test(mal.tagName)) return
       const cards = [...document.querySelectorAll<HTMLButtonElement>('button[data-spelbart]')]
       if (cards.length === 0) return
       e.preventDefault() // pilarna ska flytta kortfokus, inte rulla sidan
@@ -581,8 +589,8 @@ export function PlayTable({
     if (!sweep || sweep.phase === 'slide') return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== ' ' && e.key !== 'Enter') return
-      const t = e.target as HTMLElement | null
-      if (t && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName)) return
+      const mal = e.target as HTMLElement | null
+      if (mal && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(mal.tagName)) return
       e.preventDefault()
       advanceSweep()
     }
@@ -593,7 +601,18 @@ export function PlayTable({
   // Dina stick = din sidas (N/S) stick, oavsett vem som var spelförare.
   const myTricks = declSide === 'NS' ? result.declarerTricks : 13 - result.declarerTricks
   // Resultatrubriken ur ditt perspektiv (Etapp C, facit i scoring.test.ts).
-  const headline = resultHeadline(declSide, result)
+  // Texten ur katalogen; resultHeadline (motorn, facit i scoring.test.ts) avgör vinst/förlust.
+  const over = result.diff > 0 ? ` (+${result.diff})` : ''
+  const rubrikText =
+    declSide === 'NS'
+      ? result.made
+        ? tr.headline.made({ tricks: result.declarerTricks, over })
+        : tr.headline.down({ down: -result.diff, tricks: result.declarerTricks })
+      : result.made
+        ? tr.headline.theyMade({ tricks: result.declarerTricks, over })
+        : tr.headline.weSet({ down: -result.diff })
+  const headline = { win: resultHeadline(declSide, result).win, text: rubrikText }
+  const scoreText = score ? tr.scoreLine({ side: tr.sides[score.side], points: score.points }) : null
 
   // Tävlingsgiv: paketera resultatet ur DITT (N/S) perspektiv för "Nästa giv →".
   // "Dagens tävling"-sidan tar emot det, bokför framsteget och går vidare.
@@ -602,7 +621,7 @@ export function PlayTable({
     myTricks,
     win: headline.win,
     headline: headline.text,
-    scoreLabel: score?.label ?? null,
+    scoreLabel: scoreText,
     // Kompakt kontrakt + resultat till resultattabellen (steg 4).
     kontrakt: {
       level: contract.level,
@@ -676,10 +695,10 @@ export function PlayTable({
         myTricks,
         win: headline.win,
         headline: headline.text,
-        scoreLabel: score?.label ?? null,
+        scoreLabel: scoreText,
       }),
     )
-  }, [daily, done, seed, contract, myTricks, headline, score])
+  }, [daily, done, seed, contract, myTricks, headline, scoreText])
 
   const [streak, setStreak] = useState(0)
   useEffect(() => {
@@ -780,21 +799,17 @@ export function PlayTable({
                       : 'text-ink'
                   }`}
                 >
-                  {score.label}
+                  {scoreText}
                 </p>
               )}
               {claimed && (
                 <p className="mb-3 text-xs text-ink-muted">
-                  {claimed.conceded
-                    ? 'Ni gav upp — resten av sticken gick till spelföraren.'
-                    : claimed.auto
-                      ? 'Auto Claim: resten av sticken var 100 % säkra för spelföraren.'
-                      : 'Claim godkänd — resten av sticken bokfördes utan spel.'}
+                  {claimed.conceded ? tr.conceded : claimed.auto ? tr.autoClaimed : tr.claimed}
                 </p>
               )}
               {/* Övning av en tävlingsgiv (2026-11-21): resultatet ställs
                   FIKTIVT mot fältet och mot ditt riktiga tävlingsresultat. */}
-              {tavling?.övning && (
+              {tavling?.ovning && (
                 <OvningsJamforelseRuta
                   board={tavling.board}
                   dag={tavling.dag}
@@ -819,20 +834,20 @@ export function PlayTable({
                         morgon — visas från två dagar i rad. */}
                     {streak >= 2 && (
                       <p className="font-brand text-sm text-gold-600 dark:text-gold-300">
-                        🔥 {streak} dagar i rad
+                        {tr.streak({ n: streak })}
                       </p>
                     )}
-                    <Button onClick={onShare}>Dela resultatet</Button>
+                    <Button onClick={onShare}>{tr.share}</Button>
                     {copied && (
                       <p className="text-xs text-accent">
-                        ✓ Kopierat — klistra in i valfri chatt.
+                        {tr.copied}
                       </p>
                     )}
                   </div>
                 )}
                 <div className="flex flex-col gap-2">
                   <Button variant="secondary" onClick={() => setResultSeen(true)}>
-                    Se omspelningen
+                    {tr.seeReplay}
                   </Button>
                   <Button
                     variant="secondary"
@@ -841,29 +856,29 @@ export function PlayTable({
                       setReviewing(true)
                     }}
                   >
-                    Rondgenomgång
+                    {t.table.review.title}
                   </Button>
                 </div>
                 <div className="flex flex-col gap-2">
-                  {tavling?.övning ? (
+                  {tavling?.ovning ? (
                     /* Övning: fritt att spela om igen; "Tillbaka" landar på giv-
                        detaljvyn. Resultatet räknas ALDRIG (ingen inskickning). */
                     <>
                       {onPlayAgain && (
                         <Button variant="secondary" onClick={onPlayAgain}>
-                          Spela igen
+                          {tr.playAgain}
                         </Button>
                       )}
-                      <Button variant="primary" onClick={tavling.onNästa}>
-                        ← Tillbaka
+                      <Button variant="primary" onClick={tavling.onNasta}>
+                        {tb.back}
                       </Button>
                     </>
                   ) : tavling ? (
                     /* Tävling: den enda vägen framåt är nästa giv i serien (eller
                        ställningen om det var den sista). Inget omspel — man spelar
                        varje tävlingsgiv en gång. */
-                    <Button variant="primary" onClick={tavling.onNästa}>
-                      {tavling.sista ? 'Se ställningen →' : 'Till översikten →'}
+                    <Button variant="primary" onClick={tavling.onNasta}>
+                      {tavling.sista ? tb.seeStandings : tb.toOverview}
                     </Button>
                   ) : (
                     <>
@@ -871,11 +886,11 @@ export function PlayTable({
                           dagens giv-loggen skrivs aldrig över av ett omspel. */}
                       {onPlayAgain && (
                         <Button variant="secondary" onClick={onPlayAgain}>
-                          Spela om given
+                          {tb.replayDeal}
                         </Button>
                       )}
                       <Button variant={daily ? 'secondary' : 'primary'} onClick={onNewGame}>
-                        {daily ? 'Ny slumpgiv →' : 'Ny giv →'}
+                        {daily ? tr.newRandomDeal : tb.newDeal}
                       </Button>
                     </>
                   )}
@@ -887,7 +902,7 @@ export function PlayTable({
                     href="#/spela-kort/historik"
                     className="text-xs font-medium text-ink-muted underline hover:text-ink"
                   >
-                    Dina senaste givar →
+                    {tr.recentDeals}
                   </a>
                 )}
                 {/* Tävling: den gröna "Till översikten →" är redan vägen ut —
@@ -898,7 +913,7 @@ export function PlayTable({
                     onClick={goHome}
                     className="text-xs font-semibold text-danger transition-opacity hover:opacity-80"
                   >
-                    ← Avsluta spel
+                    {tb.exitGame}
                   </button>
                 )}
               </div>
@@ -907,7 +922,7 @@ export function PlayTable({
                 onClick={() => setReporting(true)}
                 className="mt-3 text-xs font-medium text-ink-muted underline hover:text-ink"
               >
-                Kändes något fel? Rapportera given
+                {tb.reportQuestion}
               </button>
               </Mittruta>
             ) : undefined
@@ -916,36 +931,36 @@ export function PlayTable({
         {resultSeen ? (
           <div className="mt-3 flex flex-col items-center gap-2">
             <div className="flex flex-wrap justify-center gap-2">
-              {daily && <Button onClick={onShare}>Dela resultatet</Button>}
+              {daily && <Button onClick={onShare}>{tr.share}</Button>}
               <Button variant="secondary" onClick={() => setReporting(true)}>
-                Rapportera fel
+                {tr.reportError}
               </Button>
               <Button variant="secondary" onClick={() => setReviewing(true)}>
-                Rondgenomgång
+                {t.table.review.title}
               </Button>
-              {tavling?.övning ? (
+              {tavling?.ovning ? (
                 <>
                   {onPlayAgain && (
                     <Button variant="secondary" onClick={onPlayAgain}>
-                      Spela igen
+                      {tr.playAgain}
                     </Button>
                   )}
-                  <Button variant="primary" onClick={tavling.onNästa}>
-                    ← Tillbaka
+                  <Button variant="primary" onClick={tavling.onNasta}>
+                    {tb.back}
                   </Button>
                 </>
               ) : tavling ? (
-                <Button variant="primary" onClick={tavling.onNästa}>
-                  {tavling.sista ? 'Se ställningen →' : 'Till översikten →'}
+                <Button variant="primary" onClick={tavling.onNasta}>
+                  {tavling.sista ? tb.seeStandings : tb.toOverview}
                 </Button>
               ) : (
                 <Button variant={daily ? 'secondary' : 'primary'} onClick={onNewGame}>
-                  {daily ? 'Ny slumpgiv →' : 'Ny giv →'}
+                  {daily ? tr.newRandomDeal : tb.newDeal}
                 </Button>
               )}
             </div>
             {copied && (
-              <p className="text-xs text-accent">✓ Kopierat — klistra in i valfri chatt.</p>
+              <p className="text-xs text-accent">{tr.copied}</p>
             )}
             {!tavling && (
               <button
@@ -953,7 +968,7 @@ export function PlayTable({
                 onClick={goHome}
                 className="text-xs font-semibold text-danger transition-opacity hover:opacity-80"
               >
-                ← Avsluta spel
+                {tb.exitGame}
               </button>
             )}
           </div>
@@ -998,7 +1013,7 @@ export function PlayTable({
             setShowInfo(false)
           }}
           className={hornKnappKlass('club', 'text-lg')}
-          aria-label="Meny"
+          aria-label={t.table.common.menu}
         >
           ⋮
         </button>
@@ -1009,7 +1024,7 @@ export function PlayTable({
             setShowMenu(false)
           }}
           className={hornKnappKlass('club', 'text-sm')}
-          aria-label="Budgivningen"
+          aria-label={tp.biddingAria}
         >
           i
         </button>
@@ -1020,9 +1035,9 @@ export function PlayTable({
     <>
       {/* Övningsläge (2026-08-12): tydlig pille uppe till vänster — spelaren ska
           aldrig tro att ett omspel räknas i tävlingen. */}
-      {tavling?.övning && (
+      {tavling?.ovning && (
         <div className="absolute left-2.5 top-[calc(0.5rem+env(safe-area-inset-top))] z-20 rounded-full bg-emerald-950/70 px-2.5 py-1 text-[11px] font-semibold text-gold-200 ring-1 ring-gold-400/30">
-          Övning · räknas inte
+          {tp.practicePill}
         </div>
       )}
 
@@ -1045,7 +1060,7 @@ export function PlayTable({
           {/* Facit finns nu som direktknapp på bordet (R3-fynd #4); menyn har
               bara ny giv, claim och hjälp. */}
           <Button className="w-full" onClick={onNewGame}>
-            Ny giv →
+            {tb.newDeal}
           </Button>
           {/* Claim: bara när DIN sida är spelförare (motspelare claimar inte).
               Som motspelare finns i stället Ge upp (Etapp C) — en hopplös giv
@@ -1060,11 +1075,11 @@ export function PlayTable({
                 setClaiming(true)
               }}
             >
-              Claim tricks
+              {tp.claimTricks}
             </Button>
           ) : (
             <Button variant="secondary" className="mt-2 w-full" onClick={onConcede}>
-              Ge upp — resten till spelföraren
+              {tp.concede}
             </Button>
           )}
           {/* Ångra (Etapp C): backa till före ditt senaste kort — feltryck ska
@@ -1078,14 +1093,14 @@ export function PlayTable({
                 setShowMenu(false)
               }}
             >
-              ↩ Ångra mitt senaste kort
+              {tp.undo}
             </Button>
           )}
           {/* Auto Claim av/på: gäller bara när DATORN spelför — för en mänsklig
               spelförare är den alltid av (ägarbeslut 2026-09-19). */}
           <MenuToggleRow
-            label="Auto Claim"
-            hint="säkra stick tas automatiskt"
+            label={t.settings.autoClaim}
+            hint={tp.autoClaimHint}
             on={autoClaim}
             onToggle={toggleAutoClaim}
           />
@@ -1093,16 +1108,16 @@ export function PlayTable({
               hur mycket förklaring auktionsvyerna (ⓘ + omspelningen) visar. */}
           {!utanHjalp && (
             <MenuToggleRow
-              label="Budstöd"
-              hint="motorns hintar och förklaringar"
+              label={t.settings.bidAid}
+              hint={t.table.bidding.bidAidHint}
               on={bidHelp}
               onToggle={onToggleBidHelp}
             />
           )}
           {/* Ljuden (etapp 4): diskreta syntetiserade kortljud, standard PÅ. */}
           <MenuToggleRow
-            label="Ljud"
-            hint="diskreta kortljud"
+            label={t.settings.sound}
+            hint={t.settings.soundHint}
             on={sound}
             onToggle={toggleSound}
           />
@@ -1118,15 +1133,20 @@ export function PlayTable({
             }}
             className="mt-2 w-full rounded-lg bg-panel-2 px-2.5 py-1.5 text-left text-xs font-medium text-ink-soft hover:bg-control-hover"
           >
-            Rapportera fel i given
+            {tb.reportDeal}
           </button>
           <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-            Kontraktet är <strong>{contract.level}{STRAIN_CODE[contract.strain] === 'NT' ? 'NT' : ''}</strong>
-            {STRAIN_CODE[contract.strain] !== 'NT' && <SuitSymbol suit={contract.strain as Suit} />} av{' '}
-            {SEAT_LABEL[contract.declarer]} (behöver {result.needed} stick). Ljuskäglan visar vems tur det är.
-            När det är din tur: tryck en färg så lyfts den – klicka sedan kortet du vill spela.
-            Tryck på ett spelat kort på bordet för att se varför datorn valde det. På dator:
-            piltangenterna markerar ett spelbart kort, Enter spelar det.
+            <Rik
+              text={tp.help({ declarer: seats[contract.declarer], needed: result.needed })}
+              delar={{
+                kontrakt: (
+                  <>
+                    <strong>{contract.level}{STRAIN_CODE[contract.strain] === 'NT' ? 'NT' : ''}</strong>
+                    {STRAIN_CODE[contract.strain] !== 'NT' && <SuitSymbol suit={contract.strain as Suit} />}
+                  </>
+                ),
+              }}
+            />
           </p>
           {/* Enda vägen ut ur den immersiva spelvyn (headern är dold) → startsidan. */}
           <button
@@ -1134,7 +1154,7 @@ export function PlayTable({
             onClick={goHome}
             className="mt-3 w-full border-t border-line pt-2.5 text-sm font-semibold text-danger transition-opacity hover:opacity-80"
           >
-            ← Avsluta spel
+            {tb.exitGame}
           </button>
         </VaxUr>
       )}
@@ -1200,9 +1220,9 @@ export function PlayTable({
             if (!openingLead) return null
             return (
               <div className="flex items-center justify-center gap-2 rounded-xl bg-panel p-2 shadow-xl ring-1 ring-line">
-                <span className="text-xs font-medium text-ink-muted">Utspel:</span>
+                <span className="text-xs font-medium text-ink-muted">{tp.openingLead}</span>
                 <PlayingCard card={openingLead.card} size="sm" />
-                <span className="text-xs text-ink-soft">av {SEAT_LABEL[openingLead.seat]}</span>
+                <span className="text-xs text-ink-soft">{tp.leadBy({ seat: seats[openingLead.seat] })}</span>
               </div>
             )
           })()}
@@ -1291,9 +1311,9 @@ export function PlayTable({
                   : 'stick-puls-de'
             }`}
           >
-            NS:{play.tricksNS} ÖV:{play.tricksEW}
+            {t.table.common.score({ ns: play.tricksNS, ew: play.tricksEW })}
           </span>
-          <span className="text-xs text-emerald-100/55">mål {result.needed}</span>
+          <span className="text-xs text-emerald-100/55">{tp.target({ n: result.needed })}</span>
         </ListChip>
         {/* Facit-knappen (double-dummy mitt i given) är BORTTAGEN i alla lägen
             (ägarbeslut 2026-11-11): den gick att trycka på även i en skarp
@@ -1310,13 +1330,15 @@ export function PlayTable({
       {/* Kortförklaringen: tryck på ett spelat kort på bordet → botens motivering. */}
       {explain ? (
         <p className="px-4 pb-1.5 text-center text-xs text-emerald-50/90">
-          {SEAT_LABEL[explain.seat]} spelade <CardLabel card={explain.card} />:{' '}
-          <SuitText>{explain.reason}</SuitText>
+          <Rik
+            text={tp.cardPlayed({ seat: seats[explain.seat] })}
+            delar={{ kort: <CardLabel card={explain.card} />, skal: <SuitText>{explain.reason}</SuitText> }}
+          />
         </p>
       ) : (
         Object.keys(botReasons).length > 0 && (
           <p className="px-4 pb-1.5 text-center text-xs text-emerald-50/50">
-            Tryck på spelat kort för förklaring
+            {tp.tapForExplanation}
           </p>
         )
       )}
@@ -1368,7 +1390,11 @@ export function PlayTable({
         >
           <BidChip bid={`${contract.level}${STRAIN_CODE[contract.strain]}`} />
           <span className={`font-display text-xl font-bold ${result.made ? 'text-gold-200' : 'text-red-300'}`}>
-            {result.made ? (result.diff > 0 ? `Hemgång +${result.diff}` : 'Hemgång') : `Bet ${Math.abs(result.diff)}`}
+            {result.made
+              ? result.diff > 0
+                ? tp.madeOver({ n: result.diff })
+                : tp.made
+              : tp.down({ n: Math.abs(result.diff) })}
           </span>
         </div>
       )}
@@ -1396,11 +1422,11 @@ export function PlayTable({
         >
           <span className="whitespace-nowrap text-xs font-semibold text-gold-200">
             {/* Alltid en DATOR-spelförare: auto-claimen är av när din sida spelför. */}
-            {SEAT_LABEL[claimOffer.seat]} gör anspråk på resten ({remainingTricks(play)} stick)
+            {tp.claimOffer({ seat: seats[claimOffer.seat], n: remainingTricks(play) })}
           </span>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={declineClaimOffer}>
-              Spela klart
+              {tp.playItOut}
             </Button>
             <Button autoFocus onClick={acceptClaimOffer}>
               OK
@@ -1411,22 +1437,17 @@ export function PlayTable({
       {pendingClaim && (
         <div className="overlay-in absolute left-1/2 bottom-[16%] z-30 flex -translate-x-1/2 flex-col items-center gap-2 rounded-xl bg-emerald-950/85 px-4 py-3 shadow-xl ring-1 ring-gold-400/25">
           <span className="whitespace-nowrap text-xs font-semibold text-white">
-            {pendingClaim.conceded
-              ? 'Ni gav upp'
-              : pendingClaim.auto
-                ? 'Auto Claim'
-                : 'Claim godkänd'}{' '}
-            — korten ligger uppe
+            {pendingClaim.conceded ? tp.revealConceded : pendingClaim.auto ? tp.revealAuto : tp.revealClaim}
           </span>
           {/* Vem sveper in resten? Auto-claim och att ge upp ger BÅDA hela
               resten till spelföraren — namnge väderstrecket (ägarönskemål
               2026-08-03). Manuell claim kan skänka bort stick → visas inte. */}
           {(pendingClaim.auto || pendingClaim.conceded) && (
             <span className="whitespace-nowrap text-xs font-semibold text-gold-200">
-              {SEAT_LABEL[contract.declarer]} tar resten ({remainingTricks(play)} stick)
+              {tp.takesRest({ seat: seats[contract.declarer], n: remainingTricks(play) })}
             </span>
           )}
-          <Button onClick={finishClaimReveal}>Visa resultatet →</Button>
+          <Button onClick={finishClaimReveal}>{tp.showResult}</Button>
         </div>
       )}
     </>

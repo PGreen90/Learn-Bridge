@@ -6,7 +6,7 @@
 // («) stegar tillbaka. Svarta listen visar kontraktet + ställningen NS/ÖV.
 
 import { useEffect, useState, type ReactNode } from 'react'
-import type { Card, Deal, Seat, Vulnerability } from '../types/bridge'
+import type { Card, Deal, Seat } from '../types/bridge'
 import type { ResolvedCall } from '../lib/bidding'
 import type { Contract, PlayedCard, Trick } from '../lib/engine/play'
 import { bySuit, FLAT_OVERLAP, handSuitsTrumpFirst } from '../lib/cardLayout'
@@ -15,15 +15,9 @@ import { BidChip } from './BidChip'
 import { Felt, type FeltTone } from './Felt'
 import { PlayingCard } from './PlayingCard'
 import { SideStack } from './SideStack'
+import { useT } from '../i18n/hooks'
 
 const key = (c: Card) => `${c.suit}${c.rank}`
-
-const VUL_TEXT: Record<Vulnerability, string> = {
-  none: 'Ingen i zon',
-  ns: 'NS i zon',
-  ew: 'ÖV i zon',
-  all: 'Alla i zon',
-}
 
 const STRAIN_CODE: Record<string, string> = {
   clubs: 'C',
@@ -58,8 +52,9 @@ export function PlayReplay({
    *  kommer upp direkt efter given. Ritas I LAYOUTEN — mellan mittraden och
    *  Syds hand, där bricka/zon annars står — så den aldrig täcker ett enda kort
    *  och resultatrutan i mitten syns samtidigt. */
-  historia?: { text: string; onStäng: () => void }
+  historia?: { text: string; onStang: () => void }
 }) {
+  const t = useT()
   // `played` = antal färdigvisade stick. `anim` = hur många kort i NÄSTA stick
   // som hittills lagts på bordet (1–4 under uppspelningen, 0 = ingen uppspelning).
   const [played, setPlayed] = useState(0)
@@ -162,12 +157,12 @@ export function PlayReplay({
       {/* Givens historia tar bricka/zon-radens plats medan den visas (krysset
           ger raden tillbaka) — höjden tas ur mittradens luft, inte ur korten. */}
       {historia ? (
-        <GivBubbla text={historia.text} onStäng={historia.onStäng} />
+        <GivBubbla text={historia.text} onStang={historia.onStang} />
       ) : (
         /* Bricka + zon nere till vänster (Synrey). */
         <div className="px-3 pb-2 text-xs leading-tight text-emerald-50/90">
-          <div>Bricka {deal.board}</div>
-          <div>{VUL_TEXT[deal.vulnerability]}</div>
+          <div>{t.table.common.board({ n: deal.board })}</div>
+          <div>{t.table.common.vulnerability[deal.vulnerability]}</div>
         </div>
       )}
 
@@ -177,7 +172,7 @@ export function PlayReplay({
           <BidChip bid={`${contract.level}${STRAIN_CODE[contract.strain]}`} />
           {contract.doubled && <span className="text-sm font-bold text-red-400">{contract.doubled}</span>}
           <span className="text-sm font-semibold text-white">
-            NS:{tricksNS} ÖV:{tricksEW}
+            {t.table.common.score({ ns: tricksNS, ew: tricksEW })}
           </span>
         </div>
       </div>
@@ -189,12 +184,12 @@ export function PlayReplay({
       <div className="relative border-t border-emerald-100/10 bg-emerald-950/25 px-2 pt-3 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
         <Fan cards={handCards('S')} />
         {played > 0 && (
-          <ArrowButton side="left" onClick={prev} label="Föregående stick">
+          <ArrowButton side="left" onClick={prev} label={t.table.common.previousTrick}>
             «
           </ArrowButton>
         )}
         {(played < tricks.length || anim > 0) && (
-          <ArrowButton side="right" onClick={next} label="Nästa stick">
+          <ArrowButton side="right" onClick={next} label={t.table.common.nextTrick}>
             »
           </ArrowButton>
         )}
@@ -231,6 +226,7 @@ const CARD_IN: Record<Seat, string> = {
  *  även omspelningen kortstorleksregeln. Varje nytt kort glider in från sin
  *  spelare. */
 function TrickCenter({ cards, winner }: { cards: PlayedCard[]; winner: Seat | null }) {
+  const letters = useT().bridge.seatLetters
   const at = (seat: Seat) => cards.find((pc) => pc.seat === seat)
   const card = (seat: Seat, pos: string, rotate = '') => {
     const pc = at(seat)
@@ -254,10 +250,10 @@ function TrickCenter({ cards, winner }: { cards: PlayedCard[]; winner: Seat | nu
   return (
     <div className="relative h-40 w-40 shrink-0">
       <div className="absolute left-1/2 top-1/2 h-24 w-20 -translate-x-1/2 -translate-y-1/2 rounded-xl bg-emerald-950/50 ring-1 ring-emerald-100/10" />
-      {letter('N', 'top-0 left-1/2 -translate-x-1/2')}
-      {letter('S', 'bottom-0 left-1/2 -translate-x-1/2')}
-      {letter('V', 'left-1 top-1/2 -translate-y-1/2')}
-      {letter('Ö', 'right-1 top-1/2 -translate-y-1/2')}
+      {letter(letters.N, 'top-0 left-1/2 -translate-x-1/2')}
+      {letter(letters.S, 'bottom-0 left-1/2 -translate-x-1/2')}
+      {letter(letters.W, 'left-1 top-1/2 -translate-y-1/2')}
+      {letter(letters.E, 'right-1 top-1/2 -translate-y-1/2')}
       {card('N', 'top-6 left-1/2 -translate-x-1/2')}
       {card('S', 'bottom-6 left-1/2 -translate-x-1/2')}
       {card('W', 'left-8 top-1/2 -translate-y-1/2', 'rotate-90')}
@@ -296,12 +292,13 @@ function ArrowButton({
  *  mittraden, spetsen pekar upp mot resultatrutan. Krysset stänger; texten
  *  finns kvar under fältets resultat. Texterna är högst 400 tecken — blir det
  *  ändå för högt rullar bubblan hellre än knuffar korten. */
-export function GivBubbla({ text, onStäng }: { text: string; onStäng: () => void }) {
+export function GivBubbla({ text, onStang }: { text: string; onStang: () => void }) {
+  const t = useT()
   return (
     <div className="flex justify-center px-2 pb-2 pt-1.5">
       <div
         role="dialog"
-        aria-label="Givens historia"
+        aria-label={t.table.common.dealStory}
         className="dialog-in relative w-full max-w-md rounded-2xl bg-emerald-950 px-3 py-2 pr-9 shadow-xl ring-1 ring-gold-400/70"
       >
         {/* Bubblans spets: en vriden ruta i överkanten, samma yta + guldkant. */}
@@ -311,14 +308,14 @@ export function GivBubbla({ text, onStäng }: { text: string; onStäng: () => vo
         />
         <button
           type="button"
-          onClick={onStäng}
-          aria-label="Stäng"
-          title="Stäng"
+          onClick={onStang}
+          aria-label={t.common.close}
+          title={t.common.close}
           className="absolute right-0.5 top-0.5 flex h-9 w-9 items-center justify-center rounded-full text-base leading-none text-emerald-100/70 transition-colors hover:bg-emerald-900 hover:text-emerald-50"
         >
           ✕
         </button>
-        <h2 className="font-brand text-xs tracking-wide text-gold-200">★ Givens historia</h2>
+        <h2 className="font-brand text-xs tracking-wide text-gold-200">{t.table.common.dealStoryHeading}</h2>
         <p className="mt-0.5 max-h-40 overflow-y-auto text-[13px] leading-snug text-emerald-50/90">{text}</p>
       </div>
     </div>
@@ -329,10 +326,11 @@ export function GivBubbla({ text, onStäng }: { text: string; onStäng: () => vo
  *  mellan sidohänderna. Smal på telefon (mittkolumnens bredd), högst 20rem på
  *  breda skärmar; allt innehåll staplas lodrätt och rullar om det inte ryms. */
 export function Mittruta({ glow = false, children }: { glow?: boolean; children: ReactNode }) {
+  const t = useT()
   return (
     <div
       role="dialog"
-      aria-label="Resultat"
+      aria-label={t.table.common.result}
       className={`dialog-in max-h-full w-full max-w-80 overflow-y-auto rounded-xl bg-panel p-3 text-center shadow-xl ring-1 ring-black/10 [&_button]:px-1.5 [&_button]:text-sm ${
         glow ? 'result-made-glow' : ''
       }`}

@@ -221,10 +221,10 @@ export async function fetchDagensTavling(dag?: string, form?: TavlingsForm): Pro
   try {
     res = await fetch(`/api/dagens-tavling${tavlingQuery(dag, form)}`, { headers: { Accept: 'application/json' } })
   } catch {
-    return { status: 'fel', fel: 'Kunde inte nå servern. Kontrollera nätet och försök igen.' }
+    return { status: 'fel', fel: t().serverErrors.natverk }
   }
   if (res.status === 404) return { status: 'ingen' }
-  if (!res.ok) return { status: 'fel', fel: `Servern svarade ${res.status}.` }
+  if (!res.ok) return { status: 'fel', fel: t().serverErrors['server-svarade']({ status: res.status }) }
   try {
     return { status: 'ok', tavling: tavlingFromResponse(await res.json()) }
   } catch (err) {
@@ -269,7 +269,7 @@ export interface InskickSvar {
 export async function submitTavlingGiv(inskick: TavlingInskick): Promise<InskickSvar> {
   const session = await getCurrentSession()
   const token = session?.access_token
-  if (!token) return { status: 'fel', nsScore: null, skäl: 'Inte inloggad' }
+  if (!token) return { status: 'fel', nsScore: null, skäl: t().serverErrors['ej-inloggad'] }
   let res: Response
   try {
     res = await fetch('/api/skicka-in', {
@@ -278,10 +278,10 @@ export async function submitTavlingGiv(inskick: TavlingInskick): Promise<Inskick
       body: JSON.stringify(inskick),
     })
   } catch {
-    return { status: 'fel', nsScore: null, skäl: 'Kunde inte nå servern.' }
+    return { status: 'fel', nsScore: null, skäl: t().serverErrors['natverk-kort'] }
   }
   if (res.status === 409) return { status: 'redan', nsScore: null }
-  if (!res.ok) return { status: 'fel', nsScore: null, skäl: `Servern svarade ${res.status}.` }
+  if (!res.ok) return { status: 'fel', nsScore: null, skäl: t().serverErrors['server-svarade']({ status: res.status }) }
   const d = (await res.json().catch(() => null)) as
     | { status?: string; nsScore?: number | null; skäl?: string }
     | null
@@ -319,7 +319,7 @@ export function inskickUrFramsteg(r: GivResultat, form?: TavlingsForm): TavlingI
  *  misslyckades ('fel') eller aldrig fick något svar (odefinierat — sidan
  *  laddades om mitt i). Serverns egna utfall (godkand/avvisad/granskning/redan)
  *  är slutgiltiga. */
-export function behöverSkickasOm(r: GivResultat): boolean {
+export function behoverSkickasOm(r: GivResultat): boolean {
   return (r.inskickStatus === undefined || r.inskickStatus === 'fel') && inskickUrFramsteg(r) !== null
 }
 
@@ -424,10 +424,10 @@ export async function fetchTopplista(dag?: string, form?: TavlingsForm): Promise
   try {
     res = await fetch(`/api/topplista${tavlingQuery(dag, form)}`, { headers })
   } catch {
-    return { status: 'fel', fel: 'Kunde inte nå servern.' }
+    return { status: 'fel', fel: t().serverErrors['natverk-kort'] }
   }
   if (res.status === 404) return { status: 'ingen' }
-  if (!res.ok) return { status: 'fel', fel: `Servern svarade ${res.status}.` }
+  if (!res.ok) return { status: 'fel', fel: t().serverErrors['server-svarade']({ status: res.status }) }
   try {
     const raw = (await res.json()) as Partial<Topplista>
     // Bakåtkompatibelt: äldre svar (eller anonyma) saknar de personliga fälten.
@@ -504,7 +504,7 @@ export async function fetchMittLage(): Promise<MittLage | null> {
  *  saknat lokalt kontrakt fylls på från servern (fixar äldre "—"-rader); en
  *  server-giv som saknas lokalt läggs till som en "stub" (godkänd, utan
  *  rondgenomgång — den spelades på en annan enhet). Sorteras på bricka. */
-export function slåIhopFramsteg(lokala: GivResultat[], server: DinInskick[]): GivResultat[] {
+export function slaIhopFramsteg(lokala: GivResultat[], server: DinInskick[]): GivResultat[] {
   const perBricka = new Map<number, GivResultat>()
   for (const r of lokala) perBricka.set(r.board, { ...r })
   for (const s of server) {
@@ -577,24 +577,24 @@ export type GivResultatUtfall =
 export async function fetchGivResultat(board: number, dag?: string, form?: TavlingsForm): Promise<GivResultatUtfall> {
   const session = await getCurrentSession()
   const token = session?.access_token
-  if (!token) return { status: 'fel', fel: 'Inte inloggad.' }
+  if (!token) return { status: 'fel', fel: t().serverErrors['ej-inloggad-punkt'] }
   let res: Response
   try {
     res = await fetch(`/api/giv-resultat${tavlingQuery(dag, form, [`board=${board}`])}`, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
     })
   } catch {
-    return { status: 'fel', fel: 'Kunde inte nå servern.' }
+    return { status: 'fel', fel: t().serverErrors['natverk-kort'] }
   }
   // 403 = servern har ingen godkänd giv från dig på brickan: inskicket kom
   // aldrig fram (skickas om automatiskt från översikten) eller avvisades.
   if (res.status === 403) {
     return {
       status: 'fel',
-      fel: 'Given är inte registrerad på servern än. Gå tillbaka till översikten och tryck på uppdatera-knappen, så skickas den in igen.',
+      fel: t().serverErrors['giv-ej-registrerad'],
     }
   }
-  if (!res.ok) return { status: 'fel', fel: `Servern svarade ${res.status}.` }
+  if (!res.ok) return { status: 'fel', fel: t().serverErrors['server-svarade']({ status: res.status }) }
   try {
     return { status: 'ok', data: (await res.json()) as GivResultatSvar }
   } catch (err) {
@@ -646,16 +646,16 @@ export type HistorikResultat =
 export async function fetchTavlingHistorik(form?: TavlingsForm): Promise<HistorikResultat> {
   const session = await getCurrentSession()
   const token = session?.access_token
-  if (!token) return { status: 'fel', fel: 'Inte inloggad.' }
+  if (!token) return { status: 'fel', fel: t().serverErrors['ej-inloggad-punkt'] }
   let res: Response
   try {
     res = await fetch(`/api/tavling-historik${tavlingQuery(undefined, form)}`, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
     })
   } catch {
-    return { status: 'fel', fel: 'Kunde inte nå servern.' }
+    return { status: 'fel', fel: t().serverErrors['natverk-kort'] }
   }
-  if (!res.ok) return { status: 'fel', fel: `Servern svarade ${res.status}.` }
+  if (!res.ok) return { status: 'fel', fel: t().serverErrors['server-svarade']({ status: res.status }) }
   try {
     const raw = (await res.json()) as Partial<TavlingHistorik>
     return {

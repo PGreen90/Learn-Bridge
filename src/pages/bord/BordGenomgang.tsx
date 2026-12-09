@@ -7,7 +7,6 @@
 // skickas aldrig till klienten) och ingen "du"-text — perspektivet är
 // bordets verkliga stolar, med namnen från stolarna.
 
-import { SEAT_LABEL } from '../../lib/bidding'
 import type { Seat } from '../../types/bridge'
 import type { BordStol } from '../../lib/backend/bord'
 import { BidChip } from '../../components/BidChip'
@@ -16,6 +15,8 @@ import { STRAIN_CODE } from '../play/common'
 import type { Contract } from '../../lib/engine/play'
 import { ddJamforelse, parText, type DdFacit } from '../../lib/engine/dd-facit'
 import type { BordGenomgang as Genomgang } from './bord-genomgang'
+import { useT } from '../../i18n/hooks'
+import { Rik } from '../../i18n/Rik'
 
 /** DD-JÄMFÖRELSEN (bordens SENARE-lista etapp 2, 2026-09-14): "hur bra mot
  *  facit" för det spelade kontraktet — lösarens stick med perfekt spel på båda
@@ -32,17 +33,25 @@ export function DdFacitRad({
   declarerTricks: number
   className?: string
 }) {
+  const t = useT()
+  const r = t.friends.review
   const j = ddJamforelse(dd, contract, declarerTricks)
-  const diff = j ? (j.diff === 0 ? 'som facit' : j.diff > 0 ? `+${j.diff} mot facit` : `${j.diff} mot facit`) : null
+  const diff = j ? (j.diff === 0 ? r.ddSame : r.ddDiff({ diff: j.diff })) : null
   return (
     <div className={`text-xs text-rose-100/75 ${className}`}>
       {j && (
         <p>
-          Facit (perfekt spel): <span className="font-semibold text-rose-50">{j.facit} stick</span> · spelföraren tog{' '}
-          {declarerTricks} ({diff})
+          <Rik
+            text={r.ddLine}
+            delar={{
+              facit: <span className="font-semibold text-rose-50">{r.ddTricks({ n: j.facit })}</span>,
+              tog: declarerTricks,
+              diff,
+            }}
+          />
         </p>
       )}
-      <p>Par: {parText(dd)}</p>
+      <p>{r.par({ text: parText(dd) })}</p>
     </div>
   )
 }
@@ -66,10 +75,12 @@ export function BordGenomgang({
   minStol: Seat
   onBack: () => void
 }) {
+  const t = useT()
+  const r = t.friends.review
   const { deal, contract, calls, tricks, declarerTricks, nsScore, dd } = genomgang
   const perStol = new Map(stolar.map((s) => [s.stol, s]))
   const diff = declarerTricks - (6 + contract.level)
-  const resultat = diff === 0 ? 'jämnt hem' : diff > 0 ? `+${diff}` : `${diff}`
+  const resultat = diff === 0 ? r.justMade : diff > 0 ? `+${diff}` : `${diff}`
   return (
     <div className="min-h-[100dvh] bg-red-950">
       {/* Topprad: tillbaka + rubrik + kontrakt/resultat på EN rad. */}
@@ -78,17 +89,21 @@ export function BordGenomgang({
           onClick={onBack}
           className="shrink-0 font-semibold text-rose-100/80 underline underline-offset-2 hover:text-rose-50"
         >
-          ← Tillbaka
+          {r.back}
         </button>
         <h1 className="min-w-0 flex-1 truncate text-center font-brand text-base text-gold-200">
-          Genomgång av giv {givNr} av {givar}
+          {r.title({ giv: givNr, givar })}
         </h1>
         <span className="flex shrink-0 items-center gap-1.5 tabular-nums">
           <BidChip bid={`${contract.level}${STRAIN_CODE[contract.strain]}`} />
           {contract.doubled && <span className="text-xs font-bold text-rose-300">{contract.doubled}</span>}
           <span>
-            av {SEAT_LABEL[contract.declarer]} · {declarerTricks} stick ({resultat}) ·{' '}
-            {nsScore >= 0 ? `NS +${nsScore}` : `ÖV +${-nsScore}`}
+            {r.summary({
+              seat: t.bridge.seats[contract.declarer],
+              tricks: declarerTricks,
+              result: resultat,
+              score: nsScore >= 0 ? `${t.bridge.pairs.NS} +${nsScore}` : `${t.bridge.pairs.EW} +${-nsScore}`,
+            })}
           </span>
         </span>
       </div>
@@ -96,8 +111,10 @@ export function BordGenomgang({
       <div className="flex flex-wrap justify-center gap-x-3 gap-y-0.5 bg-red-950/90 px-4 pb-1.5 text-[11px] text-rose-100/60">
         {NAMN_ORDNING.map((s) => (
           <span key={s} className={s === minStol ? 'font-semibold text-gold-200' : ''}>
-            {SEAT_LABEL[s]}: {perStol.get(s)?.namn ?? 'Bot'}
-            {s === minStol ? ' (du)' : ''}
+            {t.friends.seatName({
+              seat: t.bridge.seats[s],
+              name: s === minStol ? t.friends.nameYou({ name: perStol.get(s)?.namn ?? t.friends.bot }) : (perStol.get(s)?.namn ?? t.friends.bot),
+            })}
           </span>
         ))}
       </div>
@@ -108,7 +125,7 @@ export function BordGenomgang({
       <PlayReplay key={deal.id} deal={deal} contract={contract} tricks={tricks} calls={calls} tone="vanner" />
 
       <p className="px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center text-[11px] text-rose-100/60">
-        Stega sticken med pilarna. Tryck på ett bud för dess betydelse.
+        {r.stepHint}
       </p>
     </div>
   )

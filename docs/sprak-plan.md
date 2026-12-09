@@ -227,12 +227,36 @@ förrän etapp 7. Ingen långlivad gren.
   sidorna i etapp 3. Rapportmottagarens fel översätts redan i klienten.
 - **Kvar till etapp 6:** Integritet och Villkor (juridisk text).
 
-### Etapp 3 — Spelbordet och tävlingarna
+### Etapp 3 — Spelbordet och tävlingarna — BYGGD 2026-12-09 (väntar på grinden)
 - Spela kort, Budvisning, budlådan, claim, rondrapporten, tävlingarna (dagens,
   IMP, stjärntävlingen), resultat och topplistor, granskningen, "Play with
   friends", Budträning och Motspel (sidorna — inte motorns texter).
 - Servern: felkoderna (§3.3), flyttade hit från etapp 2.
 - **Grind:** ägaren spelar en hel tävling med `?lang=en`.
+
+**Så blev det (2026-12-09):**
+- Katalogen delad i områdesfiler under `src/i18n/omraden/` (svenska och engelska
+  bredvid varandra): `bridge` (väderstreck, bokstäver, par — delas av alla),
+  `table` (spelbordet), `tournament` (tävlingarna), `friends` (borden),
+  `training` (Budvisning, Budträning, Motspel), `serverErrors`. En områdesfil
+  får INTE importera `sprak.ts` (importcirkel sv.ts → område → sprak.ts → en.ts).
+- **Serverns felkoder (§3.3):** `api-src/_lib/fel-svar.ts` — `felSvar(kod)` ger
+  `{ fel, kod }` ur samma tabell (`omraden/serverErrors.ts`), så text och kod inte
+  kan glida isär. Klienten: `src/lib/backend/serverfel.ts` visar koden på
+  användarens språk, annars den gamla texten. Interna fel (saknad nyckel,
+  fel metod) har ingen kod. Tester: `api-src/fel-koder.test.ts`,
+  `src/lib/backend/serverfel.test.ts`.
+- Kodnamn med å/ä/ö bytta till ASCII (`ovning`, `onNasta`, `onOversikt`,
+  `onStang`, `onOppna`, `onValj`). `poängsattaGivar` står kvar (fält i serverns svar).
+- Flyttat ur motorn eftersom de är rena etiketter: målen i kontraktväljaren,
+  kravnivåns etikett, resultatrubriken och poängraden.
+- Felrapportens "läge" är kvar på svenska med flit — den läses av ägaren.
+- **Kvar till etapp 4 (syns på engelska):** budförklaringarna, bottarnas
+  motiveringar, temanas namn och beskrivningar i Budträning/Motspel, rondrapportens
+  innehåll, delningstexten (`tavlingShareText`). Sparade resultat (rubriken i
+  "Dina senaste givar") visas på det språk de spelades in på.
+- **Öppet:** engelska menyraden bryts under ca 1180 px; enheten " %" och "IMP"
+  efter tal står som på svenska ("62.5 %") — engelskan skriver normalt "62.5%".
 
 ### Etapp 4 — Motorns texter (största kodetappen)
 - Budförklaringarna (betydelselagret), beslutsförklaringarna (beslutstabellen

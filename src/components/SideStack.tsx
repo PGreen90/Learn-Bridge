@@ -37,13 +37,13 @@ export function SideStack({
   // överlappet (-mt) följer med responsivt så indexremsan blir lika bred.
   const kolumn = xl ? 'w-24' : 'w-14 sm:w-10'
   const ruta = xl ? 'h-16 w-24' : 'h-10 w-14 sm:h-7 sm:w-10'
-  const överlapp = xl ? '-mt-10' : '-mt-7 sm:-mt-4'
+  const overlapp = xl ? '-mt-10' : '-mt-7 sm:-mt-4'
   return (
     <div className={`flex shrink-0 flex-col items-center ${kolumn}`}>
       {cards.map((c, i) => (
         <div
           key={`${c.suit}${c.rank}`}
-          className={`relative flex items-center justify-center ${ruta} ${i > 0 ? överlapp : ''}`}
+          className={`relative flex items-center justify-center ${ruta} ${i > 0 ? overlapp : ''}`}
           style={side === 'E' ? { zIndex: cards.length - i } : undefined}
         >
           <PlayingCard

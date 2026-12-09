@@ -20,7 +20,6 @@ import { useTillbakaHit } from '../../lib/efter-inloggning'
 import { Felt } from '../../components/Felt'
 import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
-import { SEAT_LABEL } from '../../lib/bidding'
 import type { Seat } from '../../types/bridge'
 import {
   bordHjartslag,
@@ -32,9 +31,9 @@ import {
   type BordLage,
   type BordStol,
 } from '../../lib/backend/bord'
-import { SPELFORM_ETIKETT } from './SpelaMedVanner'
 import { BordSpel } from './BordSpel'
 import { Byt } from '../../components/Byt'
+import { useT } from '../../i18n/hooks'
 
 const HJARTSLAG_MS = 5_000
 
@@ -51,12 +50,13 @@ function Skarm({ children }: { children: React.ReactNode }) {
 }
 
 function HemLank() {
+  const t = useT()
   return (
     <Link
       to="/spela-med-vanner"
       className="text-xs font-semibold text-rose-100/70 underline underline-offset-2 hover:text-rose-50"
     >
-      ← Till Spela med vänner
+      {t.friends.backToLobby}
     </Link>
   )
 }
@@ -83,6 +83,7 @@ function StolKort({
   /** Ägarens bot-reservation (4B): true = reservera stolen som bot, false = öppna. */
   onBot: (stol: Seat, reservera: boolean) => void
 }) {
+  const t = useT()
   const grund = 'flex min-h-24 w-36 flex-col items-center justify-center gap-1 rounded-2xl p-3 text-center ring-1 transition-colors'
   const utseende = arDin
     ? 'bg-gold-400/15 ring-gold-400/40'
@@ -92,33 +93,33 @@ function StolKort({
   return (
     <div className={`${grund} ${utseende}`}>
       <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-100/60">
-        {SEAT_LABEL[stol.stol]}
+        {t.bridge.seats[stol.stol]}
       </p>
       {stol.namn ? (
         <p className="font-semibold text-rose-50">
           {stol.namn}
-          {arDin && <span className="text-gold-200"> (du)</span>}
+          {arDin && <span className="text-gold-200"> {t.friends.you}</span>}
         </p>
       ) : stol.typ === 'bot' ? (
         <>
-          <p className="text-sm text-rose-100/70">🤖 Bot</p>
+          <p className="text-sm text-rose-100/70">{t.friends.botWithIcon}</p>
           {iLobby && duArAgare && (
             <button type="button" disabled={arbetar} onClick={() => onBot(stol.stol, false)} className={knapp}>
-              Öppna stolen
+              {t.friends.waiting.openSeat}
             </button>
           )}
         </>
       ) : (
         <>
-          <p className="text-sm text-rose-100/70">Ledig</p>
+          <p className="text-sm text-rose-100/70">{t.friends.waiting.empty}</p>
           {kanTa && (
             <button type="button" disabled={arbetar} onClick={() => onValj(stol.stol)} className={knapp}>
-              Sätt dig här
+              {t.friends.waiting.sitHere}
             </button>
           )}
           {iLobby && duArAgare && (
             <button type="button" disabled={arbetar} onClick={() => onBot(stol.stol, true)} className={knapp}>
-              Sätt bot här
+              {t.friends.waiting.putBotHere}
             </button>
           )}
         </>
@@ -128,6 +129,7 @@ function StolKort({
 }
 
 export function Bord() {
+  const t = useT()
   const { kod = '' } = useParams()
   const { loading: authLaddar, signedIn } = useAuth()
   const tillbaka = useTillbakaHit()
@@ -204,7 +206,7 @@ export function Bord() {
     setArbetar(true)
     setHandlingsFel(null)
     const svar = await f()
-    if (!svar.ok) setHandlingsFel(svar.fel ?? 'Något gick fel')
+    if (!svar.ok) setHandlingsFel(svar.fel ?? t.common.somethingWrong)
     await hamta()
     setArbetar(false)
   }
@@ -242,10 +244,10 @@ export function Bord() {
     return (
       <Skarm>
         <div className="max-w-sm space-y-4 text-center">
-          <h1 className="text-2xl font-semibold text-rose-50">Bord {kod.toUpperCase()}</h1>
-          <p className="text-rose-100/70">Logga in för att sätta dig vid bordet.</p>
+          <h1 className="text-2xl font-semibold text-rose-50">{t.friends.tableCode({ kod: kod.toUpperCase() })}</h1>
+          <p className="text-rose-100/70">{t.friends.waiting.logInToSit}</p>
           <Link to={tillbaka.loggaIn}>
-            <Button>Logga in</Button>
+            <Button>{t.nav.logIn}</Button>
           </Link>
           <div>
             <HemLank />
@@ -259,7 +261,7 @@ export function Bord() {
     return (
       <Skarm>
         <div className="max-w-sm space-y-4 text-center">
-          <h1 className="text-2xl font-semibold text-rose-50">Hoppsan</h1>
+          <h1 className="text-2xl font-semibold text-rose-50">{t.friends.waiting.oops}</h1>
           <p role="alert" className="text-rose-100/70">{fel}</p>
           <HemLank />
         </div>
@@ -270,7 +272,7 @@ export function Bord() {
   if (!lage) {
     return (
       <Skarm>
-        <p className="text-rose-100/70">Hämtar bordet …</p>
+        <p className="text-rose-100/70">{t.friends.loadingTable}</p>
       </Skarm>
     )
   }
@@ -281,8 +283,8 @@ export function Bord() {
     return (
       <Skarm>
         <div className="max-w-sm space-y-4 text-center">
-          <h1 className="text-2xl font-semibold text-rose-50">Bordet är avslutat</h1>
-          <p className="text-rose-100/70">Tack för besöket — skapa ett nytt bord när ni vill spela igen.</p>
+          <h1 className="text-2xl font-semibold text-rose-50">{t.friends.tableClosed}</h1>
+          <p className="text-rose-100/70">{t.friends.waiting.thanksForVisit}</p>
           <HemLank />
         </div>
       </Skarm>
@@ -299,7 +301,7 @@ export function Bord() {
     return (
       <Skarm>
         <div className="max-w-sm space-y-4 text-center">
-          <h1 className="text-2xl font-semibold text-rose-50">Bordet är färdigspelat</h1>
+          <h1 className="text-2xl font-semibold text-rose-50">{t.friends.tableFinished}</h1>
           <HemLank />
         </div>
       </Skarm>
@@ -336,13 +338,13 @@ export function Bord() {
       <div className="flex w-full max-w-xl flex-col items-center gap-6">
         <header className="text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-300">
-            Spela med vänner
+            {t.nav.playWithFriends}
           </p>
-          <h1 className="mt-1 text-3xl font-semibold text-rose-50">Bord {meta.kod}</h1>
+          <h1 className="mt-1 text-3xl font-semibold text-rose-50">{t.friends.tableCode({ kod: meta.kod })}</h1>
           <p className="mt-1 text-sm text-rose-100/70">
-            {SPELFORM_ETIKETT[meta.spelform]} · {meta.givar} givar ·{' '}
-            {meta.tempo === 'lugn' ? 'Lugnt' : meta.tempo === 'snabb' ? 'Snabbt' : 'Normalt'} tempo
-            {meta.privat ? ' · Privat' : ''}
+            {t.friends.formats[meta.spelform]} · {t.friends.deals({ n: meta.givar })} ·{' '}
+            {t.friends.speedPhrase[meta.tempo === 'lugn' ? 'lugn' : meta.tempo === 'snabb' ? 'snabb' : 'normal']}
+            {meta.privat ? ` · ${t.friends.privateTable}` : ''}
           </p>
         </header>
 
@@ -354,8 +356,8 @@ export function Bord() {
           {stolKort('W')}
           <div className="px-2 text-center text-xs text-rose-100/60">
             {meta.status === 'lobby'
-              ? 'Lediga stolar fylls med bottar vid start'
-              : 'Bordet spelar — ta en ledig stol så hoppar du in'}
+              ? t.friends.waiting.emptySeatsFilled
+              : t.friends.waiting.tablePlayingJoin}
           </div>
           {stolKort('E')}
           <div />
@@ -376,7 +378,7 @@ export function Bord() {
               onClick={kopieraLank}
               className="rounded-lg px-3 py-2 text-sm font-semibold text-rose-50 ring-1 ring-rose-50/25 transition-colors hover:bg-red-950/45"
             >
-              <Byt nyckel={kopierad ? 'kopierad' : 'kopiera'} slag="text">{kopierad ? 'Länk kopierad ✓' : 'Kopiera inbjudningslänk'}</Byt>
+              <Byt nyckel={kopierad ? 'kopierad' : 'kopiera'} slag="text">{kopierad ? t.friends.inviteCopied : t.friends.copyInvite}</Byt>
             </button>
           )}
           {meta.duArAgare && (
@@ -385,24 +387,21 @@ export function Bord() {
                 disabled={arbetar}
                 onClick={() => void korHandling(() => startaBord(kod.toUpperCase()))}
               >
-                Starta spelet
+                {t.friends.waiting.startGame}
               </Button>
               <Button variant="secondary" disabled={arbetar} onClick={() => setVisaAvsluta(true)}>
-                Avsluta bordet
+                {t.friends.closeTable}
               </Button>
             </>
           )}
           {meta.dinStol && !meta.duArAgare && (
             <Button variant="secondary" disabled={arbetar} onClick={() => void lamna()}>
-              Lämna bordet
+              {t.friends.leaveTable}
             </Button>
           )}
         </div>
         {meta.duArAgare && meta.status === 'lobby' && (
-          <p className="text-xs text-rose-100/60">
-            Tomma stolar fylls med bottar när du startar. "Sätt bot här" låser en stol som bot
-            redan nu, så ingen annan tar den.
-          </p>
+          <p className="text-xs text-rose-100/60">{t.friends.waiting.ownerHint}</p>
         )}
 
         <HemLank />
@@ -410,16 +409,14 @@ export function Bord() {
 
       {visaAvsluta && (
         <Dialog onClose={() => setVisaAvsluta(false)} className="w-full max-w-sm p-6">
-          <h2 className="text-lg font-semibold text-ink">Avsluta bordet?</h2>
-          <p className="mt-2 text-sm text-ink-soft">
-            Bordet stängs för alla som sitter här. Det går inte att ångra.
-          </p>
+          <h2 className="text-lg font-semibold text-ink">{t.friends.closeTableQuestion}</h2>
+          <p className="mt-2 text-sm text-ink-soft">{t.friends.closeTableText}</p>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setVisaAvsluta(false)}>
-              Avbryt
+              {t.common.cancel}
             </Button>
             <Button disabled={arbetar} onClick={() => void avsluta()}>
-              Avsluta bordet
+              {t.friends.closeTable}
             </Button>
           </div>
         </Dialog>

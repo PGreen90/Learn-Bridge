@@ -12,13 +12,6 @@ export const SPEED_FACTOR: Record<PlaySpeed, number> = {
   snabb: 0.55,
 }
 
-/** Knapptexterna i ⋮-menyns temporad. */
-export const SPEED_LABEL: Record<PlaySpeed, string> = {
-  lugn: 'Lugn',
-  normal: 'Normal',
-  snabb: 'Snabb',
-}
-
 /** Bastiderna (ms) vid Normal. Skala ALLTID via ms() — aldrig direkt. */
 export const BASE = {
   /** Botens paus innan den lägger ett kort (snabba tumregelsvägen). */

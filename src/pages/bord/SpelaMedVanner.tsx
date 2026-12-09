@@ -23,27 +23,24 @@ import {
   type BordSpelform,
   type BordTempo,
 } from '../../lib/backend/bord'
+import { useT } from '../../i18n/hooks'
+import { Rik } from '../../i18n/Rik'
+import type { Katalog } from '../../i18n/sv'
 
-export const SPELFORM_ETIKETT: Record<BordSpelform, string> = {
-  full: 'Full bridge',
-  budgivning: 'Endast budgivning',
-  spelforing: 'Endast spelföring',
-}
+/** Spelformerna i den ordning valknapparna visas. */
+const SPELFORMER: BordSpelform[] = ['full', 'budgivning', 'spelforing']
 
-const TEMPO_ETIKETT: Record<BordTempo, string> = {
-  lugn: 'Lugnt',
-  normal: 'Normalt',
-  snabb: 'Snabbt',
-}
+/** Tempona i den ordning valknapparna visas. */
+const TEMPON: BordTempo[] = ['lugn', 'normal', 'snabb']
 
 /** Stolssammanfattning för listraden: namnen + antal lediga platser. */
-function stolText(bord: BordIListan): string {
+function stolText(bord: BordIListan, t: Katalog): string {
   const namn = bord.stolar.filter((s) => s.namn).map((s) => s.namn)
   const lediga = bord.stolar.filter((s) => s.typ === 'ledig').length
   const delar = []
   if (namn.length) delar.push(namn.join(', '))
-  if (lediga > 0) delar.push(`${lediga} ledig${lediga === 1 ? '' : 'a'} stol${lediga === 1 ? '' : 'ar'}`)
-  return delar.join(' · ') || 'Tomt bord'
+  if (lediga > 0) delar.push(t.friends.lobby.freeSeats({ n: lediga }))
+  return delar.join(' · ') || t.friends.lobby.emptyTable
 }
 
 function SkapaBordDialog({
@@ -53,6 +50,7 @@ function SkapaBordDialog({
   onClose: () => void
   onSkapat: (kod: string) => void
 }) {
+  const t = useT()
   const [spelform, setSpelform] = useState<BordSpelform>('full')
   const [givar, setGivar] = useState(8)
   const [tempo, setTempo] = useState<BordTempo>('normal')
@@ -81,20 +79,20 @@ function SkapaBordDialog({
 
   return (
     <Dialog onClose={skapar ? undefined : onClose} className="w-full max-w-md p-6">
-      <h2 className="text-xl font-semibold text-ink">Skapa ett bord</h2>
+      <h2 className="text-xl font-semibold text-ink">{t.friends.create.title}</h2>
       <div className="mt-4 space-y-4">
         <div>
-          <p className="text-sm font-medium text-ink">Spelform</p>
+          <p className="text-sm font-medium text-ink">{t.friends.create.format}</p>
           <div className="mt-1.5 flex flex-wrap gap-2">
-            {(Object.keys(SPELFORM_ETIKETT) as BordSpelform[]).map((f) => (
+            {SPELFORMER.map((f) => (
               <button key={f} type="button" className={valKnapp(spelform === f)} onClick={() => setSpelform(f)}>
-                {SPELFORM_ETIKETT[f]}
+                {t.friends.formats[f]}
               </button>
             ))}
           </div>
         </div>
         <div>
-          <p className="text-sm font-medium text-ink">Antal givar</p>
+          <p className="text-sm font-medium text-ink">{t.friends.create.numberOfDeals}</p>
           <div className="mt-1.5 flex items-center gap-2">
             {[4, 8, 12].map((n) => (
               <button key={n} type="button" className={valKnapp(givar === n)} onClick={() => setGivar(n)}>
@@ -110,17 +108,17 @@ function SkapaBordDialog({
                 const n = Number(e.target.value)
                 if (Number.isInteger(n)) setGivar(Math.max(1, Math.min(24, n)))
               }}
-              aria-label="Antal givar (1–24)"
+              aria-label={t.friends.create.numberOfDealsAria}
               className="w-16 rounded-lg border border-control-line bg-control px-2 py-1.5 text-sm text-ink"
             />
           </div>
         </div>
         <div>
-          <p className="text-sm font-medium text-ink">Bottarnas tempo</p>
+          <p className="text-sm font-medium text-ink">{t.friends.create.botSpeed}</p>
           <div className="mt-1.5 flex gap-2">
-            {(Object.keys(TEMPO_ETIKETT) as BordTempo[]).map((t) => (
-              <button key={t} type="button" className={valKnapp(tempo === t)} onClick={() => setTempo(t)}>
-                {TEMPO_ETIKETT[t]}
+            {TEMPON.map((tp) => (
+              <button key={tp} type="button" className={valKnapp(tempo === tp)} onClick={() => setTempo(tp)}>
+                {t.friends.speeds[tp]}
               </button>
             ))}
           </div>
@@ -132,7 +130,7 @@ function SkapaBordDialog({
             onChange={(e) => setPrivat(e.target.checked)}
             className="h-4 w-4 accent-emerald-600"
           />
-          Privat bord — syns inte i listan, nås bara via inbjudningskoden
+          {t.friends.create.privateLabel}
         </label>
         {fel && (
           <p role="alert" className="text-sm font-medium text-danger">
@@ -141,10 +139,10 @@ function SkapaBordDialog({
         )}
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="secondary" onClick={onClose} disabled={skapar}>
-            Avbryt
+            {t.common.cancel}
           </Button>
           <Button onClick={() => void skapa()} disabled={skapar}>
-            {skapar ? 'Skapar …' : 'Skapa bordet'}
+            {skapar ? t.friends.create.creating : t.friends.create.create}
           </Button>
         </div>
       </div>
@@ -153,6 +151,7 @@ function SkapaBordDialog({
 }
 
 export function SpelaMedVanner() {
+  const t = useT()
   const { loading: authLaddar, signedIn } = useAuth()
   const tillbaka = useTillbakaHit()
   const navigate = useNavigate()
@@ -182,20 +181,23 @@ export function SpelaMedVanner() {
   if (!signedIn) {
     return (
       <div className="mx-auto max-w-md space-y-6">
-        <PageHeader title="Spela med vänner">
-          Öppna ett bord, bjud in vänner och fyll tomma stolar med bottar — budgivning,
-          spelföring eller full bridge.
-        </PageHeader>
+        <PageHeader title={t.nav.playWithFriends}>{t.friends.lobby.intro}</PageHeader>
         <Panel className="space-y-4 text-center">
-          <p className="text-ink-soft">Du behöver vara inloggad för att spela vid ett bord.</p>
+          <p className="text-ink-soft">{t.friends.lobby.needLogin}</p>
           <Link to={tillbaka.loggaIn}>
-            <Button>Logga in</Button>
+            <Button>{t.nav.logIn}</Button>
           </Link>
           <p className="text-sm text-ink-muted">
-            Inget konto?{' '}
-            <Link to={tillbaka.registrera} className="font-semibold text-accent underline underline-offset-2">
-              Registrera dig
-            </Link>
+            <Rik
+              text={t.friends.lobby.noAccount}
+              delar={{
+                lank: (
+                  <Link to={tillbaka.registrera} className="font-semibold text-accent underline underline-offset-2">
+                    {t.friends.lobby.signUp}
+                  </Link>
+                ),
+              }}
+            />
           </p>
         </Panel>
       </div>
@@ -206,10 +208,7 @@ export function SpelaMedVanner() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader title="Spela med vänner">
-        Öppna ett bord, bjud in vänner och fyll tomma stolar med bottar — budgivning,
-        spelföring eller full bridge.
-      </PageHeader>
+      <PageHeader title={t.nav.playWithFriends}>{t.friends.lobby.intro}</PageHeader>
 
       {fel && (
         <Panel className="border-l-4 border-danger">
@@ -220,19 +219,19 @@ export function SpelaMedVanner() {
       {mitt && (
         <Panel className="flex items-center justify-between gap-3">
           <div>
-            <p className="font-semibold text-ink">Ditt bord</p>
-            <p className="text-sm text-ink-muted">Kod {mitt.kod}</p>
+            <p className="font-semibold text-ink">{t.friends.lobby.yourTable}</p>
+            <p className="text-sm text-ink-muted">{t.friends.lobby.code({ kod: mitt.kod })}</p>
           </div>
-          <Button onClick={() => navigate(`/bord/${mitt.kod}`)}>Till bordet →</Button>
+          <Button onClick={() => navigate(`/bord/${mitt.kod}`)}>{t.friends.lobby.toTable}</Button>
         </Panel>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={() => setVisaSkapa(true)} disabled={!!mitt}>
-          Skapa bord
+          {t.friends.lobby.createTable}
         </Button>
         <Button variant="secondary" onClick={() => void uppdatera()}>
-          Uppdatera listan
+          {t.friends.lobby.refreshList}
         </Button>
         <form
           className="ml-auto flex items-center gap-2"
@@ -245,27 +244,23 @@ export function SpelaMedVanner() {
           <input
             value={kodInmatning}
             onChange={(e) => setKodInmatning(e.target.value)}
-            placeholder="Bordskod"
-            aria-label="Gå med via bordskod"
+            placeholder={t.friends.lobby.codePlaceholder}
+            aria-label={t.friends.lobby.joinByCode}
             className="w-28 rounded-lg border border-control-line bg-control px-3 py-2 text-sm uppercase text-ink placeholder:normal-case placeholder:text-ink-faint"
           />
           <Button type="submit" variant="secondary" disabled={!kodInmatning.trim()}>
-            Gå med
+            {t.friends.lobby.join}
           </Button>
         </form>
       </div>
-      {mitt && (
-        <p className="text-sm text-ink-muted">
-          Du kan bara ha ett bord i taget — lämna ditt nuvarande för att skapa ett nytt.
-        </p>
-      )}
+      {mitt && <p className="text-sm text-ink-muted">{t.friends.lobby.oneTableOnly}</p>}
 
       <section>
-        <h2 className="text-lg font-semibold text-ink">Öppna bord</h2>
+        <h2 className="text-lg font-semibold text-ink">{t.friends.lobby.openTables}</h2>
         {bord === null ? (
-          <p className="mt-2 text-ink-soft">Hämtar bordslistan …</p>
+          <p className="mt-2 text-ink-soft">{t.friends.lobby.loadingList}</p>
         ) : oppnaBord.length === 0 ? (
-          <p className="mt-2 text-ink-soft">Inga öppna bord just nu — skapa det första!</p>
+          <p className="mt-2 text-ink-soft">{t.friends.lobby.noOpenTables}</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {oppnaBord.map((b) => (
@@ -275,11 +270,11 @@ export function SpelaMedVanner() {
               >
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-ink">
-                    {SPELFORM_ETIKETT[b.spelform]} · {b.givar} givar
+                    {t.friends.formats[b.spelform]} · {t.friends.deals({ n: b.givar })}
                   </p>
                   <p className="truncate text-xs text-ink-muted">
-                    {stolText(b)} · {TEMPO_ETIKETT[b.tempo]} tempo
-                    {b.status === 'spelar' ? ' · Pågår' : ''}
+                    {stolText(b, t)} · {t.friends.speedPhrase[b.tempo]}
+                    {b.status === 'spelar' ? ` · ${t.friends.inProgress}` : ''}
                   </p>
                 </div>
                 <button
@@ -287,7 +282,7 @@ export function SpelaMedVanner() {
                   onClick={() => navigate(`/bord/${b.kod}`)}
                   className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink ring-1 ring-line transition-colors hover:bg-surface"
                 >
-                  {b.status === 'lobby' ? 'Gå med →' : 'Titta →'}
+                  {b.status === 'lobby' ? t.friends.lobby.joinArrow : t.friends.lobby.watchArrow}
                 </button>
               </li>
             ))}

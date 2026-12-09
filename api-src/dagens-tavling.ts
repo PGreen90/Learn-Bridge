@@ -14,6 +14,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { fronyckel, playSeedForBoard } from './_lib/seed'
 import { restGet } from './_lib/supabase-rest'
 import { lasDag, lasForm, tavlingsdagFor } from './_lib/tavlingsdag'
+import { felSvar } from './_lib/fel-svar'
 
 export default async function handler(
   req: IncomingMessage,
@@ -41,10 +42,10 @@ export default async function handler(
     // givar ligger redan i databasen och får aldrig lämnas ut i förväg.
     const url = new URL(req.url ?? '', 'http://x')
     const ravDag = lasDag(url)
-    if (ravDag === 'ogiltig') return json(400, { ok: false, fel: 'Ogiltig dag' })
+    if (ravDag === 'ogiltig') return json(400, felSvar('ogiltig-dag'))
     // Vilken tävling? `?form=mp|imp` (Dagens IMP, 2026-09-26); saknas = MP.
     const form = lasForm(url.searchParams.get('form'))
-    if (form === 'ogiltig') return json(400, { ok: false, fel: 'Ogiltig tävlingsform' })
+    if (form === 'ogiltig') return json(400, felSvar('ogiltig-tavlingsform'))
     // Guld-tävlingen ligger på veckans måndag och pågår hela veckan.
     const valdDag = tavlingsdagFor(form, ravDag)
     const today = valdDag.dag
@@ -55,18 +56,22 @@ export default async function handler(
     )) as Array<{ id: string; daily_number: number; comp_date: string; size: number }>
 
     if (!sets.length) {
-      const namn = form === 'imp' ? 'IMP-tävling' : form === 'guld' ? 'stjärntävling' : 'tävling'
-      return json(404, {
-        ok: false,
-        fel:
+      return json(
+        404,
+        felSvar(
           form === 'guld'
             ? valdDag.idag
-              ? 'Veckans stjärntävling är inte upplagd än'
-              : 'Ingen stjärntävling den veckan'
-            : valdDag.idag
-              ? `Ingen ${namn} genererad för idag än`
-              : `Ingen ${namn} den dagen`,
-      })
+              ? 'stjarna-ej-upplagd'
+              : 'ingen-stjarna-den-veckan'
+            : form === 'imp'
+              ? valdDag.idag
+                ? 'imp-ej-genererad'
+                : 'ingen-imp-den-dagen'
+              : valdDag.idag
+                ? 'tavling-ej-genererad'
+                : 'ingen-tavling-den-dagen',
+        ),
+      )
     }
     const set = sets[0]
 

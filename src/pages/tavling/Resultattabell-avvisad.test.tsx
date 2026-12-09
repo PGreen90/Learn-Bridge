@@ -17,13 +17,13 @@ const topplista = (dinaGivar: { board: number; procent: number }[]): TopplistaRe
 describe('Resultattabell — serverns MP% vinner över en gammal avvisad-lapp', () => {
   afterEach(cleanup)
   it('avvisad lokalt men poängsatt på servern → procenten visas', () => {
-    render(<Resultattabell klara={[giv('avvisad')]} topplista={topplista([{ board: 4, procent: 55 }])} onÖppna={() => {}} />)
+    render(<Resultattabell klara={[giv('avvisad')]} topplista={topplista([{ board: 4, procent: 55 }])} onOppna={() => {}} />)
     expect(screen.getByText('55 %')).toBeTruthy()
     expect(screen.queryByText('✗')).toBeNull()
   })
 
   it('avvisad och ingen MP% på servern → ✗ som förut', () => {
-    render(<Resultattabell klara={[giv('avvisad')]} topplista={topplista([])} onÖppna={() => {}} />)
+    render(<Resultattabell klara={[giv('avvisad')]} topplista={topplista([])} onOppna={() => {}} />)
     expect(screen.getByText('✗')).toBeTruthy()
   })
 })

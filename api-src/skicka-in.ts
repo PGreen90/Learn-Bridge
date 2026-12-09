@@ -20,6 +20,7 @@ import { kvotOk } from './_lib/kvot'
 import { fronyckel } from './_lib/seed'
 import { restGet, restPost } from './_lib/supabase-rest'
 import { lasForm, tavlingsdagFor } from './_lib/tavlingsdag'
+import { felSvar } from './_lib/fel-svar'
 
 /** Läs och tolka JSON-kroppen ur en Node-request (Vercel parsar inte åt oss här). */
 function readJson(req: IncomingMessage): Promise<unknown> {
@@ -62,24 +63,24 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // 1) Vem är spelaren? Verifiera inloggnings-token mot Supabase.
     const authz = req.headers.authorization
     const token = authz && authz.startsWith('Bearer ') ? authz.slice(7) : null
-    if (!token) return json(401, { ok: false, fel: 'Inte inloggad' })
+    if (!token) return json(401, felSvar('ej-inloggad'))
     const userRes = await fetch(`${base}/auth/v1/user`, {
       headers: { apikey: key, Authorization: `Bearer ${token}` },
     })
-    if (!userRes.ok) return json(401, { ok: false, fel: 'Ogiltig session' })
+    if (!userRes.ok) return json(401, felSvar('ogiltig-session'))
     const user = (await userRes.json()) as { id?: string }
     const userId = user.id
-    if (!userId) return json(401, { ok: false, fel: 'Ogiltig session' })
+    if (!userId) return json(401, felSvar('ogiltig-session'))
 
     // Anropskvoten (Beslut B etapp 3): samma Postgres-räknare som borden.
     if (!(await kvotOk(base, key, userId, 'skicka-in'))) {
-      return json(429, { ok: false, fel: 'För många anrop — vänta en liten stund' })
+      return json(429, felSvar('for-manga-anrop'))
     }
 
     // 2) Läs inskicket.
     const body = (await readJson(req)) as Partial<Inskick> | null
     if (!body || typeof body.board !== 'number') {
-      return json(400, { ok: false, fel: 'Ogiltigt inskick' })
+      return json(400, felSvar('ogiltigt-inskick'))
     }
     const inskick: Inskick = {
       board: body.board,
@@ -97,7 +98,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // 3) Dagens tävling — MP eller IMP (`form` i kroppen, saknas = MP;
     //    Dagens IMP, 2026-09-26). Formen väljer set OCH frönyckel.
     const form = lasForm((body as { form?: unknown }).form)
-    if (form === 'ogiltig') return json(400, { ok: false, fel: 'Ogiltig tävlingsform' })
+    if (form === 'ogiltig') return json(400, felSvar('ogiltig-tavlingsform'))
     // De dagliga tävlingarna: i dag. Guld: veckans måndag (öppen hela veckan).
     const today = tavlingsdagFor(form, { dag: stockholmDateISO(), idag: true }).dag
     const sets = (await restGet(
@@ -106,10 +107,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       `daily_sets?comp_date=eq.${today}&form=eq.${form}&select=id`,
     )) as Array<{ id: string }>
     if (!sets.length) {
-      return json(404, {
-        ok: false,
-        fel: form === 'imp' ? 'Ingen IMP-tävling idag' : form === 'guld' ? 'Ingen stjärntävling den här veckan' : 'Ingen tävling idag',
-      })
+      return json(
+        404,
+        felSvar(form === 'imp' ? 'ingen-imp-idag' : form === 'guld' ? 'ingen-stjarna-veckan' : 'ingen-tavling-idag'),
+      )
     }
     const setId = sets[0].id
 
@@ -120,7 +121,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       `daily_results?set_id=eq.${setId}&board=eq.${inskick.board}&user_id=eq.${userId}&select=id,status`,
     )) as Array<{ id: string; status: string }>
     if (redan.length) {
-      return json(409, { ok: false, fel: 'Redan inskickad', status: redan[0].status })
+      return json(409, { ...felSvar('redan-inskickad'), status: redan[0].status })
     }
 
     // 5) Validera + skriv (service-nyckeln, efter validering).
@@ -134,7 +135,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         key,
         `daily_deals?set_id=eq.${setId}&board=eq.${inskick.board}&select=board,dealer,vulnerability,hands`,
       )) as Array<{ board: number; dealer: Deal['dealer']; vulnerability: Deal['vulnerability']; hands: Deal['hands'] }>
-      if (!givRad.length) return json(400, { ok: false, fel: 'Ogiltig bricka' })
+      if (!givRad.length) return json(400, felSvar('ogiltig-bricka'))
       const r = givRad[0]
       v = valideraGiv(
         { id: `guld-${r.board}`, board: r.board, dealer: r.dealer, vulnerability: r.vulnerability, hands: r.hands },

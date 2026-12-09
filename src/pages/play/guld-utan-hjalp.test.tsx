@@ -23,7 +23,7 @@ function sydsTur(): Game {
 }
 
 const tavling = (form: TavlingSpel['form']): TavlingSpel =>
-  ({ form, nummer: 1, board: 1, total: 12, sista: false, onResultat: () => {}, onNästa: () => {}, onÖversikt: () => {} }) as unknown as TavlingSpel
+  ({ form, nummer: 1, board: 1, total: 12, sista: false, onResultat: () => {}, onNasta: () => {}, onOversikt: () => {} }) as unknown as TavlingSpel
 
 function visa(form: TavlingSpel['form']) {
   const game = sydsTur()

@@ -27,7 +27,7 @@ export interface TavlingSpel {
    *  framsteget rörs inte) → din riktiga MP% står kvar överallt. Sätter också
    *  om resultatskärmen ("Spela igen"/"Tillbaka" i stället för "Nästa giv") och
    *  märkningen "Övning — räknas inte". Odefinierat/false = riktig tävlingsgiv. */
-  övning?: boolean
+  ovning?: boolean
   /** Tävlingsdagen (YYYY-MM-DD) när övningen spelas ur HISTORIKEN — behövs för
    *  att hämta rätt dags fält till den fiktiva jämförelsen (2026-11-21).
    *  Utelämnad = pågående tävling. */
@@ -38,14 +38,14 @@ export interface TavlingSpel {
    *  stället för "Nästa giv". `inskick` är råmaterialet servern validerar. */
   onResultat: (resultat: GivResultat, inskick: TavlingInskick) => void
   /** Gå vidare till nästa ospelade giv (eller översikten när serien är klar). */
-  onNästa: () => void
+  onNasta: () => void
   /** Lämna given utan att gå vidare → tillbaka till översikten. */
-  onÖversikt: () => void
+  onOversikt: () => void
   /** Givens historia (stjärntävlingen, 2026-11-16): finns den visas den som
    *  pratbubbla på resultatskärmen direkt efter given; `onStäng` = krysset.
    *  Sätts av tävlingssidan först när inskicket landat och servern lämnat ut
    *  texten. Aldrig i övningsläge. */
-  historia?: { text: string; onStäng: () => void }
+  historia?: { text: string; onStang: () => void }
 }
 
 /**
@@ -56,7 +56,7 @@ export interface TavlingSpel {
  * Övningsomspel av en redan spelad giv har hjälpen kvar.
  */
 export function utanHjalpmedel(tavling: TavlingSpel | undefined): boolean {
-  return tavling?.form === 'guld' && !tavling.övning
+  return tavling?.form === 'guld' && !tavling.ovning
 }
 
 /** Var i appen en rapport från spelskärmen skrevs — följer med i felrapporten
@@ -64,5 +64,5 @@ export function utanHjalpmedel(tavling: TavlingSpel | undefined): boolean {
 export function rapportLage(tavling: TavlingSpel | undefined): string {
   if (!tavling) return 'Spela kort'
   const namn = formTitel(tavling.form)
-  return `${namn} nr ${tavling.nummer}, giv ${tavling.board}${tavling.övning ? ' (övning)' : ''}`
+  return `${namn} nr ${tavling.nummer}, giv ${tavling.board}${tavling.ovning ? ' (övning)' : ''}`
 }

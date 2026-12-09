@@ -4,7 +4,6 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Bid, Seat } from '../../types/bridge'
-import { SEAT_LABEL } from '../../lib/bidding'
 import { decideCall, legalCalls, seatToAct, contractFromCalls } from '../../lib/engine/auction-live'
 import { hcp } from '../../lib/engine/hand'
 import { AuctionGrid } from '../../components/AuctionGrid'
@@ -23,6 +22,8 @@ import type { Game } from './useGame'
 import { rapportLage, utanHjalpmedel, type TavlingSpel } from './tavling-mode'
 import { OvningsJamforelseRuta } from '../tavling/OvningsJamforelse'
 import { VaxUr } from '../../components/VaxUr'
+import { useT } from '../../i18n/hooks'
+import { Rik } from '../../i18n/Rik'
 
 export function BiddingPhase({
   game,
@@ -66,6 +67,9 @@ export function BiddingPhase({
    *  stället för att ge en ny slumpgiv, och menyn lämnar till översikten. */
   tavling?: TavlingSpel
 }) {
+  const t = useT()
+  const b = t.table.bidding
+  const seats = t.bridge.seats
   const [showMenu, setShowMenu] = useState(false)
   const [reporting, setReporting] = useState(false)
   const toAct = complete ? null : seatToAct(game.deal.dealer, game.history.length)
@@ -147,7 +151,7 @@ export function BiddingPhase({
                   onClick={onOpenPicker}
                   className="w-full rounded-md bg-emerald-900/60 px-1.5 py-1 text-left text-[10px] font-semibold leading-tight text-emerald-50 ring-1 ring-emerald-100/15 hover:bg-emerald-900/85"
                 >
-                  <span className="opacity-70">Mål:</span> {targetLabel}{' '}
+                  <span className="opacity-70">{b.goal}</span> {targetLabel}{' '}
                   <span className="opacity-60">▾</span>
                 </button>
               )
@@ -166,19 +170,25 @@ export function BiddingPhase({
               open={showMenu}
               onToggle={() => setShowMenu((v) => !v)}
               onNewGame={onNewGame}
-              newGameLabel={tavling ? 'Till översikten' : undefined}
-              onExit={tavling ? tavling.onÖversikt : undefined}
+              newGameLabel={tavling ? t.table.buttons.toOverviewPlain : undefined}
+              onExit={tavling ? tavling.onOversikt : undefined}
               bidHelp={hjalp}
               onToggleBidHelp={onToggleBidHelp}
               utanBudstod={utanHjalp}
               onReport={() => setReporting(true)}
             >
-              Du sitter <strong>Syd</strong>. När din ruta i auktionen lyser är det din tur:
-              klicka ett bud i budlådan och bekräfta med <strong>OK</strong>. Datorn sköter
-              Väst, Nord och Öst. Klicka ett lagt bud för att se vad det betyder. På dator
-              funkar tangentbordet: siffra + färgbokstav väljer budet (t.ex. <strong>1</strong>{' '}
-              och <strong>S</strong> för 1♠; N = sang, R = ruter, K = klöver), <strong>P</strong>{' '}
-              = pass, <strong>X</strong> = dubbelt, <strong>Enter</strong> = OK.
+              <Rik
+                text={b.help}
+                delar={{
+                  syd: <strong>{seats.S}</strong>,
+                  ok: <strong>OK</strong>,
+                  ett: <strong>1</strong>,
+                  s: <strong>S</strong>,
+                  p: <strong>P</strong>,
+                  x: <strong>X</strong>,
+                  enter: <strong>Enter</strong>,
+                }}
+              />
             </TableMenu>
           </div>
         </div>
@@ -195,7 +205,7 @@ export function BiddingPhase({
         />
         {/* "[Stol] tänker …" (resonemangslagret): en FLYTANDE bricka på budlådans
             underkant (ägarbeslut 2026-09-24) — delad med vänner-bordet. */}
-        <TankerBricka text={tanker === 'S' ? 'Budhjälpen tänker …' : tanker ? `${SEAT_LABEL[tanker]} tänker …` : null} />
+        <TankerBricka text={tanker === 'S' ? b.helperThinking : tanker ? b.seatThinking({ seat: seats[tanker] }) : null} />
       </div>
 
       {/* Din hand som solfjäder + HCP-bricka (Synrey). mt-auto trycker handen till
@@ -226,7 +236,7 @@ export function BiddingPhase({
                 <span className="text-sm font-bold text-danger">{finalContract.doubled}</span>
               )}
               <span className="text-sm font-medium text-ink-soft">
-                spelas av {SEAT_LABEL[finalContract.declarer]}
+                {b.playedBy({ seat: seats[finalContract.declarer] })}
               </span>
             </div>
             <button
@@ -234,7 +244,7 @@ export function BiddingPhase({
               onClick={onConfirm}
               className="w-full border-t border-line pt-2.5 text-sm font-semibold text-sky-600 hover:text-sky-500 dark:text-sky-400 dark:hover:text-sky-300"
             >
-              Bekräfta
+              {b.confirm}
             </button>
         </Dialog>
       )}
@@ -242,10 +252,10 @@ export function BiddingPhase({
       {/* Passades given ut: dialog med ny giv. */}
       {passedOut && !reporting && (
         <Dialog className="p-4 text-center">
-            <p className="mb-3 text-sm text-ink-soft">Ingen öppnade – given passades ut.</p>
+            <p className="mb-3 text-sm text-ink-soft">{b.passedOut}</p>
             {/* Övning av en tävlingsgiv: även en utpassad giv (0 poäng) ställs
                 fiktivt mot fältet (2026-11-21). */}
-            {tavling?.övning && (
+            {tavling?.ovning && (
               <OvningsJamforelseRuta board={tavling.board} dag={tavling.dag} form={tavling.form} nsScore={0} />
             )}
             {/* Spela om given: samma giv en gång till (du kan öppna själv den här
@@ -254,17 +264,17 @@ export function BiddingPhase({
                 resultat — gå vidare i serien i stället för att slumpa en ny giv. */}
             <div className="flex flex-wrap justify-center gap-2">
               {tavling ? (
-                <Button onClick={tavling.onNästa}>
-                  {tavling.sista ? 'Se ställningen →' : 'Till översikten →'}
+                <Button onClick={tavling.onNasta}>
+                  {tavling.sista ? t.table.buttons.seeStandings : t.table.buttons.toOverview}
                 </Button>
               ) : (
                 <>
                   {onPlayAgain && (
                     <Button variant="secondary" onClick={onPlayAgain}>
-                      Spela om given
+                      {t.table.buttons.replayDeal}
                     </Button>
                   )}
-                  <Button onClick={onNewGame}>Ny giv →</Button>
+                  <Button onClick={onNewGame}>{t.table.buttons.newDeal}</Button>
                 </>
               )}
             </div>
@@ -274,7 +284,7 @@ export function BiddingPhase({
                 onClick={() => setReporting(true)}
                 className="mt-3 text-xs font-medium text-ink-muted underline hover:text-ink"
               >
-                Kändes något fel? Rapportera given
+                {t.table.buttons.reportQuestion}
               </button>
             </div>
         </Dialog>
@@ -300,7 +310,7 @@ function TableMenu({
   open,
   onToggle,
   onNewGame,
-  newGameLabel = 'Ny giv →',
+  newGameLabel,
   onExit,
   bidHelp,
   onToggleBidHelp,
@@ -325,13 +335,14 @@ function TableMenu({
   onReport: () => void
   children: ReactNode
 }) {
+  const t = useT()
   return (
     <div className="relative shrink-0">
       <button
         type="button"
         onClick={onToggle}
         className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-950/60 text-lg font-bold text-emerald-50 ring-1 ring-emerald-100/10 hover:bg-emerald-950/80"
-        aria-label="Meny"
+        aria-label={t.table.common.menu}
       >
         ⋮
       </button>
@@ -340,13 +351,13 @@ function TableMenu({
           <ClickAway onClose={onToggle} />
           <VaxUr className="absolute right-0 top-11 z-40 w-64 rounded-xl bg-panel p-3 shadow-xl ring-1 ring-line">
             <Button className="w-full" onClick={onNewGame}>
-              {newGameLabel}
+              {newGameLabel ?? t.table.buttons.newDeal}
             </Button>
             {/* Budstöd av/på (ägarbeslut 2026-07-28): samma radmönster som Auto Claim. */}
             {!utanBudstod && (
               <MenuToggleRow
-                label="Budstöd"
-                hint="motorns hintar och förklaringar"
+                label={t.settings.bidAid}
+                hint={t.table.bidding.bidAidHint}
                 on={bidHelp}
                 onToggle={onToggleBidHelp}
               />
@@ -359,7 +370,7 @@ function TableMenu({
               }}
               className="mt-2 w-full rounded-lg bg-panel-2 px-2.5 py-1.5 text-left text-xs font-medium text-ink-soft hover:bg-control-hover"
             >
-              Rapportera fel i given
+              {t.table.buttons.reportDeal}
             </button>
             <p className="mt-3 text-xs leading-relaxed text-ink-soft">{children}</p>
             {/* Enda vägen ut ur den immersiva vyn (headern är dold) → startsidan,
@@ -372,7 +383,7 @@ function TableMenu({
               }}
               className="mt-3 w-full border-t border-line pt-2.5 text-sm font-semibold text-danger transition-opacity hover:opacity-80"
             >
-              {onExit ? '← Till översikten' : '← Avsluta spel'}
+              {onExit ? t.table.buttons.toOverviewBack : t.table.buttons.exitGame}
             </button>
           </VaxUr>
         </>

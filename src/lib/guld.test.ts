@@ -88,7 +88,7 @@ describe('formen guld i klienten', () => {
 })
 
 describe('utan hjälpmedel', () => {
-  const spel = (form: TavlingSpel['form'], övning = false) => ({ form, övning, nummer: 1, board: 5 }) as TavlingSpel
+  const spel = (form: TavlingSpel['form'], ovning = false) => ({ form, ovning, nummer: 1, board: 5 }) as TavlingSpel
 
   it('bara den skarpa guld-tävlingen spelas utan budhjälp och facit', () => {
     expect(utanHjalpmedel(spel('guld'))).toBe(true)

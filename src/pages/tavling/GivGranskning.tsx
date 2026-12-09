@@ -21,12 +21,15 @@ import { interpretCall } from '../../lib/engine/auction-interpret'
 import { enhetText, givTal, talText, type BrickaRad } from '../../lib/backend/tavling'
 import { byggGranskning } from '../play/granska-tavling'
 import { Kontraktscell, resultatText } from './TavlingDelar'
+import { useT } from '../../i18n/hooks'
+import { t as katalog } from '../../i18n/sprak'
 
 /** Auktionen med systemiska förklaringar (ur buden, aldrig ur handen). */
 export function medSystemiskaForklaringar(calls: ResolvedCall[]): ResolvedCall[] {
   return calls.map((c, i) => {
     const tolkning = interpretCall(calls, i)
-    const text = tolkning.confidence === 'gissning' ? `${tolkning.text} (osäker tolkning)` : tolkning.text
+    const text =
+      tolkning.confidence === 'gissning' ? katalog().tournament.review.uncertain({ text: tolkning.text }) : tolkning.text
     return { ...c, explanation: text }
   })
 }
@@ -43,8 +46,9 @@ export function GivGranskning({
   /** Din egen giv: öppna rondgenomgången med förklaringar (RondRapportView). */
   onRapport?: () => void
 }) {
+  const g = useT().tournament.review
   const calls = medSystemiskaForklaringar(rad.history ?? [])
-  const rubrik = rad.jag ? `Så spelade du giv ${deal.board}` : `Så spelade ${rad.namn} giv ${deal.board}`
+  const rubrik = rad.jag ? g.headingYou({ board: deal.board }) : g.headingOther({ namn: rad.namn, board: deal.board })
   const harKort = !!rad.kontrakt && Array.isArray(rad.plays) && rad.plays.length > 0
   const granskning = harKort ? byggGranskning(deal, rad.plays!, rad.kontrakt!) : null
 
@@ -56,7 +60,7 @@ export function GivGranskning({
           onClick={onBack}
           className="shrink-0 font-semibold text-emerald-100/80 underline underline-offset-2 hover:text-emerald-50"
         >
-          ← Tillbaka
+          {g.back}
         </button>
         <h1 className="min-w-0 flex-1 truncate text-center font-brand text-base text-gold-200">{rubrik}</h1>
         <span className="flex shrink-0 items-center gap-2 tabular-nums">
@@ -80,24 +84,22 @@ export function GivGranskning({
         <Felt className="flex min-h-[60dvh] w-full flex-col items-center justify-center gap-4 rounded-none border-transparent px-5 py-10 shadow-none">
           {rad.kontrakt === null ? (
             <>
-              <p className="text-emerald-100/80">Given passades ut — inget spel att visa.</p>
+              <p className="text-emerald-100/80">{g.passedOut}</p>
               <div className="w-full max-w-56">
                 <AuctionGrid calls={calls} dealer={deal.dealer} vulnerability={deal.vulnerability} dense />
               </div>
             </>
           ) : (
-            <p className="text-emerald-100/80">Genomgången är inte tillgänglig för den här spelaren.</p>
+            <p className="text-emerald-100/80">{g.unavailable}</p>
           )}
         </Felt>
       )}
 
       <div className="flex flex-col items-center gap-3 px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {onRapport && harKort && (
-          <Button onClick={onRapport}>Rondgenomgång med förklaringar →</Button>
+          <Button onClick={onRapport}>{g.handReview}</Button>
         )}
-        <p className="text-center text-[11px] text-emerald-100/60">
-          Stega sticken med pilarna. Tryck på ett bud för dess betydelse.
-        </p>
+        <p className="text-center text-[11px] text-emerald-100/60">{g.hint}</p>
       </div>
     </div>
   )

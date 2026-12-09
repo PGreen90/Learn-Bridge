@@ -2,18 +2,21 @@
 
 import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
-import { describeTarget, type ContractTarget } from '../../lib/engine/contract-target'
+import type { ContractTarget } from '../../lib/engine/contract-target'
+import { useT } from '../../i18n/hooks'
+import { formatTal } from '../../i18n/sprak'
 
-// Scenariokorten (ordning = menyn). `hint` är den korta undertexten.
-const SCENARIOS: { target: ContractTarget; hint: string }[] = [
-  { target: 'random', hint: 'Vad som helst, som vanligt.' },
-  { target: 'major-game', hint: 'Bjud fram 4♥ eller 4♠.' },
-  { target: 'minor-game', hint: 'Bjud fram 5♣ eller 5♦.' },
-  { target: 'nt-game', hint: 'Bjud fram 3NT.' },
-  { target: 'small-slam', hint: 'Utred och nå 6-läget.' },
-  { target: 'grand-slam', hint: 'Nå 7-läget (ovanligt – tar en stund att hitta).' },
-  { target: 'competitive', hint: 'Motståndarna lägger sig i budgivningen.' },
-]
+// Scenariokorten (ordning = menyn). Undertexten (`hint`) står i katalogen
+// (t.table.picker.hints) under samma nyckel som målet.
+const SCENARIOS = [
+  'random',
+  'major-game',
+  'minor-game',
+  'nt-game',
+  'small-slam',
+  'grand-slam',
+  'competitive',
+] as const satisfies readonly ContractTarget[]
 
 /** Modal där ägaren väljer träningsmål. Klick på ett kort → sök + ny giv. */
 export function ScenarioPicker({
@@ -25,19 +28,21 @@ export function ScenarioPicker({
   onPick: (t: ContractTarget) => void
   onClose: () => void
 }) {
+  const t = useT()
+  const p = t.table.picker
   return (
     <Dialog onClose={onClose} className="w-full max-w-md p-4">
         <div className="mb-1 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-ink">Vad vill du träna på?</h2>
-          <button type="button" onClick={onClose} className="text-ink-faint hover:text-ink" aria-label="Stäng">
+          <h2 className="text-base font-semibold text-ink">{p.title}</h2>
+          <button type="button" onClick={onClose} className="text-ink-faint hover:text-ink" aria-label={t.common.close}>
             ✕
           </button>
         </div>
         <p className="mb-3 text-xs text-ink-muted">
-          Appen letar fram en giv där ni med god budgivning ska nå målet. Sen budar du själv.
+          {p.intro}
         </p>
         <div className="grid grid-cols-2 gap-2">
-          {SCENARIOS.map(({ target, hint }) => {
+          {SCENARIOS.map((target) => {
             const selected = target === current
             return (
               <button
@@ -50,8 +55,8 @@ export function ScenarioPicker({
                     : 'border-line bg-panel hover:border-line-strong hover:bg-panel-2'
                 }`}
               >
-                <div className="text-sm font-semibold text-ink">{describeTarget(target)}</div>
-                <div className="mt-0.5 text-[11px] leading-snug text-ink-muted">{hint}</div>
+                <div className="text-sm font-semibold text-ink">{p.targets[target]}</div>
+                <div className="mt-0.5 text-[11px] leading-snug text-ink-muted">{p.hints[target]}</div>
               </button>
             )
           })}
@@ -76,30 +81,31 @@ export function SearchOverlay({
   onRetry: () => void
   onRandom: () => void
 }) {
+  const t = useT()
+  const p = t.table.picker
   return (
     <Dialog className="w-full max-w-xs p-5 text-center">
         {gaveUp ? (
           <>
-            <p className="mb-1 text-sm font-semibold text-ink">Hittade ingen sådan giv</p>
+            <p className="mb-1 text-sm font-semibold text-ink">{p.notFound}</p>
             <p className="mb-4 text-xs text-ink-muted">
-              {label} är ovanligt och dök inte upp bland {tried.toLocaleString('sv-SE')} givar. Försök igen
-              eller ta en slumpad giv.
+              {p.notFoundText({ label, n: formatTal(tried) })}
             </p>
             <div className="flex justify-center gap-2">
               <Button variant="secondary" onClick={onRandom}>
-                Slumpad giv
+                {p.randomDeal}
               </Button>
-              <Button onClick={onRetry}>Försök igen →</Button>
+              <Button onClick={onRetry}>{p.tryAgain}</Button>
             </div>
           </>
         ) : (
           <>
-            <p className="mb-1 text-sm font-semibold text-ink">Söker en giv …</p>
+            <p className="mb-1 text-sm font-semibold text-ink">{p.searching}</p>
             <p className="mb-4 text-xs text-ink-muted">
-              {label} · {tried.toLocaleString('sv-SE')} givar prövade
+              {p.searchingText({ label, n: formatTal(tried) })}
             </p>
             <Button variant="secondary" onClick={onCancel}>
-              Avbryt
+              {t.common.cancel}
             </Button>
           </>
         )}

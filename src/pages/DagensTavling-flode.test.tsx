@@ -50,8 +50,8 @@ vi.mock('./Play', async () => {
       return React.createElement(
         'div',
         null,
-        React.createElement('button', { onClick: tavling.onNästa }, `NÄSTA-${tavling.board}`),
-        React.createElement('button', { onClick: tavling.onÖversikt }, `ÖVERSIKT-${tavling.board}`),
+        React.createElement('button', { onClick: tavling.onNasta }, `NÄSTA-${tavling.board}`),
+        React.createElement('button', { onClick: tavling.onOversikt }, `ÖVERSIKT-${tavling.board}`),
         // Spelskärmen ritar bubblan ur tavling.historia (den riktiga komponenten).
         tavling.historia ? React.createElement(GivBubbla, tavling.historia) : null,
       )

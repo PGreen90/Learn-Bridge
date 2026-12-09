@@ -27,7 +27,7 @@ function femKort() {
 const spel = (extra: Partial<TavlingSpel> = {}): TavlingSpel => ({
   giv: { deal, playSeed: 123 } as TavlingSpel['giv'],
   nummer: 77, form: 'mp', board: 4, total: 12, sista: false,
-  onResultat: () => {}, onNästa: () => {}, onÖversikt: () => {},
+  onResultat: () => {}, onNasta: () => {}, onOversikt: () => {},
   ...extra,
 })
 
@@ -74,7 +74,7 @@ describe('återuppta en tävlingsgiv exakt', () => {
   it('övningsläget rör aldrig sparningen: startar färskt fast en sparning finns', () => {
     const sparad: SparadTavlingsgiv = { v: 1, nummer: 77, form: 'mp', board: 4, history: HISTORY, phase: 'play', plays: femKort(), undoFloor: 0 }
     saveTavlingPagaende(sparad, 'mp')
-    expect(initialTavlingGame(spel({ övning: true })).game?.phase).toBe('bidding')
+    expect(initialTavlingGame(spel({ ovning: true })).game?.phase).toBe('bidding')
     expect(loadTavlingPagaende('mp')).toEqual(sparad)
   })
 

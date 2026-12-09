@@ -11,22 +11,26 @@ import { PageHeader } from '../components/PageHeader'
 import { dailyDateFromNumber, dailyNumber } from '../lib/engine/daily'
 import { loadDailyLog } from '../lib/backend'
 import { synkaDagensLogg } from '../lib/backend/dagens-logg'
+import { useT } from '../i18n/hooks'
+import { locale } from '../i18n/sprak'
 
 // Måndag först, som svenska kalendrar. getDay() räknar söndag = 0 → (d+6)%7.
-const WEEKDAYS = ['M', 'T', 'O', 'T', 'F', 'L', 'S']
+// Bokstäverna ur katalogen (t.tournament.archive.weekdays), i den här ordningen.
+const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 const mondayFirst = (d: Date) => (d.getDay() + 6) % 7
 
 /** En månad som jämförbart tal (år·12+månad) — för att klampa bläddringen. */
 const monthKey = (y: number, m: number) => y * 12 + m
 
-/** "augusti 2026" med stor bokstav. */
+/** "Augusti 2026" / "August 2026" med stor bokstav, på det aktiva språket. */
 function monthLabel(y: number, m: number): string {
-  const label = new Date(y, m, 1).toLocaleDateString('sv-SE', { month: 'long', year: 'numeric' })
+  const label = new Date(y, m, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' })
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
 /** `now` finns för testerna (fryst "i dag") — appen använder riktiga klockan. */
 export function DagensArkiv({ now = new Date() }: { now?: Date }) {
+  const a = useT().tournament.archive
   const todayNr = dailyNumber(now)
   const premiere = dailyDateFromNumber(1)
   // Kontospegeln (Beslut B etapp 3): visa den lokala loggen direkt och hämta
@@ -53,18 +57,14 @@ export function DagensArkiv({ now = new Date() }: { now?: Date }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Kalenderarkivet">
-        Varje dag sedan premiären har sin egen giv — samma för alla. Missade du en dag? Spela den i
-        efterhand här: resultatet bokförs i kalendern, men bara givar spelade på sin egen dag räknas
-        in i din 🔥-svit.
-      </PageHeader>
+      <PageHeader title={a.title}>{a.intro}</PageHeader>
 
       <div className="mx-auto w-full max-w-md">
         {/* Månadsväljaren: ‹ Månad År › — klampad så man inte bläddrar ut ur arkivet. */}
         <div className="mb-3 flex items-center justify-between">
           <button
             type="button"
-            aria-label="Föregående månad"
+            aria-label={a.prevMonth}
             onClick={() => step(-1)}
             disabled={shownKey <= minKey}
             className="focus-ring flex h-9 w-9 items-center justify-center rounded-lg ring-1 ring-line text-ink transition-colors hover:bg-panel disabled:opacity-30"
@@ -74,7 +74,7 @@ export function DagensArkiv({ now = new Date() }: { now?: Date }) {
           <h2 className="text-lg font-semibold text-ink">{monthLabel(shown.y, shown.m)}</h2>
           <button
             type="button"
-            aria-label="Nästa månad"
+            aria-label={a.nextMonth}
             onClick={() => step(1)}
             disabled={shownKey >= maxKey}
             className="focus-ring flex h-9 w-9 items-center justify-center rounded-lg ring-1 ring-line text-ink transition-colors hover:bg-panel disabled:opacity-30"
@@ -86,7 +86,7 @@ export function DagensArkiv({ now = new Date() }: { now?: Date }) {
         <div className="grid grid-cols-7 gap-1.5">
           {WEEKDAYS.map((w, i) => (
             <div key={i} className="pb-1 text-center text-xs font-semibold text-ink-muted">
-              {w}
+              {a.weekdays[w]}
             </div>
           ))}
           {Array.from({ length: leadingBlanks }, (_, i) => (
@@ -114,8 +114,8 @@ export function DagensArkiv({ now = new Date() }: { now?: Date }) {
                 to={`/spela-kort/dagens?dag=${nr}`}
                 title={
                   entry
-                    ? `Giv #${nr} — ${entry.myTricks} av 13 stick${entry.late ? ' (spelad i efterhand)' : ''}`
-                    : `Giv #${nr} — ospelad`
+                    ? a.dayPlayed({ nr, stick: entry.myTricks, sent: !!entry.late })
+                    : a.dayUnplayed({ nr })
                 }
                 className={`focus-ring flex aspect-square flex-col items-center justify-center rounded-lg ring-1 transition-all hover:-translate-y-0.5 ${
                   isToday ? 'ring-2 ring-gold-400' : 'ring-line'
@@ -128,7 +128,7 @@ export function DagensArkiv({ now = new Date() }: { now?: Date }) {
                   /* Resultatet i guldserif — spoilerfritt (bara DINA stick). */
                   <span className="font-brand text-sm font-bold leading-none text-gold-600 dark:text-gold-300">
                     {entry.myTricks}
-                    <span className="font-sans text-[9px] font-normal text-ink-muted"> st</span>
+                    <span className="font-sans text-[9px] font-normal text-ink-muted"> {a.tricksShort}</span>
                   </span>
                 )}
               </Link>
@@ -137,7 +137,7 @@ export function DagensArkiv({ now = new Date() }: { now?: Date }) {
         </div>
 
         <p className="mt-4 text-center text-xs text-ink-muted">
-          Guldram = i dag · siffran i guld = dina stick av 13 · tomma dagar går att spela i efterhand.
+          {a.legend}
         </p>
       </div>
     </div>

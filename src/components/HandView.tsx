@@ -2,6 +2,7 @@ import type { Hand, Suit, Rank } from '../types/bridge'
 import { SuitSymbol } from './SuitSymbol'
 import { hcp } from '../lib/engine/hand'
 import { deferredShortness, playingTricks, startingPoints } from '../lib/engine/evaluation'
+import { useT } from '../i18n/hooks'
 
 // Bridge-konvention: visa färgerna i ordningen spader, hjärter, ruter, klöver,
 // och korten från högst (A) till lägst (2).
@@ -49,27 +50,28 @@ export function HandView({ hand, showPoints = false }: { hand: Hand; showPoints?
 
 /** "15 HP (17 TP)" med en utfällbar uträkning av totalpoängen. */
 function PointsLine({ hand }: { hand: Hand }) {
+  const t = useT()
+  const tp = t.table.points
   const e = startingPoints(hand)
   const hp = hcp(hand)
   const shortness = deferredShortness(hand)
   const tricks = playingTricks(hand)
 
   // Bara de delar som faktiskt ändrar poängen visas i uträkningen.
-  const rows: { label: string; value: number }[] = [{ label: 'Honnörspoäng (Hp)', value: hp }]
-  if (e.adjust3 !== 0) rows.push({ label: 'Adjust-3 (ess/tior vs D/kn)', value: e.adjust3 })
-  if (e.length !== 0) rows.push({ label: 'Längd (kort över 4)', value: e.length })
-  if (e.dubiousHonors !== 0) rows.push({ label: 'Tvivelaktiga honnörer', value: e.dubiousHonors })
-  if (e.suitQuality !== 0) rows.push({ label: 'Kvalitetsfärg', value: e.suitQuality })
-  if (e.flatness !== 0) rows.push({ label: 'Flathet', value: e.flatness })
+  // `plain` = honnörspoängen visas utan tecken (de övriga är justeringar).
+  const rows: { label: string; value: number; plain?: boolean }[] = [{ label: tp.hcpRow, value: hp, plain: true }]
+  if (e.adjust3 !== 0) rows.push({ label: tp.adjust3, value: e.adjust3 })
+  if (e.length !== 0) rows.push({ label: tp.length, value: e.length })
+  if (e.dubiousHonors !== 0) rows.push({ label: tp.dubiousHonors, value: e.dubiousHonors })
+  if (e.suitQuality !== 0) rows.push({ label: tp.suitQuality, value: e.suitQuality })
+  if (e.flatness !== 0) rows.push({ label: tp.flatness, value: e.flatness })
 
   return (
     <details className="mt-2 border-t border-accent-line pt-2 text-sm">
       <summary className="cursor-pointer text-ink-soft marker:text-emerald-500">
-        <span className="font-semibold text-ink">{hp} HP</span>{' '}
-        <span className="text-accent">
-          ({e.startingPoints} TP · {fmtTricks(tricks)} spelstick)
-        </span>
-        <span className="ml-2 text-xs text-ink-faint">– så räknas TP</span>
+        <span className="font-semibold text-ink">{tp.hcp({ n: hp })}</span>{' '}
+        <span className="text-accent">{tp.summary({ tp: e.startingPoints, tricks: fmtTricks(tricks) })}</span>
+        <span className="ml-2 text-xs text-ink-faint">{tp.howTp}</span>
       </summary>
       <table className="mt-2 w-full max-w-xs text-ink-muted">
         <tbody>
@@ -77,17 +79,17 @@ function PointsLine({ hand }: { hand: Hand }) {
             <tr key={r.label}>
               <td className="py-0.5 pr-3">{r.label}</td>
               <td className="py-0.5 text-right font-mono tabular-nums">
-                {r.label.startsWith('Honnör') ? r.value : signed(r.value)}
+                {r.plain ? r.value : signed(r.value)}
               </td>
             </tr>
           ))}
           <tr className="border-t border-accent-line font-semibold text-ink">
-            <td className="py-0.5 pr-3">Totalpoäng (TP)</td>
+            <td className="py-0.5 pr-3">{tp.total}</td>
             <td className="py-0.5 text-right font-mono tabular-nums">{e.startingPoints}</td>
           </tr>
           {shortness > 0 && (
             <tr className="text-ink-faint italic">
-              <td className="py-0.5 pr-3">Kortfärg (räknas först vid fit)</td>
+              <td className="py-0.5 pr-3">{tp.shortness}</td>
               <td className="py-0.5 text-right font-mono tabular-nums">({signed(shortness)})</td>
             </tr>
           )}
@@ -95,8 +97,7 @@ function PointsLine({ hand }: { hand: Hand }) {
       </table>
       {shortness > 0 && (
         <p className="mt-1 text-xs text-ink-faint">
-          Singel/dubbel/renons ger poäng först när en trumffärg är hittad – då
-          blir handen värd ungefär {e.startingPoints + shortness} TP.
+          {tp.shortnessNote({ tp: e.startingPoints + shortness })}
         </p>
       )}
     </details>

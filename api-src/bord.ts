@@ -55,6 +55,7 @@ import {
 } from './_lib/bord-motor'
 import { medDdFacit } from './_lib/dd-facit'
 import { budOrakel, claimKontrollen } from './_lib/claim-dd'
+import { felSvar, felSvarUrText } from './_lib/fel-svar'
 import { laddaSnabbLosare } from '../src/lib/engine/mc-losare'
 
 // ---------------------------------------------------------------------------
@@ -603,13 +604,13 @@ async function hanteraSkapa(m: Miljo, userId: string, body: unknown, json: Svara
   const privat = b.privat === true
   const stol: Stol = giltigStol(b.stol) ? b.stol : 'S'
   if (spelform !== 'budgivning' && spelform !== 'spelforing' && spelform !== 'full') {
-    return json(400, { ok: false, fel: 'Ogiltig spelform' })
+    return json(400, felSvar('ogiltig-spelform'))
   }
   if (typeof givar !== 'number' || !Number.isInteger(givar) || givar < 1 || givar > 24) {
-    return json(400, { ok: false, fel: 'Antal givar måste vara 1–24' })
+    return json(400, felSvar('ogiltigt-antal-givar'))
   }
   if (tempo !== 'lugn' && tempo !== 'normal' && tempo !== 'snabb') {
-    return json(400, { ok: false, fel: 'Ogiltigt tempo' })
+    return json(400, felSvar('ogiltigt-tempo'))
   }
 
   await stadaOvergivna(m)
@@ -620,14 +621,11 @@ async function hanteraSkapa(m: Miljo, userId: string, body: unknown, json: Svara
     `table_seats?user_id=eq.${userId}&aktiv=is.true&select=table_id`,
   )) as unknown[]
   if (minStol.length) {
-    return json(409, { ok: false, fel: 'Du sitter redan vid ett bord — lämna det först' })
+    return json(409, felSvar('redan-vid-bord'))
   }
   const aktiva = (await restGet(m, `tables?status=in.(lobby,spelar)&select=id`)) as unknown[]
   if (aktiva.length >= MAX_AKTIVA_BORD) {
-    return json(409, {
-      ok: false,
-      fel: `Fullt just nu — max ${MAX_AKTIVA_BORD} bord samtidigt. Prova igen om en stund.`,
-    })
+    return json(409, felSvar('fullt', { max: MAX_AKTIVA_BORD }))
   }
 
   // Skapa bordet. Kodkrock (unik kod) är osannolik men hanteras med omtag;
@@ -656,12 +654,12 @@ async function hanteraSkapa(m: Miljo, userId: string, body: unknown, json: Svara
         m,
         `tables?owner_id=eq.${userId}&status=in.(lobby,spelar)&select=id`,
       )) as unknown[]
-      if (harRedan.length) return json(409, { ok: false, fel: 'Du har redan ett aktivt bord' })
+      if (harRedan.length) return json(409, felSvar('redan-aktivt-bord'))
       continue // kodkrock — nytt försök med ny kod
     }
     bord = (svar.rader as BordRad[])[0] ?? null
   }
-  if (!bord) return json(500, { ok: false, fel: 'Kunde inte skapa bordet — försök igen' })
+  if (!bord) return json(500, felSvar('kunde-inte-skapa-bord'))
 
   // Fyra stolar; ägaren på sin valda.
   const nu = new Date().toISOString()
@@ -679,7 +677,7 @@ async function hanteraSkapa(m: Miljo, userId: string, body: unknown, json: Svara
   if (stolSvar.status === 409) {
     // Kapplöpning: användaren hann sätta sig någon annanstans. Riv bordet.
     await restDelete(m, `tables?id=eq.${bord.id}`)
-    return json(409, { ok: false, fel: 'Du sitter redan vid ett bord — lämna det först' })
+    return json(409, felSvar('redan-vid-bord'))
   }
 
   const namn = await visningsnamn(m, [userId])
@@ -752,10 +750,10 @@ async function hanteraLista(m: Miljo, userId: string, json: Svara): Promise<void
 async function hanteraGaMed(m: Miljo, userId: string, body: unknown, json: Svara): Promise<void> {
   const b = (body ?? {}) as Record<string, unknown>
   const kod = typeof b.kod === 'string' ? b.kod.trim().toUpperCase() : ''
-  if (!giltigBordKod(kod)) return json(400, { ok: false, fel: 'Ogiltig bordskod' })
+  if (!giltigBordKod(kod)) return json(400, felSvar('ogiltig-bordskod'))
   const bord = await hamtaBord(m, kod)
   if (!bord || bord.status === 'avslutat' || bord.status === 'klar') {
-    return json(404, { ok: false, fel: 'Hittade inget bord med den koden' })
+    return json(404, felSvar('bord-hittades-inte'))
   }
   // 4C: under spel går det att ta över en FRIGJORD stol (någon lämnade för
   // gott) — obemannad, inte bot-reserverad. Handen tas över som den är.
@@ -768,18 +766,18 @@ async function hanteraGaMed(m: Miljo, userId: string, body: unknown, json: Svara
   const onskad = giltigStol(b.stol) ? b.stol : null
   // Reserverade botstolar (0008) är inte lediga för människor.
   const lediga = stolar.filter((s) => !s.user_id && !s.bot_reserverad).map((s) => s.seat)
-  if (!lediga.length) return json(409, { ok: false, fel: 'Bordet är fullt' })
+  if (!lediga.length) return json(409, felSvar('bordet-fullt'))
   if (onskad && !lediga.includes(onskad)) {
-    return json(409, { ok: false, fel: 'Stolen är upptagen — välj en annan' })
+    return json(409, felSvar('stol-upptagen'))
   }
 
   const stol = onskad ?? lediga[0]
   const utfall = await taStol(m, bord.id, stol, userId)
   if (utfall === 'sitter-redan') {
-    return json(409, { ok: false, fel: 'Du sitter redan vid ett bord — lämna det först' })
+    return json(409, felSvar('redan-vid-bord'))
   }
   if (utfall === 'upptagen') {
-    return json(409, { ok: false, fel: 'Stolen togs precis — prova en annan' })
+    return json(409, felSvar('stol-togs-precis'))
   }
 
   const namn = await visningsnamn(m, [userId])
@@ -797,9 +795,9 @@ async function hanteraLage(
   json: Svara,
 ): Promise<void> {
   const kod = (url.searchParams.get('bord') ?? '').trim().toUpperCase()
-  if (!giltigBordKod(kod)) return json(400, { ok: false, fel: 'Ogiltig bordskod' })
+  if (!giltigBordKod(kod)) return json(400, felSvar('ogiltig-bordskod'))
   const bord = await hamtaBord(m, kod)
-  if (!bord) return json(404, { ok: false, fel: 'Hittade inget bord med den koden' })
+  if (!bord) return json(404, felSvar('bord-hittades-inte'))
 
   const stolar = await hamtaStolar(m, bord.id)
   const namn = await visningsnamn(
@@ -878,13 +876,13 @@ async function hanteraHjartslag(
 ): Promise<void> {
   const b = (body ?? {}) as Record<string, unknown>
   const kod = typeof b.kod === 'string' ? b.kod.trim().toUpperCase() : ''
-  if (!giltigBordKod(kod)) return json(400, { ok: false, fel: 'Ogiltig bordskod' })
+  if (!giltigBordKod(kod)) return json(400, felSvar('ogiltig-bordskod'))
   const bord = await hamtaBord(m, kod)
-  if (!bord) return json(404, { ok: false, fel: 'Bordet finns inte längre' })
+  if (!bord) return json(404, felSvar('bordet-finns-inte'))
 
   const stolar = await hamtaStolar(m, bord.id)
   const min = stolar.find((s) => s.user_id === userId)
-  if (!min) return json(403, { ok: false, fel: 'Du sitter inte vid det här bordet' })
+  if (!min) return json(403, felSvar('inte-vid-bordet'))
 
   const nu = new Date().toISOString()
   await restPatch(m, `table_seats?table_id=eq.${bord.id}&seat=eq.${min.seat}`, {
@@ -971,12 +969,12 @@ async function hanteraStol(m: Miljo, userId: string, body: unknown, json: Svara)
   const b = (body ?? {}) as Record<string, unknown>
   const kod = typeof b.kod === 'string' ? b.kod.trim().toUpperCase() : ''
   const handling = b.handling
-  if (!giltigBordKod(kod)) return json(400, { ok: false, fel: 'Ogiltig bordskod' })
+  if (!giltigBordKod(kod)) return json(400, felSvar('ogiltig-bordskod'))
   const bord = await hamtaBord(m, kod)
-  if (!bord) return json(404, { ok: false, fel: 'Bordet finns inte längre' })
+  if (!bord) return json(404, felSvar('bordet-finns-inte'))
   const stolar = await hamtaStolar(m, bord.id)
   const min = stolar.find((s) => s.user_id === userId)
-  if (!min) return json(403, { ok: false, fel: 'Du sitter inte vid det här bordet' })
+  if (!min) return json(403, felSvar('inte-vid-bordet'))
   const namn = await visningsnamn(m, [userId])
   const mittNamn = namn.get(userId) ?? null
 
@@ -984,15 +982,15 @@ async function hanteraStol(m: Miljo, userId: string, body: unknown, json: Svara)
     // Reservera en ledig stol som bot / öppna den igen (0008). Bara ägaren,
     // bara i lobbyn — efter start ÄR obemannade stolar bottar ändå.
     if (bord.owner_id !== userId) {
-      return json(403, { ok: false, fel: 'Bara bordets ägare kan reservera stolar' })
+      return json(403, felSvar('bara-agare-reservera'))
     }
     if (bord.status !== 'lobby') {
-      return json(409, { ok: false, fel: 'Stolar reserveras före start' })
+      return json(409, felSvar('reservera-fore-start'))
     }
     const stol = b.stol
-    if (!giltigStol(stol)) return json(400, { ok: false, fel: 'Ogiltig stol' })
+    if (!giltigStol(stol)) return json(400, felSvar('ogiltig-stol'))
     const rad = stolar.find((s) => s.seat === stol)
-    if (!rad || rad.user_id) return json(409, { ok: false, fel: 'Stolen är inte ledig' })
+    if (!rad || rad.user_id) return json(409, felSvar('stol-inte-ledig'))
     const reservera = handling === 'satt-bot'
     await restPatch(m, `table_seats?table_id=eq.${bord.id}&seat=eq.${stol}&user_id=is.null`, {
       bot_reserverad: reservera,
@@ -1006,14 +1004,14 @@ async function hanteraStol(m: Miljo, userId: string, body: unknown, json: Svara)
 
   if (handling === 'byt-stol') {
     if (bord.status !== 'lobby') {
-      return json(409, { ok: false, fel: 'Stolbyte går bara före start' })
+      return json(409, felSvar('stolbyte-fore-start'))
     }
     const till = b.stol
-    if (!giltigStol(till)) return json(400, { ok: false, fel: 'Ogiltig stol' })
+    if (!giltigStol(till)) return json(400, felSvar('ogiltig-stol'))
     if (till === min.seat) return json(200, { ok: true, stol: min.seat })
     const målRad = stolar.find((s) => s.seat === till)
     if (målRad?.bot_reserverad) {
-      return json(409, { ok: false, fel: 'Stolen är reserverad för en bot' })
+      return json(409, felSvar('stol-reserverad-bot'))
     }
     // Frigör först (annars bråkar "en stol per användare"-indexet), ta sedan
     // den nya; misslyckas anspråket tas den gamla tillbaka.
@@ -1021,7 +1019,7 @@ async function hanteraStol(m: Miljo, userId: string, body: unknown, json: Svara)
     const utfall = await taStol(m, bord.id, till, userId)
     if (utfall !== 'ok') {
       await taStol(m, bord.id, min.seat, userId)
-      return json(409, { ok: false, fel: 'Stolen togs precis — prova en annan' })
+      return json(409, felSvar('stol-togs-precis'))
     }
     await laggTillHandelser(m, bord.id, [
       { typ: 'stol', seat: till, data: { handling: 'bytte', fran: min.seat, namn: mittNamn } },
@@ -1043,7 +1041,7 @@ async function hanteraStol(m: Miljo, userId: string, body: unknown, json: Svara)
       await rorBordet(m, bord.id)
       return json(200, { ok: true })
     }
-    if (bord.status !== 'spelar') return json(409, { ok: false, fel: 'Bordet spelar inte' })
+    if (bord.status !== 'spelar') return json(409, felSvar('bordet-spelar-inte'))
     // Under spel (4C): begäran → ägaren godkänner (auto efter 60 s). Ägarens
     // egen begäran verkställs direkt (hen godkänner sig själv) — värdskapet
     // flyttas i samma veva.
@@ -1060,8 +1058,8 @@ async function hanteraStol(m: Miljo, userId: string, body: unknown, json: Svara)
   }
 
   if (handling === 'paus-begaran') {
-    if (bord.status !== 'spelar') return json(409, { ok: false, fel: 'Bordet spelar inte' })
-    if (min.status !== 'aktiv') return json(409, { ok: false, fel: 'Du har redan paus' })
+    if (bord.status !== 'spelar') return json(409, felSvar('bordet-spelar-inte'))
+    if (min.status !== 'aktiv') return json(409, felSvar('redan-paus'))
     if (bord.owner_id === userId) {
       await verkstallPaus(m, bord.id, min.seat)
       await drivFramOchBokfor(m, bord.id)
@@ -1088,13 +1086,13 @@ async function hanteraStol(m: Miljo, userId: string, body: unknown, json: Svara)
 
   if (handling === 'godkann' || handling === 'neka') {
     if (bord.owner_id !== userId) {
-      return json(403, { ok: false, fel: 'Bara bordets ägare svarar på begäranden' })
+      return json(403, felSvar('bara-agare-begaran'))
     }
     const stol = b.stol
-    if (!giltigStol(stol)) return json(400, { ok: false, fel: 'Ogiltig stol' })
+    if (!giltigStol(stol)) return json(400, felSvar('ogiltig-stol'))
     const vantar = await hamtaBegaranden(m, bord.id)
     const beg = vantar.find((v) => v.stol === stol)
-    if (!beg) return json(409, { ok: false, fel: 'Ingen väntande begäran för stolen' })
+    if (!beg) return json(409, felSvar('ingen-begaran'))
     if (handling === 'neka') {
       await laggTillHandelser(m, bord.id, [
         { typ: `${beg.slag}-svar`, seat: stol, data: { godkand: false } },
@@ -1109,7 +1107,7 @@ async function hanteraStol(m: Miljo, userId: string, body: unknown, json: Svara)
 
   if (handling === 'avsluta') {
     if (bord.owner_id !== userId) {
-      return json(403, { ok: false, fel: 'Bara bordets ägare kan avsluta det' })
+      return json(403, felSvar('bara-agare-avsluta'))
     }
     await avslutaBord(m, bord.id, 'agaren-avslutade')
     return json(200, { ok: true, avslutat: true })
@@ -1123,11 +1121,11 @@ async function hanteraStol(m: Miljo, userId: string, body: unknown, json: Svara)
 async function hanteraStart(m: Miljo, userId: string, body: unknown, json: Svara): Promise<void> {
   const b = (body ?? {}) as Record<string, unknown>
   const kod = typeof b.kod === 'string' ? b.kod.trim().toUpperCase() : ''
-  if (!giltigBordKod(kod)) return json(400, { ok: false, fel: 'Ogiltig bordskod' })
+  if (!giltigBordKod(kod)) return json(400, felSvar('ogiltig-bordskod'))
   const bord = await hamtaBord(m, kod)
-  if (!bord) return json(404, { ok: false, fel: 'Bordet finns inte längre' })
+  if (!bord) return json(404, felSvar('bordet-finns-inte'))
   if (bord.owner_id !== userId) {
-    return json(403, { ok: false, fel: 'Bara bordets ägare kan starta spelet' })
+    return json(403, felSvar('bara-agare-starta'))
   }
 
   // Villkorad statusövergång = startvakten: bara EN kallare vinner lobby→spelar.
@@ -1144,7 +1142,7 @@ async function hanteraStart(m: Miljo, userId: string, body: unknown, json: Svara
     { representation: true },
   )
   if (!overgang.rader.length) {
-    return json(409, { ok: false, fel: 'Bordet är redan startat' })
+    return json(409, felSvar('redan-startat'))
   }
 
   // Obemannade stolar blir bottar (reserverade är det redan i praktiken).
@@ -1168,7 +1166,7 @@ async function hanteraStart(m: Miljo, userId: string, body: unknown, json: Svara
 async function hanteraDrag(m: Miljo, userId: string, body: unknown, json: Svara): Promise<void> {
   const b = (body ?? {}) as Record<string, unknown>
   const kod = typeof b.kod === 'string' ? b.kod.trim().toUpperCase() : ''
-  if (!giltigBordKod(kod)) return json(400, { ok: false, fel: 'Ogiltig bordskod' })
+  if (!giltigBordKod(kod)) return json(400, felSvar('ogiltig-bordskod'))
   const basSeq = Number(b.basSeq)
   if (!Number.isInteger(basSeq) || basSeq < 0) {
     return json(400, { ok: false, fel: 'Ogiltigt basSeq' })
@@ -1181,8 +1179,8 @@ async function hanteraDrag(m: Miljo, userId: string, body: unknown, json: Svara)
     `tables?kod=eq.${kod}&select=${BORD_KOLUMNER},seed`,
   )) as Array<BordRad & { seed: string }>
   const bord = bordRader[0]
-  if (!bord) return json(404, { ok: false, fel: 'Bordet finns inte längre' })
-  if (bord.status !== 'spelar') return json(409, { ok: false, fel: 'Bordet spelar inte' })
+  if (!bord) return json(404, felSvar('bordet-finns-inte'))
+  if (bord.status !== 'spelar') return json(409, felSvar('bordet-spelar-inte'))
   const giv = bord.aktuell_giv
   const [stolar, head, givLista, stallningInnan] = await Promise.all([
     hamtaStolar(m, bord.id),
@@ -1191,13 +1189,13 @@ async function hanteraDrag(m: Miljo, userId: string, body: unknown, json: Svara)
     stallningFore(m, bord.id, giv),
   ])
   const min = stolar.find((s) => s.user_id === userId)
-  if (!min) return json(403, { ok: false, fel: 'Du sitter inte vid det här bordet' })
+  if (!min) return json(403, felSvar('inte-vid-bordet'))
   // 4C: en pausad/frånvarande stol spelas av boten — människan måste ta
   // tillbaka den innan hen får agera (UI:t blockerar, domaren avgör).
   if (min.status !== 'aktiv') {
-    return json(409, { ok: false, fel: 'Boten spelar din stol — ta tillbaka den först' })
+    return json(409, felSvar('boten-spelar-din-stol'))
   }
-  if (basSeq !== head) return json(409, { ok: false, fel: 'Läget har ändrats', senasteSeq: head })
+  if (basSeq !== head) return json(409, { ...felSvar('laget-andrat'), senasteSeq: head })
 
   const seed = bord.seed
   const deal = dealUrGivStart(seed, giv, givStartData(givLista))
@@ -1206,10 +1204,10 @@ async function hanteraDrag(m: Miljo, userId: string, body: unknown, json: Svara)
 
   // --- Nästa giv (efter giv-klar-revealen) -------------------------------
   if (dragRaw?.typ === 'nasta-giv') {
-    if (!lage.givKlar) return json(409, { ok: false, fel: 'Given är inte färdigspelad' })
+    if (!lage.givKlar) return json(409, felSvar('giv-ej-klar'))
     // Ägaren styr bordets tempo (ägarbeslut 2026-08-17): bara hen går vidare.
     if (bord.owner_id !== userId) {
-      return json(403, { ok: false, fel: 'Bara bordets ägare startar nästa giv' })
+      return json(403, felSvar('bara-agare-nasta-giv'))
     }
     // Ställningen EFTER given ligger inbakad i givens giv-klar-händelse.
     const klarRad = givLista.find((h) => h.typ === 'giv-klar')
@@ -1228,7 +1226,7 @@ async function hanteraDrag(m: Miljo, userId: string, body: unknown, json: Svara)
         basSeq,
       )
       if (!skrivet) {
-        return json(409, { ok: false, fel: 'Läget har ändrats', senasteSeq: await hamtaSenasteSeq(m, bord.id) })
+        return json(409, { ...felSvar('laget-andrat'), senasteSeq: await hamtaSenasteSeq(m, bord.id) })
       }
       return json(200, { ok: true, events: skrivet.rader, senasteSeq: skrivet.senasteSeq })
     }
@@ -1236,7 +1234,7 @@ async function hanteraDrag(m: Miljo, userId: string, body: unknown, json: Svara)
     const handelser = await startaGiv(bord, seed, nastaGiv, stolar, stallning)
     const skrivet = await laggTillHandelser(m, bord.id, handelser, basSeq)
     if (!skrivet) {
-      return json(409, { ok: false, fel: 'Läget har ändrats', senasteSeq: await hamtaSenasteSeq(m, bord.id) })
+      return json(409, { ...felSvar('laget-andrat'), senasteSeq: await hamtaSenasteSeq(m, bord.id) })
     }
     await restPatch(m, `tables?id=eq.${bord.id}`, {
       aktuell_giv: nastaGiv,
@@ -1250,7 +1248,7 @@ async function hanteraDrag(m: Miljo, userId: string, body: unknown, json: Svara)
 
   // Läge 1 (endast budgivning): inga kort spelas — bara bud/nästa giv.
   if (bord.spelform === 'budgivning' && dragRaw?.typ === 'kort') {
-    return json(400, { ok: false, fel: 'Bordet spelar bara budgivningen' })
+    return json(400, felSvar('bara-budgivning'))
   }
 
   // --- Claim-svar (etapp 3) ------------------------------------------------
@@ -1259,13 +1257,13 @@ async function hanteraDrag(m: Miljo, userId: string, body: unknown, json: Svara)
   // bokför giv-klar med claimens total; ett nej → spelet fortsätter.
   if (dragRaw?.typ === 'claim-svar') {
     if (!lage.claim || lage.claim.avbojd || lage.givKlar || !lage.contract) {
-      return json(409, { ok: false, fel: 'Ingen claim väntar på svar' })
+      return json(409, felSvar('ingen-claim'))
     }
     if (!claimSvarande(lage.contract, manniskoStolar(stolar)).includes(min.seat)) {
-      return json(403, { ok: false, fel: 'Du behöver inte svara på claimen' })
+      return json(403, felSvar('claim-ej-din'))
     }
     if (lage.claim.svar[min.seat] !== undefined) {
-      return json(409, { ok: false, fel: 'Du har redan svarat' })
+      return json(409, felSvar('claim-redan-svarat'))
     }
     const ok = dragRaw.ok === true
     const svarHandelse: NyHandelse = { giv, typ: 'claim-svar', seat: min.seat, data: { ok } }
@@ -1282,18 +1280,18 @@ async function hanteraDrag(m: Miljo, userId: string, body: unknown, json: Svara)
     )
     const skrivet = await laggTillHandelser(m, bord.id, await medDdFacit(handelser, deal), basSeq)
     if (!skrivet) {
-      return json(409, { ok: false, fel: 'Läget har ändrats', senasteSeq: await hamtaSenasteSeq(m, bord.id) })
+      return json(409, { ...felSvar('laget-andrat'), senasteSeq: await hamtaSenasteSeq(m, bord.id) })
     }
     return json(200, { ok: true, events: skrivet.rader, senasteSeq: skrivet.senasteSeq })
   }
 
   // --- Bud / kort ---------------------------------------------------------
   if (dragRaw?.typ !== 'bud' && dragRaw?.typ !== 'kort') {
-    return json(400, { ok: false, fel: 'Ogiltigt drag' })
+    return json(400, felSvar('ogiltigt-drag'))
   }
   const drag = dragRaw as unknown as BordDrag
   const utfall = utforDrag(deal, giv, lage, min.seat, drag)
-  if (!utfall.ok) return json(400, { ok: false, fel: utfall.fel })
+  if (!utfall.ok) return json(400, felSvarUrText(utfall.fel))
 
   const handelser: NyHandelse[] = [utfall.handelse]
   handelser.push(
@@ -1314,7 +1312,7 @@ async function hanteraDrag(m: Miljo, userId: string, body: unknown, json: Svara)
   // Etapp 2 (2026-09-14): blev given klar av det här draget får giv-klar sitt DD-facit.
   const skrivet = await laggTillHandelser(m, bord.id, await medDdFacit(handelser, deal), basSeq)
   if (!skrivet) {
-    return json(409, { ok: false, fel: 'Läget har ändrats', senasteSeq: await hamtaSenasteSeq(m, bord.id) })
+    return json(409, { ...felSvar('laget-andrat'), senasteSeq: await hamtaSenasteSeq(m, bord.id) })
   }
   await rorBordet(m, bord.id)
   return json(200, { ok: true, events: skrivet.rader, senasteSeq: skrivet.senasteSeq })
@@ -1348,13 +1346,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // Inloggning krävs för allt (ägarbeslut: konto krävs alltid för spelformen).
     const authz = req.headers.authorization
     const token = authz && authz.startsWith('Bearer ') ? authz.slice(7) : null
-    if (!token) return json(401, { ok: false, fel: 'Inte inloggad' })
+    if (!token) return json(401, felSvar('ej-inloggad'))
     const userId = await verifieraToken(m, token)
-    if (!userId) return json(401, { ok: false, fel: 'Ogiltig session' })
+    if (!userId) return json(401, felSvar('ogiltig-session'))
 
     // Anropskvoten (minimal härdning inbakad, ägarbeslut 2026-08-17).
     if (h in KVOTER && !(await kvotOk(base, key, userId, h as KvotHandling))) {
-      return json(429, { ok: false, fel: 'För många anrop — vänta en liten stund' })
+      return json(429, felSvar('for-manga-anrop'))
     }
 
     const body = kravdMetod === 'POST' ? await readJson(req) : null

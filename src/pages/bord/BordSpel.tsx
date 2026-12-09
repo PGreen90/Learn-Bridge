@@ -15,7 +15,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Card, Deal, Seat } from '../../types/bridge'
-import { SEAT_LABEL } from '../../lib/bidding'
 import { decideCall, legalCalls } from '../../lib/engine/auction-live'
 import { hcp } from '../../lib/engine/hand'
 import { dummyOf, isComplete, legalCards, side, type Contract, type PlayState } from '../../lib/engine/play'
@@ -45,20 +44,25 @@ import { BordGenomgang, DdFacitRad } from './BordGenomgang'
 import { useBordSpel } from './useBordSpel'
 import { VaxUr } from '../../components/VaxUr'
 import { Byt } from '../../components/Byt'
+import { useT } from '../../i18n/hooks'
+import { Rik } from '../../i18n/Rik'
+import type { Katalog } from '../../i18n/sv'
 
 /** Visuell stolordning i namnraden: som auktionsrutnätet (V N Ö S). */
 const NAMN_ORDNING: Seat[] = ['W', 'N', 'E', 'S']
 
 /** Namn + status per stol, i min synvinkel. 4C: paus/borta = boten spelar
  *  stolen tills människan är tillbaka. */
-function namnPerStol(stolar: BordStol[], minStol: Seat): Array<{ vis: Seat; text: string }> {
+function namnPerStol(stolar: BordStol[], minStol: Seat, t: Katalog): Array<{ vis: Seat; text: string }> {
   const verklig = vridTillbaka(minStol)
   const perStol = new Map(stolar.map((s) => [s.stol, s]))
   return NAMN_ORDNING.map((vis) => {
     const s = perStol.get(verklig(vis))
-    const namn = s?.namn ?? 'Bot'
-    const suffix = s?.status === 'paus' ? ' · paus' : s?.status === 'borta' ? ' · bot' : ''
-    return { vis, text: `${SEAT_LABEL[vis]}: ${vis === 'S' ? `${namn} (du)` : namn}${suffix}` }
+    const namn = s?.namn ?? t.friends.bot
+    const suffix =
+      s?.status === 'paus' ? ` · ${t.friends.play.statusPaused}` : s?.status === 'borta' ? ` · ${t.friends.play.statusBot}` : ''
+    const text = t.friends.seatName({ seat: t.bridge.seats[vis], name: vis === 'S' ? t.friends.nameYou({ name: namn }) : namn })
+    return { vis, text: `${text}${suffix}` }
   })
 }
 
@@ -66,9 +70,10 @@ function namnPerStol(stolar: BordStol[], minStol: Seat): Array<{ vis: Seat; text
  *  2026-09-24: bud- och spelfasen har exakt spelbordets placeringar, så vem
  *  som sitter var bor i panelerna i stället för i en egen rad på duken. */
 function NamnLista({ stolar, minStol }: { stolar: BordStol[]; minStol: Seat }) {
+  const t = useT()
   return (
-    <ul className="flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-xs text-ink-soft" aria-label="Vid bordet">
-      {namnPerStol(stolar, minStol).map(({ vis, text }) => (
+    <ul className="flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-xs text-ink-soft" aria-label={t.friends.play.atTheTable}>
+      {namnPerStol(stolar, minStol, t).map(({ vis, text }) => (
         <li key={vis} className={vis === 'S' ? 'font-semibold text-ink' : ''}>
           {text}
         </li>
@@ -130,6 +135,7 @@ function BordMenyPanel({
   onAvsluta,
   children,
 }: BordMenyInnehall & { onToggle: () => void; className?: string; style?: CSSProperties }) {
+  const t = useT()
   const navigate = useNavigate()
   const [kopierad, setKopierad] = useState(false)
   function kopieraLank() {
@@ -142,14 +148,14 @@ function BordMenyPanel({
   return (
     <VaxUr className={`absolute z-40 w-72 rounded-xl bg-panel p-3 shadow-xl ring-1 ring-line ${className}`} style={style}>
       <Button className="w-full" variant="secondary" onClick={kopieraLank}>
-        <Byt nyckel={kopierad ? 'kopierad' : 'kopiera'} slag="text">{kopierad ? 'Länk kopierad ✓' : 'Kopiera inbjudningslänk'}</Byt>
+        <Byt nyckel={kopierad ? 'kopierad' : 'kopiera'} slag="text">{kopierad ? t.friends.inviteCopied : t.friends.copyInvite}</Byt>
       </Button>
       <div className="mt-2 rounded-lg bg-panel-2 px-2.5 py-1.5">
         <NamnLista stolar={stolar} minStol={minStol} />
       </div>
       <MenuTempoRow speed={tempoVal} onChange={onTempo} />
-      <MenuToggleRow label="Ljud" hint="diskreta kortljud" on={ljud} onToggle={() => onLjud(!ljud)} />
-      <MenuToggleRow label="Budstöd" hint="motorns hintar och förklaringar" on={bidHelp} onToggle={onToggleBidHelp} />
+      <MenuToggleRow label={t.friends.play.sound} hint={t.friends.play.soundHint} on={ljud} onToggle={() => onLjud(!ljud)} />
+      <MenuToggleRow label={t.friends.play.bidAid} hint={t.friends.play.bidAidHint} on={bidHelp} onToggle={onToggleBidHelp} />
       {kanRapportera && (
         <button
           type="button"
@@ -159,7 +165,7 @@ function BordMenyPanel({
           }}
           className="mt-2 w-full rounded-lg bg-panel-2 px-2.5 py-1.5 text-left text-xs font-medium text-ink-soft hover:bg-control-hover"
         >
-          Rapportera fel i given
+          {t.friends.play.reportDeal}
         </button>
       )}
       {kanPausa && (
@@ -171,7 +177,7 @@ function BordMenyPanel({
           }}
           className="mt-2 w-full rounded-lg bg-panel-2 px-2.5 py-1.5 text-left text-xs font-medium text-ink-soft hover:bg-control-hover"
         >
-          Ta paus — boten tar över så länge
+          {t.friends.play.takeBreak}
         </button>
       )}
       <p className="mt-3 text-xs leading-relaxed text-ink-soft">{children}</p>
@@ -183,7 +189,7 @@ function BordMenyPanel({
         }}
         className="mt-3 w-full border-t border-line pt-2.5 text-sm font-semibold text-danger transition-opacity hover:opacity-80"
       >
-        Lämna bordet för gott
+        {t.friends.play.leaveForGood}
       </button>
       {agare && (
         <button
@@ -194,7 +200,7 @@ function BordMenyPanel({
           }}
           className="mt-3 w-full border-t border-line pt-2.5 text-sm font-semibold text-danger transition-opacity hover:opacity-80"
         >
-          Avsluta bordet
+          {t.friends.closeTable}
         </button>
       )}
       <button
@@ -202,7 +208,7 @@ function BordMenyPanel({
         onClick={() => navigate('/spela-med-vanner')}
         className="mt-3 w-full border-t border-line pt-2.5 text-sm font-semibold text-ink-soft transition-opacity hover:opacity-80"
       >
-        ← Till Spela med vänner
+        {t.friends.backToLobby}
       </button>
     </VaxUr>
   )
@@ -210,13 +216,14 @@ function BordMenyPanel({
 
 /** ⋮-menyn i budfasen: knappen i radflödet (som spelbordets TableMenu) + panelen. */
 function BordMeny({ open, onToggle, ...rest }: BordMenyInnehall & { open: boolean; onToggle: () => void }) {
+  const t = useT()
   return (
     <div className="relative shrink-0">
       <button
         type="button"
         onClick={onToggle}
         className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-950/60 text-lg font-bold text-rose-50 ring-1 ring-rose-100/10 hover:bg-red-950/80"
-        aria-label="Meny"
+        aria-label={t.friends.play.menu}
       >
         ⋮
       </button>
@@ -241,6 +248,7 @@ export function BordSpel({
   tempo: PlaySpeed
   givar: number
 }) {
+  const t = useT()
   const navigate = useNavigate()
   // Tempot lokalt (startar på bordets inställning): presentationskön är per
   // skärm, så var och en får bläddra i sin egen takt via ⋮-menyn.
@@ -298,8 +306,8 @@ export function BordSpel({
     if (!sweep || sweep.phase === 'slide') return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== ' ' && e.key !== 'Enter') return
-      const t = e.target as HTMLElement | null
-      if (t && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName)) return
+      const mal = e.target as HTMLElement | null
+      if (mal && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(mal.tagName)) return
       e.preventDefault()
       gaVidareSvep()
     }
@@ -385,8 +393,8 @@ export function BordSpel({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
-      const t = e.target as HTMLElement | null
-      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
+      const mal = e.target as HTMLElement | null
+      if (mal && /^(INPUT|TEXTAREA|SELECT)$/.test(mal.tagName)) return
       const cards = [...document.querySelectorAll<HTMLButtonElement>('button[data-spelbart]')]
       if (cards.length === 0) return
       e.preventDefault()
@@ -451,7 +459,7 @@ export function BordSpel({
   if (laddar || !lage || !auktion) {
     return (
       <Felt tone="vanner" className={`${rot} items-center justify-center`}>
-        <p className="text-rose-100/70">Hämtar bordet …</p>
+        <p className="text-rose-100/70">{t.friends.loadingTable}</p>
       </Felt>
     )
   }
@@ -462,8 +470,8 @@ export function BordSpel({
     return (
       <Felt tone="vanner" className={`${rot} items-center justify-center`}>
         <div className="max-w-sm space-y-4 text-center">
-          <h1 className="text-2xl font-semibold text-rose-50">Bordet är avslutat</h1>
-          <Button onClick={() => navigate('/spela-med-vanner')}>Till Spela med vänner →</Button>
+          <h1 className="text-2xl font-semibold text-rose-50">{t.friends.tableClosed}</h1>
+          <Button onClick={() => navigate('/spela-med-vanner')}>{t.friends.toLobby}</Button>
         </div>
       </Felt>
     )
@@ -475,9 +483,9 @@ export function BordSpel({
     return (
       <Felt tone="vanner" className={`${rot} items-center justify-center`}>
         <div className="max-w-sm space-y-4 text-center">
-          <h1 className="text-2xl font-semibold text-rose-50">Du har lämnat bordet</h1>
-          <p className="text-rose-100/70">Tack för spelet!</p>
-          <Button onClick={() => navigate('/spela-med-vanner')}>Till Spela med vänner →</Button>
+          <h1 className="text-2xl font-semibold text-rose-50">{t.friends.play.youLeft}</h1>
+          <p className="text-rose-100/70">{t.friends.play.thanksForPlaying}</p>
+          <Button onClick={() => navigate('/spela-med-vanner')}>{t.friends.toLobby}</Button>
         </div>
       </Felt>
     )
@@ -488,7 +496,7 @@ export function BordSpel({
 
   const givBadge = (
     <div className="w-full rounded-md bg-gold-400/15 px-1.5 py-1 text-left text-[10px] font-semibold leading-tight text-gold-200 ring-1 ring-inset ring-gold-400/30">
-      Giv {lage.giv} av {givar} · Bord {kod}
+      {t.friends.play.dealBadge({ giv: lage.giv, givar, kod })}
     </div>
   )
 
@@ -496,7 +504,7 @@ export function BordSpel({
   const stallningRad = (st: { ns: number; ew: number }) => {
     const ni = minSida === 'NS' ? st.ns : st.ew
     const de = minSida === 'NS' ? st.ew : st.ns
-    return `Ni ${ni} – De ${de}`
+    return t.friends.play.standing({ ni, de })
   }
 
   const felRad = fel && (
@@ -527,11 +535,7 @@ export function BordSpel({
     onLamnaBord: () => setVisaLamna(true),
     onAvsluta: () => setVisaAvsluta(true),
     children: (
-      <>
-        Du sitter alltid <strong>nertill</strong> oavsett stol. När din ruta i auktionen lyser
-        bjuder du i budlådan; i spelet klickar du en färg och sedan kortet. Tempot styr hur
-        snabbt de andras drag visas — bara på din skärm.
-      </>
+      <Rik text={t.friends.play.help} delar={{ nertill: <strong>{t.friends.play.helpBottom}</strong> }} />
     ),
   }
   const meny = (
@@ -558,8 +562,10 @@ export function BordSpel({
           className="flex items-center justify-between gap-2 rounded-xl bg-panel p-2.5 shadow-xl ring-1 ring-line"
         >
           <span className="text-sm text-ink">
-            <strong>{b.namn ?? SEAT_LABEL[vridStolLabel(b.stol, minStol)]}</strong>{' '}
-            {b.slag === 'paus' ? 'ber om paus' : 'vill lämna bordet'}
+            <Rik
+              text={b.slag === 'paus' ? t.friends.play.requestBreak : t.friends.play.requestLeave}
+              delar={{ namn: <strong>{b.namn ?? t.bridge.seats[vridStolLabel(b.stol, minStol)]}</strong> }}
+            />
           </span>
           <span className="flex shrink-0 gap-1.5">
             <Button
@@ -567,7 +573,7 @@ export function BordSpel({
               disabled={stolArbete}
               onClick={() => void korStol('godkann', b.stol)}
             >
-              Godkänn
+              {t.friends.play.approve}
             </Button>
             <Button
               variant="secondary"
@@ -575,7 +581,7 @@ export function BordSpel({
               disabled={stolArbete}
               onClick={() => void korStol('neka', b.stol)}
             >
-              Neka
+              {t.friends.play.decline}
             </Button>
           </span>
         </div>
@@ -586,21 +592,18 @@ export function BordSpel({
   /** Min egen väntande begäran: liten kvitto-rad. */
   const vantarRad = !meta?.duArAgare && minBegaran && (
     <p className="px-3 py-1 text-center text-xs font-medium text-rose-100/70">
-      {minBegaran.slag === 'paus' ? 'Paus' : 'Lämna'}-begäran skickad — väntar på ägarens
-      godkännande (godkänns automatiskt efter en minut).
+      {minBegaran.slag === 'paus' ? t.friends.play.pendingBreak : t.friends.play.pendingLeave}
     </p>
   )
 
   /** Paus-overlayen: boten spelar min stol tills jag tar tillbaka den. */
   const pausOverlay = minStolStatus === 'paus' && (
     <Dialog className="w-full max-w-sm p-6 text-center">
-      <h2 className="text-lg font-semibold text-ink">Du har paus</h2>
-      <p className="mt-2 text-sm text-ink-soft">
-        Boten spelar din stol så länge. Ta tillbaka den när du är redo.
-      </p>
+      <h2 className="text-lg font-semibold text-ink">{t.friends.play.onBreak}</h2>
+      <p className="mt-2 text-sm text-ink-soft">{t.friends.play.onBreakText}</p>
       <div className="mt-4">
         <Button disabled={stolArbete} onClick={() => void korStol('aterta')}>
-          Ta tillbaka stolen
+          {t.friends.play.takeBackSeat}
         </Button>
       </div>
     </Dialog>
@@ -621,43 +624,43 @@ export function BordSpel({
   // mänsklig spelförare (ägarbeslut 2026-09-19, bord-motor.ts).
   const claimText = !claimAktiv
     ? ''
-    : `${SEAT_LABEL[vridStol(minStol)(lage!.claim!.stol)]} gör anspråk på resten (${claimKvar} stick)`
+    : t.friends.play.claimOffer({ seat: t.bridge.seats[vridStol(minStol)(lage!.claim!.stol)], n: claimKvar })
   const claimDialog = jagSkaSvara && (
     <div
       role="group"
-      aria-label="Claim"
+      aria-label={t.friends.play.claimAria}
       className="overlay-in absolute left-1/2 bottom-[16%] z-30 flex -translate-x-1/2 flex-col items-center gap-2 rounded-xl bg-red-950/85 px-4 py-3 shadow-xl ring-1 ring-gold-400/25"
     >
       <span className="whitespace-nowrap text-xs font-semibold text-gold-200">{claimText}</span>
       <div className="flex gap-2">
         <Button variant="secondary" disabled={skickar} onClick={() => void gorDrag({ typ: 'claim-svar', ok: false })}>
-          Spela klart
+          {t.friends.play.playOn}
         </Button>
         <Button autoFocus disabled={skickar} onClick={() => void gorDrag({ typ: 'claim-svar', ok: true })}>
-          OK
+          {t.friends.play.ok}
         </Button>
       </div>
     </div>
   )
   const claimRad = claimAktiv && !jagSkaSvara && (
     <p className="mx-auto mt-1 max-w-md rounded-lg bg-red-950/50 px-3 py-1 text-center text-xs text-rose-100/80 ring-1 ring-rose-50/15">
-      {claimText} — väntar på att alla svarar.
+      {t.friends.play.claimWaiting({ text: claimText })}
     </p>
   )
 
   const lamnaDialog = visaLamna && (
     <Dialog onClose={() => setVisaLamna(false)} className="w-full max-w-sm p-6">
-      <h2 className="text-lg font-semibold text-ink">Lämna bordet för gott?</h2>
+      <h2 className="text-lg font-semibold text-ink">{t.friends.play.leaveForGoodQuestion}</h2>
       <p className="mt-2 text-sm text-ink-soft">
-        En bot tar din stol (på publika bord kan en ny spelare hoppa in).
-        {!meta?.duArAgare && ' Bordets ägare godkänner först.'}
+        {t.friends.play.leaveText}
+        {!meta?.duArAgare && ` ${t.friends.play.leaveOwnerApproves}`}
       </p>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="secondary" onClick={() => setVisaLamna(false)}>
-          Avbryt
+          {t.common.cancel}
         </Button>
         <Button disabled={stolArbete} onClick={() => void lamnaBordet()}>
-          Lämna bordet
+          {t.friends.leaveTable}
         </Button>
       </div>
     </Dialog>
@@ -698,7 +701,7 @@ export function BordSpel({
           intro={
             reveal
               ? undefined
-              : 'Auktionen och de spelade korten följer med automatiskt. Under en pågående giv utelämnas dolda händer — bordskoden i giv-id:t gör att given ändå kan återskapas exakt.'
+              : t.friends.play.reportIntro
           }
         />
       )
@@ -716,16 +719,14 @@ export function BordSpel({
 
   const avslutaDialog = visaAvsluta && (
     <Dialog onClose={() => setVisaAvsluta(false)} className="w-full max-w-sm p-6">
-      <h2 className="text-lg font-semibold text-ink">Avsluta bordet?</h2>
-      <p className="mt-2 text-sm text-ink-soft">
-        Bordet stängs för alla som sitter här. Det går inte att ångra.
-      </p>
+      <h2 className="text-lg font-semibold text-ink">{t.friends.closeTableQuestion}</h2>
+      <p className="mt-2 text-sm text-ink-soft">{t.friends.closeTableText}</p>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="secondary" onClick={() => setVisaAvsluta(false)}>
-          Avbryt
+          {t.common.cancel}
         </Button>
         <Button disabled={avslutar} onClick={() => void avslutaBordet()}>
-          Avsluta bordet
+          {t.friends.closeTable}
         </Button>
       </div>
     </Dialog>
@@ -745,7 +746,7 @@ export function BordSpel({
           setVisaInfo(false)
         }}
         className={hornKnappKlass('vanner', 'text-lg')}
-        aria-label="Meny"
+        aria-label={t.friends.play.menu}
       >
         ⋮
       </button>
@@ -758,7 +759,7 @@ export function BordSpel({
           setVisaMeny(false)
         }}
         className={hornKnappKlass('vanner', 'text-sm')}
-        aria-label="Budgivningen och förra sticket"
+        aria-label={t.friends.play.infoAria}
       >
         i
       </button>
@@ -807,9 +808,9 @@ export function BordSpel({
             if (!utspel) return null
             return (
               <div className="flex items-center justify-center gap-2 rounded-xl bg-panel p-2 shadow-xl ring-1 ring-line">
-                <span className="text-xs font-medium text-ink-muted">Utspel:</span>
+                <span className="text-xs font-medium text-ink-muted">{t.friends.play.lead}</span>
                 <PlayingCard card={utspel.card} size="sm" />
-                <span className="text-xs text-ink-soft">av {SEAT_LABEL[utspel.seat]}</span>
+                <span className="text-xs text-ink-soft">{t.friends.play.bySeat({ seat: t.bridge.seats[utspel.seat] })}</span>
               </div>
             )
           })()}
@@ -824,10 +825,10 @@ export function BordSpel({
       <>
         <BidChip bid={`${contract.level}${STRAIN_CODE[contract.strain]}`} />
         {contract.doubled && <span className="text-sm font-bold text-rose-300">{contract.doubled}</span>}
-        <span>av {SEAT_LABEL[vridStolLabel(contract.declarer, minStol)]}</span>
+        <span>{t.friends.play.bySeat({ seat: t.bridge.seats[vridStolLabel(contract.declarer, minStol)] })}</span>
       </>
     ) : (
-      <span>Given passades ut</span>
+      <span>{t.friends.play.passedOut}</span>
     )
 
   /**
@@ -938,7 +939,7 @@ export function BordSpel({
       </Button>
     ) : (
       <ListChip tone="vanner">
-        <span className="text-xs text-rose-100/80">Bordets ägare startar nästa giv.</span>
+        <span className="text-xs text-rose-100/80">{t.friends.play.ownerStartsNext}</span>
       </ListChip>
     )
 
@@ -949,7 +950,7 @@ export function BordSpel({
         onClick={() => setVisaRapport(true)}
         className="text-[11px] font-medium text-rose-100/60 underline underline-offset-2 hover:text-rose-100/80"
       >
-        Kändes något fel? Rapportera given
+        {t.friends.play.reportLink}
       </button>
     </p>
   )
@@ -961,21 +962,21 @@ export function BordSpel({
     // Läge 1 (endast budgivning) har ingen poäng — genomgången är målet.
     const baraBudgivning = meta?.spelform === 'budgivning'
     const rubrik = baraBudgivning
-      ? 'Alla givar genomgångna!'
+      ? t.friends.play.allDealsReviewed
       : ni > de
-        ? 'Ni vann! 🎉'
+        ? t.friends.play.youWon
         : ni < de
-          ? 'De vann den här gången'
-          : 'Oavgjort!'
+          ? t.friends.play.theyWon
+          : t.friends.play.tie
     return (
       <Felt tone="vanner" className={`${rot} items-center justify-center`}>
         <div className="max-w-sm space-y-4 text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-300">
-            {baraBudgivning ? 'Budgivningen genomgången' : 'Bordet är färdigspelat'}
+            {baraBudgivning ? t.friends.play.biddingReviewed : t.friends.tableFinished}
           </p>
           <h1 className="text-3xl font-semibold text-rose-50">{rubrik}</h1>
           {!baraBudgivning && <p className="text-lg text-rose-100/80">{stallningRad(st)}</p>}
-          <Button onClick={() => navigate('/spela-med-vanner')}>Till Spela med vänner →</Button>
+          <Button onClick={() => navigate('/spela-med-vanner')}>{t.friends.toLobby}</Button>
         </div>
       </Felt>
     )
@@ -1026,7 +1027,11 @@ export function BordSpel({
               räknar (resonemangslagret, 2026-09-24) eller nästa hjärtslag driver. */}
           <TankerBricka
             tone="vanner"
-            text={auktion.toAct && arBotStol(auktion.toAct) && (redo || skickar) ? `${SEAT_LABEL[auktion.toAct]} tänker …` : null}
+            text={
+              auktion.toAct && arBotStol(auktion.toAct) && (redo || skickar)
+                ? t.friends.play.thinking({ seat: t.bridge.seats[auktion.toAct] })
+                : null
+            }
           />
         </div>
         <div className="mt-auto border-t border-rose-100/10 bg-red-950/25 px-2 pt-1.5 pb-[calc(0.25rem+env(safe-area-inset-bottom))]">
@@ -1042,7 +1047,7 @@ export function BordSpel({
               <HandFan hand={dinHand} flat />
             </>
           ) : (
-            <p className="py-6 text-center text-sm text-rose-100/60">Hämtar din hand …</p>
+            <p className="py-6 text-center text-sm text-rose-100/60">{t.friends.play.loadingHand}</p>
           )}
         </div>
         {narvaroOverlagg}
@@ -1073,9 +1078,9 @@ export function BordSpel({
       facit.hands,
       ordning,
       facit.contract,
-      sammaLinje ? 'som boken ✓' : 'jämför nedan',
-      <p className="text-xs text-rose-100/80">{sammaLinje ? 'Ni bjöd som 2/1-boken ✓' : 'Jämförelsen nedan'}</p>,
-      `Giv ${lage.giv} av ${givar} · budgivningen klar`,
+      sammaLinje ? t.friends.play.likeBookShort : t.friends.play.compareBelowShort,
+      <p className="text-xs text-rose-100/80">{sammaLinje ? t.friends.play.likeBook : t.friends.play.compareBelow}</p>,
+      t.friends.play.dealBiddingDone({ giv: lage.giv, givar }),
     )
     return (
       <SpelbordRam
@@ -1088,7 +1093,7 @@ export function BordSpel({
         ost={hander.ost}
         board={lage.board}
         vulnerability={auktion.vulnerability}
-        list={nastaGivKnapp(sista ? 'Avsluta genomgången →' : 'Nästa giv →')}
+        list={nastaGivKnapp(sista ? t.friends.play.finishReview : t.friends.play.nextDeal)}
         underList={
           <>
             {felRad}
@@ -1096,19 +1101,19 @@ export function BordSpel({
             {/* Jämförelsen: er budgivning sida vid sida med motorns linje — som
                 en rad UNDER listen (full bredd), aldrig inklämd mellan högarna. */}
             <div className="mx-auto mb-1.5 flex w-full max-w-sm flex-col gap-2 rounded-2xl bg-red-950/50 p-3 ring-1 ring-rose-50/15">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-100/60">Er budgivning</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-100/60">{t.friends.play.yourBidding}</p>
               <AuctionGrid calls={spelad} dealer={auktion.dealer} vulnerability={auktion.vulnerability} explanations="full" dense />
               {sammaLinje ? (
-                <p className="text-center text-xs font-medium text-gold-200">Ni bjöd precis som 2/1-boken. ✓</p>
+                <p className="text-center text-xs font-medium text-gold-200">{t.friends.play.exactlyLikeBook}</p>
               ) : (
                 <>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-100/60">Motorns linje</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-100/60">{t.friends.play.engineLine}</p>
                   <AuctionGrid calls={linje} dealer={auktion.dealer} vulnerability={auktion.vulnerability} explanations="full" dense />
                 </>
               )}
             </div>
             <p className="hidden px-4 pb-1 text-center text-xs text-rose-50/90 sm:block">
-              Giv {lage.giv} av {givar} · budgivningen klar
+              {t.friends.play.dealBiddingDone({ giv: lage.giv, givar })}
             </p>
             {rapporteraLank}
           </>
@@ -1153,14 +1158,14 @@ export function BordSpel({
       ? { ...klar.contract, declarer: vridStolLabel(klar.contract.declarer, minStol) }
       : { declarer: 'S', strain: 'NT', level: 1 }
     const kontrakt = klar.passadUt ? null : klar.contract
-    const resultat = kontrakt ? `${klar.declarerTricks} stick · ${poang >= 0 ? `Ni +${poang}` : `De +${-poang}`}` : null
+    const resultat = kontrakt ? t.friends.play.result({ tricks: klar.declarerTricks, poang }) : null
     const hander = uppvandning(
       klar.hands,
       ordning,
       kontrakt,
       resultat,
       resultat ? <p className="text-sm text-rose-100/80">{resultat}</p> : null,
-      `Giv ${lage.giv} av ${givar} · Ställning: ${stallningRad(klar.stallning)}`,
+      t.friends.play.dealStanding({ giv: lage.giv, givar, standing: stallningRad(klar.stallning) }),
     )
     return (
       <SpelbordRam
@@ -1175,10 +1180,10 @@ export function BordSpel({
         vulnerability={auktion.vulnerability}
         list={
           <>
-            {nastaGivKnapp(sista ? 'Se slutresultatet →' : 'Nästa giv →')}
+            {nastaGivKnapp(sista ? t.friends.play.seeFinalResult : t.friends.play.nextDeal)}
             {genomgang && (
               <button type="button" onClick={() => setVisaGenomgang(true)} className={listKnappKlass('vanner')}>
-                Genomgång av given →
+                {t.friends.play.reviewDeal}
               </button>
             )}
           </>
@@ -1189,14 +1194,14 @@ export function BordSpel({
             {vantarRad}
             {klar.claim && (
               <p className="px-4 pb-1.5 text-center text-xs text-rose-100/75">
-                Claim: spelföraren tog resten av sticken utan spel ({klar.claim.total} stick totalt).
+                {t.friends.play.claimDone({ total: klar.claim.total })}
               </p>
             )}
             {klar.dd && kontrakt && (
               <DdFacitRad dd={klar.dd} contract={kontrakt} declarerTricks={klar.declarerTricks} className="px-4 pb-1.5 text-center text-xs" />
             )}
             <p className="hidden px-4 pb-1 text-center text-xs text-rose-50/90 sm:block">
-              Giv {lage.giv} av {givar} · Ställning: {stallningRad(klar.stallning)}
+              {t.friends.play.dealStanding({ giv: lage.giv, givar, standing: stallningRad(klar.stallning) })}
             </p>
             {rapporteraLank}
           </>
@@ -1300,7 +1305,7 @@ export function BordSpel({
       <ListChip tone="vanner">
         <BidChip bid={kontraktText} />
         {st.contract.doubled && <span className="text-sm font-bold text-red-400">{st.contract.doubled}</span>}
-        <span className="text-xs text-rose-100/70">av {SEAT_LABEL[st.contract.declarer]}</span>
+        <span className="text-xs text-rose-100/70">{t.friends.play.bySeat({ seat: t.bridge.seats[st.contract.declarer] })}</span>
         {/* key = antal stick → pulsen spelas om per bokfört stick (etapp C). */}
         <span
           key={st.tricksNS + st.tricksEW}
@@ -1312,16 +1317,16 @@ export function BordSpel({
                 : 'stick-puls-de'
           }`}
         >
-          Stick: Ni {st.tricksNS} – De {st.tricksEW}
+          {t.friends.play.tricks({ ni: st.tricksNS, de: st.tricksEW })}
         </span>
-        <span className="text-xs text-rose-100/55">mål {behover}</span>
+        <span className="text-xs text-rose-100/55">{t.friends.play.target({ n: behover })}</span>
       </ListChip>
       <span className={`rounded-lg ${RAM_TON.vanner.chip} px-2.5 py-1 text-xs font-semibold text-rose-50 ring-1 ring-gold-400/25`}>
-        Giv {lage.giv}/{givar} · {stallningRad(lage.stallning)}
+        {t.friends.play.dealShort({ giv: lage.giv, givar, standing: stallningRad(lage.stallning) })}
       </span>
       {kanHoppaTillResultat && (
         <button type="button" onClick={hoppaTillResultat} className={listKnappKlass('vanner')}>
-          Hoppa till resultat →
+          {t.friends.play.skipToResult}
         </button>
       )}
     </>
@@ -1336,7 +1341,7 @@ export function BordSpel({
       {vantarRad}
       {jagArDummy && (
         <p className="px-4 pb-1.5 text-center text-xs text-rose-50/90">
-          Du är träkarl — din partner (spelföraren) spelar dina kort.
+          {t.friends.play.youAreDummy}
         </p>
       )}
     </>

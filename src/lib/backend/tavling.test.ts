@@ -5,12 +5,12 @@
 import { describe, test, expect } from 'vitest'
 import type { Card, Suit, Rank } from '../../types/bridge'
 import {
-  behöverSkickasOm,
+  behoverSkickasOm,
   enhetText,
   formTitel,
   givTal,
   inskickUrFramsteg,
-  slåIhopFramsteg,
+  slaIhopFramsteg,
   talText,
   tavlingFromResponse,
   type DinInskick,
@@ -121,7 +121,7 @@ function lokalRad(board: number, kontrakt?: GivKontrakt | null): GivResultat {
 describe('slåIhopFramsteg — lokalt framsteg + serverns inskick', () => {
   test('en server-giv som saknas lokalt läggs till som godkänd stub', () => {
     const server: DinInskick[] = [{ board: 5, kontrakt: KONTRAKT_4S }]
-    const ut = slåIhopFramsteg([], server)
+    const ut = slaIhopFramsteg([], server)
     expect(ut).toHaveLength(1)
     expect(ut[0].board).toBe(5)
     expect(ut[0].inskickStatus).toBe('godkand')
@@ -134,7 +134,7 @@ describe('slåIhopFramsteg — lokalt framsteg + serverns inskick', () => {
   test('backfillar kontrakt på en lokal rad som saknar det (äldre "—"-giv)', () => {
     const lokala = [lokalRad(3, undefined)]
     const server: DinInskick[] = [{ board: 3, kontrakt: KONTRAKT_3NT }]
-    const ut = slåIhopFramsteg(lokala, server)
+    const ut = slaIhopFramsteg(lokala, server)
     expect(ut).toHaveLength(1)
     expect(ut[0].kontrakt).toEqual(KONTRAKT_3NT)
     // Lokala fält (auktion/kort) bevaras — bara kontraktet fylldes på.
@@ -145,30 +145,30 @@ describe('slåIhopFramsteg — lokalt framsteg + serverns inskick', () => {
   test('skriver ALDRIG över ett kontrakt som redan finns lokalt', () => {
     const lokala = [lokalRad(3, KONTRAKT_4S)]
     const server: DinInskick[] = [{ board: 3, kontrakt: KONTRAKT_3NT }]
-    const ut = slåIhopFramsteg(lokala, server)
+    const ut = slaIhopFramsteg(lokala, server)
     expect(ut[0].kontrakt).toEqual(KONTRAKT_4S)
   })
 
   test('utpassad server-giv (kontrakt null) backfillas inte över befintligt, men sätts på stub', () => {
-    const ut = slåIhopFramsteg([], [{ board: 7, kontrakt: null }])
+    const ut = slaIhopFramsteg([], [{ board: 7, kontrakt: null }])
     expect(ut[0].kontrakt).toBeNull()
   })
 
   test('server utan kontrakt-fält ger en stub utan kontrakt (visas "—")', () => {
-    const ut = slåIhopFramsteg([], [{ board: 8 }])
+    const ut = slaIhopFramsteg([], [{ board: 8 }])
     expect(ut[0].board).toBe(8)
     expect('kontrakt' in ut[0]).toBe(false)
   })
 
   test('behåller lokal null (utpassad) och backfillar inte över den', () => {
     const lokala = [lokalRad(2, null)]
-    const ut = slåIhopFramsteg(lokala, [{ board: 2, kontrakt: KONTRAKT_4S }])
+    const ut = slaIhopFramsteg(lokala, [{ board: 2, kontrakt: KONTRAKT_4S }])
     expect(ut[0].kontrakt).toBeNull()
   })
 
   test('tomt serversvar → lokala rader oförändrade (bakåtkompatibelt)', () => {
     const lokala = [lokalRad(1, KONTRAKT_4S), lokalRad(2, KONTRAKT_3NT)]
-    const ut = slåIhopFramsteg(lokala, [])
+    const ut = slaIhopFramsteg(lokala, [])
     expect(ut.map((r) => r.board)).toEqual([1, 2])
     expect(ut[0].kontrakt).toEqual(KONTRAKT_4S)
   })
@@ -179,7 +179,7 @@ describe('slåIhopFramsteg — lokalt framsteg + serverns inskick', () => {
       { board: 4, kontrakt: KONTRAKT_4S }, // finns lokalt
       { board: 1, kontrakt: KONTRAKT_3NT }, // ny från annan enhet
     ]
-    const ut = slåIhopFramsteg(lokala, server)
+    const ut = slaIhopFramsteg(lokala, server)
     expect(ut.map((r) => r.board)).toEqual([1, 2, 4])
   })
 })
@@ -209,11 +209,11 @@ describe('inskickUrFramsteg / behöverSkickasOm — tappade inskick skickas om',
   })
   test('bara fel/utan svar skickas om — serverns utfall är slutgiltiga', () => {
     const komplett = { ...bas, history: [], plays: kort, declarerTricks: 10 }
-    expect(behöverSkickasOm({ ...komplett, inskickStatus: 'fel' })).toBe(true)
-    expect(behöverSkickasOm({ ...komplett })).toBe(true)
-    expect(behöverSkickasOm({ ...komplett, inskickStatus: 'godkand' })).toBe(false)
-    expect(behöverSkickasOm({ ...komplett, inskickStatus: 'avvisad' })).toBe(false)
-    expect(behöverSkickasOm({ ...bas, inskickStatus: 'fel' })).toBe(false)
+    expect(behoverSkickasOm({ ...komplett, inskickStatus: 'fel' })).toBe(true)
+    expect(behoverSkickasOm({ ...komplett })).toBe(true)
+    expect(behoverSkickasOm({ ...komplett, inskickStatus: 'godkand' })).toBe(false)
+    expect(behoverSkickasOm({ ...komplett, inskickStatus: 'avvisad' })).toBe(false)
+    expect(behoverSkickasOm({ ...bas, inskickStatus: 'fel' })).toBe(false)
   })
 })
 
