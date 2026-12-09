@@ -24,7 +24,7 @@ import { forcingOf, isAlertRule, ruleInfo } from './rules'
 import { PUPPET } from './responses-2nt'
 import { LÅGFÄRGSKRAV, LÅGFÄRGSKRAV_SVAR } from './responses-nt'
 import { senCueLage } from './sen-cue-continuations'
-import { inklivEfter2cSvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstord } from './stort-som-ostort'
+import { inklivEfter2cSvar, konstgjordaSangsvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstord } from './stort-som-ostort'
 import { cueRaiseSequenceIn, cueRaiseSteg } from './cue-raise-sequence'
 
 /** Hur säker tolkningen är. Visas för användaren så hen vet hur mycket att lita på. */
@@ -2358,6 +2358,19 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
     return R('redubblaren: straffdubbling', `Straffdubbling — du redubblade (styrka, "vi äger given") och dubblar nu deras flykt till ${last.cb.level}${SYMBOL[last.cb.strain]}: längd med honnörer i ${doubledName}. Partnern passar.`)
   }
 
+  // (0b) DERAS KONSTGJORDA SVAR PÅ SANG (1NT–P–2♥–X, 2026-12-08): budet visar inte
+  //      färgen, så det finns inget att begära upplysning om — X:et visar färgen
+  //      själv (samma efter deras 1NT-inkliv, fast vår sida öppnat). Ej krav.
+  const konstgjorda = doubledIsOpp ? konstgjordaSangsvar(prior, last.seat) : []
+  const senast = prior.filter((c) => parseBid(c.bid)).pop()
+  if (senast && konstgjorda.includes(senast)) {
+    return {
+      text: `Dubbling av deras konstgjorda ${last.cb.level}${SYMBOL[last.cb.strain]} — visar längd och honnörer i ${doubledName}, ett bra utspel för partnern. Ingen upplysningsdubbling; partnern får passa.`,
+      confidence: 'trolig',
+      forcing: 'ej-krav',
+    }
+  }
+
   // (1) NEGATIV DUBBLING — partnern öppnade 1 i färg, motståndaren klev in, och
   //     detta är svararens FÖRSTA aktion. Visar 4+ i objuden högfärg (takeout).
   if (
@@ -2436,7 +2449,9 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
     const balancing = inBalancingSeat(prior)
     const bal = balancing ? ' i balansering' : ''
     const extra = balancing ? ' (lättare styrka, återöppnar budgivningen)' : ''
-    const kort = oppS.length >= 2 ? `kort i deras ${oppS.map((s) => NAME[s]).join(' och ')}` : `kort i ${doubledName} (högst tre)`
+    // Deras konstgjorda sangsvar är ingen visad färg: 1NT–2♥–2♠–X = kort i spader.
+    const äkta = oppS.filter((x) => prior.some((c) => SIDE[c.seat] !== SIDE[seat] && parseBid(c.bid)?.strain === x && !konstgjorda.includes(c)))
+    const kort = äkta.length >= 2 ? `kort i deras ${äkta.map((s) => NAME[s]).join(' och ')}` : `kort i ${doubledName} (högst tre)`
     // Både den direkta/balanserande upplysningsdubblingen och den responsiva (mot
     // motståndarnas höjning efter partnerns dubbling) är krav 1 rond + alert —
     // registrets 'upplysningsdubbling' bär den kravnivån och alerten.

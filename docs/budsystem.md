@@ -3210,6 +3210,11 @@ vad X:et lovade), på **3-läget bara med substans** (12+ hp eller 7+ kort).
 andra sidan **passar** partnerns naturliga flykt över vår dubbling (den är till
 spel) — förr "tvingade" ett felläst rondkrav fram 3♣/3♠ ur catch-allen.
 
+**X av deras konstgjorda svar på sang** (1NT–P–2♣/2♦/2♥/2♠–**X**, även 2NT-svaren,
+Texas och efter deras sanginkliv) visar **längd och honnörer i den dubblade färgen**.
+Ingen upplysningsdubbling, ej krav. Detsamma gäller X av svaret 2♦ på Stayman. X av
+den fullföljda överföringen (1NT–P–2♥–P–2♠–**X**) är upplysning: kort i spader.
+
 ### 7.7 Mot konventionella och svaga öppningar
 **Advancern över partnerns 3-lägesinkliv (ej hopp) över deras svaga tvåa**
 (ägarbeslut 2026-09-25, sunt förnuft-svepet frö 20290669: Väst 2♠, Nord 3♣,
@@ -4138,6 +4143,9 @@ partnern har visat renons i trumf. Bara ärlig information: egen hand och egna
 bud. Facit `play-bot-felrapport-134.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-08 — förklaringen av X på konstgjorda sangsvar (§7.6):** "längd och
+  honnörer i färgen" i stället för upplysnings-, negativ eller återöppningsdubbling.
+  Facit `auction-x-sangsvar.test.ts`.
 - **2026-12-08 — fem hål ur felrapporterna:** negativ-dubblarens slamport (§7.4) ·
   öppnarens svar på 5-5-inbjudan och deras X efter 1NT-svaret (§4.3) · hela systemet
   efter direkt 1NT-inkliv (§7.1) · den kooperativa dubblingens förklaring säger

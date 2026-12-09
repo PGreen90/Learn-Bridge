@@ -61,9 +61,9 @@ EFTER etapp 1–3 (som ligger i NU/NÄST):
   (samtyckesregler = ägarfrågor) · per-kort-DD (`docs/bord-plan.md` "Medvetet
   utanför v1").
 
-### Ur de fem hålen (2026-12-08) — sett, inte lagat
-- Förklaringen av deras X på vår 1NT-svarares konstgjorda bud (1NT–P–2♥–X, 1NT–P–2♣–X) säger
-  "upplysningsdubbling, kort i färgen"; efter 1NT i balansering "negativ dubbling".
+### Utspel efter partnerns X av ett konstgjort sangsvar (2026-12-08) — sett, inte byggt
+- 1NT–P–2♥–X visar hjärter (§7.6), men boten som ska spela ut räknar hjärter som motståndarnas
+  bjudna färg och undviker den (`analyzeAuctionForLead`). Bottarna bjuder aldrig X:et själva.
 
 ### Ur bevaka-översynen 2026-10-06 — kända hål utan giv (ingen vakt möjlig än)
 Flyttade från `docs/bevaka.md` när listan gjordes om till en vakt (bara rader

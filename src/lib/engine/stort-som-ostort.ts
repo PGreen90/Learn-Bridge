@@ -76,3 +76,23 @@ export function sangsvarXSomPass(history: ResolvedCall[]): ResolvedCall[] | null
   if (!deras.length || deras.some((c) => c.bid !== 'X') || rest.some((c) => c.bid === 'XX')) return null
   return history.map((c) => (deras.includes(c) ? ({ ...c, bid: 'P' as Bid }) as ResolvedCall : c))
 }
+
+/**
+ * Sidans KONSTGJORDA svar på sin egen naturliga sang (Stayman/Puppet, överföring,
+ * lågfärgsfråga, Texas), och Stayman-svarets 2♦/3♦ ("ingen högfärg" resp. Puppet):
+ * buden vars färg INTE är bjuden på riktigt. `sida` = en av stolarna som bjöd
+ * sang. Sangen = sidans första bud: 1NT (öppning eller inkliv) eller 2NT (öppning
+ * eller inkliv över en öppning på 2-läget; över 1-läget är 2NT ovanlig). Bara när
+ * nästa hand passade sangen. Tom lista = inget sådant.
+ */
+export function konstgjordaSangsvar(history: ResolvedCall[], sida: Seat): ResolvedCall[] {
+  const öppning = history.find((c) => isBid(c.bid))
+  const i = history.findIndex((c) => same(c.seat, sida) && c.bid !== 'P')
+  const [sang, p1, svar, p2, återbud] = i < 0 ? [] : history.slice(i)
+  if (!öppning || !sang || p1?.bid !== 'P' || !svar) return []
+  const ett = sang.bid === '1NT'
+  if (!ett && !(sang.bid === '2NT' && (öppning === sang || öppning.bid[0] !== '1'))) return []
+  if (!(ett ? ['2C', '2D', '2H', '2S', '4D', '4H'] : ['3C', '3D', '3H', '3S', '4D', '4H']).includes(svar.bid)) return []
+  const nej = svar.bid === (ett ? '2C' : '3C') && p2?.bid === 'P' && återbud?.bid === (ett ? '2D' : '3D')
+  return nej ? [svar, återbud] : [svar]
+}
