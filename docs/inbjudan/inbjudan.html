@@ -1,0 +1,135 @@
+<!doctype html>
+<!-- A4-inbjudan till rebidz (omgjord 2026-12-09: mindre text, filmen bär förklaringen).
+     Källa till inbjudan.pdf. Ny PDF:
+       msedge --headless=new --allow-file-access-from-files --no-pdf-header-footer
+              --print-to-pdf=inbjudan.pdf inbjudan.html
+     Form: mörkgrön ruta överst (med marginal runt, så vanliga skrivare klarar den),
+     ljust papper under. QR-koden står på gränsen mellan dem. -->
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Inbjudan till rebidz</title>
+<style>
+@font-face { font-family: Fraunces; src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2); font-weight: 100 900; }
+@font-face { font-family: Inter; src: url(../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2); font-weight: 100 900; }
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --natt: #031510; --filt: #064e3b; --filt-ljus: #0b6b50;
+  --guld: #c39a33; --guld-ljus: #e2c472; --guld-mork: #8a6a1c;
+  --text: #0b1f19; --text-mjuk: #3d5249; --linje: #d9e3dd; --papper-2: #eef3ef;
+  --spader: #0f172a; --hjarter: #dc2626; --ruter: #ea580c; --klover: #15803d;
+}
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { width: 210mm; height: 296.5mm; padding: 9mm; background: #fff; color: var(--text);
+  font: 400 11.5pt/1.45 Inter, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+.serif { font-family: Fraunces, serif; }
+
+/* ── Den mörka rutan ─────────────────────────────── */
+.filt { position: relative; height: 148mm; border-radius: 6mm; padding: 13mm 14mm 0;
+  color: #fff; background:
+    radial-gradient(120% 90% at 18% 0%, var(--filt-ljus) 0%, var(--filt) 48%, var(--natt) 100%); }
+.marke { display: flex; align-items: center; gap: 2.2mm; font: 600 17pt/1 Fraunces, serif; letter-spacing: -.02em; }
+.marke svg { width: 5.6mm; height: 6.6mm; }
+.marke b { color: var(--guld-ljus); font-weight: inherit; }
+.filt h1 { margin-top: 15mm; font: 600 40pt/1.02 Fraunces, serif; letter-spacing: -.028em; max-width: 150mm; }
+.filt h1 span { display: block; color: var(--guld-ljus); }
+.filt .under { margin-top: 5mm; font-size: 13pt; color: #cfe8dd; max-width: 92mm; }
+
+/* Kortraden: fyra ess, platt och lätt överlappande */
+.kortrad { position: absolute; left: 14mm; bottom: 13mm; display: flex; }
+.kort { width: 21mm; height: 30mm; margin-right: -6mm; border-radius: 1.8mm; background: #fff;
+  box-shadow: 0 1.2mm 3mm rgba(0,0,0,.35); position: relative; transform-origin: 50% 120%; }
+.kort:nth-child(1) { transform: rotate(-9deg); } .kort:nth-child(2) { transform: rotate(-3deg); }
+.kort:nth-child(3) { transform: rotate(3deg); } .kort:nth-child(4) { transform: rotate(9deg); }
+.kort i { position: absolute; left: 1.6mm; top: 1.3mm; font: 600 9.5pt/1 Fraunces, serif; font-style: normal; }
+.kort i svg { display: block; width: 3mm; height: 3mm; margin-top: .6mm; }
+.kort > svg { position: absolute; left: 50%; top: 52%; width: 10mm; height: 10mm; transform: translate(-50%, -50%); }
+
+/* QR-kortet står på gränsen mellan filt och papper */
+.qr { position: absolute; right: 14mm; bottom: -27mm; width: 62mm; background: #fff; border-radius: 4mm;
+  padding: 5mm 5mm 4mm; box-shadow: 0 2mm 6mm rgba(3,21,16,.28); text-align: center; color: var(--text); }
+.qr img { display: block; width: 52mm; height: 52mm; }
+.qr p { margin-top: 3mm; font-weight: 650; font-size: 11pt; line-height: 1.25; }
+.qr p small { display: block; font-weight: 450; font-size: 9.5pt; color: var(--text-mjuk); }
+
+/* ── Papperet ────────────────────────────────────── */
+.papper { flex: 1; display: flex; flex-direction: column; padding: 11mm 5mm 0; }
+.gor { width: 104mm; display: grid; gap: 3.6mm; }
+.gor div { display: grid; gap: .8mm;
+  padding-bottom: 3.6mm; border-bottom: .25mm solid var(--linje); }
+.gor div:last-child { border-bottom: 0; padding-bottom: 0; }
+.gor h2 { font: 600 14.5pt/1.1 Fraunces, serif; color: var(--filt); letter-spacing: -.015em; }
+.gor p { color: var(--text-mjuk); font-size: 11pt; }
+
+.film { margin-top: 10mm; display: flex; align-items: center; gap: 4mm; }
+.film svg { width: 11mm; height: 11mm; flex: none; }
+.film strong { display: block; font: 600 14pt/1.2 Fraunces, serif; letter-spacing: -.01em; }
+.film span { color: var(--text-mjuk); font-size: 10.5pt; }
+
+.app { margin-top: auto; background: var(--papper-2); border-radius: 4mm; padding: 5.5mm 6mm; }
+.app h2 { font: 600 13.5pt/1.2 Fraunces, serif; letter-spacing: -.01em; margin-bottom: 2.5mm; }
+.app > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; font-size: 10.5pt; }
+.app b { display: block; font-weight: 650; }
+.app svg { width: 3.8mm; height: 3.8mm; vertical-align: -.7mm; margin: 0 .3mm; }
+
+footer { display: flex; justify-content: space-between; align-items: baseline; gap: 8mm;
+  padding: 4.5mm 1mm 0; font-size: 9.5pt; color: var(--text-mjuk); }
+footer b { font: 600 13pt/1 Fraunces, serif; color: var(--filt); white-space: nowrap; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="spader" d="M32 7 C 26 15, 11 26, 11 37 C 11 45, 18 49.5, 24.5 47.5 C 27.5 46.5, 29.5 44.5, 30.5 42 C 30 49, 27 54, 22.5 56.5 L 41.5 56.5 C 37 54, 34 49, 33.5 42 C 34.5 44.5, 36.5 46.5, 39.5 47.5 C 46 49.5, 53 45, 53 37 C 53 26, 38 15, 32 7 Z"/>
+    <path id="hjarter" d="M32 56 C 20 46, 8 36, 8 23.5 C 8 14.5, 14.5 8.5, 22 8.5 C 27 8.5, 30.5 11.5, 32 16 C 33.5 11.5, 37 8.5, 42 8.5 C 49.5 8.5, 56 14.5, 56 23.5 C 56 36, 44 46, 32 56 Z"/>
+    <path id="ruter" d="M32 5 L 53 32 L 32 59 L 11 32 Z"/>
+    <g id="klover"><circle cx="32" cy="18" r="11.5"/><circle cx="19" cy="35" r="11.5"/><circle cx="45" cy="35" r="11.5"/><path d="M29 36 C 29 47, 26.5 53, 22 57 L 42 57 C 37.5 53, 35 47, 35 36 Z"/></g>
+  </defs>
+</svg>
+
+<section class="filt">
+  <div class="marke"><svg viewBox="10 6 44 52"><use href="#spader" fill="var(--guld)"/></svg><span>re<b>bid</b>z</span></div>
+  <h1>Välkommen till rebidz. <span>Spela mer bridge.</span></h1>
+  <p class="under">Tävla, träna och spela med vänner. Gratis, i mobilen eller på datorn.</p>
+
+  <div class="kortrad" aria-hidden="true">
+    <div class="kort" style="color:var(--spader)"><i>A<svg viewBox="4 4 56 56"><use href="#spader" fill="currentColor"/></svg></i><svg viewBox="4 4 56 56"><use href="#spader" fill="currentColor"/></svg></div>
+    <div class="kort" style="color:var(--hjarter)"><i>A<svg viewBox="4 4 56 56"><use href="#hjarter" fill="currentColor"/></svg></i><svg viewBox="4 4 56 56"><use href="#hjarter" fill="currentColor"/></svg></div>
+    <div class="kort" style="color:var(--ruter)"><i>A<svg viewBox="4 4 56 56"><use href="#ruter" fill="currentColor"/></svg></i><svg viewBox="4 4 56 56"><use href="#ruter" fill="currentColor"/></svg></div>
+    <div class="kort" style="color:var(--klover)"><i>A<svg viewBox="4 4 56 56"><use href="#klover" fill="currentColor"/></svg></i><svg viewBox="4 4 56 56"><use href="#klover" fill="currentColor"/></svg></div>
+  </div>
+
+  <div class="qr">
+    <img src="qr-skapa-konto.svg" alt="QR-kod till rebidz.com, skapa konto">
+    <p>Skanna och skapa konto<small>Det är gratis</small></p>
+  </div>
+</section>
+
+<main class="papper">
+  <div class="gor">
+    <div><h2>Tävla</h2><p>Två tävlingar varje dag. Alla spelar samma givar.</p></div>
+    <div><h2>Träna</h2><p>Bud och motspel, med facit direkt.</p></div>
+    <div><h2>Spela med vänner</h2><p>Öppna ett bord. Datorn fyller tomma stolar.</p></div>
+  </div>
+
+  <div class="film">
+    <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="var(--filt)"/><path d="M18 14.5 L 30.5 22 L 18 29.5 Z" fill="var(--guld-ljus)"/></svg>
+    <div><strong>Se filmen Så funkar rebidz</strong><span>En minut. Finns i appen under ”Så funkar rebidz”.</span></div>
+  </div>
+
+  <section class="app">
+    <h2>Spara rebidz som app</h2>
+    <div>
+      <p><b>iPhone och iPad</b> Safari → Dela <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 6.5 12 3l4 3.5M8 10H5v11h14V10h-3"/></svg> → Lägg till på hemskärmen</p>
+      <p><b>Android</b> Chrome → meny <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg> → Installera app</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>rebidz utvecklas hela tiden. Hittat ett fel eller har en idé? Rapportera direkt i appen.</p>
+    <b>rebidz.com</b>
+  </footer>
+</main>
+</body>
+</html>

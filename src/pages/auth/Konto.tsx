@@ -3,7 +3,7 @@
 // ("radera allt", oåterkalleligt).
 
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { Panel } from '../../components/Panel'
 import { Button } from '../../components/Button'
@@ -123,6 +123,19 @@ export function Konto() {
           />
         </div>
       </Panel>
+
+      {/* Nya medlemmar landar här efter bekräftelsemejlet (AuthCallback) —
+          filmen "Så funkar rebidz" visar appen på en minut (2026-12-09). */}
+      <Link
+        to="/om"
+        className="focus-ring flex items-center gap-3 rounded-2xl bg-emerald-50/60 px-4 py-3 text-sm ring-1 ring-emerald-600/20 transition-colors hover:bg-emerald-50 dark:bg-emerald-950/40 dark:ring-emerald-50/10 dark:hover:bg-emerald-950/60"
+      >
+        <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white">▶</span>
+        <span>
+          <span className="block font-semibold text-ink">Ny på rebidz? Se filmen</span>
+          <span className="block text-ink-soft">Så funkar rebidz – på en minut</span>
+        </span>
+      </Link>
 
       <div className="flex items-center justify-between gap-3">
         <Button variant="secondary" onClick={onExport} disabled={busy}>

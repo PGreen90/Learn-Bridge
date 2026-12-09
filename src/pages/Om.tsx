@@ -35,6 +35,26 @@ export function Om() {
         Träna, spela och tävla i bridge — direkt i webbläsaren, gratis.
       </PageHeader>
 
+      {/* Filmen "Så funkar rebidz" (2026-12-09): en minut, stående, med tal.
+          Ligger i public/video och precachas inte av service workern (bara
+          js/css/html/bilder) — den hämtas först när någon trycker play. */}
+      <Panel>
+        <h2 className="mb-1 text-lg font-semibold">Se filmen – en minut</h2>
+        <p className="mb-3 text-sm text-ink-soft">
+          Allt det viktigaste på rebidz, visat i appen.
+        </p>
+        <video
+          controls
+          playsInline
+          preload="none"
+          poster="/video/sa-funkar-rebidz.jpg"
+          aria-label="Film: Så funkar rebidz"
+          className="mx-auto block aspect-[9/16] w-full max-w-[18rem] rounded-2xl bg-emerald-950 shadow-lg"
+        >
+          <source src="/video/sa-funkar-rebidz.mp4" type="video/mp4" />
+        </video>
+      </Panel>
+
       <Panel>
         <h2 className="mb-2 text-lg font-semibold">Det viktigaste först</h2>
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-soft">

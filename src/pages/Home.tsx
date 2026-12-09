@@ -375,7 +375,7 @@ export function Home() {
             nås från sidfoten på alla sidor. */}
         <p className="text-sm text-emerald-100">
           <Link to="/om" className={TEXTLANK}>
-            Så funkar rebidz
+            <span aria-hidden>▶ </span>Så funkar rebidz
           </Link>
           {' · '}
           <Link to="/sa-bjuder-rebidz" className={TEXTLANK}>
