@@ -263,10 +263,9 @@ med (fler längder är en beslutsgrind senare). **Detaljplanen = etapp 2 i
 Capacitor wrappar den befintliga webbappen till riktiga appar. Hårda avgifter:
 Apple 99 USD/år, Google 25 USD engångs. PWA:n finns redan som brygga.
 
-### Fas 5 — Engelska (andra språket)
-Hela gränssnittet + budsystem-boken på engelska. Stort eget spår (boken är
-appens största text). Tas när svenska basen bär — men skriv redan nu ny
-UI-text så att den är lätt att lyfta ut (inga hopklistrade meningsfragment).
+### Fas 5 — Engelska (andra språket) — NU sedan 2026-12-09
+Hela gränssnittet + budsystem-boken på engelska, förberett för fler språk.
+Planen (målbild, arkitektur, etapper, grindbeslut) bor i `docs/sprak-plan.md`.
 
 ### Fas 6 — Realtidsbord (BBO-modellen)
 Riktiga bord där människor spelar med/mot varandra live — inklusive ägarens

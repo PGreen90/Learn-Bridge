@@ -1,0 +1,281 @@
+# Språkplanen — rebidz på engelska, och redo för fler språk
+
+> **Ägarbeslut 2026-12-09:** projekt engelska startar som NU. Engelska först;
+> fler språk senare (vilka är inte bestämt). Det här dokumentet är **planen** —
+> inget är byggt. Varje etapp slutar i en grind där Claude stannar, visar läget
+> och tar besluten med ägaren (samma arbetssätt som `beslut-b-plan.md`).
+> Ersätter "Fas 5" i `konkurrensplan.md` och raden "Engelska som andra språk" i
+> `senare.md`.
+
+---
+
+## 1. Målbilden — så ser det ut när det är klart
+
+**För en engelsk besökare:**
+- Hen öppnar rebidz.com och möts **direkt av engelska** — appen läser
+  webbläsarens språk. Svensk webbläsare → svenska, allt annat → engelska.
+- Hela appen är engelsk: menyn, spelbordet, budlådan, budförklaringarna,
+  budhjälpens resonemang, bottarnas motiveringar, tävlingarna, topplistorna,
+  "Play with friends", träningen, motspelet, kontosidorna, e-posten och
+  **systemboken** (Bidding system-sidan).
+- **Inget halvsvenskt.** Engelska slås inte på för allmänheten förrän hela flödet
+  är engelskt. Ett gränssnitt som byter språk mitt i en mening är sämre än inget.
+
+**Språkväljaren (där den syns):**
+- **Inställningar** får en ny första rad: **Språk / Language** med knapparna
+  `Svenska` · `English` — samma utseende som "Läge" (ljust/mörkt) i dag.
+  Byter direkt, utan omladdning.
+- **Inloggning och Registrera** får en liten länk högst upp ("English" /
+  "Svenska"), eftersom en ny användare börjar där och inte hittat
+  Inställningar än.
+- **Inga flaggor.** Flaggor betyder länder, inte språk (engelska är inte "UK"),
+  och de skalar dåligt till fler språk. Språkets eget namn i stället.
+- Inloggad användare: valet sparas också på **kontot** — samma språk på mobil
+  och dator, och servern vet vilket språk e-post (och senare pushnotiser) ska ha.
+
+**Det som INTE ändras:**
+- Adressen: rebidz.com, samma sidadresser (`#/motspel` osv.) på alla språk —
+  adresserna är interna nycklar, inte text. Delade länkar fungerar oavsett språk.
+- Tävlingarna: samma givar och **samma topplista** för alla språk. En svensk och
+  en engelsk spelare tävlar mot varandra.
+- Bottarnas namn (Gunnar52, Lasse68, Emma03), spelarnas egna namn.
+- Kortsymbolerna och valörbokstäverna — appen visar redan A K Q J.
+- Budsystemet: samma 2/1, samma motor, samma beslut. Bara orden byts.
+
+---
+
+## 2. Läget i dag (kartlagt 2026-12-09)
+
+Var den svenska texten bor, ungefär i storleksordning:
+
+| Del | Var | Storlek / anmärkning |
+|---|---|---|
+| **Systemboken** | `docs/budsystem.md`, renderas live på Budsystem-sidan | appens största text (`wc -l docs/budsystem.md`) |
+| **Motorns texter** | budförklaringar i `auction-meaning.ts`, beslutsförklaringar i `auction-decide.ts` och fortsättningsmodulerna, bottarnas spelmotiveringar i `play-bot.ts`, träning/motspel i `traning.ts`/`speltraning.ts` | den största koddelen — mallsträngar med färg/hp inbakat |
+| **Sidor och komponenter** | `src/pages/`, `src/components/`, t.ex. menyn i `Layout.tsx`, `Settings.tsx` | rak text, lättast att flytta |
+| **Servern** | `api-src/` (t.ex. `bord.ts`) skickar felmeddelanden som svensk text (`fel: '…'`) | ska bli felkoder |
+| **Nyheterna** | `src/lib/nyheter.ts` | ny text skrivs på båda språken framåt |
+| **Juridik** | `Integritet.tsx`, `Villkor.tsx` | engelsk version kräver ägarens godkännande |
+| **Utanför koden** | Supabase e-postmallar (bekräfta konto, glömt lösenord), PWA-namnet i `vite.config.ts`, `index.html` (`lang="sv"`), filmen | var för sig |
+
+Rad-räkning av kodrader som bär svensk text i strängar (grov övre gräns — fångar
+även en del kommentarer):
+
+```
+git ls-files 'src/*.ts' 'src/*.tsx' 'api-src/*.ts' | grep -vE '\.test\.|\.probe\.' | xargs grep -hcE "['\"\`][^'\"\`]*[åäöÅÄÖ]" | awk '{s+=$1} END {print s}'
+```
+
+**Bra utgångsläge:** valörerna är redan A K Q J (`handText.ts`), buden visas
+redan som `NT`/`Pass`/`Dbl`/`Redbl` (`BidLabel.tsx`), och regelnamnen (`rule`)
+är interna nycklar som aldrig behöver översättas.
+**Svårare:** motorns förklaringar är byggda som svenska mallsträngar mitt i
+logiken, och boken är levande — den ändras vid varje regeländring.
+
+---
+
+## 3. Arkitekturen — hur språken byggs in
+
+### 3.1 En egen, typad textkatalog (ingen ny npm-modul)
+Samma linje som vår egen DDS-lösare: liten, egen, utan beroenden.
+- En katalog per språk i en ny mapp `src/i18n/`: en svensk och en engelsk fil,
+  plus en liten kärna (aktivt språk, hook för React, hjälpare för tal och datum).
+- **Svenskan är källan.** Den engelska filen måste ha **exakt samma nycklar** —
+  TypeScript kräver det. En saknad översättning blir ett **kompileringsfel**,
+  och `npx tsc` ligger redan i deploygrinden. Ingen engelsk användare kan alltså
+  någonsin få se en saknad text.
+- **Hela meningar med platshållare**, aldrig hopklistrade bitar:
+  `'{färg} — fyra kort i partnerns nya färg, 10–12 hp. Ej krav.'` blir en
+  funktion med parametrar per språk. Ordföljden får skilja mellan språk.
+- **Plural** via webbläsarens inbyggda `Intl.PluralRules` (1 trick / 2 tricks),
+  **tal och datum** via `Intl` med det aktiva språket. Ingen handskriven
+  "s"-logik.
+
+### 3.2 Motorns texter — förklaringen skapas på det aktiva språket
+Motorn räknar fram förklaringen när budet görs (i webbläsaren, ibland i en
+webworker). Där mallsträngen står i dag anropas i stället katalogen med samma
+parametrar. Motorn får veta språket vid start (webworkers får det med i
+meddelandet). Logiken, regelnamnen och alla beslut rörs inte.
+- **Tester:** alla befintliga tester körs på svenska som i dag (inga ändrade
+  facit). Svepriggen för budförklaringar får ett engelskt läge som kör tusentals
+  givar och larmar om en förklaring innehåller å/ä/ö, `undefined` eller en tom
+  platshållare.
+
+### 3.3 Servern skickar koder, inte meningar
+`api-src/` slutar skicka svenska felmeningar. Den skickar en kod
+(`'redan-vid-bord'`) och klienten översätter. Vid vänner-bordet kan då en
+svensk och en engelsk spelare sitta vid samma bord och var och en se sitt
+språk. Det gamla textfältet ligger kvar under övergången, så gamla klienter
+inte går sönder.
+
+### 3.4 Boken — en bok per språk, och de kan inte glida isär
+- `docs/budsystem.md` förblir den svenska boken; den engelska blir
+  `docs/budsystem.en.md` med **samma paragrafnummer** (§4.3b är §4.3b på båda).
+- **Paritetsvakten** (ny del av dokumentvakten, i deploygrinden): båda böckerna
+  måste ha samma §-rubriker i samma ordning. En regeländring som bara skrivs in
+  på svenska stoppar alltså publiceringen.
+- **Arbetsregeln ändras:** varje regeländring skrivs in i BÅDA böckerna. Det är
+  den största långsiktiga kostnaden i hela projektet (se §7) — Claude skriver
+  båda, ägaren läser den svenska som i dag.
+
+### 3.5 Förberett för fler språk (utan att veta vilka)
+- **En lista med språk på ett ställe** (kod + eget namn): `sv` Svenska,
+  `en` English. Ett nytt språk = en rad i listan + en katalogfil + en bok.
+  Språkväljaren, detekteringen och kontot läser listan.
+- **Engelska är reservspråket.** Svenska och engelska måste vara kompletta
+  (kompileringsfel annars). Ett framtida tredje språk får vara ofullständigt
+  under bygget — saknad text visas då på engelska — och slås på för
+  allmänheten först när det är komplett.
+- **Bridgeorden ligger i katalogen**, inte i koden: väderstrecken (N/Ö/S/V →
+  N/E/S/W), "Pass"/"Dbl", sang-förkortningen och — för framtiden —
+  valörbokstäverna (franska skriver R D V, tyska K D B). Engelska använder de
+  bokstäver appen redan visar.
+- **Pseudospråket** (endast för utvecklaren): ett låtsasspråk som visar varje
+  text förlängd med 40 % och med accenter (`[Ŝéťťîñĝš ~~~~]`). Det avslöjar på
+  en skärmdump både kvarglömd hårdkodad text (den syns som vanlig text) och
+  knappar som spricker när texten blir längre — tyska och finska är längre än
+  engelska. Det här är det viktigaste verktyget för "redo för fler språk".
+- **Spärrhaken** (ny vakt i testsviten): ingen ny fil får innehålla svensk
+  gränssnittstext utanför katalogen. Filer som inte är flyttade än står på en
+  undantagslista som bara får krympa. Så kan ingen ny hårdkodad svenska smyga
+  in medan vi flyttar ut den gamla.
+- **Medvetet utanför:** höger-till-vänster-språk (arabiska, hebreiska) skulle
+  kräva att hela layouten speglas — ett eget projekt om det någonsin blir
+  aktuellt. Vi förbereder inte för det nu.
+
+### 3.6 Vad som inte översätts
+Kodkommentarer, interna regelnamn, utvecklarverktyg (hålfinnaren, sonder),
+ägarrapporterna, alla `docs/` utom boken och snabbreferensen, felrapporterna på
+GitHub (Claude läser engelska rapporter lika bra). Bottarnas namn.
+
+---
+
+## 4. Etapperna
+
+Allt landar på `main` löpande, bakom en dold flagga: engelska syns bara med
+`?lang=en` i adressen eller pseudospråket — svenska användare märker inget
+förrän etapp 7. Ingen långlivad gren.
+
+### Etapp 0 — Grundbesluten och ordlistan (inget kod)
+- Grindbesluten i §5 tas.
+- **Ordlistan** `docs/ordlista-en.md`: den låsta översättningen av bridgeord och
+  appens egna namn (hp → HCP, utgångskrav → game forcing, inkliv → overcall,
+  upplysningsdubbling → takeout double, träkarl → dummy, spelförare → declarer,
+  sang → notrump, i zon → vulnerable, bricka → board, topplista → leaderboard,
+  Dagens tävling → ?, Veckans stjärntävling → ?). All översättning följer den, så
+  samma sak alltid heter samma sak.
+- **Grind:** ägaren godkänner ordlistan och produktnamnen.
+
+### Etapp 1 — Ramverket
+- Katalogkärnan, språklistan, detekteringen, språkväljaren i Inställningar,
+  `<html lang>` som följer språket, `Intl`-hjälparna, pseudospråket,
+  spärrhaken. Kontokolumnen för språk (ny migration).
+- Bevis: menyn och Inställningar fungerar på båda språken; pseudospråket visar
+  allt som är kvar att flytta.
+- **Grind:** ägaren provar språkbytet på telefonen.
+
+### Etapp 2 — Skalet
+- Allt runt spelet: menyn, startsidan, Om, Inställningar, konto- och
+  inloggningssidorna, dialogerna, felsidorna, felrapport/Tyck till, nyheterna
+  (nya poster på båda språken; äldre poster visas bara på svenska).
+- Servern: felkoderna (§3.3).
+- **Grind:** genomgång med pseudospråket — skalet ska vara rent.
+
+### Etapp 3 — Spelbordet och tävlingarna
+- Spela kort, Budvisning, budlådan, claim, rondrapporten, tävlingarna (dagens,
+  IMP, stjärntävlingen), resultat och topplistor, granskningen, "Play with
+  friends", Budträning och Motspel (sidorna — inte motorns texter).
+- **Grind:** ägaren spelar en hel tävling med `?lang=en`.
+
+### Etapp 4 — Motorns texter (största kodetappen)
+- Budförklaringarna (betydelselagret), beslutsförklaringarna (beslutstabellen
+  och fortsättningsmodulerna), budhjälpens resonemang, bottarnas
+  spelmotiveringar, träningens och motspelets facit-texter.
+- Familj för familj (öppningar → svar → återbud → konkurrens → slam → spel),
+  hela sviten grön efter varje familj. Svepriggen i engelskt läge larmar om
+  svenska rester.
+- **Grind:** ägaren läser ett urval engelska budförklaringar bredvid de svenska
+  (som granskningsytan i `budforklaring-katalog.md`).
+
+### Etapp 5 — Boken
+- `docs/budsystem.en.md` och den engelska snabbreferensen, kapitel för kapitel.
+  Budsystem-sidan och Så bjuder rebidz väljer bok efter språk.
+- Paritetsvakten (§3.4) slås på när hela boken finns.
+- **Grind:** ägaren (eller en engelsktalande granskare) läser två valda kapitel.
+
+### Etapp 6 — Juridik, e-post, appnamn
+- Privacy policy och Terms på engelska — **ägaren godkänner** texten (juridik).
+- Supabase e-postmallarna på två språk (mallen väljer språk efter kontots
+  inställning).
+- PWA-namn/beskrivning, `index.html`-texterna för delade länkar.
+- **Grind:** ägaren godkänner juridiken; e-post provas med ett engelskt testkonto.
+
+### Etapp 7 — Beta, sedan live
+- **Beta:** några engelsktalande testare (ägarsteg — ägaren väljer vilka) får
+  länken med `?lang=en`. Deras felrapporter är facit.
+- **Live:** flaggan tas bort, detekteringen slås på för alla. Nyhet + versionsnummer.
+- **Grind:** ägaren säger "kör" till live.
+
+### Efteråt (eget NU-beslut, inte del av det här projektet)
+Filmen med engelsk röst (ny inspelning, eftersom skärmen ska visa engelska),
+engelsk Facebook-/marknadsföringstext, ett tredje språk.
+
+---
+
+## 5. Grindbesluten — med rekommendation
+
+> **Ägarbeslut 2026-12-09:** A–F och H **godkända enligt rekommendationen**.
+> G (produktnamnen) **låst samma dag** i ordlistan `docs/ordlista-en.md` §1
+> (Star Tournament och Defensive Play valda bland alternativen).
+> **Etapp 0 KLAR 2026-12-09** — nästa steg är etapp 1 (ramverket).
+
+| # | Fråga | Rekommendation | Varför |
+|---|---|---|---|
+| A | Amerikansk eller brittisk engelska? | **Amerikansk** | 2/1 är ett amerikanskt system; dess litteratur och termer (ACBL, "notrump", "game forcing") är amerikanska. |
+| B | Hur väljs språket första gången? | **Webbläsarens språk** (svenska → svenska, annars engelska) | Ingen fråga i vägen för en ny besökare; går alltid att byta. |
+| C | Var syns språkväljaren? | **Inställningar + en länk på Inloggning/Registrera** | Inte i menyn — den är redan full på mobil. |
+| D | Sparas språket på kontot? | **Ja** | Krävs för e-post och pushnotiser på rätt språk, och följer med mellan enheter. |
+| E | Egen engelsk bok, även om varje regeländring blir dubbelt arbete? | **Ja, med paritetsvakt** | Boken ÄR systemet; en engelsk användare utan bok har ingen partnerkortsläsning. |
+| F | Vem granskar engelskan? | **Claude översätter; en engelsktalande bridgespelare läser ett urval** (ägarsteg) | Claude kan bridgeengelska, men en infödd läsare hittar det som låter översatt. |
+| G | Produktnamnen ("Dagens tävling", "Veckans stjärntävling", "Spela med vänner") | **Ägaren väljer** ur förslag i ordlistan | Namn är varumärke, inte översättning. |
+| H | Egen engelsk adress (en.rebidz.com)? | **Nej, inte nu** | En app, ett språkval. Kan läggas till senare för marknadsföring. |
+
+---
+
+## 6. Nya arbetsregler (gäller från etapp 1)
+
+1. **All ny gränssnittstext skrivs i katalogen på båda språken samtidigt** —
+   aldrig svensk text direkt i en komponent (spärrhaken stoppar det).
+2. **Varje regeländring skrivs in i båda böckerna** (från etapp 5; paritetsvakten
+   stoppar annars publiceringen). `CLAUDE.md` uppdateras med regeln då.
+3. **Nyheter skrivs på båda språken.**
+4. **Felrapporter får språket med** (som de redan får version och läge), så vi
+   vet vilken text användaren såg.
+
+---
+
+## 7. Risker och ärliga invändningar
+
+- **Dubbla böcker kostar varje gång.** Varje regeländring blir ungefär dubbelt
+  så mycket textarbete för all framtid. Alternativet — en engelsk bok som släpar
+  efter — är värre: då ljuger boken för engelska spelare. Därför paritetsvakt.
+- **Motorns förklaringar är den stora risken.** Många mallsträngar flyttas, och
+  ett fel där syns i varje giv. Skyddet: familj för familj, hela sviten grön
+  emellan, och svepriggen i engelskt läge.
+- **Det tar tid innan något syns.** Engelska blir användbart först i etapp 7.
+  Det är priset för "inget halvsvenskt". Etapperna landar ändå löpande på
+  `main`, så inget arbete ligger och väntar på en gren.
+- **Text växer på mobil.** Engelska är oftast kortare än svenska, men tyska och
+  finska är längre — pseudospråket hittar det redan nu.
+- **Översättning är inte lokalisering.** Engelsktalande spelare har ibland
+  andra vanor (t.ex. upp-och-nervända markeringar i Storbritannien). Systemet
+  ändras inte för det; boken och budförklaringarna säger tydligt vad rebidz
+  spelar.
+
+---
+
+## 8. Var saker kommer att bo (fylls i allt eftersom de byggs)
+
+- Katalogen och språkkärnan: mappen `src/i18n/` (etapp 1).
+- Ordlistan: `docs/ordlista-en.md` (etapp 0) — **klar och låst 2026-12-09**.
+- Den engelska boken: `docs/budsystem.en.md` (etapp 5).
+- Kontots språkkolumn: nästa lediga migration i `supabase/migrations/` (etapp 1).

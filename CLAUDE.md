@@ -10,14 +10,13 @@ svarar på vad).
 > ⚪ SENARE. NÄST har max 3 saker. När NU blir klar: flytta upp en sak från NÄST,
 > visa återstående punkter (regeln i `docs/arbetsrutiner.md`) och låt ägaren välja.
 
-> **NÄSTA SESSION BÖRJAR MED** (2026-12-09): /felrapporter; ägaren väljer NU ur NÄST (förslag: stjärntävlingens vecka 1); ägarfråga motspel: träkarlen stjäl utspelet (senare.md, förslag färgpreferens); kolla nattkedjan (`gh run list
+> **NÄSTA SESSION BÖRJAR MED** (2026-12-09): /felrapporter; NU = språkplanen etapp 1 (ramverket); stjärntävlingens vecka 1; ägarfråga motspel: träkarlen stjäl utspelet (senare.md, förslag färgpreferens); kolla nattkedjan (`gh run list
 > --limit 6`) — botspelet ska ha en `workflow_dispatch`-körning strax efter 23:05 UTC (väckningen, historik 12-02). Öppna ägarfrågor: 19+ efter cue-höjningen via andra cuen (§7.1) · sen cue efter 3m (§7.2) · stört 2♣ (§7.9): svararens första tur + är öppnarens färgbud krav · störd inverterad (§4.2): 3-läget · damfråga i lågfärgstrumf (§6.1) · stört MSS utan stopp · färgbytet (historik 11-24) · 1NT-svar med ♠AKJ6 (historik 11-26) · iakttagelserna i historik 11-15/11-22. Design-skills (`impeccable`,
 > `emilkowalski/skills`) ligger i `.agents/skills/` — se FACELIFTEN i senare.md.
 
-### 🔵 NU — (ledigt) Motspelsmodulen KLAR & LIVE 2026-12-05 — ägaren väljer nästa ur NÄST
-Sidan `/motspel` (ägarbeslut 12-05: allt motspel på ETT ställe): sex teman — utspel ·
-attityd · räkning · sak · färgpreferens · fortsätt eller byt — botens kort = facit, tre
-utfall. Färgpreferens efter attityd (bok §8.1) ges/läses/lyds av bottarna. Detalj: historik 12-05.
+### 🔵 NU — Projekt engelska (ägarbeslut 2026-12-09) — PLANERAT, inget byggt
+Engelska först, redo för fler språk. Hela planen: **`docs/sprak-plan.md`** (målbild,
+arkitektur, etapp 0–7, grindbeslut A–H). Etapp 0 KLAR 12-09 (ordlistan låst); nästa: etapp 1.
 Stjärntävlingen (kodnamn `guld`, `docs/nasta-niva-plan.md`) är parallellt ägarsteg (live-prov).
 Senast LIVE: v1.0.17 filmen Så funkar rebidz + §7.6 X efter sangsvar (historik 12-09) · #135–#142 (12-08).
 
@@ -98,7 +97,7 @@ hål utan giv: `docs/senare.md` "Ur bevaka-översynen".
 ### ⚪ SENARE (rubriker — full beskrivning i `docs/senare.md`)
 **vänner + bjud in med pushnotis** · speldiagnosens nästa runda · bordens kandidater (ångra/claim/ge upp) · **budförklarings-svepet** (betydelsesvepet rött på störda; lista i docs/senare.md) · FACELIFTEN forts. (inkl. tävlingsöversiktens mobil-layout) · fler skills + smal
 subagent-användning · störda 1NT-auktioner nästa lager · spelmotor-kvalitet (tredje hand högt i trumf) · utspelsförfining ·
-engelska som andra språk (Fas 5) · auto-facit på hela given i webworker · den
+auto-facit på hela given i webworker · den
 starka dubblaren säljer given i rond 2 · **svep: partnerskapsplikter i konkurrens**
 (preferens/fritt bud/höjning på visad längd, ägarbeslut 2026-09-02 efter
 felrapport #55–#56) · bot-hjärnans B2/Steg C · bredare försvarsinferens ·

@@ -552,12 +552,8 @@ sparad auktion + kort, men **utan** botarnas "varför la Öst ♥9?"-rader — d
 bara i stunden boten spelar live. Att återskapa dem = spela om med reason-motorn
 (tyngre). Bygg om ägaren vill ha dem även i efterhandsgenomgången.
 
-### Engelska som andra språk (2026-07-29, ägarbeslut — Fas 5 i konkurrensplanen)
-Ägaren vill ha appen på två språk: svenska först, engelska senare. Stort eget
-spår — hela gränssnittet plus budsystem-boken (appens största text) ska
-översättas. Tas när den svenska basen bär (`docs/konkurrensplan.md` Fas 5).
-Fram till dess: skriv ny UI-text så den är lätt att lyfta ut (hela meningar,
-inga hopklistrade fragment).
+### ~~Engelska som andra språk~~ — FLYTTAD TILL NU 2026-12-09
+Planen bor i `docs/sprak-plan.md` (engelska först, redo för fler språk).
 
 ### ~~`auctionFacts`-lagret~~ (R2 steg 2) — UPPTAGET i motorbytet 2026-09-04
 Idén från F2-bygget (ett tunt lager som räknar auktionsfakta EN gång per beslut)
