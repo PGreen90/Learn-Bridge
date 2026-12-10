@@ -1901,12 +1901,17 @@ yet (the engine doesn't follow).
 minor — a new suit at the four level is always a control bid**, regardless of the
 auction, and a control bid is **never passed**. Set = both have bid the suit naturally
 (an inverted minor raise and Stayman responses count; the Stayman ask, transfers,
-fourth suit, splinters and control bids do not). The only control bid at the three level:
+fourth suit, splinters and control bids do not) — **or an artificial raise of partner's
+suit: Bergen (3♣/3♦) and Drury set the trump suit** (1♥–3♦–**4♣** used to be passed). The only control bid at the three level:
 **3♠ when hearts are set** (1♣–1♥–3♥–**3♠**). Below the four level the natural
 meanings otherwise apply (stopper showing below 3NT in a minor, §4.2; the help-suit
 invite). Game in a major we have bid ourselves (1♦–1♠–2♣–2♦–2♥–**4♥**) is to play, not a
-control bid. The response: your cheapest own first-round control at the four level,
-otherwise the trump suit (4M; in a minor 5m).
+control bid. The response: your cheapest own control at the four level,
+otherwise the trump suit (4M; in a minor 5m). **Control = ace, king-queen, singleton or
+void — whatever the length** (KQxxx and Axxx count, a king without the queen does not).
+If you have the control, you show it — but the limited hand does not go past game to
+show it: with a control only above game (4♠ with hearts as trumps) it stops in 4M, and
+**the strong hand decides** where the contract goes, e.g. with the keycard ask.
 
 **Partner places the game — the strong hand takes the chance**: when partner bids game in
 a suit we have both bid (1♦–1♠–2♣–2♦–2♥–**4♥**), they place the contract — probably
