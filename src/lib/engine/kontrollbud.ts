@@ -68,17 +68,31 @@ export function senastAktaFarg(history: ResolvedCall[], seat: Seat, fore = histo
   return null
 }
 
-/** Den färg paret satt (båda bjudit den naturligt) före index `fore`, och var den sattes. */
+/** Konstgjorda HÖJNINGAR: budet bjuder inte sin färg men lovar stöd i partnerns
+ *  senast naturligt bjudna färg — trumfen är satt (förslag #143, 2026-12-10:
+ *  1♥–3♦ Bergen–4♣ passades, för att ingen hade "bjudit" hjärter två gånger).
+ *  Tvetydig splinter och Jacoby 2NT har egna slamgrenar (relä/kortfärgssvar). */
+const KONSTGJORD_HOJNING = /^(Bergen konstruktiv|Bergen limit|Drury)$/
+
+/** Den färg paret satt (båda bjudit den naturligt, eller en konstgjord höjning
+ *  av partnerns färg) före index `fore`, och var den sattes. */
 export function sattFarg(history: ResolvedCall[], seat: Seat, fore = history.length): { trump: Suit; index: number } | null {
   const vi = new Set<Seat>([seat, PARTNER[seat]])
   const bjudenAv = new Map<Suit, Set<Seat>>()
+  const senastNaturliga = new Map<Seat, Suit>()
   for (let i = 0; i < fore; i++) {
     const c = history[i]
     if (!vi.has(c.seat)) continue
     const cb = parseContractBid(c.bid)
     if (!cb || cb.strain === 'NT') continue
-    if (!naturligt(meaningOf(history, i))) continue
+    const m = meaningOf(history, i)
+    if (!naturligt(m)) {
+      const partnersFarg = senastNaturliga.get(PARTNER[c.seat])
+      if (partnersFarg && KONSTGJORD_HOJNING.test(m.rule ?? '')) return { trump: partnersFarg, index: i }
+      continue
+    }
     const s = SUIT_OF_LETTER[cb.strain]
+    senastNaturliga.set(c.seat, s)
     const av = bjudenAv.get(s) ?? new Set<Seat>()
     av.add(c.seat)
     bjudenAv.set(s, av)

@@ -1965,12 +1965,19 @@ vidare en regel (motorn följer inte med).
 lågfärg — är en ny färg på 4-läget alltid ett kontrollbud**, oavsett budföljd, och
 ett kontrollbud **passas aldrig**. Satt = båda har bjudit färgen naturligt
 (inverterad lågfärgshöjning och Staymansvar räknas; Stayman-frågan, överföringar,
-fjärde färg, splinter och kontrollbud räknas inte). Enda kontrollbudet på 3-läget:
+fjärde färg, splinter och kontrollbud räknas inte) — **eller en konstgjord höjning
+av partnerns färg: Bergen (3♣/3♦) och Drury sätter trumfen** (förslag #143,
+2026-12-10: 1♥–3♦–**4♣** passades förr). Enda kontrollbudet på 3-läget:
 **3♠ när hjärter är satt** (1♣–1♥–3♥–**3♠**). Under 4-läget gäller annars de
 naturliga betydelserna (stoppvisningen under 3NT i lågfärg, §4.2; hjälpfärgsinviten).
 Utgång i en högfärg vi själva bjudit (1♦–1♠–2♣–2♦–2♥–**4♥**) är till spel, inget
-kontrollbud. Svaret: billigaste egna första-rondskontroll på 4-läget, annars trumf
-(4M; i lågfärg 5m).
+kontrollbud. Svaret: billigaste egna kontroll på 4-läget, annars trumf
+(4M; i lågfärg 5m). **Kontroll = ess, kung-dam, singel eller renons — oavsett
+längd** (KDxxx och Exxx räknas, kung utan dam gör det inte; ägaren 2026-12-10).
+Finns kontrollen visas den — men den begränsade handen går inte förbi utgången
+för att visa den: med kontroll bara över utgången (4♠ i hjärter) stannar den i 4M,
+och **den starka handen avgör** vart kontraktet ska, t.ex. med essfrågan (ägaren
+2026-12-10).
 
 **Partnern placerar utgången — den starka handen tar chansen** (ägarbeslut
 2026-09-24): när partnern bjuder utgång i en färg vi båda bjudit
@@ -4143,6 +4150,10 @@ partnern har visat renons i trumf. Bara ärlig information: egen hand och egna
 bud. Facit `play-bot-felrapport-134.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-10 — kontrollbudet efter Bergen/Drury (§6.2, förslag #143):** en konstgjord
+  höjning sätter trumfen, så 1♥–3♦–4♣ är ett kontrollbud som partnern svarar på
+  (förr pass). Kontroll = ess, kung-dam, singel eller renons, oavsett längd. Facit
+  `auction-felrapport-143.test.ts`.
 - **2026-12-08 — förklaringen av X på konstgjorda sangsvar (§7.6):** "längd och
   honnörer i färgen" i stället för upplysnings-, negativ eller återöppningsdubbling.
   Facit `auction-x-sangsvar.test.ts`.
