@@ -36,7 +36,7 @@ function byggare(f: Fraga) {
 vi.mock('./supabase', () => ({
   getSupabase: () => ({
     auth: {
-      getUser: async () => ({ data: { user: { id: 'user-a', email: 'a@x.se', created_at: '2026-08-10T00:00:00Z' } } }),
+      getUser: async () => ({ data: { user: { id: 'user-a', email: 'a@x.se', created_at: '2026-08-10T00:00:00Z', user_metadata: { sprak: 'en' } } } }),
     },
     from: (tabell: string) => ({
       select: (kolumner: string, opts?: { count?: string; head?: boolean }) => {
@@ -89,7 +89,7 @@ describe('exportMyData (GDPR-portabilitet)', () => {
     svar.daily_log = { data: [{ giv_nummer: 5, my_tricks: 9 }] }
     svar.daily_standings = { data: [{ placering: 2, snitt: 55.5 }] }
     const d = await exportMyData()
-    expect(d.konto).toEqual({ id: 'user-a', epost: 'a@x.se', skapad: '2026-08-10T00:00:00Z' })
+    expect(d.konto).toEqual({ id: 'user-a', epost: 'a@x.se', skapad: '2026-08-10T00:00:00Z', sprak: 'en' })
     expect((d.profil as { display_name: string }).display_name).toBe('Green')
     expect(d.tavlingsresultat).toEqual([{ board: 1, status: 'godkand', payload: { plays: [] } }])
     expect(d.dagensGivLogg).toEqual([{ giv_nummer: 5, my_tricks: 9 }])

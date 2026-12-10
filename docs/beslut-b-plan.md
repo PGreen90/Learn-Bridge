@@ -60,7 +60,8 @@
   första registreringen, 13-årsgräns som kryssruta (ingen födelsedag samlas in
   — dataminimering), självbetjänad kontoradering och dataexport, och kunskap om
   72-timmars anmälningsplikt till IMY vid dataintrång. Vi samlar bara: e-post,
-  visningsnamn, 13+-kryss, spelresultat. Inget annat.
+  visningsnamn, 13+-kryss, spelresultat — och sedan språkplanen etapp 6 (2026-12-10)
+  valt språk (sv/en, i kontots user_metadata). Inget annat.
 - **Mejlutskicken kräver egen tjänst.** Supabase inbyggda mejl är strypt till en
   handfull per timme — oanvändbart även för test. Resend (gratis upp till 100
   mejl/dag) kopplas som egen SMTP från dag ett, med SPF/DKIM på rebidz.com.

@@ -88,6 +88,7 @@ export async function exportMyData(): Promise<Record<string, unknown>> {
       id,
       epost: userData.user?.email ?? null,
       skapad: userData.user?.created_at ?? null,
+      sprak: userData.user?.user_metadata?.sprak ?? null,
     },
     profil: profile,
     tavlingsresultat: tavlingsresultat ?? [],

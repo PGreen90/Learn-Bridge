@@ -61,6 +61,12 @@ function sattAktiv(kod: AktivKod): void {
   aktiv = kod
   if (typeof document !== 'undefined') {
     document.documentElement.lang = kod === 'pseudo' ? 'sv' : kod
+    // Fliktiteln och sidbeskrivningen följer språket (etapp 6). Länkförhands-
+    // visningen (og-taggarna i index.html) läses av skrapor som inte kör JS och
+    // förblir svensk tills etapp 7 (ägarfråga).
+    const meta = katalogFor(kod).meta
+    document.title = meta.documentTitle
+    document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description)
   }
   lyssnare.forEach((f) => f())
 }

@@ -331,7 +331,7 @@ markeringen slutar vakten fungera på engelska. **Också:** `evaluation.ts`
 `evaluation.ts` får `tx`. Svepets
 test "buden är desamma på båda språken" fångar fällan i budgivningen.
 
-### Etapp 5 — Boken — BYGGD 2026-12-10 (väntar på grinden)
+### Etapp 5 — Boken — KLAR 2026-12-10 (LIVE 1cead4a; grinden godkänd av ägaren samma dag)
 > **Byggt:** `docs/budsystem.en.md` (§1–§8; ändringsloggen §9 bara på svenska),
 > `docs/oversikt.en.md`, Budsystem-sidan väljer bok efter språk (katalogdelen
 > `omraden/book.ts`), Så bjuder rebidz på två språk (`omraden/howRebidzBids.ts`).
@@ -344,7 +344,16 @@ test "buden är desamma på båda språken" fångar fällan i budgivningen.
 - Paritetsvakten (§3.4) slås på när hela boken finns.
 - **Grind:** ägaren (eller en engelsktalande granskare) läser två valda kapitel.
 
-### Etapp 6 — Juridik, e-post, appnamn
+### Etapp 6 — Juridik, e-post, appnamn — BYGGD 2026-12-10 (väntar på grinden)
+> **Byggt:** kontots språk i `user_metadata.sprak` i stället för en tabellkolumn
+> (e-postmallarna når user_metadata men aldrig en kolumn; ingen migration) —
+> `src/lib/backend/kontoSprak.ts`: kontot vinner vid inloggning, saknas språk
+> skrivs enhetens dit, byte medan inloggad sparas direkt; sätts vid registrering;
+> med i GDPR-exporten. Integritet/Villkor i katalogen (`omraden/legal.ts`) på båda
+> språken; policyn nämner nu språket (datum 2026-12-10). Fliktiteln och
+> sidbeskrivningen följer språket. E-postmallarna: `docs/epostmallar.md` (ägaren
+> klistrar in dem i Supabase). **Kvar till etapp 7 (ägarfråga):** og-taggarna för
+> delade länkar och PWA-namnet i `vite.config.ts` är statiska och förblir svenska.
 - Kontokolumnen för språk (flyttad hit från etapp 1): valet följer med mellan
   enheter och styr e-postens språk.
 - Privacy policy och Terms på engelska — **ägaren godkänner** texten (juridik).

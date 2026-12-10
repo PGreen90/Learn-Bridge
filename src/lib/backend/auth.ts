@@ -9,7 +9,7 @@
 import type { EmailOtpType, Session } from '@supabase/supabase-js'
 import { getSupabase } from './supabase'
 import { validateDisplayName } from './display-name'
-import { t } from '../../i18n/sprak'
+import { aktivtSprak, t } from '../../i18n/sprak'
 
 /** En rad ur profiles-tabellen (0001_profiles.sql). Mejladressen finns INTE här
  *  — den bor i auth-kontot och visas aldrig för andra. */
@@ -47,7 +47,8 @@ export async function signUp(input: SignUpInput): Promise<{ needsEmailConfirm: b
     password: input.password,
     options: {
       // Läses av triggern handle_new_user (0001) som skapar profilraden.
-      data: { display_name: input.displayName.trim(), is_13_plus: true },
+      // sprak: kontots språk (etapp 6) — styr e-postmallarnas språk, se kontoSprak.ts.
+      data: { display_name: input.displayName.trim(), is_13_plus: true, sprak: aktivtSprak() === 'en' ? 'en' : 'sv' },
       emailRedirectTo: authRedirectUrl('signup'),
     },
   })

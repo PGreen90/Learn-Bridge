@@ -11,8 +11,13 @@ import { trainingEn } from './omraden/training'
 import { serverErrorsEn } from './omraden/serverErrors'
 import { howRebidzBidsEn } from './omraden/howRebidzBids'
 import { bookEn } from './omraden/book'
+import { legalEn } from './omraden/legal'
 
 export const en: Katalog = {
+  meta: {
+    documentTitle: 'rebidz – play and learn bridge',
+    description: 'rebidz – play and learn bridge (the 2/1 system) right in your browser.',
+  },
   nav: {
     home: 'Home',
     biddingPractice: 'Bidding Practice',
@@ -317,4 +322,5 @@ export const en: Katalog = {
   serverErrors: serverErrorsEn,
   howRebidzBids: howRebidzBidsEn,
   book: bookEn,
+  legal: legalEn,
 }

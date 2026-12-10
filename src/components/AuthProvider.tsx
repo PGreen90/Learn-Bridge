@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
+import { synkaKontoSprak } from '../lib/backend/kontoSprak'
 import {
   fetchProfile,
   getCurrentSession,
@@ -69,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(async (s) => {
         if (!active) return
         setSession(s)
+        synkaKontoSprak(s)
         await loadProfile(s)
         setLoading(false)
       })
@@ -83,7 +85,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // andra supabase-funktioner direkt inuti auth-lyssnaren (kan låsa
       // klienten). setTimeout(0) släpper låset först.
       setTimeout(() => {
-        if (active) void loadProfile(s)
+        if (!active) return
+        synkaKontoSprak(s)
+        void loadProfile(s)
       }, 0)
     })
 

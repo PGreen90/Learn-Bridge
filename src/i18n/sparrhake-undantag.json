@@ -3,8 +3,6 @@
   "src/pages/BudSystem.tsx": 1,
   "src/pages/BudtraningTema.tsx": 1,
   "src/pages/MotspelTema.tsx": 1,
-  "src/pages/auth/Integritet.tsx": 51,
-  "src/pages/auth/Villkor.tsx": 20,
   "src/pages/bord/BordSpel.tsx": 1,
   "src/pages/tavling/TavlingDelar.tsx": 2
 }

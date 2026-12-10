@@ -19,8 +19,14 @@ import { trainingSv } from './omraden/training'
 import { serverErrorsSv } from './omraden/serverErrors'
 import { howRebidzBidsSv } from './omraden/howRebidzBids'
 import { bookSv } from './omraden/book'
+import { legalSv } from './omraden/legal'
 
 export const sv = {
+  /** Fliktiteln och sidbeskrivningen (etapp 6) — samma som index.html på svenska. */
+  meta: {
+    documentTitle: 'rebidz – spela och lär dig bridge',
+    description: 'rebidz – spela och lär dig bridge (2/1-systemet) direkt i webbläsaren.',
+  },
   nav: {
     home: 'Hem',
     biddingPractice: 'Budträning',
@@ -329,6 +335,7 @@ export const sv = {
   serverErrors: serverErrorsSv,
   howRebidzBids: howRebidzBidsSv,
   book: bookSv,
+  legal: legalSv,
 }
 
 export type Katalog = typeof sv
