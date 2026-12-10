@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 // Språkkärnan (språkplanen etapp 1): val, flagga, katalogerna, Intl-hjälparna.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import {
   _sattSprakForTest,
   aktivtSprak,
+  befintligEnhet,
   detekteraSprak,
   formatTal,
   lasSprakFlagga,
@@ -81,15 +82,55 @@ describe('språkvalet', () => {
     expect(lasSprakFlagga('?lang=pseudo', '', true)).toBe('pseudo')
   })
 
-  it('engelskan är dold tills etapp 7 (brytaren av)', () => {
-    expect(SPRAKVAL_PUBLIKT).toBe(false)
+  it('engelskan är publik sedan etapp 7 (brytaren på)', () => {
+    expect(SPRAKVAL_PUBLIKT).toBe(true)
+    expect(visaSprakval()).toBe(true)
   })
 
-  it('utan flagga och utan sparat val blir det svenska — oavsett webbläsare', () => {
-    startaSprak()
-    expect(aktivtSprak()).toBe('sv')
-    expect(visaSprakval()).toBe(false)
-    expect(document.documentElement.lang).toBe('sv')
+  describe('ny eller befintlig enhet (etapp 7)', () => {
+    function medWebblasare(sprak: string[], f: () => void) {
+      const spion = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(sprak)
+      try {
+        f()
+      } finally {
+        spion.mockRestore()
+      }
+    }
+
+    it('ny enhet med engelsk webbläsare: engelska, och valet sparas', () => {
+      medWebblasare(['en-US', 'en'], startaSprak)
+      expect(aktivtSprak()).toBe('en')
+      expect(document.documentElement.lang).toBe('en')
+      expect(localStorage.getItem('rebidz:sprak')).toBe('en')
+    })
+
+    it('ny enhet med svensk webbläsare: svenska', () => {
+      medWebblasare(['sv-SE', 'en'], startaSprak)
+      expect(aktivtSprak()).toBe('sv')
+    })
+
+    it('enhet som använt rebidz förut behåller svenskan, också med engelsk webbläsare', () => {
+      localStorage.setItem('learnbridge:sound', 'on')
+      medWebblasare(['en-US'], startaSprak)
+      expect(aktivtSprak()).toBe('sv')
+      expect(localStorage.getItem('rebidz:sprak')).toBe('sv')
+    })
+
+    it('det sparade valet gäller nästa besök (inte "befintlig enhet"-regeln)', () => {
+      medWebblasare(['en-US'], startaSprak)
+      localStorage.setItem('learnbridge:sound', 'on') // appen har använts under besöket
+      _sattSprakForTest('sv')
+      medWebblasare(['en-US'], startaSprak)
+      expect(aktivtSprak()).toBe('en')
+    })
+
+    it('spåren: appens nycklar och inloggningen räknas, språknycklarna inte', () => {
+      expect(befintligEnhet([])).toBe(false)
+      expect(befintligEnhet(['rebidz:sprak', 'rebidz:sprak-beta', 'annat'])).toBe(false)
+      expect(befintligEnhet(['learnbridge:playSpeed'])).toBe(true)
+      expect(befintligEnhet(['rebidz:ny-version'])).toBe(true)
+      expect(befintligEnhet(['sb-fpvuvlmnddgphprmyqmb-auth-token'])).toBe(true)
+    })
   })
 
   it('beta-flaggan ?lang=en: engelska, sparat, och språkväljaren syns', () => {

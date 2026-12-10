@@ -34,7 +34,9 @@ export default defineConfig({
         // Stabil identitet: utan id räknas ett framtida byte av start_url som
         // en HELT NY app för alla som redan lagt rebidz på hemskärmen.
         id: '/',
-        name: 'rebidz – spela och lär dig bridge',
+        // Namnet vid installation: bara "rebidz" — fungerar på alla språk
+        // (språkplanen etapp 7). Manifestet är statiskt och följer inte språkvalet.
+        name: 'rebidz',
         short_name: 'rebidz',
         description: 'Spela och lär dig bridge (2/1-systemet) direkt i webbläsaren.',
         lang: 'sv',

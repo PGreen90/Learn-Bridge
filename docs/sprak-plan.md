@@ -344,16 +344,16 @@ test "buden är desamma på båda språken" fångar fällan i budgivningen.
 - Paritetsvakten (§3.4) slås på när hela boken finns.
 - **Grind:** ägaren (eller en engelsktalande granskare) läser två valda kapitel.
 
-### Etapp 6 — Juridik, e-post, appnamn — BYGGD 2026-12-10 (väntar på grinden)
+### Etapp 6 — Juridik, e-post, appnamn — KLAR 2026-12-10 (LIVE 4cc919f; grinden godkänd av ägaren samma dag: juridiken på båda språken + mejlprovet)
 > **Byggt:** kontots språk i `user_metadata.sprak` i stället för en tabellkolumn
 > (e-postmallarna når user_metadata men aldrig en kolumn; ingen migration) —
 > `src/lib/backend/kontoSprak.ts`: kontot vinner vid inloggning, saknas språk
 > skrivs enhetens dit, byte medan inloggad sparas direkt; sätts vid registrering;
 > med i GDPR-exporten. Integritet/Villkor i katalogen (`omraden/legal.ts`) på båda
 > språken; policyn nämner nu språket (datum 2026-12-10). Fliktiteln och
-> sidbeskrivningen följer språket. E-postmallarna: `docs/epostmallar.md` (ägaren
-> klistrar in dem i Supabase). **Kvar till etapp 7 (ägarfråga):** og-taggarna för
-> delade länkar och PWA-namnet i `vite.config.ts` är statiska och förblir svenska.
+> sidbeskrivningen följer språket. E-postmallarna: `docs/epostmallar.md` (inlagda i
+> Supabase 2026-12-10, standardlänken `ConfirmationURL` behållen). og-taggarna och
+> PWA-namnet avgjordes i etapp 7.
 - Kontokolumnen för språk (flyttad hit från etapp 1): valet följer med mellan
   enheter och styr e-postens språk.
 - Privacy policy och Terms på engelska — **ägaren godkänner** texten (juridik).
@@ -361,8 +361,22 @@ test "buden är desamma på båda språken" fångar fällan i budgivningen.
   inställning).
 - PWA-namn/beskrivning, `index.html`-texterna för delade länkar.
 - **Grind:** ägaren godkänner juridiken; e-post provas med ett engelskt testkonto.
+  *Utfall:* juridiken godkänd; ägaren ville inget testkonto — provet blev "Glömt
+  lösenord" på ägarens eget (svenska) konto från en engelsk enhet: svensk text,
+  rätt länk, kontots språk styr. Den engelska grenen provas skarpt av första
+  engelska kontot.
 
-### Etapp 7 — Beta, sedan live
+### Etapp 7 — Beta, sedan live — BYGGD 2026-12-10 (live direkt, väntar på deploy)
+> **Ägarbeslut 2026-12-10:** ingen beta — live direkt. **Byggt:** brytaren
+> `SPRAKVAL_PUBLIKT = true` (`src/i18n/sprak.ts`). Två skydd så ingen befintlig
+> svensk användare byter språk av sig själv: (1) en enhet med spår av rebidz
+> (`learnbridge:`/`rebidz:`-nycklar eller Supabase-inloggningen `sb-`) får
+> svenska, sparat — `befintligEnhet`; nya enheter får webbläsarens språk, också
+> sparat; (2) ett konto utan språk (från före etapp 6) är svenskt — svenska skrivs
+> dit och gäller även på en engelsk enhet (`kontoSprak.ts`, `byt-och-skriv`).
+> Installationsnamnet (PWA) = "rebidz". Förhandsvisningen för delade länkar
+> (og-taggarna i `index.html`) förblir svensk — de flesta delningar sker i
+> Sverige och skraporna kör inte JS. Nyhet v1.0.18 på båda språken.
 - **Beta:** några engelsktalande testare (ägarsteg — ägaren väljer vilka) får
   länken med `?lang=en`. Deras felrapporter är facit.
 - **Live:** flaggan tas bort, detekteringen slås på för alla. Nyhet + versionsnummer.

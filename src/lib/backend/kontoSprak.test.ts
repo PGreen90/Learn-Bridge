@@ -18,8 +18,9 @@ describe('kontots språk: besluten', () => {
     expect(beslutVidInloggning('en', 'sv')).toEqual({ typ: 'byt-lokalt', kod: 'en' })
     expect(beslutVidInloggning('sv', 'sv')).toEqual({ typ: 'inget' })
   })
-  it('konto utan språk får enhetens', () => {
-    expect(beslutVidInloggning(null, 'en')).toEqual({ typ: 'skriv-konto', kod: 'en' })
+  it('konto utan språk (från före etapp 6) är svenskt — också på en engelsk enhet', () => {
+    expect(beslutVidInloggning(null, 'sv')).toEqual({ typ: 'skriv-konto', kod: 'sv' })
+    expect(beslutVidInloggning(null, 'en')).toEqual({ typ: 'byt-och-skriv', kod: 'sv' })
   })
   it('byte medan inloggad skrivs till kontot', () => {
     expect(beslutVidSprakbyte('sv', 'en')).toEqual({ typ: 'skriv-konto', kod: 'en' })
@@ -43,14 +44,29 @@ describe('kontots språk: kopplingen', () => {
     _sattSprakForTest('sv')
   })
 
+  it('kontots språk står fast oavsett webbläsare: svenskt konto på engelsk enhet blir svenska', () => {
+    valjSprak('en') // t.ex. engelsk webbläsare eller ?lang=en
+    synkaKontoSprak(session('u5', 'sv'))
+    expect(aktivtSprak()).toBe('sv')
+    expect(updateUser).not.toHaveBeenCalled()
+  })
+
   it('inloggning på konto med engelska byter enheten till engelska', () => {
     synkaKontoSprak(session('u1', 'en'))
     expect(aktivtSprak()).toBe('en')
     expect(updateUser).not.toHaveBeenCalled()
   })
 
-  it('gammalt konto utan språk får enhetens språk sparat', () => {
+  it('gammalt konto utan språk får svenska sparat', () => {
     synkaKontoSprak(session('u2'))
+    expect(updateUser).toHaveBeenCalledWith({ data: { sprak: 'sv' } })
+  })
+
+  it('gammalt konto utan språk på en engelsk enhet: enheten byter till svenska, kontot skrivs en gång', () => {
+    valjSprak('en')
+    synkaKontoSprak(session('u4'))
+    expect(aktivtSprak()).toBe('sv')
+    expect(updateUser).toHaveBeenCalledTimes(1)
     expect(updateUser).toHaveBeenCalledWith({ data: { sprak: 'sv' } })
   })
 

@@ -47,6 +47,24 @@ export const SISTA_ENBART_SVENSKA = '1.0.17'
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.18',
+    datum: '2026-12-10',
+    punkter: [
+      {
+        rubrik: 'Ny: rebidz på engelska',
+        text: 'Välj English under Inställningar. Budförklaringarna och systemboken följer med.',
+      },
+    ],
+    oversattningar: {
+      en: [
+        {
+          rubrik: 'New: rebidz in English',
+          text: 'The whole app is now in English, including bid explanations and the system book.',
+        },
+      ],
+    },
+  },
+  {
     version: '1.0.17',
     datum: '2026-12-09',
     punkter: [

@@ -10,9 +10,10 @@
 //    direkt när språket byts. Den här filen importerar INTE React — motorn och
 //    serverfunktionerna ska kunna fråga t() utan att dra in React (etapp 4).
 //
-// ENGELSKAN ÄR DOLD tills etapp 7: SPRAKVAL_PUBLIKT = false. Då gäller svenska
-// för alla, utom den som öppnat appen med ?lang=en (beta-flaggan) — hen får
-// engelska och ser språkväljaren i Inställningar.
+// ENGELSKAN ÄR PUBLIK sedan etapp 7 (ägarens "live direkt", 2026-12-10):
+// SPRAKVAL_PUBLIKT = true. Nya besökare får språket ur webbläsaren, den som
+// redan använt rebidz på enheten behåller svenskan, och språkväljaren syns för
+// alla i Inställningar. ?lang=en/sv i adressen fungerar fortfarande.
 
 import { sv, type Katalog } from './sv'
 import { en } from './en'
@@ -32,9 +33,9 @@ export type AktivKod = SprakKod | 'pseudo'
 /** Reservspråket: ett framtida ofullständigt språk fylls ut med engelska. */
 export const RESERVSPRAK: SprakKod = 'en'
 
-/** Etapp 7-brytaren (ägarens "kör"): true = språket väljs efter webbläsaren
- *  och språkväljaren syns för alla. false = engelskan är dold (beta-flaggan). */
-export const SPRAKVAL_PUBLIKT = false
+/** Etapp 7-brytaren (ägarens "live direkt" 2026-12-10): true = språket väljs
+ *  efter webbläsaren och språkväljaren syns för alla. false = engelskan dold. */
+export const SPRAKVAL_PUBLIKT = true
 
 /** Språkvalet ligger UTANFÖR learnbridge:-prefixet med flit: "Nollställ
  *  framsteg" ska inte byta språk på någon. */
@@ -114,10 +115,30 @@ export function lasSprakFlagga(search: string, hash: string, tillatPseudo: boole
 
 // --- Start och byte -----------------------------------------------------------
 
+/** Har enheten använt rebidz förut (från tiden då appen bara fanns på svenska)?
+ *  Spår: appens egna nycklar eller en Supabase-inloggning. Språknycklarna
+ *  räknas inte — de skrivs av språkvalet självt. */
+export function befintligEnhet(nycklar: readonly string[]): boolean {
+  return nycklar.some(
+    (k) => k !== NYCKEL && k !== BETA_NYCKEL && (k.startsWith('learnbridge:') || k.startsWith('rebidz:') || k.startsWith('sb-')),
+  )
+}
+
+function lagradeNycklar(): string[] {
+  try {
+    return Object.keys(localStorage)
+  } catch {
+    return []
+  }
+}
+
 /** Körs en gång i main.tsx innan appen ritas. Ordningen:
- *  1. `?lang=` i adressen (beta-flaggan) — sparas, och språkväljaren visas;
+ *  1. `?lang=` i adressen — sparas, och språkväljaren visas;
  *  2. ett sparat val på enheten;
- *  3. webbläsarens språk — bara när SPRAKVAL_PUBLIKT, annars svenska. */
+ *  3. en enhet som använt rebidz förut (före etapp 7) → svenska, sparat — så
+ *     att ingen befintlig användare med engelsk webbläsare plötsligt byter språk;
+ *  4. webbläsarens språk (när SPRAKVAL_PUBLIKT), sparat — annars vore enheten
+ *     "befintlig" nästa gång och fick fel språk. */
 export function startaSprak(): void {
   const flagga = lasSprakFlagga(location.search, location.hash, import.meta.env.DEV)
   if (flagga === 'pseudo') return sattAktiv('pseudo') // bara för stunden, sparas aldrig
@@ -128,7 +149,12 @@ export function startaSprak(): void {
   }
   const sparat = lasLagrat(NYCKEL)
   if (arSprak(sparat)) return sattAktiv(sparat)
-  sattAktiv(SPRAKVAL_PUBLIKT ? detekteraSprak(navigator.languages ?? [navigator.language]) : 'sv')
+  if (!SPRAKVAL_PUBLIKT) return sattAktiv('sv')
+  const kod: SprakKod = befintligEnhet(lagradeNycklar())
+    ? 'sv'
+    : detekteraSprak(navigator.languages ?? [navigator.language])
+  skrivLagrat(NYCKEL, kod)
+  sattAktiv(kod)
 }
 
 /** Språkväljaren i Inställningar: byt direkt (allt som läser useT() ritas om)
