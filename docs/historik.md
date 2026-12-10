@@ -10,6 +10,16 @@
 
 ---
 
+## 2026-12-10 (förslag #143: kontrollbudet efter Bergen/Drury — LIVE `7fb7f59`)
+- **Fel:** P–1♥–P–3♦ (Bergen)–P–4♣–P–**P**: partnern passade kontrollbudet → 4♣ i
+  2–2-fit. `sattFarg` (kontrollbud.ts) krävde att båda bjudit färgen naturligt.
+- **Lagat:** konstgjord höjning (Bergen 3♣/3♦, Drury) sätter partnerns färg som
+  trumf. Svepet (`KONTROLL=1`, 1500 givar): 365 → 405 provade kontrollbud, 0 pass.
+- **Ägarbeslut (alla lägen):** kontroll = ess, kung-dam, singel eller renons
+  oavsett längd; finns den visas den — men den begränsade handen går inte förbi
+  utgången (kontroll bara i 4♠ med hjärtertrumf → 4♥), den starka handen avgör.
+- Bok §6.2 båda språk + §9. Facit `auction-felrapport-143.test.ts`. #143 stängd.
+
 ## 2026-12-10 (PROJEKT ENGELSKA KLART — etapp 5–7, LIVE `1cead4a` · `4cc919f` · `78aaaac` v1.0.18)
 - **Etapp 5:** systemboken på engelska (`docs/budsystem.en.md` + paritetsvakten).
 - **Etapp 6:** kontots språk i `user_metadata.sprak` (`kontoSprak.ts`), Integritet/
