@@ -10,6 +10,15 @@
 
 ---
 
+## 2026-12-10 (PROJEKT ENGELSKA KLART — etapp 5–7, LIVE `1cead4a` · `4cc919f` · `78aaaac` v1.0.18)
+- **Etapp 5:** systemboken på engelska (`docs/budsystem.en.md` + paritetsvakten).
+- **Etapp 6:** kontots språk i `user_metadata.sprak` (`kontoSprak.ts`), Integritet/
+  Villkor på båda språken (ägaren godkände), mejlmallarna tvåspråkiga i Supabase
+  (`docs/epostmallar.md`; provat med "Glömt lösenord" på ägarens konto).
+- **Etapp 7 (ägarbeslut: ingen beta, live direkt):** språket efter webbläsaren för
+  nya enheter; befintlig enhet och konto utan språk = svenska; kontots språk står
+  fast oavsett webbläsare (test). PWA-namnet "rebidz", og-taggarna svenska.
+
 ## 2026-12-09 (X efter konstgjorda sangsvar · filmen Så funkar rebidz · inbjudan — LIVE `e8a6a75` + `3dcf444`)
 - **§7.6:** X av Stayman/överföring/lågfärgsfråga/Texas/2NT-svar (och Stayman-svaret
   2♦) förklaras som längd + honnörer = utspelsbud, ej krav. Facit

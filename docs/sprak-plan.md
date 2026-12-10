@@ -1,5 +1,8 @@
 # Språkplanen — rebidz på engelska, och redo för fler språk
 
+> **PROJEKTET ÄR KLART & LIVE 2026-12-10** (etapp 0–7; v1.0.18 `78aaaac`).
+> Kvar som egna NU-beslut: avsnittet "Efteråt" nedan.
+>
 > **Ägarbeslut 2026-12-09:** projekt engelska startar som NU. Engelska först;
 > fler språk senare (vilka är inte bestämt). Det här dokumentet är **planen** —
 > inget är byggt. Varje etapp slutar i en grind där Claude stannar, visar läget
@@ -366,7 +369,7 @@ test "buden är desamma på båda språken" fångar fällan i budgivningen.
   rätt länk, kontots språk styr. Den engelska grenen provas skarpt av första
   engelska kontot.
 
-### Etapp 7 — Beta, sedan live — BYGGD 2026-12-10 (live direkt, väntar på deploy)
+### Etapp 7 — Beta, sedan live — KLAR & LIVE 2026-12-10 (`78aaaac`, v1.0.18)
 > **Ägarbeslut 2026-12-10:** ingen beta — live direkt. **Byggt:** brytaren
 > `SPRAKVAL_PUBLIKT = true` (`src/i18n/sprak.ts`). Två skydd så ingen befintlig
 > svensk användare byter språk av sig själv: (1) en enhet med spår av rebidz
