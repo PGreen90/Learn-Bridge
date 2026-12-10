@@ -54,6 +54,8 @@ import {
   respondToRKC,
   slamValEfterSvar,
 } from './slam'
+import { markeraRkcAvsikt } from './rkc-avsikt'
+import { tx, type Flersprak } from '../../i18n/tx'
 
 const LETTER: Record<Suit, string> = { clubs: 'C', diamonds: 'D', hearts: 'H', spades: 'S' }
 const SYM: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
@@ -287,7 +289,7 @@ export function slamTurn(role: SlamRole, hand: Hand, setup: SlamSetup, sofar: Sl
       // Partnern avslutade i utgång och kaptenen har varken driv eller
       // inbjudan → uttryckligt pass ur slamraden (§5b beslut 12; förr föll
       // turen till det gamla lagret).
-      if (role === CAPTAIN && sofar.length === 1) return { role: CAPTAIN, call: 'P', rule: 'svararens pass', explanation: `Partnern avslutade i utgång (${sofar[0].call}) och slamvärden saknas → pass.` }
+      if (role === CAPTAIN && sofar.length === 1) return { role: CAPTAIN, call: 'P', rule: 'svararens pass', explanation: tx({ sv: `Partnern avslutade i utgång (${sofar[0].call}) och slamvärden saknas → pass.`, en: `Partner signed off in game (${sofar[0].call}) and slam values are lacking → Pass.` }) }
       return null
     }
   }
@@ -298,7 +300,7 @@ export function slamTurn(role: SlamRole, hand: Hand, setup: SlamSetup, sofar: Sl
   // Kaptenen avslutade direkt i utgång (5m efter mitt 4m, §5b beslut 16: utgången
   // står, inbjudan i lågfärgsfit ÄR kontrollbudet) → partnern passar uttryckligen.
   if (sofar.length === 1 && sofar[0].role === CAPTAIN && role !== CAPTAIN && sofar[0].call === gameCallFor(trump)) {
-    return { role, call: 'P', rule: 'pass', explanation: `Partnern avslutade i utgång (${sofar[0].call}) → pass.` }
+    return { role, call: 'P', rule: 'pass', explanation: tx({ sv: `Partnern avslutade i utgång (${sofar[0].call}) → pass.`, en: `Partner signed off in game (${sofar[0].call}) → Pass.` }) }
   }
   // Kaptenens kontrollbud ÖVER utgången i högfärgstrumf (1♣–1♥–3♥–4♠) passas
   // aldrig — men partnern hakar inte på: stannar i 5M, så budgivningen aldrig
@@ -310,7 +312,7 @@ export function slamTurn(role: SlamRole, hand: Hand, setup: SlamSetup, sofar: Sl
     sofar.length === 1 && sofar[0].role !== role && (trump === 'hearts' || trump === 'spades') &&
     c0 && SUIT_OF_LETTER_[c0[2]] !== trump && bidRank(sofar[0].call) > bidRank(game0) && bidRank(sofar[0].call) < bidRank(`5${LETTER[trump]}`)
   ) {
-    return { role, call: `5${LETTER[trump]}`, rule: 'cue: avslut', explanation: `Partnerns kontrollbud över utgången (${sofar[0].call[0]}${SYM[SUIT_OF_LETTER_[c0[2]]]}) → 5${SYM[trump]} (stannar på 5-läget).` }
+    return { role, call: `5${LETTER[trump]}`, rule: 'cue: avslut', explanation: tx({ sv: `Partnerns kontrollbud över utgången (${sofar[0].call[0]}${SYM[SUIT_OF_LETTER_[c0[2]]]}) → 5${SYM[trump]} (stannar på 5-läget).`, en: `Partner's control bid above game (${sofar[0].call[0]}${SYM[SUIT_OF_LETTER_[c0[2]]]}) → 5${SYM[trump]} (stops at the five level).` }) }
   }
   const floor = role === CAPTAIN ? captainFloor(hand, trump, ctx, setup.partnerShort) : 0
   const askIdx = sofar.findIndex((b) => b.role === CAPTAIN && b.call === '4NT')
@@ -337,16 +339,20 @@ const cueTurn = (role: SlamRole, cue: { call: string; suit: Suit }): SlamTurn =>
   role,
   call: cue.call,
   rule: 'cue-bid',
-  explanation: `kontroll i ${SYM[cue.suit]} (ess, kung-dam, singel eller renons) → ${cue.call[0]}${SYM[cue.suit]}.`,
+  explanation: tx({ sv: `kontroll i ${SYM[cue.suit]} (ess, kung-dam, singel eller renons) → ${cue.call[0]}${SYM[cue.suit]}.`, en: `control in ${SYM[cue.suit]} (ace, king-queen, singleton or void) → ${cue.call[0]}${SYM[cue.suit]}.` }),
 })
-const rkcAskTurn = (ctx: SlamContext, trump: Suit): SlamTurn => ({
+// Essfrågans avsikt bärs av markören (`rkc-avsikt.ts`), inte av texten:
+// trumfvakten i auction-decide.ts läser färgen frågan räknas i och färgen
+// kontraktet placeras i ur den. Objektet lämnas ut OFÖRÄNDRAT (ingen kopia)
+// genom slamCaptainFirstStep/slamTurn/mssFirstStep, så markören följer med.
+const rkcAskTurn = (ctx: SlamContext, trump: Suit): SlamTurn => markeraRkcAvsikt({
   role: 'svarare',
   call: '4NT',
   rule: '1430 RKC',
   explanation: ctx.countIn && ctx.countIn !== trump
-    ? `Slamzon mot partnerns visade ${ctx.partnerMin}+ → 4NT (frågar nyckelkort, ${SYM[ctx.countIn]} som trumf — den senast bjudna färgen; kontraktet placeras i ${SYM[trump]}).`
-    : `Slamzon mot partnerns visade ${ctx.partnerMin}+ → 4NT (frågar nyckelkort, ${SYM[trump]} som trumf).`,
-})
+    ? tx({ sv: `Slamzon mot partnerns visade ${ctx.partnerMin}+ → 4NT (frågar nyckelkort, ${SYM[ctx.countIn]} som trumf — den senast bjudna färgen; kontraktet placeras i ${SYM[trump]}).`, en: `Slam zone opposite partner's shown ${ctx.partnerMin}+ → 4NT (asks for keycards with ${SYM[ctx.countIn]} as trumps — the last suit bid; the contract is placed in ${SYM[trump]}).` })
+    : tx({ sv: `Slamzon mot partnerns visade ${ctx.partnerMin}+ → 4NT (frågar nyckelkort, ${SYM[trump]} som trumf).`, en: `Slam zone opposite partner's shown ${ctx.partnerMin}+ → 4NT (asks for keycards with ${SYM[trump]} as trumps).` }),
+}, { fråga: ctx.countIn && ctx.countIn !== trump ? ctx.countIn : trump, placera: trump })
 
 /** Kaptenens första gratis cue: billigaste första-rondskontroll över `lastCall` (och cue-golvet) under utgång. */
 function captainFirstCue(responderHand: Hand, trump: Suit, lastCall: string | undefined, ctx: SlamContext): { call: string; suit: Suit } | null {
@@ -472,20 +478,20 @@ function partnerFirstStep(hand: Hand, setup: SlamSetup): SlamTurn {
   // Avslutet: står utgången redan (kortfärgssvaret 4♥ efter 1♥–3♠–3NT) passar
   // öppnaren; annars 4M. Efter partnerns visade kortfärg är avslutet ett
   // naturligt utgångsbud (ingen cue-rond har börjat → ingen alert).
-  const signoff = (why: string): SlamTurn =>
+  const signoff = (why: Flersprak): SlamTurn =>
     bidRank(game) <= lastRank
-      ? { role: 'öppnare', call: 'P', rule: ctx.captainShort ? 'utgång' : 'cue: avslut', explanation: `${why} → passar (${game[0]}${SYM[trump]} står).` }
-      : { role: 'öppnare', call: game, rule: ctx.captainShort ? 'utgång' : 'cue: avslut', explanation: `${why} → ${game[0]}${SYM[trump]}.` }
+      ? { role: 'öppnare', call: 'P', rule: ctx.captainShort ? 'utgång' : 'cue: avslut', explanation: tx({ sv: `${why.sv} → passar (${game[0]}${SYM[trump]} står).`, en: `${why.en} → passes (${game[0]}${SYM[trump]} stands).` }) }
+      : { role: 'öppnare', call: game, rule: ctx.captainShort ? 'utgång' : 'cue: avslut', explanation: tx({ sv: `${why.sv} → ${game[0]}${SYM[trump]}.`, en: `${why.en} → ${game[0]}${SYM[trump]}.` }) }
   // Partnerns visade kortfärg (§4.1): är handen full av honnörer mittemot
   // kortheten stannar öppnaren i utgång — kontrollerna är inte värda en
   // cue-rond med ett devalverat minimum.
   if (ctx.captainShort) {
     const wasted = wastedHonorsOppositeShortness(hand, ctx.captainShort)
-    if (wasted >= 2 && hcp(hand) - wasted < 14) return signoff(`honnörer mittemot partnerns korta ${SYM[ctx.captainShort]} är slöseri`)
+    if (wasted >= 2 && hcp(hand) - wasted < 14) return signoff({ sv: `honnörer mittemot partnerns korta ${SYM[ctx.captainShort]} är slöseri`, en: `honors opposite partner's short ${SYM[ctx.captainShort]} are wasted` })
   }
   const cue = cheapestFreeCue(hand, trump, lastRank, bidRank(game), new Set())
   if (cue) return cueTurn('öppnare', cue)
-  return signoff('inga kontroller under utgång')
+  return signoff({ sv: 'inga kontroller under utgång', en: 'no controls below game' })
 }
 
 function cuePhaseTurn(role: SlamRole, hand: Hand, setup: SlamSetup, floor: number, sofar: SlamBid[]): SlamTurn | null {
@@ -543,22 +549,22 @@ function cuePhaseTurn(role: SlamRole, hand: Hand, setup: SlamSetup, floor: numbe
     // före essfrågan; utan detta dog ronden i 5m med slammen på bordet).
     const slamCall = `6${LETTER[trump]}`
     if (floor >= 33 && uncontrolled.length === 0 && bidRank('4NT') <= lastRank && bidRank(slamCall) > lastRank) {
-      return { role: 'svarare', call: slamCall, rule: 'slamavslut', explanation: `alla sidofärger kontrollerade och slamzon; essfrågan ryms inte efter kontrollbuden → ${slamCall[0]}${SYM[trump]} (lillslam).` }
+      return { role: 'svarare', call: slamCall, rule: 'slamavslut', explanation: tx({ sv: `alla sidofärger kontrollerade och slamzon; essfrågan ryms inte efter kontrollbuden → ${slamCall[0]}${SYM[trump]} (lillslam).`, en: `all side suits controlled and slam zone; no room for the keycard ask after the control bids → ${slamCall[0]}${SYM[trump]} (small slam).` }) }
     }
-    if (bidRank(game) > lastRank) return { role: 'svarare', call: game, rule: 'cue: avslut', explanation: `otillräckligt för slam → utgång (${game[0]}${SYM[trump]}).` }
+    if (bidRank(game) > lastRank) return { role: 'svarare', call: game, rule: 'cue: avslut', explanation: tx({ sv: `otillräckligt för slam → utgång (${game[0]}${SYM[trump]}).`, en: `not enough for slam → game (${game[0]}${SYM[trump]}).` }) }
     // Partnerns kontrollbud ÖVER utgången passas aldrig (ägarbeslut 2026-09-24) →
     // billigaste trumfbud (5M).
     const sist = sofar[sofar.length - 1].call.match(/^([1-7])(C|D|H|S)$/)
     if (sist && SUIT_OF_LETTER_[sist[2]] !== trump) {
       const stopp = [5, 6].map((l) => `${l}${LETTER[trump]}`).find((b) => bidRank(b) > lastRank)!
-      return { role: 'svarare', call: stopp, rule: 'cue: avslut', explanation: `Partnerns kontrollbud över utgången passas inte; otillräckligt för slam → ${stopp[0]}${SYM[trump]}.` }
+      return { role: 'svarare', call: stopp, rule: 'cue: avslut', explanation: tx({ sv: `Partnerns kontrollbud över utgången passas inte; otillräckligt för slam → ${stopp[0]}${SYM[trump]}.`, en: `Partner's control bid above game is never passed; not enough for slam → ${stopp[0]}${SYM[trump]}.` }) }
     }
-    return { role: 'svarare', call: 'P', rule: 'cue: avslut', explanation: `otillräckligt för slam → passar (${game} står).` }
+    return { role: 'svarare', call: 'P', rule: 'cue: avslut', explanation: tx({ sv: `otillräckligt för slam → passar (${game} står).`, en: `not enough for slam → passes (${game} stands).` }) }
   }
   // Partnern (öppnaren) har inga fler kontroller under utgång → avslutar i
   // utgång; kaptenen får ordet igen och kan ändå driva 4NT över det.
   if (bidRank(game) > lastRank) {
-    return { role: 'öppnare', call: game, rule: 'cue: avslut', explanation: `inga fler kontroller under utgång → ${game[0]}${SYM[trump]}.` }
+    return { role: 'öppnare', call: game, rule: 'cue: avslut', explanation: tx({ sv: `inga fler kontroller under utgång → ${game[0]}${SYM[trump]}.`, en: `no more controls below game → ${game[0]}${SYM[trump]}.` }) }
   }
   return null
 }
@@ -616,14 +622,14 @@ function rkcPhaseTurn(role: SlamRole, hand: Hand, trump: Suit, ctx: SlamContext,
       if (bidRank(mål) > bidRank(svar)) {
         return {
           role: 'svarare', call: mål, rule: 'slamavslut',
-          explanation: stor ? `alla fem nyckelkort, trumfdamen visad och tre av fyra kungar i paret → storslam (7${SYM[trump]}).` : svar === signOff ? `alla fem nyckelkort men ingen trumfdam → 6${SYM[trump]} (lillslam).` : `alla fem nyckelkort och trumfdamen, men inte tre av fyra kungar → 6${SYM[trump]} (lillslam).`,
+          explanation: stor ? tx({ sv: `alla fem nyckelkort, trumfdamen visad och tre av fyra kungar i paret → storslam (7${SYM[trump]}).`, en: `all five keycards, the trump queen shown and three of the four kings between us → grand slam (7${SYM[trump]}).` }) : svar === signOff ? tx({ sv: `alla fem nyckelkort men ingen trumfdam → 6${SYM[trump]} (lillslam).`, en: `all five keycards but no trump queen → 6${SYM[trump]} (small slam).` }) : tx({ sv: `alla fem nyckelkort och trumfdamen, men inte tre av fyra kungar → 6${SYM[trump]} (lillslam).`, en: `all five keycards and the trump queen, but not three of the four kings → 6${SYM[trump]} (small slam).` }),
         }
       }
-      return { role: 'svarare', call: 'P', rule: 'slamavslut', explanation: `partnern nådde redan nivån → pass.` }
+      return { role: 'svarare', call: 'P', rule: 'slamavslut', explanation: tx({ sv: `partnern nådde redan nivån → pass.`, en: `partner already reached the level → Pass.` }) }
     }
-    if (svar === signOff) return { role: 'svarare', call: 'P', rule: 'RKC: dam nekad', explanation: `trumfdamen nekad → utgång är taket, 5${SYM[trump]} står.` }
-    if (bidRank(`6${LETTER[trump]}`) > bidRank(svar)) return { role: 'svarare', call: `6${LETTER[trump]}`, rule: 'slamavslut', explanation: `trumfdamen visad → 6${SYM[trump]} (lillslam).` }
-    return { role: 'svarare', call: 'P', rule: 'slamavslut', explanation: `trumfdamen visad; partnern nådde redan nivån → pass.` }
+    if (svar === signOff) return { role: 'svarare', call: 'P', rule: 'RKC: dam nekad', explanation: tx({ sv: `trumfdamen nekad → utgång är taket, 5${SYM[trump]} står.`, en: `trump queen denied → game is the limit, 5${SYM[trump]} stands.` }) }
+    if (bidRank(`6${LETTER[trump]}`) > bidRank(svar)) return { role: 'svarare', call: `6${LETTER[trump]}`, rule: 'slamavslut', explanation: tx({ sv: `trumfdamen visad → 6${SYM[trump]} (lillslam).`, en: `trump queen shown → 6${SYM[trump]} (small slam).` }) }
+    return { role: 'svarare', call: 'P', rule: 'slamavslut', explanation: tx({ sv: `trumfdamen visad; partnern nådde redan nivån → pass.`, en: `trump queen shown; partner already reached the level → Pass.` }) }
   }
   return null
 }
@@ -672,26 +678,26 @@ function captainPlaceAfterRKC(hand: Hand, trump: Suit, ctx: SlamContext, floor: 
     // trumfdamen — är den okänd och frågan finns ställs DAMFRÅGAN först;
     // svaret visar dam + sidokung, så storslammen hittas ändå.
     if (!queenKnown && ask) {
-      return { role: 'svarare', call: ask, rule: 'trumfdam-fråga', explanation: `Alla fem nyckelkort, men trumfdamen är okänd → ${ask[0]}${SYM[SUIT_OF_LETTER_[ask[1]]]} frågar damen; storslam med damen och tre av fyra kungar, annars 6${SYM[trump]}.` }
+      return { role: 'svarare', call: ask, rule: 'trumfdam-fråga', explanation: tx({ sv: `Alla fem nyckelkort, men trumfdamen är okänd → ${ask[0]}${SYM[SUIT_OF_LETTER_[ask[1]]]} frågar damen; storslam med damen och tre av fyra kungar, annars 6${SYM[trump]}.`, en: `All five keycards, but the trump queen is unknown → ${ask[0]}${SYM[SUIT_OF_LETTER_[ask[1]]]} asks for the queen; grand slam with the queen and three of the four kings, otherwise 6${SYM[trump]}.` }) }
     }
-    return { role: 'svarare', call: '5NT', rule: 'Sjöberg 5NT', explanation: `alla fem nyckelkort → 5NT (frågar kungar; storslam med tre av fyra kungar i paret).` }
+    return { role: 'svarare', call: '5NT', rule: 'Sjöberg 5NT', explanation: tx({ sv: `alla fem nyckelkort → 5NT (frågar kungar; storslam med tre av fyra kungar i paret).`, en: `all five keycards → 5NT (asks for kings; grand slam with three of the four kings between us).` }) }
   }
   if (val === 'fråga-dam' && ask) {
-    return { role: 'svarare', call: ask, rule: 'trumfdam-fråga', explanation: `Alla nyckelkort utom ett — men trumfdamen är inte säkrad → ${ask[0]}${SYM[SUIT_OF_LETTER_[ask[1]]]} frågar damen; visas den bjuds 6${SYM[trump]}, annars står 5${SYM[trump]}.` }
+    return { role: 'svarare', call: ask, rule: 'trumfdam-fråga', explanation: tx({ sv: `Alla nyckelkort utom ett — men trumfdamen är inte säkrad → ${ask[0]}${SYM[SUIT_OF_LETTER_[ask[1]]]} frågar damen; visas den bjuds 6${SYM[trump]}, annars står 5${SYM[trump]}.`, en: `All keycards but one — but the trump queen is not secured → ${ask[0]}${SYM[SUIT_OF_LETTER_[ask[1]]]} asks for the queen; if it is shown, 6${SYM[trump]} is bid, otherwise 5${SYM[trump]} stands.` }) }
   }
   if (val === 'stanna' && total >= 4) {
-    const varför = answerCall === '5H' ? 'ett nyckelkort saknas och svaret nekade trumfdamen' : 'ett nyckelkort saknas, trumfdamen är inte säkrad och ingen fråga ryms'
-    if (answerCall === signOff) return { role: 'svarare', call: 'P', rule: 'RKC: stopp', explanation: `${varför} → passar; 5${SYM[trump]} står.` }
-    if (bidRank(signOff) > bidRank(answerCall)) return { role: 'svarare', call: signOff, rule: 'RKC: stopp', explanation: `${varför} → stannar i 5${SYM[trump]}.` }
+    const varför: Flersprak = answerCall === '5H' ? { sv: 'ett nyckelkort saknas och svaret nekade trumfdamen', en: 'one keycard missing and the answer denied the trump queen' } : { sv: 'ett nyckelkort saknas, trumfdamen är inte säkrad och ingen fråga ryms', en: 'one keycard missing, the trump queen is not secured and there is no room to ask' }
+    if (answerCall === signOff) return { role: 'svarare', call: 'P', rule: 'RKC: stopp', explanation: tx({ sv: `${varför.sv} → passar; 5${SYM[trump]} står.`, en: `${varför.en} → passes; 5${SYM[trump]} stands.` }) }
+    if (bidRank(signOff) > bidRank(answerCall)) return { role: 'svarare', call: signOff, rule: 'RKC: stopp', explanation: tx({ sv: `${varför.sv} → stannar i 5${SYM[trump]}.`, en: `${varför.en} → stops in 5${SYM[trump]}.` }) }
     // Svaret gick förbi 5-trumf → slammen är det enda som återstår (nedan).
   }
 
   if (total >= 4) {
     const why = derived.certain
       ? total === 4
-        ? `ett nyckelkort saknas, ${queenKnown ? 'trumfdamen säkrad' : `${known}+ kända trumf`} → 6${SYM[trump]} (lillslam).`
-        : `alla fem nyckelkort, men ingen kungfråga på den här vägen → 6${SYM[trump]} (lillslam).`
-      : `svaret visar ${derived.low} eller ${derived.high}; partnerns visade ${ctx.partnerMin}+ talar för ${derived.assumed} → 6${SYM[trump]}.`
+        ? tx({ sv: `ett nyckelkort saknas, ${queenKnown ? 'trumfdamen säkrad' : `${known}+ kända trumf`} → 6${SYM[trump]} (lillslam).`, en: `one keycard missing, ${queenKnown ? 'trump queen secured' : `${known}+ known trumps`} → 6${SYM[trump]} (small slam).` })
+        : tx({ sv: `alla fem nyckelkort, men ingen kungfråga på den här vägen → 6${SYM[trump]} (lillslam).`, en: `all five keycards, but no king ask on this route → 6${SYM[trump]} (small slam).` })
+      : tx({ sv: `svaret visar ${derived.low} eller ${derived.high}; partnerns visade ${ctx.partnerMin}+ talar för ${derived.assumed} → 6${SYM[trump]}.`, en: `the answer shows ${derived.low} or ${derived.high}; partner's shown ${ctx.partnerMin}+ points to ${derived.assumed} → 6${SYM[trump]}.` })
     return { role: 'svarare', call: `6${LETTER[trump]}`, rule: 'slamavslut', explanation: why }
   }
 
@@ -702,8 +708,8 @@ function captainPlaceAfterRKC(hand: Hand, trump: Suit, ctx: SlamContext, floor: 
       call: signOff,
       rule: 'RKC: stopp',
       explanation: derived.certain
-        ? `två nyckelkort saknas → stannar i 5${SYM[trump]}.`
-        : `svaret visar ${derived.low} eller ${derived.high}; jag räknar lågt → stannar i 5${SYM[trump]}.`,
+        ? tx({ sv: `två nyckelkort saknas → stannar i 5${SYM[trump]}.`, en: `two keycards missing → stops in 5${SYM[trump]}.` })
+        : tx({ sv: `svaret visar ${derived.low} eller ${derived.high}; jag räknar lågt → stannar i 5${SYM[trump]}.`, en: `the answer shows ${derived.low} or ${derived.high}; I count low → stops in 5${SYM[trump]}.` }),
     }
   }
   // Svaret gick förbi 5-trumf (t.ex. 5♠ över hjärtertrumf, eller 5♦ över
@@ -711,13 +717,13 @@ function captainPlaceAfterRKC(hand: Hand, trump: Suit, ctx: SlamContext, floor: 
   // står redan på stoppnivån. Annars måste kaptenen välja på stående fot —
   // räkna med det höga alternativet (mänskligt dilemma, kan bli fel).
   if (answerCall === signOff) {
-    return { role: 'svarare', call: 'P', rule: 'RKC: stopp', explanation: `för få nyckelkort → passar; kontraktet står i 5${SYM[trump]}.` }
+    return { role: 'svarare', call: 'P', rule: 'RKC: stopp', explanation: tx({ sv: `för få nyckelkort → passar; kontraktet står i 5${SYM[trump]}.`, en: `too few keycards → passes; the contract stands in 5${SYM[trump]}.` }) }
   }
   return {
     role: 'svarare',
     call: `6${LETTER[trump]}`,
     rule: 'slamavslut',
-    explanation: `svaret (${derived.low} eller ${derived.high}) gick förbi stoppnivån 5${SYM[trump]} → räknar med det höga antalet → 6${SYM[trump]}.`,
+    explanation: tx({ sv: `svaret (${derived.low} eller ${derived.high}) gick förbi stoppnivån 5${SYM[trump]} → räknar med det höga antalet → 6${SYM[trump]}.`, en: `the answer (${derived.low} or ${derived.high}) went past the sign-off level 5${SYM[trump]} → assumes the higher number → 6${SYM[trump]}.` }),
   }
 }
 
@@ -736,11 +742,11 @@ function captainAfterKingAnswer(hand: Hand, kingAnswerCall: string, trump: Suit,
   const egna = hand.filter((c) => c.rank === 'K' && c.suit !== trump).length
   const visade = kingAnswerCall === sex ? 0 : 1
   const sido = egna + visade
-  if (sido >= 2 && damSäkrad) return { role: 'svarare', call: `7${LETTER[trump]}`, rule: 'slamavslut', explanation: `${sido} sidokungar + trumfkungen = tre av fyra kungar i paret → storslam (7${SYM[trump]}).` }
+  if (sido >= 2 && damSäkrad) return { role: 'svarare', call: `7${LETTER[trump]}`, rule: 'slamavslut', explanation: tx({ sv: `${sido} sidokungar + trumfkungen = tre av fyra kungar i paret → storslam (7${SYM[trump]}).`, en: `${sido} side kings + the trump king = three of the four kings between us → grand slam (7${SYM[trump]}).` }) }
   if (kingAnswerCall === sex) return null
-  const varför = sido >= 2 ? 'tre av fyra kungar, men trumfdamen saknas och paret har inte tio kända trumf' : `bara ${sido} sidokung i paret`
-  if (bidRank(sex) > bidRank(kingAnswerCall)) return { role: 'svarare', call: sex, rule: 'slamavslut', explanation: `${varför} → 6${SYM[trump]} (lillslam).` }
-  return { role: 'svarare', call: '6NT', rule: 'slamavslut', explanation: `${varför} och partnerns kungfärg ligger över 6${SYM[trump]} → 6NT (lillslam i sang).` }
+  const varför: Flersprak = sido >= 2 ? { sv: 'tre av fyra kungar, men trumfdamen saknas och paret har inte tio kända trumf', en: 'three of the four kings, but the trump queen is missing and we do not have ten known trumps' } : { sv: `bara ${sido} sidokung i paret`, en: `only ${sido} side king between us` }
+  if (bidRank(sex) > bidRank(kingAnswerCall)) return { role: 'svarare', call: sex, rule: 'slamavslut', explanation: tx({ sv: `${varför.sv} → 6${SYM[trump]} (lillslam).`, en: `${varför.en} → 6${SYM[trump]} (small slam).` }) }
+  return { role: 'svarare', call: '6NT', rule: 'slamavslut', explanation: tx({ sv: `${varför.sv} och partnerns kungfärg ligger över 6${SYM[trump]} → 6NT (lillslam i sang).`, en: `${varför.en} and partner's king suit is above 6${SYM[trump]} → 6NT (small slam in notrump).` }) }
 }
 
 /**
@@ -756,7 +762,7 @@ function signoffCorrection(hand: Hand, trump: Suit, answerCall: string): SlamTur
     role: 'öppnare',
     call: `6${LETTER[trump]}`,
     rule: 'RKC: rättelse',
-    explanation: `mitt svar visade ${low} ELLER ${high} — jag har ${high} → lyfter till 6${SYM[trump]}.`,
+    explanation: tx({ sv: `mitt svar visade ${low} ELLER ${high} — jag har ${high} → lyfter till 6${SYM[trump]}.`, en: `my answer showed ${low} OR ${high} — I have ${high} → raise to 6${SYM[trump]}.` }),
   }
 }
 
@@ -768,12 +774,12 @@ function inviteAnswer(hand: Hand, trump: Suit, ctx: SlamContext): SlamTurn {
   const wasted = ctx.captainShort ? wastedHonorsOppositeShortness(hand, ctx.captainShort) : 0
   const partnerPts = Math.max(hcp(hand), bergenPoints(hand, trump).bergenPoints) - wasted
   if (partnerPts >= ctx.partnerMin + 1) {
-    return { role: 'öppnare', call: `6${LETTER[trump]}`, rule: 'slaminbjudan: accept', explanation: `Mer än blott minimum → accepterar, 6${SYM[trump]}.` }
+    return { role: 'öppnare', call: `6${LETTER[trump]}`, rule: 'slaminbjudan: accept', explanation: tx({ sv: `Mer än blott minimum → accepterar, 6${SYM[trump]}.`, en: `More than a bare minimum → accepts, 6${SYM[trump]}.` }) }
   }
   if (invite.startsWith('4')) {
-    return { role: 'öppnare', call: `5${LETTER[trump]}`, rule: 'slaminbjudan: avböjer', explanation: `blott minimum → avböjer, 5${SYM[trump]} (utgång).` }
+    return { role: 'öppnare', call: `5${LETTER[trump]}`, rule: 'slaminbjudan: avböjer', explanation: tx({ sv: `blott minimum → avböjer, 5${SYM[trump]} (utgång).`, en: `bare minimum → declines, 5${SYM[trump]} (game).` }) }
   }
-  return { role: 'öppnare', call: 'P', rule: 'slaminbjudan: avböjer', explanation: `blott minimum → avböjer, passar ${invite[0]}${SYM[trump]}.` }
+  return { role: 'öppnare', call: 'P', rule: 'slaminbjudan: avböjer', explanation: tx({ sv: `blott minimum → avböjer, passar ${invite[0]}${SYM[trump]}.`, en: `bare minimum → declines, passes ${invite[0]}${SYM[trump]}.` }) }
 }
 
 
@@ -795,7 +801,7 @@ export function exclusionFirstStep(responderHand: Hand, trump: Suit, partnerMin:
     role: 'svarare',
     call: `5${LETTER[voidSuit]}`,
     rule: 'Exclusion',
-    explanation: `renons i ${SYM[voidSuit]}, slamzon ihop → 5${SYM[voidSuit]} (Exclusion: frågar nyckelkort utom esset där).`,
+    explanation: tx({ sv: `renons i ${SYM[voidSuit]}, slamzon ihop → 5${SYM[voidSuit]} (Exclusion: frågar nyckelkort utom esset där).`, en: `void in ${SYM[voidSuit]}, slam zone together → 5${SYM[voidSuit]} (Exclusion: asks for keycards, not counting the ace of that suit).` }),
   }
 }
 
@@ -831,13 +837,13 @@ export function exclusionTurn(role: SlamRole, hand: Hand, trump: Suit, partnerMi
   const target = missing <= 0 && certain ? `7${LETTER[trump]}` : missing <= 1 ? `6${LETTER[trump]}` : `5${LETTER[trump]}`
   if (bidRank(target) <= bidRank(answerCall)) {
     // Öppnarens stegsvar satte redan (minst) målnivån → kaptenen passar.
-    return { role: 'svarare', call: 'P', rule: 'slamavslut', explanation: `öppnarens svar (${answerCall}) satte redan nivån → pass.` }
+    return { role: 'svarare', call: 'P', rule: 'slamavslut', explanation: tx({ sv: `öppnarens svar (${answerCall}) satte redan nivån → pass.`, en: `opener's answer (${answerCall}) already set the level → Pass.` }) }
   }
   const why = missing <= 0
-    ? `inget nyckelkort saknas (renons-esset borträknat) → storslam 7${SYM[trump]}.`
+    ? tx({ sv: `inget nyckelkort saknas (renons-esset borträknat) → storslam 7${SYM[trump]}.`, en: `no keycard missing (not counting the ace of the void suit) → grand slam 7${SYM[trump]}.` })
     : missing === 1
-      ? `ett nyckelkort saknas → lillslam 6${SYM[trump]}.`
-      : `två+ nyckelkort saknas → stannar i 5${SYM[trump]}.`
+      ? tx({ sv: `ett nyckelkort saknas → lillslam 6${SYM[trump]}.`, en: `one keycard missing → small slam 6${SYM[trump]}.` })
+      : tx({ sv: `två+ nyckelkort saknas → stannar i 5${SYM[trump]}.`, en: `two+ keycards missing → stops in 5${SYM[trump]}.` })
   return { role: 'svarare', call: target, rule: missing >= 2 ? 'Exclusion: stopp' : 'slamavslut', explanation: why }
 }
 
@@ -913,7 +919,7 @@ export function mssFirstStep(responderHand: Hand, minor: Suit, openerRebidCall: 
         role: 'svarare',
         call: `4${LETTER[minor]}`,
         rule: 'sätter trumfen (krav)',
-        explanation: `NT osäkert (högfärgslucka) och ${floor}+ ihop mot visade 15 → 4${SYM[minor]} sätter trumfen (krav). Partnern visar sin billigaste kontroll; essfrågan kommer efter kontrollbuden, annars 5${SYM[minor]}.`,
+        explanation: tx({ sv: `NT osäkert (högfärgslucka) och ${floor}+ ihop mot visade 15 → 4${SYM[minor]} sätter trumfen (krav). Partnern visar sin billigaste kontroll; essfrågan kommer efter kontrollbuden, annars 5${SYM[minor]}.`, en: `NT unsafe (a gap in a major) and ${floor}+ together opposite the shown 15 → 4${SYM[minor]} sets trumps (forcing). Partner shows the cheapest control; the keycard ask comes after the control bids, otherwise 5${SYM[minor]}.` }),
       }
     }
     const slam = slamCaptainFirstStep(responderHand, minor, openerRebidCall, mssSlamCtx(minor))
@@ -922,7 +928,7 @@ export function mssFirstStep(responderHand: Hand, minor: Suit, openerRebidCall: 
       role: 'svarare',
       call: `5${LETTER[minor]}`,
       rule: 'MSS: minorutgång',
-      explanation: `NT osäkert (högfärgslucka på egen hand), för svagt för slam → 5${SYM[minor]} (minorutgång).`,
+      explanation: tx({ sv: `NT osäkert (högfärgslucka på egen hand), för svagt för slam → 5${SYM[minor]} (minorutgång).`, en: `NT unsafe (a gap in a major in my own hand), too weak for slam → 5${SYM[minor]} (minor-suit game).` }),
     }
   }
   if (hcp(responderHand) + OPENER_1NT_MIN < 33) {
@@ -930,14 +936,14 @@ export function mssFirstStep(responderHand: Hand, minor: Suit, openerRebidCall: 
       role: 'svarare',
       call: '3NT',
       rule: 'till spel',
-      explanation: `Balanserad utgång mot visade 15–17 → 3NT (ej slamzon).`,
+      explanation: tx({ sv: `Balanserad utgång mot visade 15–17 → 3NT (ej slamzon).`, en: `Balanced game opposite the shown 15–17 → 3NT (not slam zone).` }),
     }
   }
   return {
     role: 'svarare',
     call: '4NT',
     rule: '1430 RKC',
-    explanation: `Slamzon, NT-säker minorfit → 4NT (frågar nyckelkort inför NT-slam).`,
+    explanation: tx({ sv: `Slamzon, NT-säker minorfit → 4NT (frågar nyckelkort inför NT-slam).`, en: `Slam zone, NT-safe minor fit → 4NT (asks for keycards ahead of a notrump slam).` }),
   }
 }
 
@@ -972,24 +978,24 @@ export function mssTurn(role: SlamRole, hand: Hand, minor: Suit, openerRebidCall
     if (total <= 3) {
       // För få nyckelkort → tillbaka till den agreade minoren (5m = utgång).
       const escape = `5${LETTER[minor]}`
-      if (answerCall === escape) return { role: 'svarare', call: 'P', rule: 'RKC: stopp', explanation: `för få nyckelkort → passar; 5${SYM[minor]} står.` }
-      if (bidRank(escape) > bidRank(answerCall)) return { role: 'svarare', call: escape, rule: 'RKC: stopp', explanation: `för få nyckelkort → stannar i 5${SYM[minor]} (minorutgång).` }
-      return { role: 'svarare', call: `6${LETTER[minor]}`, rule: 'slamavslut', explanation: `svaret gick förbi 5${SYM[minor]} → tvunget 6${SYM[minor]} (räknar högt).` }
+      if (answerCall === escape) return { role: 'svarare', call: 'P', rule: 'RKC: stopp', explanation: tx({ sv: `för få nyckelkort → passar; 5${SYM[minor]} står.`, en: `too few keycards → passes; 5${SYM[minor]} stands.` }) }
+      if (bidRank(escape) > bidRank(answerCall)) return { role: 'svarare', call: escape, rule: 'RKC: stopp', explanation: tx({ sv: `för få nyckelkort → stannar i 5${SYM[minor]} (minorutgång).`, en: `too few keycards → stops in 5${SYM[minor]} (minor-suit game).` }) }
+      return { role: 'svarare', call: `6${LETTER[minor]}`, rule: 'slamavslut', explanation: tx({ sv: `svaret gick förbi 5${SYM[minor]} → tvunget 6${SYM[minor]} (räknar högt).`, en: `the answer went past 5${SYM[minor]} → forced to 6${SYM[minor]} (counting high).` }) }
     }
     // Storslamszon mot visat minimum + entydigt alla fem + dam → kungfråga.
     if (floor >= 37 && derived.certain && total === 5 && queenKnown) {
-      return { role: 'svarare', call: '5NT', rule: 'Sjöberg 5NT', explanation: `alla fem nyckelkort + trumfdam, storslamszon → 5NT (frågar kungar).` }
+      return { role: 'svarare', call: '5NT', rule: 'Sjöberg 5NT', explanation: tx({ sv: `alla fem nyckelkort + trumfdam, storslamszon → 5NT (frågar kungar).`, en: `all five keycards + trump queen, grand slam zone → 5NT (asks for kings).` }) }
     }
     const why = derived.certain
       ? total === 4
-        ? `ett nyckelkort saknas → 6NT (lillslam).`
-        : `alla fem nyckelkort men ingen säker storslamszon → 6NT (lillslam).`
-      : `svaret visar ${derived.low} eller ${derived.high}; visade 15–17 talar för ${derived.assumed} → 6NT.`
+        ? tx({ sv: `ett nyckelkort saknas → 6NT (lillslam).`, en: `one keycard missing → 6NT (small slam).` })
+        : tx({ sv: `alla fem nyckelkort men ingen säker storslamszon → 6NT (lillslam).`, en: `all five keycards but no certain grand slam zone → 6NT (small slam).` })
+      : tx({ sv: `svaret visar ${derived.low} eller ${derived.high}; visade 15–17 talar för ${derived.assumed} → 6NT.`, en: `the answer shows ${derived.low} or ${derived.high}; the shown 15–17 points to ${derived.assumed} → 6NT.` })
     return { role: 'svarare', call: '6NT', rule: 'slamavslut', explanation: why }
   }
   if (after.length === 3 && after[1].call === '5NT') {
     const noKing = after[2].call === `6${LETTER[minor]}`
-    return { role: 'svarare', call: noKing ? '6NT' : '7NT', rule: 'slamavslut', explanation: noKing ? 'ingen sidokung → 6NT.' : 'sidokung visad → storslam 7NT.' }
+    return { role: 'svarare', call: noKing ? '6NT' : '7NT', rule: 'slamavslut', explanation: noKing ? tx({ sv: 'ingen sidokung → 6NT.', en: 'no side king → 6NT.' }) : tx({ sv: 'sidokung visad → storslam 7NT.', en: 'side king shown → grand slam 7NT.' }) }
   }
   return null
 }

@@ -39,6 +39,7 @@ import { side } from './play'
 import { keycards, queenAskBid, respondToQueenAsk, slamValEfterSvar } from './slam'
 import { partnerShownTrumpLength, slamAskTrump, slamAskTrumpAtAnswer } from './slam-answer-continuations'
 import type { Kunskap } from './overcall-continuations'
+import { tx, type Flersprak } from '../../i18n/tx'
 
 /** Budets rang (1♣=… ; pass/X/XX = -1) för lagligt-jämförelser. */
 function rank(bid: string): number {
@@ -104,9 +105,9 @@ function placeAfterKeycards(hand: Hand, trump: Suit, f: AuctionFacts, answerBid:
 
   if (total <= 3) {
     // Två+ nyckelkort saknas → stanna i utgång.
-    if (answerBid === signoff) return { call: 'P', rule: 'RKC: stopp', explanation: `för få nyckelkort → passar; ${signoff[0]}${SYM} står.` }
-    if (rank(signoff) > rank(answerBid)) return { call: signoff, rule: 'RKC: stopp', explanation: certain ? `två nyckelkort saknas → stannar i 5${SYM}.` : `svaret är tvetydigt; räknar lågt → stannar i 5${SYM}.` }
-    return { call: `6${L}`, rule: 'slamavslut', explanation: `svaret gick förbi stoppnivån → 6${SYM}.` }
+    if (answerBid === signoff) return { call: 'P', rule: 'RKC: stopp', explanation: tx({ sv: `för få nyckelkort → passar; ${signoff[0]}${SYM} står.`, en: `too few keycards → passes; ${signoff[0]}${SYM} stands.` }) }
+    if (rank(signoff) > rank(answerBid)) return { call: signoff, rule: 'RKC: stopp', explanation: certain ? tx({ sv: `två nyckelkort saknas → stannar i 5${SYM}.`, en: `two keycards missing → stops in 5${SYM}.` }) : tx({ sv: `svaret är tvetydigt; räknar lågt → stannar i 5${SYM}.`, en: `the answer is ambiguous; counting low → stops in 5${SYM}.` }) }
+    return { call: `6${L}`, rule: 'slamavslut', explanation: tx({ sv: `svaret gick förbi stoppnivån → 6${SYM}.`, en: `the answer went past the sign-off level → 6${SYM}.` }) }
   }
 
   // Alla fem nyckelkort entydigt → ALLTID kungfrågan 5NT (ägarbeslut
@@ -117,9 +118,9 @@ function placeAfterKeycards(hand: Hand, trump: Suit, f: AuctionFacts, answerBid:
     const fråga = queenAskCall(trump, answerBid)
     if (fråga && !queenSecured(hand, trump, f, answerBid)) {
       const sym = `${fråga[0]}${SWE_SYM[fråga[1] as 'C' | 'D' | 'H' | 'S']}`
-      return { call: fråga, rule: 'trumfdam-fråga', explanation: `Alla fem nyckelkort, men trumfdamen är okänd → ${sym} frågar damen; storslam med damen och tre av fyra kungar, annars 6${SYM}.` }
+      return { call: fråga, rule: 'trumfdam-fråga', explanation: tx({ sv: `Alla fem nyckelkort, men trumfdamen är okänd → ${sym} frågar damen; storslam med damen och tre av fyra kungar, annars 6${SYM}.`, en: `All five keycards, but the trump queen is unknown → ${sym} asks for the queen; grand slam with the queen and three of the four kings, otherwise 6${SYM}.` }) }
     }
-    return { call: '5NT', rule: 'Sjöberg 5NT', explanation: 'alla fem nyckelkort → 5NT (frågar kungar; storslam med tre av fyra kungar i paret).' }
+    return { call: '5NT', rule: 'Sjöberg 5NT', explanation: tx({ sv: 'alla fem nyckelkort → 5NT (frågar kungar; storslam med tre av fyra kungar i paret).', en: 'all five keycards → 5NT (asks for kings; grand slam with three of the four kings between us).' }) }
   }
 
   // Ägarens slamtabell (2026-10-02, §6.1; `slamValEfterSvar`): 5 nyckelkort =
@@ -130,18 +131,18 @@ function placeAfterKeycards(hand: Hand, trump: Suit, f: AuctionFacts, answerBid:
   const ask = queenAskCall(trump, answerBid)
   const val = slamValEfterSvar(total, queenSecured(hand, trump, f, answerBid), kända, ask !== null, answerBid === '5H')
   if (val === 'sök-storslam' || val === 'lillslam') {
-    const varför = total >= 5 ? 'alla fem nyckelkort' : queenSecured(hand, trump, f, answerBid) ? 'ett nyckelkort saknas, trumfdamen säkrad' : `ett nyckelkort saknas, damen osäkrad men ${kända}+ kända trumf`
-    return { call: `6${L}`, rule: 'slamavslut', explanation: `${varför} → 6${SYM} (lillslam).` }
+    const varför: Flersprak = total >= 5 ? { sv: 'alla fem nyckelkort', en: 'all five keycards' } : queenSecured(hand, trump, f, answerBid) ? { sv: 'ett nyckelkort saknas, trumfdamen säkrad', en: 'one keycard missing, trump queen secured' } : { sv: `ett nyckelkort saknas, damen osäkrad men ${kända}+ kända trumf`, en: `one keycard missing, queen not secured but ${kända}+ known trumps` }
+    return { call: `6${L}`, rule: 'slamavslut', explanation: tx({ sv: `${varför.sv} → 6${SYM} (lillslam).`, en: `${varför.en} → 6${SYM} (small slam).` }) }
   }
   if (val === 'fråga-dam' && ask) {
     const askSym = `${ask[0]}${SWE_SYM[ask[1] as 'C' | 'D' | 'H' | 'S']}`
-    return { call: ask, rule: 'trumfdam-fråga', explanation: `Alla nyckelkort utom ett — men trumfdamen är inte säkrad → ${askSym} frågar damen; visas den bjuds 6${SYM}, annars står 5${SYM}.` }
+    return { call: ask, rule: 'trumfdam-fråga', explanation: tx({ sv: `Alla nyckelkort utom ett — men trumfdamen är inte säkrad → ${askSym} frågar damen; visas den bjuds 6${SYM}, annars står 5${SYM}.`, en: `All keycards but one — but the trump queen is not secured → ${askSym} asks for the queen; if it is shown, 6${SYM} is bid, otherwise 5${SYM} stands.` }) }
   }
   // Ingen fråga att ställa → utan säkrad dam stannar vi i utgång.
-  const varför = answerBid === '5H' ? 'svaret nekade trumfdamen' : 'trumfdamen är inte säkrad och ingen fråga ryms'
-  if (answerBid === signoff) return { call: 'P', rule: 'RKC: stopp', explanation: `${varför} → passar; 5${SYM} står.` }
-  if (rank(signoff) > rank(answerBid)) return { call: signoff, rule: 'RKC: stopp', explanation: `${varför} → stannar i 5${SYM}.` }
-  return { call: `6${L}`, rule: 'slamavslut', explanation: `svaret gick förbi stoppnivån → 6${SYM}.` }
+  const varför: Flersprak = answerBid === '5H' ? { sv: 'svaret nekade trumfdamen', en: 'the answer denied the trump queen' } : { sv: 'trumfdamen är inte säkrad och ingen fråga ryms', en: 'the trump queen is not secured and there is no room to ask' }
+  if (answerBid === signoff) return { call: 'P', rule: 'RKC: stopp', explanation: tx({ sv: `${varför.sv} → passar; 5${SYM} står.`, en: `${varför.en} → passes; 5${SYM} stands.` }) }
+  if (rank(signoff) > rank(answerBid)) return { call: signoff, rule: 'RKC: stopp', explanation: tx({ sv: `${varför.sv} → stannar i 5${SYM}.`, en: `${varför.en} → stops in 5${SYM}.` }) }
+  return { call: `6${L}`, rule: 'slamavslut', explanation: tx({ sv: `svaret gick förbi stoppnivån → 6${SYM}.`, en: `the answer went past the sign-off level → 6${SYM}.` }) }
 }
 
 /** FRÅGAREN placerar efter DAMSVARET (fas 3). */
@@ -152,20 +153,20 @@ function placeAfterQueen(hand: Hand, trump: Suit, queenAnswer: string, allaFem: 
   if (allaFem) {
     // Alla fem nyckelkort = alltid slam. Dam nekad → lillslam; dam visad och
     // tre av fyra kungar (egna sidokungar + den visade) → storslam.
-    if (queenAnswer === signoff) return { call: `6${L}`, rule: 'slamavslut', explanation: `alla fem nyckelkort men ingen trumfdam → 6${SYM} (lillslam).` }
+    if (queenAnswer === signoff) return { call: `6${L}`, rule: 'slamavslut', explanation: tx({ sv: `alla fem nyckelkort men ingen trumfdam → 6${SYM} (lillslam).`, en: `all five keycards but no trump queen → 6${SYM} (small slam).` }) }
     const sido = hand.filter((c) => c.rank === 'K' && c.suit !== trump).length + (queenAnswer === '5NT' ? 0 : 1)
     const mål = sido >= 2 ? `7${L}` : `6${L}`
     if (rank(mål) > rank(queenAnswer)) {
-      return { call: mål, rule: 'slamavslut', explanation: sido >= 2 ? `alla fem nyckelkort, trumfdamen visad och tre av fyra kungar i paret → storslam (7${SYM}).` : `alla fem nyckelkort och trumfdamen, men inte tre av fyra kungar → 6${SYM} (lillslam).` }
+      return { call: mål, rule: 'slamavslut', explanation: sido >= 2 ? tx({ sv: `alla fem nyckelkort, trumfdamen visad och tre av fyra kungar i paret → storslam (7${SYM}).`, en: `all five keycards, the trump queen shown and three of the four kings between us → grand slam (7${SYM}).` }) : tx({ sv: `alla fem nyckelkort och trumfdamen, men inte tre av fyra kungar → 6${SYM} (lillslam).`, en: `all five keycards and the trump queen, but not three of the four kings → 6${SYM} (small slam).` }) }
     }
-    return { call: 'P', rule: 'slamavslut', explanation: 'partnern nådde redan nivån → pass.' }
+    return { call: 'P', rule: 'slamavslut', explanation: tx({ sv: 'partnern nådde redan nivån → pass.', en: 'partner already reached the level → Pass.' }) }
   }
   if (queenAnswer === signoff) {
-    return { call: 'P', rule: 'RKC: dam nekad', explanation: `trumfdamen nekad → utgång är taket, ${signoff[0]}${SYM} står.` }
+    return { call: 'P', rule: 'RKC: dam nekad', explanation: tx({ sv: `trumfdamen nekad → utgång är taket, ${signoff[0]}${SYM} står.`, en: `trump queen denied → game is the limit, ${signoff[0]}${SYM} stands.` }) }
   }
   // Damen visad (5NT / sidokung) → lillslam.
-  if (rank(`6${L}`) > rank(queenAnswer)) return { call: `6${L}`, rule: 'slamavslut', explanation: `trumfdamen visad → 6${SYM} (lillslam).` }
-  return { call: 'P', rule: 'slamavslut', explanation: `trumfdamen visad; partnern nådde redan nivån → pass.` }
+  if (rank(`6${L}`) > rank(queenAnswer)) return { call: `6${L}`, rule: 'slamavslut', explanation: tx({ sv: `trumfdamen visad → 6${SYM} (lillslam).`, en: `trump queen shown → 6${SYM} (small slam).` }) }
+  return { call: 'P', rule: 'slamavslut', explanation: tx({ sv: `trumfdamen visad; partnern nådde redan nivån → pass.`, en: `trump queen shown; partner already reached the level → Pass.` }) }
 }
 
 /**
@@ -186,11 +187,11 @@ function placeAfterKings(hand: Hand, trump: Suit, kingAnswer: string, damSäkrad
   // Ägarbeslut 2026-11-22: storslam bara med SÄKRAD trumfdam (hållen, visad
   // med 5♠) — om paret inte har tio kända trumf. Frö 20270470 gick
   // annars till 7♥ på K83 mot AJ64 efter att 5♥-svaret nekat damen.
-  if (sido >= 2 && damSäkrad) return { call: `7${L}`, rule: 'slamavslut', explanation: `${sido} sidokungar + trumfkungen = tre av fyra kungar i paret → storslam (7${SYM}).` }
+  if (sido >= 2 && damSäkrad) return { call: `7${L}`, rule: 'slamavslut', explanation: tx({ sv: `${sido} sidokungar + trumfkungen = tre av fyra kungar i paret → storslam (7${SYM}).`, en: `${sido} side kings + the trump king = three of the four kings between us → grand slam (7${SYM}).` }) }
   if (kingAnswer === sex) return null
-  const varför = sido >= 2 ? 'tre av fyra kungar, men trumfdamen är inte säkrad' : `bara ${sido} sidokung i paret`
-  if (rank(sex) > rank(kingAnswer)) return { call: sex, rule: 'slamavslut', explanation: `${varför} → 6${SYM} (lillslam).` }
-  return { call: '6NT', rule: 'slamavslut', explanation: `${varför} och partnerns kungfärg ligger över 6${SYM} → 6NT (lillslam i sang).` }
+  const varför: Flersprak = sido >= 2 ? { sv: 'tre av fyra kungar, men trumfdamen är inte säkrad', en: 'three of the four kings, but the trump queen is not secured' } : { sv: `bara ${sido} sidokung i paret`, en: `only ${sido} side king between us` }
+  if (rank(sex) > rank(kingAnswer)) return { call: sex, rule: 'slamavslut', explanation: tx({ sv: `${varför.sv} → 6${SYM} (lillslam).`, en: `${varför.en} → 6${SYM} (small slam).` }) }
+  return { call: '6NT', rule: 'slamavslut', explanation: tx({ sv: `${varför.sv} och partnerns kungfärg ligger över 6${SYM} → 6NT (lillslam i sang).`, en: `${varför.en} and partner's king suit is above 6${SYM} → 6NT (small slam in notrump).` }) }
 }
 
 /**

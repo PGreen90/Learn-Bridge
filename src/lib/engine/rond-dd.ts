@@ -13,6 +13,7 @@
 // så huvudtråden aldrig fryser; useDdAnalys faller tillbaka inline utan worker.
 
 import type { Deal } from '../../types/bridge'
+import { tx, type Flersprak } from '../../i18n/tx'
 import { doubleDummyDeclarerRemaining } from './dds'
 import { playCard, side, startPlay, type Contract, type PlayState, type Trick } from './play'
 
@@ -40,8 +41,8 @@ export interface DdRad {
 }
 
 /** "ett stick" / "2 stick" — samma stil som resultatkapitlets övertricksrad. */
-function stickText(n: number): string {
-  return n === 1 ? 'ett stick' : `${n} stick`
+function stickText(n: number): Flersprak {
+  return n === 1 ? { sv: 'ett stick', en: 'one trick' } : { sv: `${n} stick`, en: `${n} tricks` }
 }
 
 /** Antal stick spelförarsidan vunnit i ett läge. */
@@ -115,14 +116,14 @@ export function ddForStick(analys: DdAnalys, trick: number, declSide: 'NS' | 'EW
   const tapp = analys.tappade.find((t) => t.trick === trick)
   if (tapp) {
     return declSide === 'NS'
-      ? { text: `Facit: här tappade er sida ${stickText(tapp.antal)}.`, ton: 'laxa' }
-      : { text: `Facit: spelföraren spelade bort ${stickText(tapp.antal)} här.`, ton: 'berom' }
+      ? { text: tx({ sv: `Facit: här tappade er sida ${stickText(tapp.antal).sv}.`, en: `Double dummy: your side lost ${stickText(tapp.antal).en} here.` }), ton: 'laxa' }
+      : { text: tx({ sv: `Facit: spelföraren spelade bort ${stickText(tapp.antal).sv} här.`, en: `Double dummy: declarer gave away ${stickText(tapp.antal).en} here.` }), ton: 'berom' }
   }
   const vinst = analys.vunna.find((v) => v.trick === trick)
   if (vinst) {
     return declSide === 'NS'
-      ? { text: `Facit: motspelet släppte ${stickText(vinst.antal)} här.`, ton: 'berom' }
-      : { text: `Facit: ert motspel släppte ${stickText(vinst.antal)} här.`, ton: 'laxa' }
+      ? { text: tx({ sv: `Facit: motspelet släppte ${stickText(vinst.antal).sv} här.`, en: `Double dummy: the defense let ${stickText(vinst.antal).en} slip here.` }), ton: 'berom' }
+      : { text: tx({ sv: `Facit: ert motspel släppte ${stickText(vinst.antal).sv} här.`, en: `Double dummy: your defense let ${stickText(vinst.antal).en} slip here.` }), ton: 'laxa' }
   }
   return null
 }
@@ -140,7 +141,10 @@ export function ddResultatRader(
   if (analys.fromBoundary === null) {
     return [
       {
-        text: 'Facit-analysen var för tung för den här given — ingen stickdom den här gången.',
+        text: tx({
+          sv: 'Facit-analysen var för tung för den här given — ingen stickdom den här gången.',
+          en: 'The double-dummy analysis was too heavy for this deal — no trick verdict this time.',
+        }),
         ton: 'neutral',
       },
     ]
@@ -149,7 +153,10 @@ export function ddResultatRader(
   const rader: DdRad[] = []
   if (analys.fromBoundary > 0) {
     rader.push({
-      text: `Facit-analysen når från stick ${analys.fromBoundary + 1} — tidigare lägen är för tunga att lösa exakt.`,
+      text: tx({
+        sv: `Facit-analysen når från stick ${analys.fromBoundary + 1} — tidigare lägen är för tunga att lösa exakt.`,
+        en: `The double-dummy analysis starts from trick ${analys.fromBoundary + 1} — earlier positions are too heavy to solve exactly.`,
+      }),
       ton: 'neutral',
     })
   }
@@ -160,15 +167,27 @@ export function ddResultatRader(
     if (analys.tappade.length === 0 && analys.vunna.length === 0) {
       rader.push(
         declSide === 'NS'
-          ? { text: 'Facit: ni tog exakt vad som gick att ta — inget stick tappades.', ton: 'berom' }
+          ? {
+              text: tx({
+                sv: 'Facit: ni tog exakt vad som gick att ta — inget stick tappades.',
+                en: 'Double dummy: you took exactly what was there — no trick was lost.',
+              }),
+              ton: 'berom',
+            }
           : {
-              text: 'Facit: motspelet gav inte bort något — spelföraren fick bara vad som gick.',
+              text: tx({
+                sv: 'Facit: motspelet gav inte bort något — spelföraren fick bara vad som gick.',
+                en: 'Double dummy: the defense gave nothing away — declarer got only what was there.',
+              }),
               ton: 'berom',
             },
       )
     } else {
       rader.push({
-        text: 'Facit: slutresultatet landade på facit, men stick byttes på vägen (se ⚠ i Spelföringen).',
+        text: tx({
+          sv: 'Facit: slutresultatet landade på facit, men stick byttes på vägen (se ⚠ i Spelföringen).',
+          en: 'Double dummy: the final result matched the double-dummy result, but tricks changed hands along the way (see ⚠ under The play).',
+        }),
         ton: 'neutral',
       })
     }
@@ -176,11 +195,17 @@ export function ddResultatRader(
     rader.push(
       declSide === 'NS'
         ? {
-            text: `Facit: med perfekt spel fanns ${baseline} stick — ${stickText(-diff)} tappades på vägen (se ⚠ i Spelföringen).`,
+            text: tx({
+              sv: `Facit: med perfekt spel fanns ${baseline} stick — ${stickText(-diff).sv} tappades på vägen (se ⚠ i Spelföringen).`,
+              en: `Double dummy: with perfect play there were ${baseline} tricks — you dropped ${stickText(-diff).en} along the way (see ⚠ under The play).`,
+            }),
             ton: 'laxa',
           }
         : {
-            text: `Facit: spelföraren slutade ${stickText(-diff)} under sitt facit — bra press av motspelet.`,
+            text: tx({
+              sv: `Facit: spelföraren slutade ${stickText(-diff).sv} under sitt facit — bra press av motspelet.`,
+              en: `Double dummy: declarer finished ${stickText(-diff).en} short of the double-dummy result — good pressure from the defense.`,
+            }),
             ton: 'berom',
           },
     )
@@ -188,11 +213,17 @@ export function ddResultatRader(
     rader.push(
       declSide === 'NS'
         ? {
-            text: `Facit: ni tog ${stickText(diff)} mer än facit lovade — motspelet släppte och ni plockade upp. Bra jobbat.`,
+            text: tx({
+              sv: `Facit: ni tog ${stickText(diff).sv} mer än facit lovade — motspelet släppte och ni plockade upp. Bra jobbat.`,
+              en: `Double dummy: you took ${stickText(diff).en} more than the double-dummy result — the defense slipped and you cashed in. Well done.`,
+            }),
             ton: 'berom',
           }
         : {
-            text: `Facit: spelföraren fick ${stickText(diff)} mer än facit — motspelet släppte dem (se ⚠ i Spelföringen).`,
+            text: tx({
+              sv: `Facit: spelföraren fick ${stickText(diff).sv} mer än facit — motspelet släppte dem (se ⚠ i Spelföringen).`,
+              en: `Double dummy: declarer got ${stickText(diff).en} more than the double-dummy result — the defense let them through (see ⚠ under The play).`,
+            }),
             ton: 'laxa',
           },
     )
@@ -204,7 +235,10 @@ export function ddResultatRader(
     const sista = analys.boundaries[analys.boundaries.length - 1]
     if (sista !== null && claimed.total < sista) {
       rader.push({
-        text: `Claimen tog ${claimed.total} stick, men facit säger att ${sista} gick att säkra härifrån.`,
+        text: tx({
+          sv: `Claimen tog ${claimed.total} stick, men facit säger att ${sista} gick att säkra härifrån.`,
+          en: `The claim took ${stickText(claimed.total).en}, but double dummy says ${sista} could be secured from there.`,
+        }),
         ton: 'neutral',
       })
     }

@@ -27,9 +27,10 @@ import { legalCalls, letterOfSuit, prettyBid, SWE_SYM } from './auction-rules'
 import { hcp, isBalanced, lengths } from './hand'
 import { hasStopper } from './overcalls'
 import { nsScore } from './matchpoints'
-import { meaningOf } from './auction-meaning'
+import { meaningOf, svenskTolkningstext } from './auction-meaning'
 import { side, type Strain } from './play'
 import type { DDSolver } from './revisor'
+import { tx } from '../../i18n/tx'
 
 export interface ResonemangOpts {
   /** Dubbeldummy för en (slumpad) giv — anropas en gång per behållen hand. */
@@ -125,7 +126,12 @@ function stammer(d: Deal, history: ResolvedCall[], me: Seat): boolean {
  *  konventionen hade tabellen redan bjudit den). Läses ur betydelselagret. */
 // Felrapport #83: även DONT/Stayman/överföringar/reläer — ett 2♥ över deras 1NT är
 // hjärter+spader, ingen "naturlig sexkortsfärg". Regelnamn OCH text prövas.
-const KONVENTION = /michaels|ovanlig|cue|dont|stayman|transfer|överföring|relä|puppet|konstlat|konstgjor/i
+// Språkplanen etapp 4: texten prövas på SVENSKA (källan, svenskTolkningstext) —
+// den byter aldrig språk, så filtret beter sig likadant på alla språk. Som
+// reserv (en text utan svensk källa) bär mönstret också ordlistans engelska
+// termer (ovanlig → unusual, relä → relay, konstlat/konstgjord → artificial);
+// inga av de orden står i de svenska texterna eller regelnamnen.
+const KONVENTION = /michaels|ovanlig|cue|dont|stayman|transfer|överföring|relä|puppet|konstlat|konstgjor|unusual|relay|artificial/i
 
 /**
  * Tänkbara bud som SYSTEMET tillåter med handen (ägarbeslut 2026-09-23, "2/1-systemet
@@ -146,13 +152,14 @@ export function systemKandidater(hand: Hand, history: ResolvedCall[], me: Seat):
   const betydelse = (b: Bid) => meaningOf([...history, { seat: me, bid: b } as ResolvedCall], history.length)
   const konventionell = (b: Bid) => {
     const m = betydelse(b)
-    return KONVENTION.test(`${m.rule ?? ''} ${m.text}`)
+    return KONVENTION.test(`${m.rule ?? ''} ${svenskTolkningstext(m)}`)
   }
   // Upplysningsdubbling: högst 2 kort i varje färg de bjudit (ägarbeslut 2026-09-24 —
   // med längd i deras färg och en egen färg bjuder man färgen, "dubbel finns inte").
   if (legal.includes('X' as Bid)) {
     const m = betydelse('X' as Bid)
-    const upplysning = /upplysning|takeout/i.test(`${m.rule ?? ''} ${m.text}`)
+    // Svenska källtexten (språkplanen etapp 4) — samma beslut på alla språk.
+    const upplysning = /upplysning|takeout/i.test(`${m.rule ?? ''} ${svenskTolkningstext(m)}`)
     if ((!upplysning || SUITS.every((s) => !theirSuits.has(letterOfSuit(s)) || len[s] <= 2)) && !konventionell('X' as Bid)) out.add('X' as Bid)
   }
   // Lång färg först: jämför med de färger jag ännu inte bjudit och som inte är deras.
@@ -238,7 +245,7 @@ export function resonera(deal: Deal, history: ResolvedCall[], me: Seat, opts: Re
     return {
       val: 'P' as Bid, kandidater: [], hander: 0, dragningar: 0, ms: performance.now() - t0, stoppadeTidigt: true,
       partner: { langd: { spades: 0, hearts: 0, diamonds: 0, clubs: 0 }, hpMin: 0, hpMax: 0, hpSnitt: 0 },
-      forklaring: 'Inget bud som systemet tillåter med handen → pass.',
+      forklaring: tx({ sv: 'Inget bud som systemet tillåter med handen → pass.', en: 'No bid the system allows with this hand → Pass.' }),
     }
   }
   // s/s2 = budets poäng; d/d2 = skillnaden mot pass på samma hand (parad jämförelse).
@@ -314,12 +321,26 @@ export function resonera(deal: Deal, history: ResolvedCall[], me: Seat, opts: Re
   const form = SUITS.map((s) => `${SWE_SYM[letterOfSuit(s)]}${partner.langd[s].toFixed(1)}`).join(' ')
   const alt = k.slice(0, 3).map((c) => `${prettyBid(c.bud)} ${c.snitt >= 0 ? '+' : ''}${c.snitt.toFixed(0)}`).join(' · ')
   const forklaring = hander
-    ? `Av ${hander} händer som stämmer med budgivningen ser partnern ut att ha ${form} och ${partner.hpMin}–${partner.hpMax} hp (snitt ${partner.hpSnitt.toFixed(0)}). Bästa bud i snitt: ${alt}.` +
+    ? tx({
+        sv: `Av ${hander} händer som stämmer med budgivningen ser partnern ut att ha ${form} och ${partner.hpMin}–${partner.hpMax} hp (snitt ${partner.hpSnitt.toFixed(0)}). Bästa bud i snitt: ${alt}.`,
+        en: `Of ${hander} hands consistent with the bidding, partner appears to hold ${form} and ${partner.hpMin}–${partner.hpMax} HCP (average ${partner.hpSnitt.toFixed(0)}). Best bid on average: ${alt}.`,
+      }) +
       (straffX && stickSnitt() < behov
-        ? ` X stryks: i snitt ${stickSnitt().toFixed(1)} säkra försvarsstick, det krävs ${behov} för bet.`
+        ? tx({
+            sv: ` X stryks: i snitt ${stickSnitt().toFixed(1)} säkra försvarsstick, det krävs ${behov} för bet.`,
+            en: ` X is dropped: on average ${stickSnitt().toFixed(1)} sure defensive tricks, ${behov} are needed to set the contract.`,
+          })
         : '') +
-      (spärrad ? ` ${prettyBid(spärrad)} leder, men inte säkert före pass${val === 'P' ? ' → pass' : ` → ${prettyBid(val)}`}.` : '')
-    : `Hittade ingen hand som stämmer med budgivningen på ${dragningar} försök → pass.`
+      (spärrad
+        ? tx({
+            sv: ` ${prettyBid(spärrad)} leder, men inte säkert före pass${val === 'P' ? ' → pass' : ` → ${prettyBid(val)}`}.`,
+            en: ` ${prettyBid(spärrad)} leads, but not safely ahead of Pass${val === 'P' ? ' → Pass' : ` → ${prettyBid(val)}`}.`,
+          })
+        : '')
+    : tx({
+        sv: `Hittade ingen hand som stämmer med budgivningen på ${dragningar} försök → pass.`,
+        en: `Found no hand consistent with the bidding in ${dragningar} tries → Pass.`,
+      })
   return { val, kandidater: k, hander, dragningar, ms: performance.now() - t0, stoppadeTidigt, partner, forklaring }
 }
 

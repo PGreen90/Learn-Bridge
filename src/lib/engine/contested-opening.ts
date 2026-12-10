@@ -48,11 +48,6 @@ const LETTER: Record<Suit, string> = { clubs: 'C', diamonds: 'D', hearts: 'H', s
 const SUIT_SYM: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
 const rankIdx = (s: Suit) => RANK_ORDER.indexOf(s)
 
-/** `pointsWithFloor(...).text` på engelska (evaluation.ts bygger bara den svenska texten). */
-function floorTextEn(sp: { hp: number; points: number; lifted: boolean }): string {
-  return sp.lifted ? `${sp.hp} HCP (${sp.points} with distribution)` : `${sp.hp} HCP`
-}
-
 /** Tolkar ett inkliv ("1S"/"2H"/"X"/"2NT") → nivå + ev. färg. */
 function parseBid(call: string): { level: number; suit: Suit | null } {
   const m = call.match(/^([1-7])(C|D|H|S|NT)$/)
@@ -478,13 +473,13 @@ export function contestedResponse(hand: Hand, openerSuit: Suit, theirCall: strin
     const workingHp = sp.hp - deadHcp
     const effText =
       deadHcp === 0
-        ? sp.text
+        ? sp.textFs.sv
         : effPoints > workingHp
           ? `${workingHp} arbetande hp (${effPoints} med fördelning, efter avdrag för honnör i deras färg)`
           : `${workingHp} arbetande hp (efter avdrag för honnör i deras färg)`
     const effTextEn =
       deadHcp === 0
-        ? floorTextEn(sp)
+        ? sp.textFs.en
         : effPoints > workingHp
           ? `${workingHp} working HCP (${effPoints} with distribution, after deducting honors in their suit)`
           : `${workingHp} working HCP (after deducting honors in their suit)`
@@ -1099,9 +1094,9 @@ export function redoublerContinues(hand: Hand, f: AuctionFacts): Kunskap | null 
     const sp = pointsWithFloor(hand, openerSuit, 'support')
     const bid = (L: number) => `${L}${LETTER[openerSuit]}` as Bid
     if (sp.points >= 13) {
-      return lawful(f, { call: bid(4), rule: 'redubblaren: utgång', explanation: tx({ sv: `Efter vår XX är partnerns pass inget minimum; ${len[openerSuit]}-korts stöd och ${sp.text} = utgångsvärden → 4${sym}.`, en: `After our XX, partner's pass does not show a minimum; ${len[openerSuit]}-card support and ${floorTextEn(sp)} = game values → 4${sym}.` }) })
+      return lawful(f, { call: bid(4), rule: 'redubblaren: utgång', explanation: tx({ sv: `Efter vår XX är partnerns pass inget minimum; ${len[openerSuit]}-korts stöd och ${sp.textFs.sv} = utgångsvärden → 4${sym}.`, en: `After our XX, partner's pass does not show a minimum; ${len[openerSuit]}-card support and ${sp.textFs.en} = game values → 4${sym}.` }) })
     }
-    return lawful(f, { call: bid(3), rule: 'redubblaren: inbjudan', explanation: tx({ sv: `Efter vår XX är partnerns pass inget minimum; ${len[openerSuit]}-korts stöd och ${sp.text} → 3${sym} (inbjudan — 4${sym} med 14+).`, en: `After our XX, partner's pass does not show a minimum; ${len[openerSuit]}-card support and ${floorTextEn(sp)} → 3${sym} (invitational — 4${sym} with 14+).` }) })
+    return lawful(f, { call: bid(3), rule: 'redubblaren: inbjudan', explanation: tx({ sv: `Efter vår XX är partnerns pass inget minimum; ${len[openerSuit]}-korts stöd och ${sp.textFs.sv} → 3${sym} (inbjudan — 4${sym} med 14+).`, en: `After our XX, partner's pass does not show a minimum; ${len[openerSuit]}-card support and ${sp.textFs.en} → 3${sym} (invitational — 4${sym} with 14+).` }) })
   }
   if (len[theirSuit] >= 4 && suitHcp(hand, theirSuit) >= 5) {
     return lawful(f, { call: 'X', rule: 'redubblaren: straffdubbling', explanation: tx({ sv: `Vi äger given efter XX; ${len[theirSuit]} kort med honnörer i deras ${SUIT_SYM[theirSuit]} → X (straff på ${prettyBid(escape.bid)}).`, en: `We own the hand after XX; ${len[theirSuit]} cards with honors in their ${SUIT_SYM[theirSuit]} → X (penalty of ${prettyBid(escape.bid)}).` }) })
@@ -1151,7 +1146,7 @@ export function openerAfterRedoubler(hand: Hand, f: AuctionFacts): Kunskap | nul
   if (cb.level !== 3) return null
   const sp = pointsWithFloor(hand, openerSuit, 'bergen')
   if (sp.points >= 14) {
-    return lawful(f, { call: `4${LETTER[openerSuit]}` as Bid, rule: 'accepterar inbjudan', explanation: tx({ sv: `Partnerns 3${sym} efter XX inbjuder (10–12 stödpoäng); med ${sp.text} → 4${sym}.`, en: `Partner's 3${sym} after XX invites (10–12 support points); with ${floorTextEn(sp)} → 4${sym}.` }) })
+    return lawful(f, { call: `4${LETTER[openerSuit]}` as Bid, rule: 'accepterar inbjudan', explanation: tx({ sv: `Partnerns 3${sym} efter XX inbjuder (10–12 stödpoäng); med ${sp.textFs.sv} → 4${sym}.`, en: `Partner's 3${sym} after XX invites (10–12 support points); with ${sp.textFs.en} → 4${sym}.` }) })
   }
   return { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnerns 3${sym} efter XX inbjuder (10–12 stödpoäng); utan 14+ → pass.`, en: `Partner's 3${sym} after XX invites (10–12 support points); without 14+ → Pass.` }) }
 }

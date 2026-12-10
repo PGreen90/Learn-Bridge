@@ -17,6 +17,7 @@
 import type { Hand, Suit } from '../../types/bridge'
 import { lengths } from './hand'
 import type { ResponseResult } from './responses'
+import { tx } from '../../i18n/tx'
 
 const LETTER: Record<Suit, string> = { clubs: 'C', diamonds: 'D', hearts: 'H', spades: 'S' }
 const SYM: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
@@ -72,12 +73,12 @@ export function firstRoundControl(hand: Hand, suit: Suit): boolean {
 /** Svar på 4NT (1430 RKC) givet överenskommen trumf. */
 export function respondToRKC(hand: Hand, trump: Suit, knownCombinedLen?: number): ResponseResult {
   const kc = keycards(hand, trump)
-  if (kc === 0 || kc === 3) return { call: '5D', rule: '1430 RKC', explanation: `${kc} nyckelkort → 5♦ (0 eller 3).` }
-  if (kc === 1 || kc === 4) return { call: '5C', rule: '1430 RKC', explanation: `${kc} nyckelkort → 5♣ (1 eller 4).` }
+  if (kc === 0 || kc === 3) return { call: '5D', rule: '1430 RKC', explanation: tx({ sv: `${kc} nyckelkort → 5♦ (0 eller 3).`, en: `${kc} keycards → 5♦ (0 or 3).` }) }
+  if (kc === 1 || kc === 4) return { call: '5C', rule: '1430 RKC', explanation: tx({ sv: `${kc} nyckelkort → 5♣ (1 eller 4).`, en: `${kc} keycards → 5♣ (1 or 4).` }) }
   // kc === 2 || kc === 5
   return hasTrumpQueen(hand, trump, knownCombinedLen)
-    ? { call: '5S', rule: '1430 RKC', explanation: `${kc} nyckelkort MED trumfdam → 5♠.` }
-    : { call: '5H', rule: '1430 RKC', explanation: `${kc} nyckelkort utan trumfdam → 5♥.` }
+    ? { call: '5S', rule: '1430 RKC', explanation: tx({ sv: `${kc} nyckelkort MED trumfdam → 5♠.`, en: `${kc} keycards WITH the trump queen → 5♠.` }) }
+    : { call: '5H', rule: '1430 RKC', explanation: tx({ sv: `${kc} nyckelkort utan trumfdam → 5♥.`, en: `${kc} keycards without the trump queen → 5♥.` }) }
 }
 
 /**
@@ -133,13 +134,13 @@ export function slamValEfterSvar(nyckelkort: number, damSäkrad: boolean, kända
  */
 export function respondToQueenAsk(hand: Hand, trump: Suit, knownCombinedLen?: number): ResponseResult {
   if (!hasTrumpQueen(hand, trump, knownCombinedLen)) {
-    return { call: `5${LETTER[trump]}`, rule: 'trumfdam: nej', explanation: `ingen trumfdam → tillbaka till trumf (5${SYM[trump]}).` }
+    return { call: `5${LETTER[trump]}`, rule: 'trumfdam: nej', explanation: tx({ sv: `ingen trumfdam → tillbaka till trumf (5${SYM[trump]}).`, en: `no trump queen → back to trumps (5${SYM[trump]}).` }) }
   }
   // Dam finns: visa billigaste sidokung, annars 5NT (dam utan sidokung).
   const kingSuit = RANK_ORDER.find((s) => s !== trump && hasRank(hand, s, 'K'))
-  if (!kingSuit) return { call: '5NT', rule: 'trumfdam: ja, ingen sidokung', explanation: 'trumfdam men ingen sidokung → 5NT.' }
+  if (!kingSuit) return { call: '5NT', rule: 'trumfdam: ja, ingen sidokung', explanation: tx({ sv: 'trumfdam men ingen sidokung → 5NT.', en: 'trump queen but no side king → 5NT.' }) }
   const level = rankIdx(kingSuit) > rankIdx(trump) ? 5 : 6
-  return { call: `${level}${LETTER[kingSuit]}`, rule: 'trumfdam: ja + kung', explanation: `trumfdam + kung i ${SYM[kingSuit]} → ${level}${SYM[kingSuit]}.` }
+  return { call: `${level}${LETTER[kingSuit]}`, rule: 'trumfdam: ja + kung', explanation: tx({ sv: `trumfdam + kung i ${SYM[kingSuit]} → ${level}${SYM[kingSuit]}.`, en: `trump queen + king in ${SYM[kingSuit]} → ${level}${SYM[kingSuit]}.` }) }
 }
 
 // === §6.2 Cue-bid (kontrollbud) ============================================
@@ -154,7 +155,7 @@ export function cheapestCueBid(hand: Hand, trump: Suit, aboveSuit: Suit | null =
     if (s === trump) continue
     if (aboveSuit && rankIdx(s) <= rankIdx(aboveSuit)) continue
     if (firstRoundControl(hand, s)) {
-      return { call: `4${LETTER[s]}`, rule: 'cue-bid', explanation: `första-rondskontroll i ${SYM[s]} → 4${SYM[s]}.` }
+      return { call: `4${LETTER[s]}`, rule: 'cue-bid', explanation: tx({ sv: `första-rondskontroll i ${SYM[s]} → 4${SYM[s]}.`, en: `first-round control in ${SYM[s]} → 4${SYM[s]}.` }) }
     }
   }
   return null
@@ -165,10 +166,10 @@ export function cheapestCueBid(hand: Hand, trump: Suit, aboveSuit: Suit | null =
 /** Svar på Sjöbergs 5NT-kungfråga: visar VILKEN kung (billigaste först). §6.3. */
 export function respondToKingAsk(hand: Hand, trump: Suit): ResponseResult {
   const kingSuits = RANK_ORDER.filter((s) => s !== trump && hasRank(hand, s, 'K'))
-  if (kingSuits.length === 0) return { call: `6${LETTER[trump]}`, rule: 'Sjöberg 5NT', explanation: `ingen sidokung → 6 i trumf (6${SYM[trump]}).` }
-  if (kingSuits.length >= 2) return { call: `7${LETTER[trump]}`, rule: 'Sjöberg 5NT', explanation: `två+ användbara kungar → 7 i trumf (7${SYM[trump]}).` }
+  if (kingSuits.length === 0) return { call: `6${LETTER[trump]}`, rule: 'Sjöberg 5NT', explanation: tx({ sv: `ingen sidokung → 6 i trumf (6${SYM[trump]}).`, en: `no side king → six of trumps (6${SYM[trump]}).` }) }
+  if (kingSuits.length >= 2) return { call: `7${LETTER[trump]}`, rule: 'Sjöberg 5NT', explanation: tx({ sv: `två+ användbara kungar → 7 i trumf (7${SYM[trump]}).`, en: `two+ useful kings → seven of trumps (7${SYM[trump]}).` }) }
   const s = kingSuits[0]
-  return { call: `6${LETTER[s]}`, rule: 'Sjöberg 5NT', explanation: `kungen i ${SYM[s]} → 6${SYM[s]}.` }
+  return { call: `6${LETTER[s]}`, rule: 'Sjöberg 5NT', explanation: tx({ sv: `kungen i ${SYM[s]} → 6${SYM[s]}.`, en: `the ${SYM[s]} king → 6${SYM[s]}.` }) }
 }
 
 // === §6.4 Gerber (ess-/kungfråga över NT) ==================================
@@ -176,19 +177,19 @@ export function respondToKingAsk(hand: Hand, trump: Suit): ResponseResult {
 /** Svar på Gerber 4♣ (ess-fråga över naturlig NT). §6.4. */
 export function respondToGerber(hand: Hand): ResponseResult {
   const a = countAces(hand)
-  if (a === 0 || a === 4) return { call: '4D', rule: 'Gerber', explanation: `${a} ess → 4♦ (0 eller 4).` }
-  if (a === 1) return { call: '4H', rule: 'Gerber', explanation: '1 ess → 4♥.' }
-  if (a === 2) return { call: '4S', rule: 'Gerber', explanation: '2 ess → 4♠.' }
-  return { call: '4NT', rule: 'Gerber', explanation: '3 ess → 4NT.' }
+  if (a === 0 || a === 4) return { call: '4D', rule: 'Gerber', explanation: tx({ sv: `${a} ess → 4♦ (0 eller 4).`, en: `${a} aces → 4♦ (0 or 4).` }) }
+  if (a === 1) return { call: '4H', rule: 'Gerber', explanation: tx({ sv: '1 ess → 4♥.', en: '1 ace → 4♥.' }) }
+  if (a === 2) return { call: '4S', rule: 'Gerber', explanation: tx({ sv: '2 ess → 4♠.', en: '2 aces → 4♠.' }) }
+  return { call: '4NT', rule: 'Gerber', explanation: tx({ sv: '3 ess → 4NT.', en: '3 aces → 4NT.' }) }
 }
 
 /** Svar på Gerber-kungfrågan 5♣ (efter ess-svaret). §6.4. */
 export function respondToGerberKingAsk(hand: Hand): ResponseResult {
   const k = countKings(hand)
-  if (k === 0 || k === 4) return { call: '5D', rule: 'Gerber kungfråga', explanation: `${k} kungar → 5♦ (0 eller 4).` }
-  if (k === 1) return { call: '5H', rule: 'Gerber kungfråga', explanation: '1 kung → 5♥.' }
-  if (k === 2) return { call: '5S', rule: 'Gerber kungfråga', explanation: '2 kungar → 5♠.' }
-  return { call: '5NT', rule: 'Gerber kungfråga', explanation: '3 kungar → 5NT.' }
+  if (k === 0 || k === 4) return { call: '5D', rule: 'Gerber kungfråga', explanation: tx({ sv: `${k} kungar → 5♦ (0 eller 4).`, en: `${k} kings → 5♦ (0 or 4).` }) }
+  if (k === 1) return { call: '5H', rule: 'Gerber kungfråga', explanation: tx({ sv: '1 kung → 5♥.', en: '1 king → 5♥.' }) }
+  if (k === 2) return { call: '5S', rule: 'Gerber kungfråga', explanation: tx({ sv: '2 kungar → 5♠.', en: '2 kings → 5♠.' }) }
+  return { call: '5NT', rule: 'Gerber kungfråga', explanation: tx({ sv: '3 kungar → 5NT.', en: '3 kings → 5NT.' }) }
 }
 
 // === §6.5 Exclusion Blackwood (voidwood) ===================================
@@ -209,5 +210,5 @@ export function respondToExclusion(hand: Hand, trump: Suit, voidSuit: Suit): Res
   // Steg: 1=(1/4), 2=(0/3), 3=(2 utan dam), 4=(2 med dam).
   const step = kc === 1 || kc === 4 ? 1 : kc === 0 || kc === 3 ? 2 : q ? 4 : 3
   const call = callNStepsAbove(`5${LETTER[voidSuit]}`, step)
-  return { call, rule: 'Exclusion', explanation: `${kc} nyckelkort (esset i ${SYM[voidSuit]} borträknat)${q ? ' med trumfdam' : ''} → steg ${step} (${prettyBid(call)}).` }
+  return { call, rule: 'Exclusion', explanation: tx({ sv: `${kc} nyckelkort (esset i ${SYM[voidSuit]} borträknat)${q ? ' med trumfdam' : ''} → steg ${step} (${prettyBid(call)}).`, en: `${kc} keycards (not counting the ${SYM[voidSuit]} ace)${q ? ' with the trump queen' : ''} → step ${step} (${prettyBid(call)}).` }) }
 }

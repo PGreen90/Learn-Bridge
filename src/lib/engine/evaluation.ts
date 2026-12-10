@@ -6,6 +6,7 @@
 
 import type { Hand, Rank, Suit } from '../../types/bridge'
 import { hcp, lengths, shape } from './hand'
+import { tx, type Flersprak } from '../../i18n/tx'
 
 const RANK_HIGH_TO_LOW: Rank[] = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2']
 const TOP5: Rank[] = ['A', 'K', 'Q', 'J', '10']
@@ -376,8 +377,12 @@ export interface FlooredPoints {
   points: number
   /** true om formen lyfte handen över hp. */
   lifted: boolean
-  /** Förklaringstext: `"11 hp / 14 stödp."` vid lyft, annars `"11 hp"`. */
+  /** Förklaringstext på det aktiva språket (`tx(textFs)`): `"11 hp (14 med
+   *  fördelning)"` vid lyft, annars `"11 hp"`. */
   text: string
+  /** Samma text på båda språken — använd `textFs.sv`/`textFs.en` inne i en
+   *  `tx({ sv, en })`-mall, så varje gren får sitt eget språk. */
+  textFs: Flersprak
 }
 
 export function pointsWithFloor(
@@ -398,7 +403,10 @@ export function pointsWithFloor(
   // Klarspråk (2026-08-19): den synliga texten säger "N med fördelning" i stället
   // för de interna förkortningarna stödp./Bergenp./startp. `measure`/`kind` finns
   // kvar oförändrade för logiken; bara texten byter.
-  return { hp, measure, points, lifted, text: lifted ? `${hp} hp (${points} med fördelning)` : `${hp} hp` }
+  const textFs: Flersprak = lifted
+    ? { sv: `${hp} hp (${points} med fördelning)`, en: `${hp} HCP (${points} with distribution)` }
+    : { sv: `${hp} hp`, en: `${hp} HCP` }
+  return { hp, measure, points, lifted, text: tx(textFs), textFs }
 }
 
 /** Nivå 3: Bergenpoäng. `notrump` = true i sangkontrakt (ingen kortfärg räknas). */

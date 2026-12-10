@@ -22,6 +22,7 @@ import { hcp, lengths } from './hand'
 import { hasStopper } from './overcalls'
 import { penaltyDouble } from './doubles'
 import { side } from './play'
+import { tx } from '../../i18n/tx'
 
 // ---- Transferns utgångsval (felrapport #13) --------------------------------
 
@@ -68,13 +69,13 @@ export function answerTransferGameChoice(hand: Hand, facts: AuctionFacts): Resol
     if (legalCalls(facts.history, seat).includes(bid)) {
       return {
         seat, bid, rule: 'till spel',
-        explanation: `partnerns 3NT efter transfern = välj utgång: 3+ stöd i ${SWE_SYM[letterOfSuit(transferMajor)]} → 4 ${SWE_SYM[letterOfSuit(transferMajor)]} (5-3-fiten före sang).`,
+        explanation: tx({ sv: `partnerns 3NT efter transfern = välj utgång: 3+ stöd i ${SWE_SYM[letterOfSuit(transferMajor)]} → 4 ${SWE_SYM[letterOfSuit(transferMajor)]} (5-3-fiten före sang).`, en: `partner's 3NT after the transfer = choice of games: 3+ support in ${SWE_SYM[letterOfSuit(transferMajor)]} → 4 ${SWE_SYM[letterOfSuit(transferMajor)]} (the 5-3 fit ahead of notrump).` }),
       }
     }
   }
   return {
     seat, bid: 'P', rule: 'pass',
-    explanation: `partnerns 3NT efter transfern = välj utgång: utan 3-stöd i ${SWE_SYM[letterOfSuit(transferMajor)]} → pass (3NT står).`,
+    explanation: tx({ sv: `partnerns 3NT efter transfern = välj utgång: utan 3-stöd i ${SWE_SYM[letterOfSuit(transferMajor)]} → pass (3NT står).`, en: `partner's 3NT after the transfer = choice of games: without 3-card support in ${SWE_SYM[letterOfSuit(transferMajor)]} → Pass (3NT stands).` }),
   }
 }
 
@@ -150,12 +151,12 @@ export function placeGameAfterFourthSuit(hand: Hand, facts: AuctionFacts): Resol
     const gameBid = `4${myStrain}` as Bid
     if (legal.includes(gameBid)) return {
       seat, bid: gameBid, rule: 'fjärde färg: utgång i fit',
-      explanation: `Fjärde färg var krav; partnern höjde min ${SWE_SYM[myStrain]} → utgång ${gameBid}.`,
+      explanation: tx({ sv: `Fjärde färg var krav; partnern höjde min ${SWE_SYM[myStrain]} → utgång ${gameBid}.`, en: `Fourth suit was forcing; partner raised my ${SWE_SYM[myStrain]} → game ${gameBid}.` }),
     }
   }
   if (legal.includes('3NT')) return {
     seat, bid: '3NT', rule: 'fjärde färg: placerar utgång',
-    explanation: `Fjärde färg var krav (utgångsvärden); partnern har beskrivit sin hand → placerar 3NT.`,
+    explanation: tx({ sv: `Fjärde färg var krav (utgångsvärden); partnern har beskrivit sin hand → placerar 3NT.`, en: `Fourth suit was forcing (game values); partner has described the hand → I place the contract in 3NT.` }),
   }
   return null
 }
@@ -217,7 +218,7 @@ export function answerTwoOverOneRaise(hand: Hand, facts: AuctionFacts): Resolved
     if (!legal.includes(bid)) return null
     return {
       seat, bid, rule: '2/1 utgångskrav',
-      explanation: `Vårt 2-över-1-svar var utgångskrav och partnern höjde min ${SWE_SYM[info.strain]} → jag sätter utgång ${prettyBid(bid)} (pass förbjudet).`,
+      explanation: tx({ sv: `Vårt 2-över-1-svar var utgångskrav och partnern höjde min ${SWE_SYM[info.strain]} → jag sätter utgång ${prettyBid(bid)} (pass förbjudet).`, en: `Our 2-over-1 response was game forcing and partner raised my ${SWE_SYM[info.strain]} → I bid game, ${prettyBid(bid)} (Pass is not allowed).` }),
     }
   }
   const open = facts.opening!
@@ -226,14 +227,14 @@ export function answerTwoOverOneRaise(hand: Hand, facts: AuctionFacts): Resolved
   if (unbid.every((st) => hasStopper(hand, SUIT_OF_LETTER[st])) && legal.includes('3NT' as Bid)) {
     return {
       seat, bid: '3NT', rule: '2/1 utgångskrav',
-      explanation: `Vårt 2-över-1 var utgångskrav; med stopp i de objudna färgerna → 3NT (pass förbjudet).`,
+      explanation: tx({ sv: `Vårt 2-över-1 var utgångskrav; med stopp i de objudna färgerna → 3NT (pass förbjudet).`, en: `Our 2-over-1 was game forcing; with stoppers in the unbid suits → 3NT (Pass is not allowed).` }),
     }
   }
   const bid = `5${info.strain}` as Bid
   if (!legal.includes(bid)) return null
   return {
     seat, bid, rule: '2/1 utgångskrav',
-    explanation: `Vårt 2-över-1 var utgångskrav och partnern höjde min ${SWE_SYM[info.strain]} → utgång ${prettyBid(bid)} (pass förbjudet).`,
+    explanation: tx({ sv: `Vårt 2-över-1 var utgångskrav och partnern höjde min ${SWE_SYM[info.strain]} → utgång ${prettyBid(bid)} (pass förbjudet).`, en: `Our 2-over-1 was game forcing and partner raised my ${SWE_SYM[info.strain]} → game ${prettyBid(bid)} (Pass is not allowed).` }),
   }
 }
 
@@ -271,7 +272,7 @@ export function forcedMinimumBid(hand: Hand, f: AuctionFacts): ResolvedCall | nu
     const bid = cheapestBidIn(history, seat, st)
     if (bid) return {
       seat, bid, rule: 'krav – rebjuder egen färg',
-      explanation: `Auktionen är krav – jag får inte passa. Rebjuder min egna ${SWE_SYM[st]} (5+ kort).`,
+      explanation: tx({ sv: `Auktionen är krav – jag får inte passa. Rebjuder min egna ${SWE_SYM[st]} (5+ kort).`, en: `The auction is forcing – I may not pass. Rebidding my own ${SWE_SYM[st]} (5+ cards).` }),
     }
   }
 
@@ -288,7 +289,7 @@ export function forcedMinimumBid(hand: Hand, f: AuctionFacts): ResolvedCall | nu
     const bid = cheapestBidIn(history, seat, ps.strain)
     if (bid) return {
       seat, bid, rule: 'krav – stödjer partnern',
-      explanation: `Auktionen är krav – jag får inte passa. Stöder partnerns ${SWE_SYM[ps.strain]} (${stodKrav}+ kort).`,
+      explanation: tx({ sv: `Auktionen är krav – jag får inte passa. Stöder partnerns ${SWE_SYM[ps.strain]} (${stodKrav}+ kort).`, en: `The auction is forcing – I may not pass. Supporting partner's ${SWE_SYM[ps.strain]} (${stodKrav}+ cards).` }),
     }
   }
 
@@ -303,7 +304,7 @@ export function forcedMinimumBid(hand: Hand, f: AuctionFacts): ResolvedCall | nu
     const bid = cheapestBidIn(history, seat, st)
     if (bid) return {
       seat, bid, rule: 'krav – ny färg',
-      explanation: `Auktionen är krav – jag får inte passa. Visar en ny färg (${SWE_SYM[st]}, 4+ kort).`,
+      explanation: tx({ sv: `Auktionen är krav – jag får inte passa. Visar en ny färg (${SWE_SYM[st]}, 4+ kort).`, en: `The auction is forcing – I may not pass. Showing a new suit (${SWE_SYM[st]}, 4+ cards).` }),
     }
   }
 
@@ -311,14 +312,14 @@ export function forcedMinimumBid(hand: Hand, f: AuctionFacts): ResolvedCall | nu
   const nt = (['1NT', '2NT', '3NT'] as Bid[]).find((b) => legal.includes(b))
   if (nt) return {
     seat, bid: nt, rule: 'krav – sang',
-    explanation: `Auktionen är krav – jag får inte passa. Billigaste sang.`,
+    explanation: tx({ sv: `Auktionen är krav – jag får inte passa. Billigaste sang.`, en: `The auction is forcing – I may not pass. Cheapest notrump.` }),
   }
 
   // 5) Sista utväg: billigaste lagliga kontraktsbud.
   const anyBid = allContractBids().find((b) => legal.includes(b))
   if (anyBid) return {
     seat, bid: anyBid, rule: 'krav – billigaste bud',
-    explanation: `Auktionen är krav – jag får inte passa; billigaste möjliga bud.`,
+    explanation: tx({ sv: `Auktionen är krav – jag får inte passa; billigaste möjliga bud.`, en: `The auction is forcing – I may not pass; cheapest possible bid.` }),
   }
   return null
 }

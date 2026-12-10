@@ -172,7 +172,7 @@ import { answerTransferGameChoice, answerTwoOverOneRaise, forcedMinimumBid, four
 import { artificialAnswerToMy1NTOvercall, overcallerAnswersCueInvite, secondCueBidderStops, advanceSeat, advancerCompetesToFit, advancerCompetesWithFourthTrump, balancingAdvanceSeat, overcallerCorrectsToOwnSuit, advancerPrefersOvercallSuit, advancerRebidsAfter1NTOvercall, advancerRespondsTo1NTOvercall, overcallerThirdAfter1NT, asCall, cueBidderContinues, our1NTOvercall, ourSideDoubled, overcallerAfterDisturbedMSS, overcallerAnswersAdvance, overcallerAnswersCue, overcallerAnswersFitJump, advancerDoubledTheirBidSeat, overcallerAfterAdvancersDouble, overcallerAfterSimpleRaise, overcallerAfterTryAnswer, overcallerCompetesAfterRaise, advancerAnswersOvercallerTry, overcallerCompetesAfterCue, overcallerPrefersAdvancerSuit, overcallerRaisesAdvance, overcallSeat, penaltyDoubleFirst, twoSuiterAdvanceSeat, twoSuiterContinues } from './overcall-continuations'
 import { side } from './play'
 import { tx, type Flersprak } from '../../i18n/tx'
-import { föraVidareRkcAvsikt, markeraRkcAvsikt, rkcAvsikt, type RkcAvsikt } from './rkc-avsikt'
+import { föraVidareRkcAvsikt, markeraRkcAvsikt, rkcAvsikt } from './rkc-avsikt'
 import { advanceStrongDoubleRebid, advancerAnswersCueRaise, advancerAnswersDouble, advancerAnswersSecondDouble, answerCueAfterDouble, answerStrongDoubleGameForce, doubleFamily, doublerAnswersAdvancers2NT, doublerDoublesAgain, doublerReopens, doublerPlacesAfterCueRaise, doublerWeighsAdvance, doubleSideCompetes, ownStrongDoubleRebid, responsiveDoublerWeighsAnswer, strongDoublerSecondRebid, strongDoublerWithoutSuit, takeoutDoubleOverbidToAnswer, takeoutDoubleToAnswer, takeoutOfResponseSeat } from './double-continuations'
 import { kontrollbudslage, naturligtBud } from './kontrollbud'
 import { openerInCueRaise, raiserInCueRaise } from './cue-raise-continuations'
@@ -3258,22 +3258,6 @@ function decideFromRows(hand: Hand, facts: AuctionFacts, vulnerable: boolean): D
   return null
 }
 
-const SUIT_OF_SYM: Record<string, Suit> = { '♣': 'clubs', '♦': 'diamonds', '♥': 'hearts', '♠': 'spades' }
-
-/**
- * ÖVERGÅNG (språkplanen etapp 4): essfrågans avsikt ur den SVENSKA texten,
- * bara när producenten inte märkt budet (`rkc-avsikt.ts`). Producenten är
- * `rkcAskTurn` i slam-auction.ts; när den märker sitt bud med
- * `markeraRkcAvsikt` är den här läsaren död och ska tas bort.
- */
-function rkcAvsiktUrSvenskText(explanation: string | undefined): RkcAvsikt | undefined {
-  const m = /([♣♦♥♠]) som trumf/.exec(explanation ?? '')
-  if (!m) return undefined
-  const fråga = SUIT_OF_SYM[m[1]]
-  const placeras = /placeras i ([♣♦♥♠])/.exec(explanation ?? '')
-  return { fråga, placera: placeras ? SUIT_OF_SYM[placeras[1]] : fråga }
-}
-
 /**
  * Trumfen PARTNERN läser i mitt 4NT: slamradens lästa situation när den svarar
  * (kanonisk slamsekvens), annars `slamAskTrump` (raden slam-forts) — samma
@@ -3299,7 +3283,7 @@ function partnernsRkcTrumf(facts: AuctionFacts, call: ResolvedCall): Suit | null
  */
 function rkcTrumfvakt(call: ResolvedCall, facts: AuctionFacts): ResolvedCall | null {
   if (call.bid !== '4NT' || call.rule !== '1430 RKC') return call
-  const avsikt = rkcAvsikt(call) ?? rkcAvsiktUrSvenskText(call.explanation)
+  const avsikt = rkcAvsikt(call)
   if (!avsikt) return call
   const min = avsikt.fråga
   const partnerns = partnernsRkcTrumf(facts, call)

@@ -18,8 +18,47 @@ import { hcp, lengths } from './hand'
 import { side } from './play'
 import { firstRoundControl, keycards } from './slam'
 import type { Kunskap } from './overcall-continuations'
+import { cueRaiseSequenceIn } from './cue-raise-sequence'
+import { tx, type Flersprak } from '../../i18n/tx'
 
+// ESSFRÅGANS TRUMF SOM MARKÖR (språkplanen etapp 4). Placeringen
+// (`competitiveRKCPlace`) behöver veta vilken trumf MIN 4NT frågade i. Förr
+// lästes den ur den svenska förklaringen ("agreed ♥" / "fit i ♦" / "med ♠ som
+// trumf") — den byter språk, så logiken får inte läsa den. I stället noterar
+// producenten trumfen för exakt den förklaring den bygger. Nyckeln är själva
+// förklaringssträngen (inte objektet), eftersom auktionen kopierar buden
+// (`{ seat, bid, rule, explanation }`) på vägen till historiken — strängen följer
+// med oförändrad. Mängden är ändlig (trumf × visat minimum × språk).
+const FRÅGANS_TRUMF = new Map<string, Suit>()
 const SUIT_OF_SYMBOL: Record<string, Suit> = { '♣': 'clubs', '♦': 'diamonds', '♥': 'hearts', '♠': 'spades' }
+
+/** Bygg essfrågans förklaring på det aktiva språket och notera trumfen den gäller. */
+function märktFråga(text: Flersprak, trump: Suit): string {
+  const s = tx(text)
+  FRÅGANS_TRUMF.set(s, trump)
+  return s
+}
+
+/**
+ * Trumfen MIN konkurrens-essfråga gällde, ur auktionen före frågan — utan att
+ * läsa förklaringen. Producenternas egna noteringar först (competitiveSlamTry,
+ * confirmedSlamAsk); höjarens 4NT efter kontrollbuden i cue-höjningen
+ * (cue-raise-continuations.ts, `raiserInCueRaise`) frågar i sekvensens trumf,
+ * som läses ur samma sekvensläsare som producenten använde. Ett bud UTAN
+ * förklaring (handbyggd historik, serverns `{ seat, bid }`) sa ingen trumf —
+ * då härleder anroparen den ur läget, precis som förr.
+ */
+function frågansTrumf(history: ResolvedCall[], seat: AuctionFacts['seat'], askIdx: number): Suit | null {
+  const noterad = FRÅGANS_TRUMF.get(history[askIdx].explanation ?? '')
+  if (noterad) return noterad
+  // Reserv för en SPARAD svensk historik (omladdad giv: noteringarna är tomma):
+  // läs den svenska texten precis som förr, så svenskt beteende är oförändrat.
+  const sagd = /(?:agreed|fit i|med) ([♣♦♥♠])/.exec(history[askIdx].explanation ?? '')
+  if (sagd) return SUIT_OF_SYMBOL[sagd[1]] ?? null
+  const seq = history[askIdx].explanation ? cueRaiseSequenceIn(history.slice(0, askIdx), seat) : null
+  if (seq && seq.raiser === seat) return seq.trump
+  return null
+}
 
 /** Antal kontroller (A = 2, K = 1) — grovt mått på "extra på riktigt". */
 function controlCount(hand: Hand): number {
@@ -112,9 +151,14 @@ export function competitiveSlamTry(hand: Hand, f: AuctionFacts, opts: { partnerS
   return {
     call: '4NT',
     rule: 'konkurrens-slaminvit (RKC)',
-    explanation:
-      `Slamvärden + agreed ${SWE_SYM[letterOfSuit(fit)]} + första-rondskontroll i alla sidofärger → 4NT ` +
-      `(1430 RKC). Jag har kontrollerna själv, så jag frågar nyckelkort direkt i stället för att cue:a och läcka dem.`,
+    explanation: märktFråga({
+      sv:
+        `Slamvärden + agreed ${SWE_SYM[letterOfSuit(fit)]} + första-rondskontroll i alla sidofärger → 4NT ` +
+        `(1430 RKC). Jag har kontrollerna själv, så jag frågar nyckelkort direkt i stället för att cue:a och läcka dem.`,
+      en:
+        `Slam values + ${SWE_SYM[letterOfSuit(fit)]} agreed + first-round control in every side suit → 4NT ` +
+        `(1430 RKCB). I hold the controls myself, so I ask for keycards directly instead of cuebidding and giving them away.`,
+    }, fit),
   }
 }
 
@@ -134,7 +178,10 @@ export function confirmedSlamAsk(hand: Hand, f: AuctionFacts, partnerMin: number
   return {
     call: '4NT',
     rule: 'konkurrens-slaminvit (RKC)',
-    explanation: `Partnern har visat minst ${partnerMin} hp och vi har fit i ${SWE_SYM[letterOfSuit(trump)]}: tillsammans 33+ → 4NT (1430 RKC), systems on.`,
+    explanation: märktFråga({
+      sv: `Partnern har visat minst ${partnerMin} hp och vi har fit i ${SWE_SYM[letterOfSuit(trump)]}: tillsammans 33+ → 4NT (1430 RKC), systems on.`,
+      en: `Partner has shown at least ${partnerMin} HCP and we have a ${SWE_SYM[letterOfSuit(trump)]} fit: 33+ combined → 4NT (1430 RKCB), systems on.`,
+    }, trump),
   }
 }
 
@@ -154,11 +201,12 @@ export function competitiveRKCPlace(hand: Hand, f: AuctionFacts): Kunskap | null
 
   // Trumfen läses ur läget FÖRE frågan: partnerns stegsvar (5♠ = två nyckelkort
   // med dam) är ingen färg (frö 20316913: stoppet lades i 5♠ med hjärter som trumf).
-  // Min egen fråga sa vilken trumf den gällde ("… ♥ som trumf" / "agreed ♠" /
-  // "fit i ♦") — den gäller; annars härleds den ur läget före frågan.
-  const sagd = /(?:agreed|fit i|med) ([♣♦♥♠])/.exec(history[askIdx].explanation ?? '')
+  // Min egen fråga sa vilken trumf den gällde (producentens markör,
+  // `frågansTrumf` — förr lästes "… ♥ som trumf" / "agreed ♠" / "fit i ♦" ur
+  // den svenska texten) — den gäller; annars härleds den ur läget före frågan.
+  const sagd = frågansTrumf(history, seat, askIdx)
   const före = auctionFacts(history.slice(0, askIdx), seat)
-  const trump = (sagd ? SUIT_OF_SYMBOL[sagd[1]] : null) ?? competitiveMajorFit(före, hand) ?? före.agreedTrump ?? senastAktaFarg(history, seat, askIdx)
+  const trump = sagd ?? competitiveMajorFit(före, hand) ?? före.agreedTrump ?? senastAktaFarg(history, seat, askIdx)
   if (!trump) return null
 
   const own = keycards(hand, trump)
@@ -172,20 +220,20 @@ export function competitiveRKCPlace(hand: Hand, f: AuctionFacts): Kunskap | null
   if (possible.length === 1 && own + possible[0] >= 4 && legal.includes(slam)) {
     return {
       call: slam, rule: 'konkurrens-slam: placering',
-      explanation: `essvaret ${prettyBid(answer.bid)} + min hand = ${own + possible[0]} av 5 nyckelkort (högst ett saknas) → ${prettyBid(slam)} (lillslam).`,
+      explanation: tx({ sv: `essvaret ${prettyBid(answer.bid)} + min hand = ${own + possible[0]} av 5 nyckelkort (högst ett saknas) → ${prettyBid(slam)} (lillslam).`, en: `the keycard answer ${prettyBid(answer.bid)} + my hand = ${own + possible[0]} of 5 keycards (at most one missing) → ${prettyBid(slam)} (small slam).` }),
     }
   }
   // Lågfärgstrumf: svaret kan ha gått FÖRBI 5 i trumf — då finns bara slammen kvar.
   if (!legal.includes(stop) && legal.includes(slam)) {
     return {
       call: slam, rule: 'konkurrens-slam: placering',
-      explanation: `essvaret ${prettyBid(answer.bid)} ligger över ${prettyBid(stop)} → ${prettyBid(slam)} (poängen för slam var bekräftade).`,
+      explanation: tx({ sv: `essvaret ${prettyBid(answer.bid)} ligger över ${prettyBid(stop)} → ${prettyBid(slam)} (poängen för slam var bekräftade).`, en: `the keycard answer ${prettyBid(answer.bid)} is above ${prettyBid(stop)} → ${prettyBid(slam)} (the points for slam were confirmed).` }),
     }
   }
   if (legal.includes(stop)) {
     return {
       call: stop, rule: 'konkurrens-slam: stopp',
-      explanation: `essvaret ${answer.bid} lämnar nyckelkortsläget osäkert → stannar i ${stop} (utgång).`,
+      explanation: tx({ sv: `essvaret ${answer.bid} lämnar nyckelkortsläget osäkert → stannar i ${stop} (utgång).`, en: `the keycard answer ${answer.bid} leaves the keycard count uncertain → stops in ${stop} (game).` }),
     }
   }
   return null

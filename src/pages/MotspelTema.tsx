@@ -64,8 +64,10 @@ const kontraktBud = (k: Contract) => `${k.level}${k.strain === 'NT' ? 'NT' : SYM
 
 const rubrik = (b: Betyg, tema: Speltraningstema, tr: Katalog['training']) =>
   b === 'ratt' ? tr.shared.sameAsRebidz : b === 'budskap' ? `½ ${tema.halvvags}` : tr.defense.rebidzPlays
-/** Botens skäl utan regelprefixet ("Markering (§8.1): …" → "…"). */
-const tanke = (reason: string) => reason.replace(/^(Markering|Sak) \(§[\d.]+\): /, '')
+/** Botens skäl utan regelprefixet ("Markering (§8.1): …" → "…"). Bara en
+ *  markering (satt av boten, inte läst ur texten) bär prefixet — det slutar
+ *  vid första kolonet på alla språk ("Signal (§8.1): …"). */
+const tanke = (f: Speluppgift['facit']) => (f.markering ? f.reason.replace(/^[^:]*: /, '') : f.reason)
 
 /**
  * Givkällan: räknar fram nästa läge i giv-workern (speltraning-worker.ts) så
@@ -378,13 +380,15 @@ function Pass({ tema }: { tema: Speltraningstema }) {
                   </SuitText>
                 </p>
               </div>
-              {!bedomning.text.startsWith('Samma') && (
+              {/* Rätt kort: rubriken säger redan "Samma som rebidz" — läst ur
+                  betyget, inte ur texten (texten finns på flera språk). */}
+              {bedomning.betyg !== 'ratt' && (
                 <p className="text-sm leading-relaxed text-ink-soft">
                   <SuitText>{bedomning.text}</SuitText>
                 </p>
               )}
               <p className="mt-2 border-t border-line pt-2 text-sm leading-relaxed text-ink-muted">
-                <SuitText>{d.rebidzThinks({ tanke: tanke(uppgift.facit.reason) })}</SuitText>
+                <SuitText>{d.rebidzThinks({ tanke: tanke(uppgift.facit)})}</SuitText>
               </p>
 
               <button

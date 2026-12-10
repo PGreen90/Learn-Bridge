@@ -31,6 +31,7 @@ import type { Card, Rank, Seat, Suit } from '../../types/bridge'
 import { PARTNER_SEAT, side, type PlayState } from './play'
 import { playedCards, shownVoids, unseenTrumpCount, visibleSeats } from './card-counting'
 import type { HandModel } from './hand-model'
+import { tx, type Flersprak } from '../../i18n/tx'
 
 const RANKS: Rank[] = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
 const rankIdx = (r: Rank) => RANKS.indexOf(r)
@@ -410,19 +411,31 @@ export function avblockering(
   // det en ren färgräkning (andra hand högt, rätt kort ur en lång hand …).
   const avblock = partnerMax > mine.length - 1 && !(motstVinner && slar(bestKey))
   if (avblock) {
-    const kalla = vis.has(partner) ? 'partnerns kort syns' : 'budgivningen och korten som fallit visar partnerns längd'
+    const kalla: Flersprak = vis.has(partner)
+      ? { sv: 'partnerns kort syns', en: "partner's cards are visible" }
+      : { sv: 'budgivningen och korten som fallit visar partnerns längd', en: "the bidding and the cards played show partner's length" }
     return {
       card,
-      reason:
-        `Avblockering: jag räknar färgen (${kalla}) och lägger ${k} nu, så att det inte står i vägen ` +
-        'när partnerns kort ska ta sina stick. Det kostar inget på någon möjlig fördelning men vinner stick när partnern kommer in.',
+      reason: tx({
+        sv:
+          `Avblockering: jag räknar färgen (${kalla.sv}) och lägger ${k} nu, så att det inte står i vägen ` +
+          'när partnerns kort ska ta sina stick. Det kostar inget på någon möjlig fördelning men vinner stick när partnern kommer in.',
+        en:
+          `Unblocking: I count the suit (${kalla.en}) and play ${k} now, so it does not get in the way ` +
+          "when partner's cards are ready to take their tricks. It costs nothing on any possible layout but gains tricks when partner gets in.",
+      }),
     }
   }
   return {
     card,
-    reason:
-      `Jag räknar färgen och lägger ${k}: på varje fördelning som budgivningen och korten som fallit tillåter ` +
-      'ger det minst lika många stick i färgen som ett lägre kort, och ibland fler.',
+    reason: tx({
+      sv:
+        `Jag räknar färgen och lägger ${k}: på varje fördelning som budgivningen och korten som fallit tillåter ` +
+        'ger det minst lika många stick i färgen som ett lägre kort, och ibland fler.',
+      en:
+        `I count the suit and play ${k}: on every layout the bidding and the cards played allow, ` +
+        'it takes at least as many tricks in the suit as a lower card, and sometimes more.',
+    }),
   }
 }
 

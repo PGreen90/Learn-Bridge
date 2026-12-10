@@ -269,7 +269,7 @@ förrän etapp 7. Ingen långlivad gren.
 - **Öppet:** engelska menyraden bryts under ca 1180 px; enheten " %" och "IMP"
   efter tal står som på svenska ("62.5 %") — engelskan skriver normalt "62.5%".
 
-### Etapp 4 — Motorns texter (största kodetappen)
+### Etapp 4 — Motorns texter (största kodetappen) — BYGGD 2026-12-10 (väntar på grinden)
 - Budförklaringarna (betydelselagret), beslutsförklaringarna (beslutstabellen
   och fortsättningsmodulerna), budhjälpens resonemang, bottarnas
   spelmotiveringar, träningens och motspelets facit-texter.
@@ -293,10 +293,26 @@ granskningen 1 500). Granskningsytan
 genereras ur riktiga givar (svenska och engelska ur samma auktion):
 `$env:ENGELSKA_GRANSKNING='rebids,responder-rebids'; npx vitest run src/lib/engine/engelska-granskning.probe.test.ts`
 → `revisor-output/engelska-granskning-<familj>.md`.
-Kvar i ordning: slam (`slam-auction` med RKC-markeringen, `competitive-slam`) +
-rester (`catch-all-continuations`, `evaluation`, `contract-target`, `slam*`,
-`nt-slam`, `rkc-*`) → betydelselagret `auction-meaning` (största filen, en agent i
-taget) → kortspelet (`play-bot`, `rond-*`, `speltraning`, `traning`).
+Familj 3–4 LIVE 1536c66. **Familj 5–7 BYGGDA 2026-12-10:** slam (`slam-auction`,
+`slam`, `nt-slam`, `rkc-asker-/slam-answer-continuations`, `competitive-slam`),
+betydelselagret `auction-meaning` (647 texter), rester (`catch-all-continuations`,
+`evaluation`, `unblock`, `resonemang`, `advance-jump-overcall`, `lebensohl`,
+`scoring`, `useGame`), kortspelet (`play-bot`, `rond-rapport`, `rond-dd`) och
+träningen (`traning`, `speltraning`). **Svepets tak är 0/0:** inga svenska texter
+och inga regelnamn utan rubrik i engelskt läge; bud och regelnamn identiska på
+båda språken över 1 500 givar. Medvetet svenska: felrapportens `lage`-text
+(ägaren läser den), `contract-target.ts` (används bara i test; gränssnittet tar
+målen ur katalogen), regelnamnen som nycklar.
+
+**Textläsande logik — alla lagade (2026-12-10):** fit-höjningens inbjudan
+(`arInbjudandeHopp`), dubblarens cue-svar (`doublerAnswersCueDelar`), RKC-trumfen
+(`rkc-avsikt.ts`, markeras i `rkcAskTurn`), konkurrensslammens trumf
+(`competitive-slam.ts`: notering per förklaring + svensk textreserv för sparade
+givar), betydelselagrets egna läsningar (`svenskTolkningstext`/`medText`),
+budhjälpens konventionsfilter (`resonemang.ts` läser den svenska källtexten),
+motspelsträningen (bottens `CardChoice.markering` i stället för motiveringstexten —
+hade gjort att markeringsteman aldrig hittade en giv på engelska) och
+`MotspelTema` (`betyg` i stället för `startsWith('Samma')`). Historik:
 
 **Fällan som upptäcktes (lagad):** logik som läser förklaringsTEXTEN byter beteende
 med språket. `contested-opening.ts` läste `/inbjudande/` ur fit-höjningens text →

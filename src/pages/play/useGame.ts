@@ -22,6 +22,7 @@ import { matchesTarget, type ContractTarget } from '../../lib/engine/contract-ta
 import { loadBidHelp, loadPlayTarget, savePlayTarget, saveBidHelp } from '../../lib/backend'
 import type { Contract } from '../../lib/engine/play'
 import { aktivtSprak } from '../../i18n/sprak'
+import { tx } from '../../i18n/tx'
 
 // En giv går genom två faser: först budgivningen (du klickar Syds bud i budlådan,
 // datorn budar V/N/Ö ett i taget runt bordet), sedan kortspelet ur de verkliga
@@ -256,13 +257,13 @@ export function useGame(daily = false, initial?: Game | null, dailyNr?: number, 
       const sys = rekommendation && rekommendation.n === g.history.length ? rekommendation.call : decideCall(g.deal, g.history, 'S')
       let call: ResolvedCall
       if (sys.bid === bid) {
-        call = { seat: 'S', bid, rule: sys.rule, explanation: sys.explanation ?? 'Motorns rekommenderade bud.' }
+        call = { seat: 'S', bid, rule: sys.rule, explanation: sys.explanation ?? tx({ sv: 'Motorns rekommenderade bud.', en: "The engine's recommended bid." }) }
       } else {
         // Off-book: motorn föreskriver inte budet, men ska ALLTID kunna tolka det.
         // Tolkningslagret läser auktionen och ger en bästa-möjliga förklaring.
         const interp = interpretCall([...g.history, { seat: 'S', bid }], g.history.length)
-        const tag = interp.confidence === 'gissning' ? ' (osäker tolkning)' : ''
-        call = { seat: 'S', bid, rule: EGET_BUD, explanation: `Eget bud. ${interp.text}${tag}` }
+        const tag = interp.confidence === 'gissning' ? tx({ sv: ' (osäker tolkning)', en: ' (uncertain interpretation)' }) : ''
+        call = { seat: 'S', bid, rule: EGET_BUD, explanation: tx({ sv: `Eget bud. ${interp.text}${tag}`, en: `Own bid. ${interp.text}${tag}` }) }
       }
       return { ...g, history: [...g.history, call] }
     })

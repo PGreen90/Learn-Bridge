@@ -11,6 +11,7 @@
 
 import type { Bid, Card, Deal, Hand, Seat, Suit, Vulnerability } from '../../types/bridge'
 import type { ResolvedCall } from '../bidding'
+import { tx, type Flersprak } from '../../i18n/tx'
 import { interpretCall, type Confidence } from './auction-interpret'
 import { side, type Contract, type PlayResult, type Trick } from './play'
 import { isAlertRule } from './rules'
@@ -76,6 +77,13 @@ const ZON_TEXT: Record<Vulnerability, string> = {
   ew: 'ÖV i zon',
   all: 'Alla i zon',
 }
+/** Samma zontexter på engelska (i18n/omraden/table.ts, common.vulnerability). */
+const ZON_TEXT_EN: Record<Vulnerability, string> = {
+  none: 'Vul: None',
+  ns: 'Vul: N-S',
+  ew: 'Vul: E-W',
+  all: 'Vul: Both',
+}
 
 const STRAIN_SYM: Record<string, string> = {
   spades: '♠',
@@ -90,6 +98,13 @@ const SUIT_NAME: Record<Suit, string> = {
   hearts: 'hjärter',
   diamonds: 'ruter',
   clubs: 'klöver',
+}
+/** Färgnamnen på engelska (gemener i löptext). */
+const SUIT_NAME_EN: Record<Suit, string> = {
+  spades: 'spades',
+  hearts: 'hearts',
+  diamonds: 'diamonds',
+  clubs: 'clubs',
 }
 
 /** Kort som text, samma ordning som CardLabel på bordet: valör + symbol. */
@@ -106,15 +121,19 @@ function kortNyckel(card: Card): string {
  * Vem en plats ÄR för användaren, i grundform ("du"/"Nord (dina kort)"/"Öst").
  * `declSide` avgör om Nord är användarens egna kort eller partnerboten.
  */
-function subjekt(seat: Seat, declSide: 'NS' | 'EW'): string {
-  if (seat === 'S') return 'du'
-  if (seat === 'N') return declSide === 'NS' ? 'Nord (dina kort)' : 'Nord (din partner)'
-  return seat === 'E' ? 'Öst' : 'Väst'
+function subjekt(seat: Seat, declSide: 'NS' | 'EW'): Flersprak {
+  if (seat === 'S') return { sv: 'du', en: 'you' }
+  if (seat === 'N') {
+    return declSide === 'NS'
+      ? { sv: 'Nord (dina kort)', en: 'North (your cards)' }
+      : { sv: 'Nord (din partner)', en: 'North (your partner)' }
+  }
+  return seat === 'E' ? { sv: 'Öst', en: 'East' } : { sv: 'Väst', en: 'West' }
 }
 
 /** Samma som subjekt, men i objektsform efter "från" ("dig" i stället för "du"). */
-function franForm(seat: Seat, declSide: 'NS' | 'EW'): string {
-  return seat === 'S' ? 'dig' : subjekt(seat, declSide)
+function franForm(seat: Seat, declSide: 'NS' | 'EW'): Flersprak {
+  return seat === 'S' ? { sv: 'dig', en: 'you' } : subjekt(seat, declSide)
 }
 
 /** Versal i början av en mening ("du sakade" → "Du sakade"). */
@@ -122,12 +141,26 @@ function versal(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
+/** Versal på båda språken. */
+function versalF(f: Flersprak): Flersprak {
+  return { sv: versal(f.sv), en: versal(f.en) }
+}
+
 function buildRubrik(deal: Deal, contract: Contract, declSide: 'NS' | 'EW') {
-  const dubbel = contract.doubled === 'XX' ? ' redubblat' : contract.doubled === 'X' ? ' dubblat' : ''
+  const dubbel: Flersprak =
+    contract.doubled === 'XX'
+      ? { sv: ' redubblat', en: ' redoubled' }
+      : contract.doubled === 'X'
+        ? { sv: ' dubblat', en: ' doubled' }
+        : { sv: '', en: '' }
+  const av = franForm(contract.declarer, declSide)
   return {
-    kontraktText: `${contract.level}${STRAIN_SYM[contract.strain]}${dubbel} av ${franForm(contract.declarer, declSide)}`,
-    brickText: `Bricka ${deal.board}`,
-    zonText: ZON_TEXT[deal.vulnerability],
+    kontraktText: tx({
+      sv: `${contract.level}${STRAIN_SYM[contract.strain]}${dubbel.sv} av ${av.sv}`,
+      en: `${contract.level}${STRAIN_SYM[contract.strain]}${dubbel.en} by ${av.en}`,
+    }),
+    brickText: tx({ sv: `Bricka ${deal.board}`, en: `Board ${deal.board}` }),
+    zonText: tx({ sv: ZON_TEXT[deal.vulnerability], en: ZON_TEXT_EN[deal.vulnerability] }),
   }
 }
 
@@ -159,20 +192,26 @@ const rankVal = (r: string) => RANK_ORDER.indexOf(r)
  * de sätts bara ut när utspelaren är motspelare; honnörssekvens och singel är
  * neutral teknik och namnges för alla.
  */
-function utspelsRegel(suitCards: Card[], card: Card, forsvarare: boolean): string | null {
+function utspelsRegel(suitCards: Card[], card: Card, forsvarare: boolean): Flersprak | null {
   if (!suitCards.some((c) => c.suit === card.suit && c.rank === card.rank)) return null
-  if (suitCards.length === 1) return 'singelutspel.'
+  if (suitCards.length === 1) return { sv: 'singelutspel.', en: 'singleton lead.' }
   const honnör = honorLead(suitCards)
-  if (honnör && honnör.rank === card.rank) return 'topp av honnörssekvens (§8.3).'
+  if (honnör && honnör.rank === card.rank) return { sv: 'topp av honnörssekvens (§8.3).', en: 'top of an honor sequence (§8.3).' }
   if (!forsvarare) return null
   const sorterade = [...suitCards].sort((a, b) => rankVal(b.rank) - rankVal(a.rank))
   const n = sorterade.length
-  if (n === 2 && card.rank === sorterade[0].rank) return 'topp av dubbelton (§8.3).'
+  if (n === 2 && card.rank === sorterade[0].rank) return { sv: 'topp av dubbelton (§8.3).', en: 'top of a doubleton (§8.3).' }
   if (n % 2 === 0 && n >= 4 && card.rank === sorterade[2].rank) {
-    return '3:e bästa från jämn längd (§8.3), visar längden för partnern.'
+    return {
+      sv: '3:e bästa från jämn längd (§8.3), visar längden för partnern.',
+      en: '3rd best from even length (§8.3), showing partner the length.',
+    }
   }
   if (n % 2 === 1 && card.rank === sorterade[n - 1].rank) {
-    return 'lägsta från udda längd (§8.3), visar längden för partnern.'
+    return {
+      sv: 'lägsta från udda längd (§8.3), visar längden för partnern.',
+      en: 'lowest from odd length (§8.3), showing partner the length.',
+    }
   }
   return null
 }
@@ -189,7 +228,7 @@ function signalRegel(
   card: Card,
   holding: Card[],
   ctx: { partnerLed: boolean; isDiscard: boolean; firstDiscard: boolean },
-): string | null {
+): Flersprak | null {
   if (holding.length < 2) return null // inget val → ingen markering
   const lagst = holding.reduce((lo, c) => (rankVal(c.rank) < rankVal(lo.rank) ? c : lo))
   const hogst = holding.reduce((hi, c) => (rankVal(c.rank) > rankVal(hi.rank) ? c : hi))
@@ -205,18 +244,28 @@ function signalRegel(
     if (!ctx.firstDiscard) return null // Lavinthal bara på FÖRSTA saket (§8.2)
     // Samma gränser som bottarna läser med: sjua+ är högt, femma− är lågt,
     // sexan säger ingenting.
-    if (rankVal(card.rank) >= rankVal('7')) return 'högt sak — ber om den högre av de två andra färgerna (Lavinthal, §8.2)'
-    if (rankVal(card.rank) <= rankVal('5')) return 'lågt sak — den lägre av de två andra färgerna, eller ingenting att be om (Lavinthal, §8.2)'
+    if (rankVal(card.rank) >= rankVal('7')) {
+      return {
+        sv: 'högt sak — ber om den högre av de två andra färgerna (Lavinthal, §8.2)',
+        en: 'high discard — asks for the higher of the two other suits (Lavinthal, §8.2)',
+      }
+    }
+    if (rankVal(card.rank) <= rankVal('5')) {
+      return {
+        sv: 'lågt sak — den lägre av de två andra färgerna, eller ingenting att be om (Lavinthal, §8.2)',
+        en: 'low discard — the lower of the two other suits, or nothing to ask for (Lavinthal, §8.2)',
+      }
+    }
     return null
   }
   if (ctx.partnerLed) {
     return lag
-      ? 'lågt — avskräcker färgen (attityd, §8.1)'
-      : 'högt — uppmuntrar färgen (attityd, §8.1)'
+      ? { sv: 'lågt — avskräcker färgen (attityd, §8.1)', en: 'low — discourages the suit (attitude, §8.1)' }
+      : { sv: 'högt — uppmuntrar färgen (attityd, §8.1)', en: 'high — encourages the suit (attitude, §8.1)' }
   }
   return lag
-    ? 'lågt — visar udda antal (räkning, §8.1)'
-    : 'högt — visar jämnt antal (räkning, §8.1)'
+    ? { sv: 'lågt — visar udda antal (räkning, §8.1)', en: 'low — shows an odd number (count, §8.1)' }
+    : { sv: 'högt — visar jämnt antal (räkning, §8.1)', en: 'high — shows an even number (count, §8.1)' }
 }
 
 function buildSpelforing(
@@ -245,7 +294,11 @@ function buildSpelforing(
     const ledSuit = trick.cards[0].card.suit
     const winnerCard = trick.cards.find((pc) => pc.seat === trick.winner)!.card
     const stal = trump !== null && winnerCard.suit === trump && ledSuit !== trump
-    const rubrik = `Stick ${i + 1} — ${subjekt(trick.winner, declSide)} ${stal ? 'stal' : 'vann'} med ${kortText(winnerCard)}`
+    const vinnare = subjekt(trick.winner, declSide)
+    const rubrik = tx({
+      sv: `Stick ${i + 1} — ${vinnare.sv} ${stal ? 'stal' : 'vann'} med ${kortText(winnerCard)}`,
+      en: `Trick ${i + 1} — ${vinnare.en} ${stal ? 'ruffed' : 'won'} with ${kortText(winnerCard)}`,
+    })
 
     // Händelserader: trumfningar först (mest berättande), sedan sakningar.
     // Utspelet + ställningen är fasta → plats för högst MAX_RADER − 2 händelser.
@@ -253,11 +306,16 @@ function buildSpelforing(
     const sakningar: string[] = []
     for (const pc of trick.cards.slice(1)) {
       if (pc.card.suit === ledSuit) continue
-      const vem = versal(subjekt(pc.seat, declSide))
+      const vem = versalF(subjekt(pc.seat, declSide))
       if (trump !== null && pc.card.suit === trump) {
-        trumfningar.push(`${vem} saknade ${SUIT_NAME[ledSuit]} och trumfade med ${kortText(pc.card)}.`)
+        trumfningar.push(
+          tx({
+            sv: `${vem.sv} saknade ${SUIT_NAME[ledSuit]} och trumfade med ${kortText(pc.card)}.`,
+            en: `${vem.en} had no ${SUIT_NAME_EN[ledSuit]} and ruffed with ${kortText(pc.card)}.`,
+          }),
+        )
       } else {
-        sakningar.push(`${vem} sakade ${kortText(pc.card)}.`)
+        sakningar.push(tx({ sv: `${vem.sv} sakade ${kortText(pc.card)}.`, en: `${vem.en} discarded ${kortText(pc.card)}.` }))
       }
     }
     const handelser = [...trumfningar, ...sakningar].slice(0, MAX_RADER - 2)
@@ -269,9 +327,14 @@ function buildSpelforing(
     const ledSuitCards = kvar[trick.leader].filter((c) => c.suit === ledCard.suit)
     const forsvarare = side(trick.leader) !== declSide
     const regel = utspelsRegel(ledSuitCards, ledCard, forsvarare && i === 0)
+    const fran = franForm(trick.leader, declSide)
+    const ledare = versalF(subjekt(trick.leader, declSide))
     const utspelsRad = regel
-      ? `Utspel ${kortText(ledCard)} från ${franForm(trick.leader, declSide)} — ${regel}`
-      : `Utspel ${kortText(ledCard)} från ${franForm(trick.leader, declSide)}.`
+      ? tx({
+          sv: `Utspel ${kortText(ledCard)} från ${fran.sv} — ${regel.sv}`,
+          en: `${ledare.en} led ${kortText(ledCard)} — ${regel.en}`,
+        })
+      : tx({ sv: `Utspel ${kortText(ledCard)} från ${fran.sv}.`, en: `${ledare.en} led ${kortText(ledCard)}.` })
 
     // Försvarets markeringar (§8.1/§8.2), lästa ur korten VID ögonblicket (kvar
     // är ännu inte tömt på stickets kort). Bara motspelet, aldrig utspelaren
@@ -291,7 +354,13 @@ function buildSpelforing(
       const firstDiscard = isDiscard && !harSakat.has(seat)
       const sig = signalRegel(pc.card, holding, { partnerLed, isDiscard, firstDiscard })
       if (sig) {
-        signalRader.push(`${versal(subjekt(seat, declSide))} i ${SUIT_NAME[suit]}: ${sig}.`)
+        const vem = versalF(subjekt(seat, declSide))
+        signalRader.push(
+          tx({
+            sv: `${vem.sv} i ${SUIT_NAME[suit]}: ${sig.sv}.`,
+            en: `${vem.en} in ${SUIT_NAME_EN[suit]}: ${sig.en}.`,
+          }),
+        )
       }
       if (isDiscard) harSakat.add(seat)
     }
@@ -302,7 +371,7 @@ function buildSpelforing(
       )
     }
 
-    const rader = [utspelsRad, ...handelser, `Ställning: NS ${ns} – ÖV ${ew}.`]
+    const rader = [utspelsRad, ...handelser, tx({ sv: `Ställning: NS ${ns} – ÖV ${ew}.`, en: `Tricks: NS ${ns} – EW ${ew}.` })]
 
     // Botmotiveringar för just det här stickets kort (nyckel + sits måste stämma).
     const botRadFor: Record<string, string> = {}
@@ -319,31 +388,47 @@ function buildResultat(input: RondRapportInput, declSide: 'NS' | 'EW'): Resultat
   const { contract, tricks, result, score, claimed } = input
   const rader: ResultatRad[] = []
 
-  const kontrakt = `${contract.level}${STRAIN_SYM[contract.strain]} av ${franForm(contract.declarer, declSide)}`
-  const utfall = result.made
+  const av = franForm(contract.declarer, declSide)
+  const kontrakt: Flersprak = {
+    sv: `${contract.level}${STRAIN_SYM[contract.strain]} av ${av.sv}`,
+    en: `${contract.level}${STRAIN_SYM[contract.strain]} by ${av.en}`,
+  }
+  const utfall: Flersprak = result.made
     ? result.diff === 0
-      ? 'hemma, exakt bud.'
+      ? { sv: 'hemma, exakt bud.', en: 'made exactly.' }
       : result.diff === 1
-        ? 'hemma med ett övertrick.'
-        : `hemma med ${result.diff} övertrick.`
-    : `${-result.diff} bet.`
+        ? { sv: 'hemma med ett övertrick.', en: 'made with an overtrick.' }
+        : { sv: `hemma med ${result.diff} övertrick.`, en: `made with ${result.diff} overtricks.` }
+    : { sv: `${-result.diff} bet.`, en: `down ${-result.diff}.` }
   // Tonen utgår från ANVÄNDARENS sida (alltid NS): egen hemgång och lyckat
   // motspel är beröm; egen bet är en läxa; att motståndarna går hem säger utan
   // facit ingenting om motspelet — neutralt (DD-domen i etapp 3 skärper detta).
   const ton: ResultatRad['ton'] =
     declSide === 'NS' ? (result.made ? 'berom' : 'laxa') : result.made ? 'neutral' : 'berom'
-  rader.push({ text: `${kontrakt}: ${result.declarerTricks} stick — ${utfall}`, ton })
+  rader.push({
+    text: tx({
+      sv: `${kontrakt.sv}: ${result.declarerTricks} stick — ${utfall.sv}`,
+      en: `${kontrakt.en}: ${result.declarerTricks} ${result.declarerTricks === 1 ? 'trick' : 'tricks'} — ${utfall.en}`,
+    }),
+    ton,
+  })
 
   if (claimed) {
     rader.push({
       text: claimed.auto
-        ? 'Auto Claim: resten av sticken var 100 % säkra för spelföraren och bokfördes utan spel.'
-        : `Claim godkänd efter stick ${tricks.length} — resten bokfördes utan spel (claimen prövades mot facitlösaren).`,
+        ? tx({
+            sv: 'Auto Claim: resten av sticken var 100 % säkra för spelföraren och bokfördes utan spel.',
+            en: 'Auto claim: the remaining tricks were 100% certain for declarer and were scored without being played.',
+          })
+        : tx({
+            sv: `Claim godkänd efter stick ${tricks.length} — resten bokfördes utan spel (claimen prövades mot facitlösaren).`,
+            en: `Claim accepted after trick ${tricks.length} — the rest were scored without being played (the claim was checked by the double-dummy solver).`,
+          }),
       ton: 'neutral',
     })
   }
 
-  if (score) rader.push({ text: `Poäng: ${score.label}.`, ton: 'neutral' })
+  if (score) rader.push({ text: tx({ sv: `Poäng: ${score.label}.`, en: `Score: ${score.label}.` }), ton: 'neutral' })
 
   return rader
 }

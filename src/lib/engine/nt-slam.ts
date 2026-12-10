@@ -19,6 +19,7 @@ import type { Hand } from '../../types/bridge'
 import { hcp, isBalanced, lengths } from './hand'
 import { countAces, countKings, respondToGerber, respondToGerberKingAsk } from './slam'
 import type { SlamBid, SlamRole, SlamTurn } from './slam-auction'
+import { tx } from '../../i18n/tx'
 
 
 /**
@@ -47,7 +48,7 @@ function qualifiesForGerber(responderHand: Hand): boolean {
 export function gerberAsk(responderHand: Hand, over: '1NT' | '2NT'): SlamTurn | null {
   if (!qualifiesForGerber(responderHand)) return null
   if (hcp(responderHand) < (over === '1NT' ? 18 : 13)) return null // därunder: kvantitativ 4NT i svarskedjan
-  return { role: 'svarare', call: '4C', rule: 'Gerber', explanation: `Balanserad, slamläge → 4♣ (Gerber, frågar ess).` }
+  return { role: 'svarare', call: '4C', rule: 'Gerber', explanation: tx({ sv: `Balanserad, slamläge → 4♣ (Gerber, frågar ess).`, en: `Balanced, slam zone → 4♣ (Gerber, asks for aces).` }) }
 }
 
 /** Gerber-slamutredning över partnerns 1NT (visade 15–17). null = ingen slamhand. */
@@ -89,7 +90,7 @@ export function gerberRebidFirstStep(responderHand: Hand): SlamTurn | null {
   const len = lengths(responderHand)
   if (Math.max(len.clubs, len.diamonds, len.hearts, len.spades) >= 5) return null
   const p = hcp(responderHand)
-  if (p >= 21) return { role: 'svarare', call: '4C', rule: 'Gerber', explanation: `Balanserad, slamläge → 4♣ (Gerber, frågar ess).` }
+  if (p >= 21) return { role: 'svarare', call: '4C', rule: 'Gerber', explanation: tx({ sv: `Balanserad, slamläge → 4♣ (Gerber, frågar ess).`, en: `Balanced, slam zone → 4♣ (Gerber, asks for aces).` }) }
   if (p >= 19) {
     // Slaminbjudande jämn hand (19–20): har svararen en 4-korts HÖGFÄRG (den hen
     // bjöd på 1-läget) håller vi budgivningen LÅG via New Minor Forcing i stället
@@ -101,7 +102,7 @@ export function gerberRebidFirstStep(responderHand: Hand): SlamTurn | null {
       role: 'svarare',
       call: '4NT',
       rule: 'kvantitativ 4NT',
-      explanation: `Jämn slaminbjudan mot visade 12–14 → 4NT (inbjuder 6NT; partnern går vidare med mer än minimum).`,
+      explanation: tx({ sv: `Jämn slaminbjudan mot visade 12–14 → 4NT (inbjuder 6NT; partnern går vidare med mer än minimum).`, en: `Balanced slam invitation opposite the shown 12–14 → 4NT (invites 6NT; partner bids on with more than a minimum).` }),
     }
   }
   return null
@@ -114,15 +115,16 @@ export function gerberRebidFirstStep(responderHand: Hand): SlamTurn | null {
  */
 export function quantitativeAnswer(hand: Hand, shownMin: number): SlamTurn {
   return hcp(hand) >= shownMin + 1
-    ? { role: 'öppnare', call: '6NT', rule: 'kvantitativ 4NT: accept', explanation: `Mer än minimum → accepterar, 6NT.` }
-    : { role: 'öppnare', call: 'P', rule: 'kvantitativ 4NT: avböjer', explanation: `Blott minimum → passar 4NT.` }
+    ? { role: 'öppnare', call: '6NT', rule: 'kvantitativ 4NT: accept', explanation: tx({ sv: `Mer än minimum → accepterar, 6NT.`, en: `More than a minimum → accepts, 6NT.` }) }
+    : { role: 'öppnare', call: 'P', rule: 'kvantitativ 4NT: avböjer', explanation: tx({ sv: `Blott minimum → passar 4NT.`, en: `Bare minimum → passes 4NT.` }) }
 }
 
-const GERBER_ASK: SlamTurn = { role: 'svarare', call: '4C', rule: 'Gerber', explanation: `Balanserad, slamläge → 4♣ (Gerber, frågar ess).` }
+// En funktion (inte en konstant), så texten följer det AKTIVA språket vid anropet.
+const gerberAskTurn = (): SlamTurn => ({ role: 'svarare', call: '4C', rule: 'Gerber', explanation: tx({ sv: `Balanserad, slamläge → 4♣ (Gerber, frågar ess).`, en: `Balanced, slam zone → 4♣ (Gerber, asks for aces).` }) })
 
 /** Spelar Gerber-dialogen till slut med två händer, tur för tur ur EN hand — bara facit-testernas förare sedan familj 6 (motorn går genom raden *slam*). */
 function playGerber(openerHand: Hand, responderHand: Hand, partnerMin: number): SlamTurn[] {
-  const turns: SlamTurn[] = [GERBER_ASK]
+  const turns: SlamTurn[] = [gerberAskTurn()]
   let role: SlamRole = 'öppnare'
   for (let guard = 0; guard < 6; guard++) {
     const t = gerberTurn(role, role === 'svarare' ? responderHand : openerHand, partnerMin, turns)
@@ -163,18 +165,18 @@ export function gerberTurn(role: SlamRole, hand: Hand, partnerMin: number, sofar
     const partnerAces = aceCall === '4H' ? 1 : aceCall === '4S' ? 2 : aceCall === '4NT' ? 3 : 0
     const aceCertain = aceCall !== '4D' || ownAces >= 1
     const missing = 4 - ownAces - partnerAces
-    if (missing >= 2) return { role: 'svarare', call: place(4), rule: 'Gerber: stannar', explanation: `två ess saknas → stannar i ${namn(place(4))}.` }
+    if (missing >= 2) return { role: 'svarare', call: place(4), rule: 'Gerber: stannar', explanation: tx({ sv: `två ess saknas → stannar i ${namn(place(4))}.`, en: `two aces missing → stops in ${namn(place(4))}.` }) }
     const floor = hcp(hand) + partnerMin
     if (missing === 0 && aceCertain && floor >= 37) {
       // Alla ess + storslamszon mot visat minimum → kungfråga 5♣, placera 6/7.
-      return { role: 'svarare', call: '5C', rule: 'Gerber kungfråga', explanation: `alla ess + storslamszon → 5♣ (frågar kungar).` }
+      return { role: 'svarare', call: '5C', rule: 'Gerber kungfråga', explanation: tx({ sv: `alla ess + storslamszon → 5♣ (frågar kungar).`, en: `all the aces + grand slam zone → 5♣ (asks for kings).` }) }
     }
-    return { role: 'svarare', call: place(6), rule: 'slamavslut', explanation: missing === 0 ? `alla ess → ${namn(place(6))}.` : `ett ess saknas → ${namn(place(6))} (lillslam).` }
+    return { role: 'svarare', call: place(6), rule: 'slamavslut', explanation: missing === 0 ? tx({ sv: `alla ess → ${namn(place(6))}.`, en: `all the aces → ${namn(place(6))}.` }) : tx({ sv: `ett ess saknas → ${namn(place(6))} (lillslam).`, en: `one ace missing → ${namn(place(6))} (small slam).` }) }
   }
   if (after[1].call !== '5C') {
     // Kaptenen placerade (4NT stannar / 6NT / 7NT) → partnern passar. Sägs
     // uttryckligen så att 4NT-stoppet aldrig läses som en essfråga.
-    return after.length === 2 ? { role: 'öppnare', call: 'P', rule: 'pass', explanation: `partnern placerade i ${after[1].call} → pass.` } : null
+    return after.length === 2 ? { role: 'öppnare', call: 'P', rule: 'pass', explanation: tx({ sv: `partnern placerade i ${after[1].call} → pass.`, en: `partner placed the contract in ${after[1].call} → Pass.` }) } : null
   }
   if (after.length === 2) {
     const k = respondToGerberKingAsk(hand)
@@ -186,7 +188,7 @@ export function gerberTurn(role: SlamRole, hand: Hand, partnerMin: number, sofar
     const ownKings = countKings(hand)
     const partnerKings = kingCall === '5H' ? 1 : kingCall === '5S' ? 2 : kingCall === '5NT' ? 3 : 0
     const grand = ownKings + partnerKings >= 3
-    return { role: 'svarare', call: grand ? place(7) : place(6), rule: 'slamavslut', explanation: grand ? `alla ess + kungarna räcker → storslam ${namn(place(7))}.` : `alla ess men för få kungar → ${namn(place(6))}.` }
+    return { role: 'svarare', call: grand ? place(7) : place(6), rule: 'slamavslut', explanation: grand ? tx({ sv: `alla ess + kungarna räcker → storslam ${namn(place(7))}.`, en: `all the aces + enough kings → grand slam ${namn(place(7))}.` }) : tx({ sv: `alla ess men för få kungar → ${namn(place(6))}.`, en: `all the aces but too few kings → ${namn(place(6))}.` }) }
   }
   return null
 }

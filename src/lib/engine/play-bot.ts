@@ -14,6 +14,7 @@
 import type { Card, Hand, Seat, Suit } from '../../types/bridge'
 import type { Rank } from '../../types/bridge'
 import type { ResolvedCall } from '../bidding'
+import { tx } from '../../i18n/tx'
 import { currentWinner, dummyOf, legalCards, NEXT_SEAT, PARTNER_SEAT, side, type PlayState } from './play'
 import { isSureWinner, playedCards, shownVoids, unseenTrumpCount, visibleSeats } from './card-counting'
 import { buildHandModel } from './hand-model'
@@ -289,19 +290,22 @@ function fargpreferensEfterAttityd(state: PlayState, seat: Seat, lage: FoljLage)
     if (villHogt && rankVal(hog.rank) >= rankVal('7')) {
       return {
         card: hog,
-        reason: `Markering (§8.1): färgpreferens – partnern fortsätter sin färg, och mitt höga kort ber om ${SUIT_NAME[onskad]}, den högre av de två andra färgerna.`,
+        reason: tx({ sv: `Markering (§8.1): färgpreferens – partnern fortsätter sin färg, och mitt höga kort ber om ${SUIT_NAME[onskad]}, den högre av de två andra färgerna.`, en: `Signal (§8.1): suit preference – partner is continuing the suit, and my high card asks for ${SUIT_NAME_EN[onskad]}, the higher of the two other suits.` }),
+        markering: { paragraf: '8.1', slag: 'fargpreferens', berOm: true },
       }
     }
     if (!villHogt && rankVal(lag.rank) <= rankVal('5')) {
       return {
         card: lag,
-        reason: `Markering (§8.1): färgpreferens – partnern fortsätter sin färg, och mitt låga kort ber om ${SUIT_NAME[onskad]}, den lägre av de två andra färgerna.`,
+        reason: tx({ sv: `Markering (§8.1): färgpreferens – partnern fortsätter sin färg, och mitt låga kort ber om ${SUIT_NAME[onskad]}, den lägre av de två andra färgerna.`, en: `Signal (§8.1): suit preference – partner is continuing the suit, and my low card asks for ${SUIT_NAME_EN[onskad]}, the lower of the two other suits.` }),
+        markering: { paragraf: '8.1', slag: 'fargpreferens', berOm: true },
       }
     }
   }
   return {
     card: lag,
-    reason: 'Markering (§8.1): färgpreferens – jag har ingen färg att be om, så jag lägger mitt lägsta kort (det lovar ingenting).',
+    reason: tx({ sv: 'Markering (§8.1): färgpreferens – jag har ingen färg att be om, så jag lägger mitt lägsta kort (det lovar ingenting).', en: 'Signal (§8.1): suit preference – I have no suit to ask for, so I play my lowest card (it promises nothing).' }),
+    markering: { paragraf: '8.1', slag: 'fargpreferens', berOm: false },
   }
 }
 
@@ -320,24 +324,26 @@ function defensiveFollowSignal(state: PlayState, seat: Seat, legal: Hand): CardC
     // Skälet i klartext: styrka (D+) går före längd (sang) och kort färg (trumf).
     const reason = vill.hogt
       ? vill.hasQ
-        ? 'Markering (§8.1): jag lägger högt = jag uppmuntrar partnerns färg (jag har något där).'
+        ? tx({ sv: 'Markering (§8.1): jag lägger högt = jag uppmuntrar partnerns färg (jag har något där).', en: "Signal (§8.1): I play high = I encourage partner's suit (I have something there)." })
         : vill.langd
-          ? 'Markering (§8.1): jag lägger högt = jag uppmuntrar partnerns färg (jag har längd i den).'
-          : 'Markering (§8.1): jag lägger högt = jag uppmuntrar partnerns färg (jag har kort färg — chans till stöld).'
-      : 'Markering (§8.1): jag lägger lågt = jag avskräcker partnerns färg.'
-    return { card, reason }
+          ? tx({ sv: 'Markering (§8.1): jag lägger högt = jag uppmuntrar partnerns färg (jag har längd i den).', en: "Signal (§8.1): I play high = I encourage partner's suit (I have length in it)." })
+          : tx({ sv: 'Markering (§8.1): jag lägger högt = jag uppmuntrar partnerns färg (jag har kort färg — chans till stöld).', en: "Signal (§8.1): I play high = I encourage partner's suit (I am short — a chance for a ruff)." })
+      : tx({ sv: 'Markering (§8.1): jag lägger lågt = jag avskräcker partnerns färg.', en: "Signal (§8.1): I play low = I discourage partner's suit." })
+    return { card, reason, markering: { paragraf: '8.1', slag: 'attityd', berOm: false } }
   }
   // Motståndaren ledde → RÄKNING (§8.1, rättvänt): jämnt antal = högt (högt-lågt),
   // udda antal = lågt (lågt-högt). Läser bara antalet egna kort i färgen.
   const reason = vill.hogt
-    ? 'Markering (§8.1): räkning – högt kort visar JÄMNT antal i färgen för partnern.'
-    : 'Markering (§8.1): räkning – lågt kort visar UDDA antal i färgen för partnern.'
-  return { card, reason }
+    ? tx({ sv: 'Markering (§8.1): räkning – högt kort visar JÄMNT antal i färgen för partnern.', en: 'Signal (§8.1): count – a high card shows partner an EVEN number of cards in the suit.' })
+    : tx({ sv: 'Markering (§8.1): räkning – lågt kort visar UDDA antal i färgen för partnern.', en: 'Signal (§8.1): count – a low card shows partner an ODD number of cards in the suit.' })
+  return { card, reason, markering: { paragraf: '8.1', slag: 'rakning', berOm: false } }
 }
 
 const HCP_OF: Partial<Record<Rank, number>> = { A: 4, K: 3, Q: 2, J: 1 }
 const SUIT_RANK_LOW_TO_HIGH: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades']
 const SUIT_NAME: Record<Suit, string> = { clubs: 'klöver', diamonds: 'ruter', hearts: 'hjärter', spades: 'spader' }
+/** Samma färgnamn på engelska (gemener i löptext, språkplanen etapp 4). */
+const SUIT_NAME_EN: Record<Suit, string> = { clubs: 'clubs', diamonds: 'diamonds', hearts: 'hearts', spades: 'spades' }
 
 /**
  * Lavinthal-sak (markeringar Steg 3, docs/budsystem.md §8.2): FÖRSTA gången en
@@ -380,8 +386,8 @@ function defenderFollowsPartnerLavinthal(state: PlayState, seat: Seat, legal: Ha
   return {
     card,
     reason: lavinthal
-      ? `Partnerns markering (§8.2, Lavinthal-sak) bad om ${SUIT_NAME[wanted]} – jag spelar den färgen${ace ? ', esset först' : ''}.`
-      : `Partnerns färgpreferens (§8.1) bad om ${SUIT_NAME[wanted]} – jag byter till den färgen${ace ? ', esset först' : ''}.`,
+      ? tx({ sv: `Partnerns markering (§8.2, Lavinthal-sak) bad om ${SUIT_NAME[wanted]} – jag spelar den färgen${ace ? ', esset först' : ''}.`, en: `Partner's signal (§8.2, Lavinthal discard) asked for ${SUIT_NAME_EN[wanted]} – I play that suit${ace ? ', ace first' : ''}.` })
+      : tx({ sv: `Partnerns färgpreferens (§8.1) bad om ${SUIT_NAME[wanted]} – jag byter till den färgen${ace ? ', esset först' : ''}.`, en: `Partner's suit preference (§8.1) asked for ${SUIT_NAME_EN[wanted]} – I switch to that suit${ace ? ', ace first' : ''}.` }),
   }
 }
 
@@ -443,8 +449,9 @@ function defenderFirstDiscardSignal(state: PlayState, seat: Seat, legal: Hand): 
       return {
         card: val,
         reason: villHogt
-          ? `Markering (§8.2): Lavinthal-sak – högt kort ber om ${SUIT_NAME[onskad]}, den högre av de två andra färgerna.`
-          : `Markering (§8.2): Lavinthal-sak – lågt kort ber om ${SUIT_NAME[onskad]}, den lägre av de två andra färgerna.`,
+          ? tx({ sv: `Markering (§8.2): Lavinthal-sak – högt kort ber om ${SUIT_NAME[onskad]}, den högre av de två andra färgerna.`, en: `Signal (§8.2): Lavinthal discard – a high card asks for ${SUIT_NAME_EN[onskad]}, the higher of the two other suits.` })
+          : tx({ sv: `Markering (§8.2): Lavinthal-sak – lågt kort ber om ${SUIT_NAME[onskad]}, den lägre av de två andra färgerna.`, en: `Signal (§8.2): Lavinthal discard – a low card asks for ${SUIT_NAME_EN[onskad]}, the lower of the two other suits.` }),
+        markering: { paragraf: '8.2', slag: 'lavinthal', berOm: true },
       }
     }
   }
@@ -461,7 +468,8 @@ function defenderFirstDiscardSignal(state: PlayState, seat: Seat, legal: Hand): 
   if (!neutralt) return null
   return {
     card: neutralt,
-    reason: 'Sak (§8.2): jag har ingen färg att be om – ett lågt kort lovar ingenting.',
+    reason: tx({ sv: 'Sak (§8.2): jag har ingen färg att be om – ett lågt kort lovar ingenting.', en: 'Discard (§8.2): I have no suit to ask for – a low card promises nothing.' }),
+    markering: { paragraf: '8.2', slag: 'sak', berOm: false },
   }
 }
 
@@ -525,9 +533,8 @@ function chooseLeadCard(cards: Hand, trump: Suit | null): Card {
 }
 
 function openingLeadChoice(cards: Hand, trump: Suit | null): CardChoice {
-  const honorReason = 'Utspel (§8.3): jag spelar ut min längsta färg och toppar honnörssekvensen.'
-  const spotReason =
-    'Utspel (§8.3): jag spelar ut min längsta färg med 3:e/5:e bästa kort så partnern ser längden.'
+  const honorReason = tx({ sv: 'Utspel (§8.3): jag spelar ut min längsta färg och toppar honnörssekvensen.', en: 'Lead (§8.3): I lead my longest suit, top of the honor sequence.' })
+  const spotReason = tx({ sv: 'Utspel (§8.3): jag spelar ut min längsta färg med 3:e/5:e bästa kort så partnern ser längden.', en: 'Lead (§8.3): I lead my longest suit with 3rd/5th best so partner can read the length.' })
 
   const card = chooseLeadCard(cards, trump)
   const suit = cards.filter((c) => c.suit === card.suit)
@@ -535,15 +542,20 @@ function openingLeadChoice(cards: Hand, trump: Suit | null): CardChoice {
   if (trump !== null && card.rank === 'A' && underleadsAce(suit)) {
     return {
       card,
-      reason:
-        'Utspel mot trumfkontrakt: jag underleder aldrig ett ess (mot slam blir ' +
-        'spelförarens kung gratis) – jag cashar esset i stället.',
+      reason: tx({
+        sv:
+          'Utspel mot trumfkontrakt: jag underleder aldrig ett ess (mot slam blir ' +
+          'spelförarens kung gratis) – jag cashar esset i stället.',
+        en:
+          'Lead against a suit contract: I never underlead an ace (against a slam, ' +
+          "declarer's king scores for free) – I cash the ace instead.",
+      }),
     }
   }
   const isHonor = honorLead(suit) !== null
   const reason =
     trump !== null && !isHonor
-      ? spotReason + ' Mot ett trumfkontrakt underleder jag aldrig ett ess.'
+      ? spotReason + tx({ sv: ' Mot ett trumfkontrakt underleder jag aldrig ett ess.', en: ' Against a suit contract I never underlead an ace.' })
       : isHonor
         ? honorReason
         : spotReason
@@ -649,7 +661,7 @@ function openingLeadWithAuction(cards: Hand, trump: Suit | null, info: AuctionLe
     const suit = [...held].sort((a, b) => b.length - a.length)[0]
     return {
       card: leadFromSuit(suit),
-      reason: 'Utspel: jag leder partnerns bjudna färg (budgivningen) – den kan vara fel men är sällan fel.',
+      reason: tx({ sv: 'Utspel: jag leder partnerns bjudna färg (budgivningen) – den kan vara fel men är sällan fel.', en: "Lead: I lead partner's bid suit (from the auction) – it can be wrong, but rarely is." }),
     }
   }
 
@@ -669,10 +681,10 @@ function openingLeadWithAuction(cards: Hand, trump: Suit | null, info: AuctionLe
     return {
       card: leadFromSuit(chosen),
       reason: överstyr
-        ? 'Utspel mot NT: min långa, starka färg – den är min stickkälla, så jag leder den även om motståndarna bjudit den.'
+        ? tx({ sv: 'Utspel mot NT: min långa, starka färg – den är min stickkälla, så jag leder den även om motståndarna bjudit den.', en: 'Lead against NT: my long, strong suit – it is my source of tricks, so I lead it even though the opponents bid it.' })
         : avoided
-          ? 'Utspel mot NT: min längsta/starkaste färg som motståndarna INTE bjudit.'
-          : 'Utspel mot NT: min längsta och starkaste färg.',
+          ? tx({ sv: 'Utspel mot NT: min längsta/starkaste färg som motståndarna INTE bjudit.', en: 'Lead against NT: my longest/strongest suit that the opponents did NOT bid.' })
+          : tx({ sv: 'Utspel mot NT: min längsta och starkaste färg.', en: 'Lead against NT: my longest and strongest suit.' }),
     }
   }
 
@@ -682,9 +694,14 @@ function openingLeadWithAuction(cards: Hand, trump: Suit | null, info: AuctionLe
   const sideGroups = groups.filter((g) => g[0].suit !== trump)
   const canRuff = trumps.length >= 2 && trumps.length <= 3 && honorLead(trumps) === null
   const safeTrump = trumps.length >= 2 && rankVal(highest(trumps).rank) < rankVal('Q')
-  const passiveReason =
-    'Utspel mot trumfkontrakt (budstyrt): jag leder passivt och undviker att leda bort ' +
-    'från en honnörsgaffel eller in i motståndarnas färg.'
+  const passiveReason = tx({
+    sv:
+      'Utspel mot trumfkontrakt (budstyrt): jag leder passivt och undviker att leda bort ' +
+      'från en honnörsgaffel eller in i motståndarnas färg.',
+    en:
+      'Lead against a suit contract (guided by the auction): I lead passively and avoid leading away ' +
+      "from a tenace or into the opponents' suit.",
+  })
 
   // Hål D: singelutspel för ruff – korta trumf (kan ruffa, ingen trumfkontroll) +
   // en singel i en sidofärg.
@@ -693,7 +710,7 @@ function openingLeadWithAuction(cards: Hand, trump: Suit | null, info: AuctionLe
     if (stiff.length > 0) {
       return {
         card: stiff[0][0],
-        reason: 'Utspel: jag leder min singel och siktar på en ruff (jag har korta trumf att ruffa med).',
+        reason: tx({ sv: 'Utspel: jag leder min singel och siktar på en ruff (jag har korta trumf att ruffa med).', en: 'Lead: I lead my singleton, aiming for a ruff (I have short trumps to ruff with).' }),
       }
     }
   }
@@ -701,7 +718,7 @@ function openingLeadWithAuction(cards: Hand, trump: Suit | null, info: AuctionLe
   if (safeTrump && info.oppSuits.length >= 3) {
     return {
       card: trumpLeadCard(trumps),
-      reason: 'Utspel: trumf – motståndarna bjöd flera färger (korsruff-läge), jag drar trumf för att klippa deras ruffar.',
+      reason: tx({ sv: 'Utspel: trumf – motståndarna bjöd flera färger (korsruff-läge), jag drar trumf för att klippa deras ruffar.', en: 'Lead: a trump – the opponents bid several suits (a crossruff position), so I lead trumps to cut down their ruffs.' }),
     }
   }
 
@@ -713,21 +730,21 @@ function openingLeadWithAuction(cards: Hand, trump: Suit | null, info: AuctionLe
   if (safeTrump) {
     return {
       card: trumpLeadCard(trumps),
-      reason: 'Utspel: ett säkert trumfutspel – jag ger inget genom att bryta en honnörsgaffel.',
+      reason: tx({ sv: 'Utspel: ett säkert trumfutspel – jag ger inget genom att bryta en honnörsgaffel.', en: 'Lead: a safe trump lead – I give nothing away, instead of breaking a tenace.' }),
     }
   }
   const notUnderlead = sideGroups.filter((g) => !underleadsAce(g))
   if (notUnderlead.length > 0) {
     return {
       card: leadFromSuit(pickSafeSuit(notUnderlead)),
-      reason: 'Utspel mot trumfkontrakt: ingen helt säker färg – jag väljer den minst riskabla utan ess-underspel.',
+      reason: tx({ sv: 'Utspel mot trumfkontrakt: ingen helt säker färg – jag väljer den minst riskabla utan ess-underspel.', en: "Lead against a suit contract: no completely safe suit – I choose the least risky one that doesn't underlead an ace." }),
     }
   }
   const aceSuit = sideGroups.find((g) => g.some((c) => c.rank === 'A'))
   if (aceSuit) {
     return {
       card: aceSuit.find((c) => c.rank === 'A')!,
-      reason: 'Utspel mot trumfkontrakt: varje färg skulle underleda ett ess – jag cashar esset i stället.',
+      reason: tx({ sv: 'Utspel mot trumfkontrakt: varje färg skulle underleda ett ess – jag cashar esset i stället.', en: 'Lead against a suit contract: every suit would underlead an ace – I cash the ace instead.' }),
     }
   }
   return { card: leadFromSuit(sideGroups[0] ?? trumps), reason: passiveReason }
@@ -750,6 +767,19 @@ function beats(card: Card, against: Card, led: Suit, trump: Suit | null): boolea
 export interface CardChoice {
   card: Card
   reason: string
+  /** Försvarsmarkeringen kortet bär (§8.1/§8.2), satt där markeringen väljs.
+   *  Strukturell signal för läsare som förr läste skälets TEXT (motspels-
+   *  träningen) — texten finns på flera språk sedan språkplanen etapp 4.
+   *  Saknas = kortet är ingen markering. */
+  markering?: Markering
+}
+
+/** Vilken markering ett kort är. `paragraf` = bokens § (8.1 följekort, 8.2 sak). */
+export interface Markering {
+  paragraf: '8.1' | '8.2'
+  slag: 'attityd' | 'rakning' | 'fargpreferens' | 'lavinthal' | 'sak'
+  /** Kortet ber om en namngiven färg (färgpreferens / Lavinthal med önskad färg). */
+  berOm: boolean
 }
 
 /** Tumregel-inställningar. `signals:false` stänger av försvarsmarkeringar (bara
@@ -915,37 +945,42 @@ function declarerPartnershipSuitLead(state: PlayState, seat: Seat, legal: Hand):
   let hur: string
   if (md.length >= 2 && rankVal(md[0]) - rankVal(md[1]) === 1 && topMine >= rankVal('10')) {
     card = highest(mine)
-    hur = 'toppen av min sekvens'
+    hur = tx({ sv: 'toppen av min sekvens', en: 'top of my sequence' })
   } else if (mine.length < his.length && topMine >= rankVal('10') && topHis > topMine) {
     card = highest(mine)
-    hur = 'högt från den korta handen, så färgen inte blockeras'
+    hur = tx({ sv: 'högt från den korta handen, så färgen inte blockeras', en: "high from the short hand, so the suit doesn't block" })
   } else if (topHis > topMine) {
     card = lowest(mine)
-    hur = 'lågt mot partnerns honnörer'
+    hur = tx({ sv: 'lågt mot partnerns honnörer', en: "low toward partner's honors" })
   } else if (mine.length > his.length && his.some((c) => rankVal(c.rank) >= rankVal('10'))) {
     // Jag har färgens topp i den LÅNGA handen och partnern (korta handen) har en
     // honnör: höga kort från korta handen först — lågt mot den, toppen sparas
     // som ingång till längden (frö 20260900: ♠A ur ♠A8742 mot ♠KT cashades
     // först, sedan ♦A och ♣A — ingångarna brann, −3).
     card = lowest(mine)
-    hur = 'lågt mot den korta handens honnör – höga kort från korta handen först'
+    hur = tx({ sv: 'lågt mot den korta handens honnör – höga kort från korta handen först', en: "low toward the short hand's honor – high cards from the short hand first" })
   } else {
     const sureMine = mine.filter((c) => isSureWinner(c, ours, played))
     card = sureMine.length > 0 ? highest(sureMine) : lowest(mine)
-    hur = sureMine.length > 0 ? 'min säkra vinnare i färgen' : 'lågt för att knäcka deras spärr'
+    hur = sureMine.length > 0 ? tx({ sv: 'min säkra vinnare i färgen', en: 'my sure winner in the suit' }) : tx({ sv: 'lågt för att knäcka deras spärr', en: 'low, to knock out their stopper' })
   }
   // Avblockeringen (felrapport #17) gäller även här: aldrig en honnör in i
   // partnerns högre singel — då leds lågt och singeln vinner sticket ändå.
   const avblockat = unblockLead(state, seat, card)
   if (avblockat !== card) {
     card = avblockat
-    hur = 'lågt, så min honnör inte krossas under partnerns singel'
+    hur = tx({ sv: 'lågt, så min honnör inte krossas under partnerns singel', en: "low, so my honor isn't crushed under partner's singleton" })
   }
   return {
     card,
-    reason:
-      'Jag ser båda våra händer och leder parets bästa färg – den som ger flest stick ' +
-      `att utveckla tillsammans, inte bara min egen längsta: ${hur}.`,
+    reason: tx({
+      sv:
+        'Jag ser båda våra händer och leder parets bästa färg – den som ger flest stick ' +
+        `att utveckla tillsammans, inte bara min egen längsta: ${hur}.`,
+      en:
+        "I see both our hands and lead the partnership's best suit – the one with the most tricks " +
+        `to develop together, not just my own longest: ${hur}.`,
+    }),
   }
 }
 
@@ -996,9 +1031,14 @@ function declarerRuffInShortHand(state: PlayState, seat: Seat, legal: Hand): Car
   const card = lowest(legal.filter((c) => c.suit === best!.suit && loser(c)))
   return {
     card,
-    reason:
-      'Jag spelar en förlorare till stöld i den korta trumfhanden: partnern är renons och har trumf kvar ' +
-      '(inte fler än jag), så stölden är ett extra stick — det tar jag före trumfdragningen, annars försvinner det (§8.12).',
+    reason: tx({
+      sv:
+        'Jag spelar en förlorare till stöld i den korta trumfhanden: partnern är renons och har trumf kvar ' +
+        '(inte fler än jag), så stölden är ett extra stick — det tar jag före trumfdragningen, annars försvinner det (§8.12).',
+      en:
+        'I lead a loser to ruff in the short trump hand: partner is void and still has trumps ' +
+        '(no more than I have), so the ruff is an extra trick — I take it before drawing trumps, or it disappears (§8.12).',
+    }),
   }
 }
 
@@ -1026,9 +1066,14 @@ function declarerRuffsPartnersLoser(state: PlayState, seat: Seat, legal: Hand, l
   if (isSureWinner(bestCard, ours, played)) return null
   return {
     card: lowest(myTrumps),
-    reason:
-      'Partnern spelade en förlorare mot min renons – jag stjäl (lågt) i stället för att saka: partnerns kort ' +
-      'håller bara tills motståndaren bakom mig lägger, och stölden är sticket vi spelade för (§8.12).',
+    reason: tx({
+      sv:
+        'Partnern spelade en förlorare mot min renons – jag stjäl (lågt) i stället för att saka: partnerns kort ' +
+        'håller bara tills motståndaren bakom mig lägger, och stölden är sticket vi spelade för (§8.12).',
+      en:
+        "Partner led a loser toward my void – I ruff (low) instead of discarding: partner's card " +
+        'only holds until the opponent behind me plays, and the ruff is the trick we played for (§8.12).',
+    }),
   }
 }
 
@@ -1097,10 +1142,16 @@ function establishLongSuit(state: PlayState, seat: Seat, legal: Hand): CardChoic
   const mine = legal.filter((c) => c.suit === best.suit)
   return {
     card: unblockLead(state, seat, highest(mine)),
-    reason:
-      'Spelförarplan (felrapport #32): jag etablerar min långa färg – knäcker ' +
-      'motståndarnas spärr först, medan mina sidoess håller deras honnörer, i ' +
-      'stället för att casha topparna och bränna stoppen.',
+    reason: tx({
+      sv:
+        'Spelförarplan (felrapport #32): jag etablerar min långa färg – knäcker ' +
+        'motståndarnas spärr först, medan mina sidoess håller deras honnörer, i ' +
+        'stället för att casha topparna och bränna stoppen.',
+      en:
+        "Declarer plan (bug report #32): I establish my long suit – knocking out the opponents' " +
+        'stopper first, while my side aces still hold their honors, instead of ' +
+        'cashing the top cards and burning the stoppers.',
+    }),
   }
 }
 
@@ -1153,10 +1204,16 @@ function continueEstablishSequence(state: PlayState, seat: Seat, legal: Hand): C
   const mine = legal.filter((c) => c.suit === best.suit)
   return {
     card: unblockLead(state, seat, highest(mine)),
-    reason:
-      'Spelförarplan (felrapport #49): jag fortsätter min solida honnörssekvens och ' +
-      'utvecklar färgen – leder toppen av sekvensen i stället för att öppningsleda lågt ' +
-      'ur längsta färgen rakt in i motståndarnas honnörer.',
+    reason: tx({
+      sv:
+        'Spelförarplan (felrapport #49): jag fortsätter min solida honnörssekvens och ' +
+        'utvecklar färgen – leder toppen av sekvensen i stället för att öppningsleda lågt ' +
+        'ur längsta färgen rakt in i motståndarnas honnörer.',
+      en:
+        'Declarer plan (bug report #49): I continue my solid honor sequence and ' +
+        'develop the suit – leading the top of the sequence instead of leading low ' +
+        "from the longest suit straight into the opponents' honors.",
+    }),
   }
 }
 
@@ -1248,18 +1305,30 @@ function defenderThirdHandHigh(state: PlayState, seat: Seat, legal: Hand, led: S
     if (bordsHonnorUnder && lagreHonnorer.length > 0) {
       return {
         card: lowest(lagreHonnorer),
-        reason:
-          'Tredje hand högt (§8.6): bordet har en honnör under min mästare – jag lägger min lägre ' +
-          'honnör (den pressar fram spelförarens mellankort eller vinner) och sparar mästaren ' +
-          'ÖVER bordets honnör i stället för att casha den och göra bordets honnör god.',
+        reason: tx({
+          sv:
+            'Tredje hand högt (§8.6): bordet har en honnör under min mästare – jag lägger min lägre ' +
+            'honnör (den pressar fram spelförarens mellankort eller vinner) och sparar mästaren ' +
+            'ÖVER bordets honnör i stället för att casha den och göra bordets honnör god.',
+          en:
+            'Third hand high (§8.6): dummy has an honor below my master card – I play my lower ' +
+            "honor (it forces out declarer's intermediate card or wins) and keep the master " +
+            "OVER dummy's honor instead of cashing it and setting up dummy's honor.",
+        }),
       }
     }
     return {
       card: lowest(masters),
-      reason:
-        'Tredje hand högt (§8.6, felrapport #51): partnern ledde och "vinner" bara tills den ' +
-        'dolda spelföraren spelar sist. Jag tar sticket med färgens mästare (billigast) och kan ' +
-        'vända tillbaka – att casha mästaren kan aldrig kosta (renons → ruffas den ändå).',
+      reason: tx({
+        sv:
+          'Tredje hand högt (§8.6, felrapport #51): partnern ledde och "vinner" bara tills den ' +
+          'dolda spelföraren spelar sist. Jag tar sticket med färgens mästare (billigast) och kan ' +
+          'vända tillbaka – att casha mästaren kan aldrig kosta (renons → ruffas den ändå).',
+        en:
+          'Third hand high (§8.6, bug report #51): partner led and is only "winning" until the ' +
+          'hidden declarer plays last. I take the trick with the master card in the suit (the cheapest) and can ' +
+          'return the suit – cashing the master can never cost (if declarer is void, it gets ruffed anyway).',
+      }),
     }
   }
   // 2) Honnörstvång utan mästare – i både sang och trumf (A/B-mätt neutralt, se
@@ -1291,10 +1360,16 @@ function defenderThirdHandHigh(state: PlayState, seat: Seat, legal: Hand, led: S
       if (haller.length > 0) {
         return {
           card: lowest(haller),
-          reason:
-            'Tredje hand högt (§8.6): min lägsta honnör kan slås av ett kort jag inte sett – jag ' +
-            'lägger i stället mitt lägsta kort som INGET osett kort kan slå (bordet har redan ' +
-            'lagt, och det partnern visat med utspelet räknas med).',
+          reason: tx({
+            sv:
+              'Tredje hand högt (§8.6): min lägsta honnör kan slås av ett kort jag inte sett – jag ' +
+              'lägger i stället mitt lägsta kort som INGET osett kort kan slå (bordet har redan ' +
+              'lagt, och det partnern visat med utspelet räknas med).',
+            en:
+              "Third hand high (§8.6): my lowest honor can be beaten by a card I haven't seen – " +
+              'instead I play my lowest card that NO unseen card can beat (dummy has already ' +
+              'played, and what partner showed with the lead is counted).',
+          }),
         }
       }
     }
@@ -1312,10 +1387,16 @@ function defenderThirdHandHigh(state: PlayState, seat: Seat, legal: Hand, led: S
     if (kanSlas(honor) && under !== undefined && dummyRanks.has(under)) return null
     return {
       card: honor,
-      reason:
-        'Tredje hand högt (§8.6): partnern ledde och spelföraren spelar dolt efter mig – jag ' +
-        'pressar fram hans honnör med min lägsta honnör i stället för att krypa sticket och ' +
-        'låta honom vinna gratis (men slösar aldrig en honnör högre än nödvändigt).',
+      reason: tx({
+        sv:
+          'Tredje hand högt (§8.6): partnern ledde och spelföraren spelar dolt efter mig – jag ' +
+          'pressar fram hans honnör med min lägsta honnör i stället för att krypa sticket och ' +
+          'låta honom vinna gratis (men slösar aldrig en honnör högre än nödvändigt).',
+        en:
+          'Third hand high (§8.6): partner led and the hidden declarer plays after me – I ' +
+          "force out declarer's honor with my lowest honor instead of ducking the trick and " +
+          'letting declarer win it for free (but I never waste a higher honor than necessary).',
+      }),
     }
   }
   return null
@@ -1348,9 +1429,14 @@ function declarerShortHandHonor(state: PlayState, seat: Seat, legal: Hand, led: 
   if (sure.length === 0) return null
   return {
     card: lowest(sure),
-    reason:
-      'Partnern ledde lågt mot min korta hand – jag tar sticket med min säkra vinnare ' +
-      '(höga kort från korta handen först), så färgen kan rullas från den långa handen sedan.',
+    reason: tx({
+      sv:
+        'Partnern ledde lågt mot min korta hand – jag tar sticket med min säkra vinnare ' +
+        '(höga kort från korta handen först), så färgen kan rullas från den långa handen sedan.',
+      en:
+        'Partner led low toward my short hand – I win the trick with my sure winner ' +
+        '(high cards from the short hand first), so the suit can be run from the long hand later.',
+    }),
   }
 }
 
@@ -1418,9 +1504,14 @@ function winOverBeatablePartner(
   }
   return {
     card: lowest(mineWin),
-    reason:
-      'Partnerns kort kan slås av en motståndare som spelar efter mig – jag går själv ' +
-      'upp med det billigaste kort som säkert vinner sticket i stället för att släppa det.',
+    reason: tx({
+      sv:
+        'Partnerns kort kan slås av en motståndare som spelar efter mig – jag går själv ' +
+        'upp med det billigaste kort som säkert vinner sticket i stället för att släppa det.',
+      en:
+        "Partner's card can be beaten by an opponent who plays after me – I go up myself " +
+        'with the cheapest card that surely wins the trick instead of letting it go.',
+    }),
   }
 }
 
@@ -1476,16 +1567,26 @@ function defenderWinOverVisibleDummy(
     if (tvingar.length === 0) return null
     return {
       card: lowest(tvingar),
-      reason:
-        'Jag ser träkarlen: jag kan inte vinna sticket, men lägger ett kort som bara bordets ' +
-        'honnör går över – bordet får spendera den i stället för att vinna sticket billigt.',
+      reason: tx({
+        sv:
+          'Jag ser träkarlen: jag kan inte vinna sticket, men lägger ett kort som bara bordets ' +
+          'honnör går över – bordet får spendera den i stället för att vinna sticket billigt.',
+        en:
+          "I can see dummy: I can't win the trick, but I play a card that only dummy's " +
+          'honor can beat – dummy has to spend it instead of winning the trick cheaply.',
+      }),
     }
   }
   return {
     card: lowest(mineWin),
-    reason:
-      'Jag ser träkarlen: partnerns kort slås av träkarlen som spelar efter mig – jag går ' +
-      'upp med det billigaste kort som vinner över träkarlen i stället för att krypa sticket.',
+    reason: tx({
+      sv:
+        'Jag ser träkarlen: partnerns kort slås av träkarlen som spelar efter mig – jag går ' +
+        'upp med det billigaste kort som vinner över träkarlen i stället för att krypa sticket.',
+      en:
+        "I can see dummy: partner's card is beaten by dummy, who plays after me – I go " +
+        'up with the cheapest card that beats dummy instead of ducking the trick.',
+    }),
   }
 }
 
@@ -1670,9 +1771,14 @@ function declarerHoldUp(state: PlayState, seat: Seat, legal: Hand, led: Suit): C
   const hackor = mine.filter((c) => c.rank !== 'A')
   return {
     card: lowest(hackor),
-    reason:
-      'Jag håller upp esset ett varv – det är vårt enda stopp i färgen, och genom att ducka första ' +
-      'sticket bryter jag motståndarnas förbindelse: den korta handen blir renons när färgen fortsätter.',
+    reason: tx({
+      sv:
+        'Jag håller upp esset ett varv – det är vårt enda stopp i färgen, och genom att ducka första ' +
+        'sticket bryter jag motståndarnas förbindelse: den korta handen blir renons när färgen fortsätter.',
+      en:
+        'I hold up the ace for one round – it is our only stopper in the suit, and by ducking the first ' +
+        "trick I cut the opponents' communications: the short hand will be void when the suit is continued.",
+    }),
   }
 }
 
@@ -1706,9 +1812,14 @@ function defenderHoldUp(state: PlayState, seat: Seat, legal: Hand, led: Suit): C
   if (state.hands[dummy].some((c) => c.suit !== led && isSureWinner(c, visible, played))) return null // sidoingång finns
   return {
     card: lowest(mine),
-    reason:
-      'Jag håller upp esset: bordets långa färg saknar sidoingång, så jag tar esset först när ' +
-      'spelföraren spelat sitt sista kort i färgen – då dör bordets längd.',
+    reason: tx({
+      sv:
+        'Jag håller upp esset: bordets långa färg saknar sidoingång, så jag tar esset först när ' +
+        'spelföraren spelat sitt sista kort i färgen – då dör bordets längd.',
+      en:
+        "I hold up the ace: dummy's long suit has no side entry, so I take the ace only once " +
+        "declarer has played the last card in the suit – then dummy's length is dead.",
+    }),
   }
 }
 
@@ -1848,7 +1959,7 @@ function bytesfargEfterAvskrackning(
 export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts = {}): CardChoice {
   const signalsOn = opts.signals !== false
   const legal = legalCards(state, seat)
-  if (legal.length === 1) return { card: legal[0], reason: 'Bara ett lagligt kort att spela.' }
+  if (legal.length === 1) return { card: legal[0], reason: tx({ sv: 'Bara ett lagligt kort att spela.', en: 'Only one legal card to play.' }) }
 
   // På lead:
   if (state.currentTrick.length === 0) {
@@ -1907,7 +2018,7 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
     // givar (20260741/20260773/20260733): masken kräver positionell kunskap
     // som tumregeln ärligt inte har. Detalj: docs/bot-hjarna.md runda 6.
     if (safeCash.length > 0) {
-      return { card: unblockLead(state, seat, highest(safeCash)), reason: 'Jag är inne och cashar en säker vinnare – inget högre kort är kvar i färgen.' }
+      return { card: unblockLead(state, seat, highest(safeCash)), reason: tx({ sv: 'Jag är inne och cashar en säker vinnare – inget högre kort är kvar i färgen.', en: 'I am on lead and cash a sure winner – no higher card is left in the suit.' }) }
     }
     // Spelförarsidan utan säker cash: utveckla en SOLID honnörssekvens (felrapport
     // #49) i stället för att öppningsleda ur längsta färgen in i motståndarna.
@@ -1945,21 +2056,38 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
     const dubbelrenonsText = !bytt
       ? ''
       : dubbelrenons.size > 0
-        ? `Jag byter färg: både träkarlen och spelföraren är renons i ${[...dubbelrenons].map((s) => SUIT_GLYPH[s]).join('/')}, ` +
-          'så ett kort till där ger dem stöld på ena handen och sak på den andra (dubbelrenons, §8.13). '
-        : `Jag byter färg: träkarlen är renons i ${[...kortStold].map((s) => SUIT_GLYPH[s]).join('/')} och har kort trumf, ` +
-          'så ett kort till där ger spelföraren en stöld på korta trumfhanden (§8.13). '
+        ? tx({
+          sv:
+            `Jag byter färg: både träkarlen och spelföraren är renons i ${[...dubbelrenons].map((s) => SUIT_GLYPH[s]).join('/')}, ` +
+            'så ett kort till där ger dem stöld på ena handen och sak på den andra (dubbelrenons, §8.13). ',
+          en:
+            `I switch suits: both dummy and declarer are void in ${[...dubbelrenons].map((s) => SUIT_GLYPH[s]).join('/')}, ` +
+            'so another card there gives them a ruff in one hand and a discard in the other (ruff and discard, §8.13). ',
+        })
+        : tx({
+          sv:
+            `Jag byter färg: träkarlen är renons i ${[...kortStold].map((s) => SUIT_GLYPH[s]).join('/')} och har kort trumf, ` +
+            'så ett kort till där ger spelföraren en stöld på korta trumfhanden (§8.13). ',
+          en:
+            `I switch suits: dummy is void in ${[...kortStold].map((s) => SUIT_GLYPH[s]).join('/')} and has short trumps, ` +
+            'so another card there gives declarer a ruff in the short trump hand (§8.13). ',
+        })
     let attackSuit: Suit | null = null
-    let attackReason = 'Jag fortsätter motspelets utspelfärg (§8) – vi bygger vidare på den i stället för att öppna en ny färg åt spelföraren.'
+    let attackReason = tx({ sv: 'Jag fortsätter motspelets utspelfärg (§8) – vi bygger vidare på den i stället för att öppna en ny färg åt spelföraren.', en: "I continue our side's opening-lead suit (§8) – we keep building on it instead of opening a new suit for declarer." })
     if (openingSuit !== null && pool.some((c) => c.suit === openingSuit)) {
       if (!leadsUpToDummyStrength(state, seat, openingSuit)) attackSuit = openingSuit
       else {
         const byte = partnerSwitchSuit(state, seat, openingSuit)
         if (byte !== null && pool.some((c) => c.suit === byte) && !leadsUpToDummyStrength(state, seat, byte)) {
           attackSuit = byte
-          attackReason =
-            'Jag fortsätter INTE utspelsfärgen: träkarlen spelar sist och har färgens mästare med längd, så varje kort ' +
-            'där går rakt upp i bordets styrka (§8.11). Jag spelar partnerns bytesfärg i stället.'
+          attackReason = tx({
+            sv:
+              'Jag fortsätter INTE utspelsfärgen: träkarlen spelar sist och har färgens mästare med längd, så varje kort ' +
+              'där går rakt upp i bordets styrka (§8.11). Jag spelar partnerns bytesfärg i stället.',
+            en:
+              'I do NOT continue the lead suit: dummy plays last and holds the master card with length, so every card ' +
+              "there runs straight into dummy's strength (§8.11). I play partner's switch suit instead.",
+          })
         }
       }
     }
@@ -2001,9 +2129,14 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
       ) {
         return {
           card: topp,
-          reason:
-            'Partnern avskräckte mitt utspel (lade sitt lägsta kort), men träkarlens honnör sitter ensam kvar i ' +
-            'färgen – jag tar den med min topp innan jag byter färg (§8.5).',
+          reason: tx({
+            sv:
+              'Partnern avskräckte mitt utspel (lade sitt lägsta kort), men träkarlens honnör sitter ensam kvar i ' +
+              'färgen – jag tar den med min topp innan jag byter färg (§8.5).',
+            en:
+              "Partner discouraged my lead (played the lowest card), but dummy's honor is now alone in " +
+              'the suit – I take it with my top card before I switch (§8.5).',
+          }),
         }
       }
       const byte = bytesfargEfterAvskrackning(state, seat, pool, openingSuit, opts.motstandarfarger ?? [])
@@ -2011,18 +2144,30 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
         attackSuit = byte.suit
         const vart =
           byte.varfor === 'sekvens'
-            ? ' Jag väljer ett säkert spel: toppen av min sekvens.'
+            ? tx({ sv: ' Jag väljer ett säkert spel: toppen av min sekvens.', en: ' I choose a safe play: the top of my sequence.' })
             : byte.varfor === 'igenom'
-              ? ' Jag spelar igenom träkarlens honnörer, mot partnern som sitter över dem.'
+              ? tx({ sv: ' Jag spelar igenom träkarlens honnörer, mot partnern som sitter över dem.', en: " I lead through dummy's honors, toward partner who sits over them." })
               : byte.varfor === 'svaghet'
-                ? ' Jag spelar upp mot träkarlens svaghet.'
+                ? tx({ sv: ' Jag spelar upp mot träkarlens svaghet.', en: " I lead up to dummy's weakness." })
                 : ''
         attackReason =
           (state.trump !== null
-            ? 'Partnern avskräckte mitt utspel (lade sitt lägsta kort): ingen dam och ingen kort färg där, så färgen ' +
-              'har inget mer att ge. Jag byter färg direkt (§8.5).'
-            : 'Partnern avskräckte mitt honnörsutspel (lade sitt lägsta kort): spelföraren har honnörerna över mig, och ' +
-              'ett kort till i färgen skänker ett stick. Jag byter färg och väntar på att partnern spelar igenom (§8.5).') +
+            ? tx({
+              sv:
+                'Partnern avskräckte mitt utspel (lade sitt lägsta kort): ingen dam och ingen kort färg där, så färgen ' +
+                'har inget mer att ge. Jag byter färg direkt (§8.5).',
+              en:
+                'Partner discouraged my lead (played the lowest card): no queen and no shortness there, so the suit ' +
+                'has nothing more to give. I switch right away (§8.5).',
+            })
+            : tx({
+              sv:
+                'Partnern avskräckte mitt honnörsutspel (lade sitt lägsta kort): spelföraren har honnörerna över mig, och ' +
+                'ett kort till i färgen skänker ett stick. Jag byter färg och väntar på att partnern spelar igenom (§8.5).',
+              en:
+                'Partner discouraged my honor lead (played the lowest card): declarer holds the honors over me, and ' +
+                'another card in the suit gives away a trick. I switch and wait for partner to lead through (§8.5).',
+            })) +
           vart
       }
     }
@@ -2035,8 +2180,14 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
       return {
         card: forlorat ? lowest(attack) : unblockLead(state, seat, leadFromSuit(attack)),
         reason: forlorat
-          ? 'Jag fortsätter motspelets utspelfärg men lägger lägsta kortet: träkarlen spelar näst och hans kort i ' +
-            'färgen slår allt jag har, så sticket är bordets vad jag än lägger – honnören sparas och växer (§8.11).'
+          ? tx({
+            sv:
+              'Jag fortsätter motspelets utspelfärg men lägger lägsta kortet: träkarlen spelar näst och hans kort i ' +
+              'färgen slår allt jag har, så sticket är bordets vad jag än lägger – honnören sparas och växer (§8.11).',
+            en:
+              'I continue our lead suit but play my lowest card: dummy plays next and its cards in ' +
+              "the suit beat everything I have, so the trick is dummy's whatever I play – the honor is kept and grows (§8.11).",
+          })
           : attackReason,
       }
     }
@@ -2055,7 +2206,7 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
             card: ess,
             reason:
               dubbelrenonsText +
-              `Jag drar esset i min egen bjudna färg (${SUIT_GLYPH[suit]}) och fortsätter sedan färgen: partnern kan vara kort där och få en stöld (§8.14).`,
+              tx({ sv: `Jag drar esset i min egen bjudna färg (${SUIT_GLYPH[suit]}) och fortsätter sedan färgen: partnern kan vara kort där och få en stöld (§8.14).`, en: `I cash the ace in my own bid suit (${SUIT_GLYPH[suit]}) and then continue the suit: partner may be short there and get a ruff (§8.14).` }),
           }
         }
         const jagLeddeEsset = state.completedTricks.some(
@@ -2064,8 +2215,7 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
         if (jagLeddeEsset) {
           return {
             card: lowest(mina),
-            reason:
-              `Jag fortsätter min egen bjudna färg (${SUIT_GLYPH[suit]}) efter esset: partnern kan vara kort där och stjäla (§8.14).`,
+            reason: tx({ sv: `Jag fortsätter min egen bjudna färg (${SUIT_GLYPH[suit]}) efter esset: partnern kan vara kort där och stjäla (§8.14).`, en: `I continue my own bid suit (${SUIT_GLYPH[suit]}) after the ace: partner may be short there and ruff (§8.14).` }),
           }
         }
       }
@@ -2083,10 +2233,16 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
     if (nonTrump.length > 0 && hopelessTrumpLead(state, seat)) {
       return {
         card: unblockLead(state, seat, chooseLeadCard(nonTrump, state.trump)),
-        reason:
-          'Jag leder INTE trumf: sakningen visade att all kvarvarande trumf sitter samlad ' +
-          'bakom oss med toppen över vår – varje trumfvarv skänker ett stick rakt in i den ' +
-          'kända gaffeln. Jag spelar en sidofärg i stället.',
+        reason: tx({
+          sv:
+            'Jag leder INTE trumf: sakningen visade att all kvarvarande trumf sitter samlad ' +
+            'bakom oss med toppen över vår – varje trumfvarv skänker ett stick rakt in i den ' +
+            'kända gaffeln. Jag spelar en sidofärg i stället.',
+          en:
+            'I do NOT lead trumps: a discard showed that all the remaining trumps sit together ' +
+            'behind us, topping ours – every round of trumps gives away a trick straight into the ' +
+            'known tenace. I play a side suit instead.',
+        }),
       }
     }
     // Speldiagnosen runda 4: trumfdragningsplanen — vinner vår kombinerade
@@ -2099,16 +2255,21 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
     ) {
       return {
         card: leadFromSuit(legal.filter((c) => c.suit === state.trump)),
-        reason:
-          'Jag drar trumf: vår samlade trumf vinner styrkeprovet, så motståndarnas trumf ' +
-          'ska bort innan de hinner ruffa våra vinnare.',
+        reason: tx({
+          sv:
+            'Jag drar trumf: vår samlade trumf vinner styrkeprovet, så motståndarnas trumf ' +
+            'ska bort innan de hinner ruffa våra vinnare.',
+          en:
+            "I draw trumps: our combined trumps are stronger, so the opponents' trumps " +
+            'must go before they can ruff our winners.',
+        }),
       }
     }
     return {
       card: unblockLead(state, seat, chooseLeadCard(pool, state.trump)),
       reason: bytt
-        ? dubbelrenonsText + 'Jag spelar ut ur min längsta färg bland de övriga – men underleder aldrig ett ess mot ett trumfkontrakt.'
-        : 'Jag är inne och spelar ut ur min längsta färg – men underleder aldrig ett ess mot ett trumfkontrakt.',
+        ? dubbelrenonsText + tx({ sv: 'Jag spelar ut ur min längsta färg bland de övriga – men underleder aldrig ett ess mot ett trumfkontrakt.', en: 'I lead from my longest of the other suits – but never underlead an ace against a suit contract.' })
+        : tx({ sv: 'Jag är inne och spelar ut ur min längsta färg – men underleder aldrig ett ess mot ett trumfkontrakt.', en: 'I am on lead and lead from my longest suit – but never underlead an ace against a suit contract.' }),
     }
   }
 
@@ -2118,10 +2279,8 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
 
   // Vid sakning (kan inte följa färg) vaktar spelförarsidan sina hotkort
   // (Steg B1, kast-vakten) – annars gäller gamla "kasta lågt".
-  const guardReason =
-    'Jag vaktar mina hotkort: sakar ur färgen där vår sida har störst överskott och behåller kort som kan växa till stick.'
-  const defenderGuardReason =
-    'Jag vaktar min honnör: sakar ur en färg utan skyddsvärd honnör i stället för att blotta t.ex. en dam under motståndarnas ess-kung.'
+  const guardReason = tx({ sv: 'Jag vaktar mina hotkort: sakar ur färgen där vår sida har störst överskott och behåller kort som kan växa till stick.', en: 'I guard my threat cards: I discard from the suit where our side has the most to spare and keep cards that can grow into tricks.' })
+  const defenderGuardReason = tx({ sv: 'Jag vaktar min honnör: sakar ur en färg utan skyddsvärd honnör i stället för att blotta t.ex. en dam under motståndarnas ess-kung.', en: "I guard my honor: I discard from a suit with no honor worth protecting instead of baring, say, a queen under the opponents' ace-king." })
 
   // Partnern leder redan sticket → slösa inte, kasta lågt (ruffa aldrig partnern).
   if (side(bestSeat) === side(seat)) {
@@ -2156,7 +2315,7 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
     if (defGuard) return { card: defGuard, reason: defenderGuardReason }
     const signal = signalsOn ? defensiveFollowSignal(state, seat, legal) : null
     if (signal) return signal
-    return { card: lowAvoidRuff(legal, state.trump), reason: 'Partnern vinner redan sticket – jag kastar lågt och ruffar aldrig partnerns stick.' }
+    return { card: lowAvoidRuff(legal, state.trump), reason: tx({ sv: 'Partnern vinner redan sticket – jag kastar lågt och ruffar aldrig partnerns stick.', en: "Partner is already winning the trick – I play low and never ruff partner's trick." }) }
   }
 
   // Andra hand (bara utspelet lagt än så länge, motståndaren leder) → lågt.
@@ -2185,7 +2344,7 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
       if (!ruffRisk) {
         return {
           card: lowest(tarSticket),
-          reason: 'Löpande toppvinnare i färgen – jag går upp med den billigaste säkra vinnaren i stället för att maska bort sticket.',
+          reason: tx({ sv: 'Löpande toppvinnare i färgen – jag går upp med den billigaste säkra vinnaren i stället för att maska bort sticket.', en: 'Solid top winners in the suit – I go up with the cheapest sure winner instead of finessing the trick away.' }),
         }
       }
     }
@@ -2221,7 +2380,7 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
         if (!partnerWins) {
           return {
             card: lowest(myTrumps),
-            reason: 'Jag är renons i den ledda färgen och ruffar lågt – trumfen vinner sticket i stället för att jag sakar bort en vinnare.',
+            reason: tx({ sv: 'Jag är renons i den ledda färgen och ruffar lågt – trumfen vinner sticket i stället för att jag sakar bort en vinnare.', en: 'I am void in the led suit and ruff low – the trump wins the trick instead of me discarding a winner.' }),
           }
         }
       }
@@ -2258,9 +2417,14 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
         if (!ruffRisk && genuineTry && partnerBoss) {
           return {
             card: cover,
-            reason:
-              'Andra hand på spelförarsidan: jag täcker billigt – partnern har ändå boss bakom, ' +
-              'så kortet kostar inget men kan vinna sticket gratis och sparar partnerns honnör.',
+            reason: tx({
+              sv:
+                'Andra hand på spelförarsidan: jag täcker billigt – partnern har ändå boss bakom, ' +
+                'så kortet kostar inget men kan vinna sticket gratis och sparar partnerns honnör.',
+              en:
+                "Second hand on declarer's side: I cover cheaply – partner has the boss card behind anyway, " +
+                "so the card costs nothing but can win the trick for free and saves partner's honor.",
+            }),
           }
         }
       }
@@ -2291,9 +2455,14 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
         if (vinnare.length > 0) {
           return {
             card: lowest(vinnare),
-            reason:
-              'Andra hand ser bordet: partnern har visat renons och bordets bästa kort vinner ' +
-              'annars sticket – jag går upp och tar det garanterade sticket billigast möjligt.',
+            reason: tx({
+              sv:
+                'Andra hand ser bordet: partnern har visat renons och bordets bästa kort vinner ' +
+                'annars sticket – jag går upp och tar det garanterade sticket billigast möjligt.',
+              en:
+                "Second hand sees dummy: partner has shown out and dummy's best card would otherwise " +
+                'win the trick – I go up and take the sure trick as cheaply as possible.',
+            }),
           }
         }
       }
@@ -2306,7 +2475,7 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
     if (defGuard) return { card: defGuard, reason: defenderGuardReason }
     const signal = signalsOn ? defensiveFollowSignal(state, seat, legal) : null
     if (signal) return signal
-    return { card: lowAvoidRuff(legal, state.trump), reason: 'Andra hand lågt – jag sparar honnörerna till senare.' }
+    return { card: lowAvoidRuff(legal, state.trump), reason: tx({ sv: 'Andra hand lågt – jag sparar honnörerna till senare.', en: 'Second hand low – I save my honors for later.' }) }
   }
 
   // Tredje/fjärde hand: vinn billigast möjligt om något slår, annars kasta lågt.
@@ -2332,7 +2501,7 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
       if (holding.length > 0) {
         return {
           card: lowest(holding),
-          reason: 'Jag vinner sticket så billigt som möjligt – men högt nog att bordet inte går över.',
+          reason: tx({ sv: 'Jag vinner sticket så billigt som möjligt – men högt nog att bordet inte går över.', en: 'I win the trick as cheaply as possible – but high enough that dummy cannot go over.' }),
         }
       }
     }
@@ -2358,9 +2527,14 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
     if (combo) {
       return {
         card: combo,
-        reason:
-          'Jag ser båda våra händer och spelar färgkombinationen: det här kortet ger flest ' +
-          'stick i färgen totalt – att vinna billigast skulle skänka bort en honnör senare.',
+        reason: tx({
+          sv:
+            'Jag ser båda våra händer och spelar färgkombinationen: det här kortet ger flest ' +
+            'stick i färgen totalt – att vinna billigast skulle skänka bort en honnör senare.',
+          en:
+            'I see both our hands and play the suit combination: this card gives the most ' +
+            'tricks in the suit overall – winning as cheaply as possible would give away an honor later.',
+        }),
       }
     }
     // Fynd T (§8.12): en STÖLD är ett stick i sig — spelförarsidans tredje hand
@@ -2369,7 +2543,7 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
     if (!iAmDefender && state.trump !== null && led !== state.trump && !legal.some((c) => c.suit === led) && winners.every((c) => c.suit === state.trump)) {
       return {
         card: lowest(winners),
-        reason: 'Jag stjäl så billigt som möjligt: trumfen vinner sticket, och mina högre trumf sparas till trumfdragningen (§8.12).',
+        reason: tx({ sv: 'Jag stjäl så billigt som möjligt: trumfen vinner sticket, och mina högre trumf sparas till trumfdragningen (§8.12).', en: 'I ruff as cheaply as possible: the trump wins the trick, and my higher trumps are saved for drawing trumps (§8.12).' }),
       }
     }
     // SPELFÖRARSIDANS TREDJE HAND med en DOLD försvarare bakom (felrapport #104,
@@ -2392,8 +2566,8 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
         return {
           card,
           reason: oseddaOver(card) === 0
-            ? 'Spelförarsidans tredje hand: jag vinner med det billigaste kort som försvararen bakom inte kan gå över.'
-            : 'Spelförarsidans tredje hand: äkta mask – bara ett saknat kort kan gå över, så jag masar; en lågmask mot flera osedda kort gör jag aldrig.',
+            ? tx({ sv: 'Spelförarsidans tredje hand: jag vinner med det billigaste kort som försvararen bakom inte kan gå över.', en: "Third hand on declarer's side: I win with the cheapest card the defender behind me cannot beat." })
+            : tx({ sv: 'Spelförarsidans tredje hand: äkta mask – bara ett saknat kort kan gå över, så jag masar; en lågmask mot flera osedda kort gör jag aldrig.', en: "Third hand on declarer's side: a genuine finesse – only one missing card can beat it, so I finesse; I never take a deep finesse against several unseen cards." }),
         }
       }
       // Inget hållbart kort: upp med toppen — det LÄGSTA kortet i toppsekvensen.
@@ -2406,10 +2580,10 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
       }
       return {
         card: top,
-        reason: 'Spelförarsidans tredje hand: inget säkert stick finns – jag går upp med mitt högsta (lägsta av likvärdiga) så försvararen bakom inte vinner billigt.',
+        reason: tx({ sv: 'Spelförarsidans tredje hand: inget säkert stick finns – jag går upp med mitt högsta (lägsta av likvärdiga) så försvararen bakom inte vinner billigt.', en: "Third hand on declarer's side: there is no sure trick – I go up with my highest (the lowest of equals) so the defender behind me doesn't win cheaply." }),
       }
     }
-    return { card: lowest(winners), reason: 'Jag vinner sticket så billigt som möjligt.' }
+    return { card: lowest(winners), reason: tx({ sv: 'Jag vinner sticket så billigt som möjligt.', en: 'I win the trick as cheaply as possible.' }) }
   }
   const guarded = guardedDiscard(state, seat, legal)
   if (guarded) return { card: guarded, reason: guardReason }
@@ -2419,7 +2593,7 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
   if (defGuard) return { card: defGuard, reason: defenderGuardReason }
   const signal = signalsOn ? defensiveFollowSignal(state, seat, legal) : null
   if (signal) return signal
-  return { card: lowAvoidRuff(legal, state.trump), reason: 'Inget av mina kort vinner sticket – jag kastar lågt.' }
+  return { card: lowAvoidRuff(legal, state.trump), reason: tx({ sv: 'Inget av mina kort vinner sticket – jag kastar lågt.', en: 'None of my cards wins the trick – I play low.' }) }
 }
 
 /** Väljer ett lagligt kort åt `seat` enligt enkla tumregler. */
@@ -2517,9 +2691,14 @@ function defenderCashesSettingTrick(state: PlayState, seat: Seat): CardChoice | 
     if (settingTrick) {
       return {
         card,
-        reason:
-          `Ett stick till sätter kontraktet och ${kort} är ett säkert stick – ` +
-          'jag tar det nu, innan spelföraren hinner saka bort sin förlorare (§8.7).',
+        reason: tx({
+          sv:
+            `Ett stick till sätter kontraktet och ${kort} är ett säkert stick – ` +
+            'jag tar det nu, innan spelföraren hinner saka bort sin förlorare (§8.7).',
+          en:
+            `One more trick sets the contract and ${kort} is a sure trick – ` +
+            'I take it now, before declarer gets a chance to discard the loser (§8.7).',
+        }),
       }
     }
     // (b) gäller bara i TRUMF (ägarbeslut 2026-12-04, frö 20260828): regeln
@@ -2529,9 +2708,14 @@ function defenderCashesSettingTrick(state: PlayState, seat: Seat): CardChoice | 
     if (dummyInSuit === 1 && trump !== null) {
       return {
         card,
-        reason:
-          `Träkarlen har bara ett kort kvar i färgen och ${kort} är mästaren – jag spelar aldrig lågt ` +
-          'i den färgen nu; jag tar sticket medan det går (§8.7).',
+        reason: tx({
+          sv:
+            `Träkarlen har bara ett kort kvar i färgen och ${kort} är mästaren – jag spelar aldrig lågt ` +
+            'i den färgen nu; jag tar sticket medan det går (§8.7).',
+          en:
+            `Dummy has only one card left in the suit and ${kort} is the master – I never play low ` +
+            'in that suit now; I take the trick while I can (§8.7).',
+        }),
       }
     }
   }
@@ -2563,7 +2747,7 @@ export function botCardSmartBase(
   opts: SmartOpts,
 ): CardChoice {
   const legal = legalCards(state, seat)
-  if (legal.length === 1) return { card: legal[0], reason: 'Bara ett lagligt kort att spela.' }
+  if (legal.length === 1) return { card: legal[0], reason: tx({ sv: 'Bara ett lagligt kort att spela.', en: 'Only one legal card to play.' }) }
 
   const openingLead = state.completedTricks.length === 0 && state.currentTrick.length === 0
   const cardsLeft = state.hands[seat].length
@@ -2636,7 +2820,7 @@ export function botCardSmartBase(
     if (winner === PARTNER_SEAT[seat] && mineInLed.length > 0 && (mineInLed.length >= 3 || !partnerShowedLength)) {
       return {
         card: lowest(mineInLed),
-        reason: 'Partnern vinner redan sticket och jag är sist – jag går inte över partnerns vinnare (avblockering bara när partnern visat längd i färgen), så jag kryper.',
+        reason: tx({ sv: 'Partnern vinner redan sticket och jag är sist – jag går inte över partnerns vinnare (avblockering bara när partnern visat längd i färgen), så jag kryper.', en: "Partner is already winning the trick and I am last – I don't overtake partner's winner (I unblock only when partner has shown length in the suit), so I duck." }),
       }
     }
   }
@@ -2659,9 +2843,14 @@ export function botCardSmartBase(
   const card = state.currentTrick.length === 0 ? unblockLead(state, seat, choice.card) : choice.card
   return {
     card,
-    reason:
-      `Bot-hjärnan tänkte som en expert: jag delade ut ${choice.samples} troliga lägen (utifrån ` +
-      `budgivningen och korten som fallit) och spelade igenom dem – det här kortet gav flest stick i snitt.`,
+    reason: tx({
+      sv:
+        `Bot-hjärnan tänkte som en expert: jag delade ut ${choice.samples} troliga lägen (utifrån ` +
+        `budgivningen och korten som fallit) och spelade igenom dem – det här kortet gav flest stick i snitt.`,
+      en:
+        `The bot brain thought like an expert: I dealt ${choice.samples} likely layouts (based on ` +
+        `the auction and the cards played so far) and played them all out – this card took the most tricks on average.`,
+    }),
   }
 }
 

@@ -18,6 +18,7 @@
 
 import type { Vulnerability } from '../../types/bridge'
 import { side, type Contract } from './play'
+import { tx } from '../../i18n/tx'
 
 /** Trickpoängen för ETT stick i färgen (NT:s extra 10 hanteras separat). */
 const TRICK_VALUE: Record<string, number> = {
@@ -103,12 +104,12 @@ export function resultHeadline(
   const over = result.diff > 0 ? ` (+${result.diff})` : ''
   if (declSide === 'NS') {
     return result.made
-      ? { text: `Hemma! ${result.declarerTricks} stick${over}.`, win: true }
-      : { text: `${-result.diff} bet (${result.declarerTricks} stick).`, win: false }
+      ? { text: tx({ sv: `Hemma! ${result.declarerTricks} stick${over}.`, en: `Made it! ${result.declarerTricks} tricks${over}.` }), win: true }
+      : { text: tx({ sv: `${-result.diff} bet (${result.declarerTricks} stick).`, en: `Down ${-result.diff} (${result.declarerTricks} tricks).` }), win: false }
   }
   return result.made
-    ? { text: `De gick hem — ${result.declarerTricks} stick${over}.`, win: false }
-    : { text: `Ni satte kontraktet! ${-result.diff} bet.`, win: true }
+    ? { text: tx({ sv: `De gick hem — ${result.declarerTricks} stick${over}.`, en: `They made it — ${result.declarerTricks} tricks${over}.` }), win: false }
+    : { text: tx({ sv: `Ni satte kontraktet! ${-result.diff} bet.`, en: `You set the contract! Down ${-result.diff}.` }), win: true }
 }
 
 export interface ScoreLine {
@@ -133,5 +134,6 @@ export function scoreLine(
   const declSide = side(contract.declarer)
   const winner: 'NS' | 'EW' = score >= 0 ? declSide : declSide === 'NS' ? 'EW' : 'NS'
   const points = Math.abs(score)
-  return { side: winner, points, label: `${SIDE_LABEL[winner]} +${points}` }
+  const sida = winner === 'EW' ? tx({ sv: SIDE_LABEL.EW, en: 'E/W' }) : SIDE_LABEL.NS
+  return { side: winner, points, label: `${sida} +${points}` }
 }

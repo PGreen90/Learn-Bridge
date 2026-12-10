@@ -22,6 +22,16 @@ import { rebidsRegler } from './rebids'
 import { responderRebidsRegler } from './responder-rebids'
 import { ntSystemsOnRegler } from './nt-systems-on'
 import { strong2ntSystemsonRegler } from './strong-2nt-systemson'
+import { auctionMeaningRegler } from './auction-meaning'
+import { catchAllContinuationsRegler } from './catch-all-continuations'
+import { competitiveSlamRegler } from './competitive-slam'
+import { lebensohlRegler } from './lebensohl'
+import { ntSlamRegler } from './nt-slam'
+import { resonemangRegler } from './resonemang'
+import { rkcAskerContinuationsRegler } from './rkc-asker-continuations'
+import { slamAnswerContinuationsRegler } from './slam-answer-continuations'
+import { slamAuctionRegler } from './slam-auction'
+import { slamRegler } from './slam'
 import { auctionDecideRegler } from './auction-decide'
 import { balancingContinuationsRegler } from './balancing-continuations'
 import { contestedContinuationsRegler } from './contested-continuations'
@@ -59,6 +69,16 @@ const FAMILJER: Record<string, string>[] = [
   responderRebidsRegler,
   ntSystemsOnRegler,
   strong2ntSystemsonRegler,
+  auctionMeaningRegler,
+  catchAllContinuationsRegler,
+  competitiveSlamRegler,
+  lebensohlRegler,
+  ntSlamRegler,
+  resonemangRegler,
+  rkcAskerContinuationsRegler,
+  slamAnswerContinuationsRegler,
+  slamAuctionRegler,
+  slamRegler,
   auctionDecideRegler,
   balancingContinuationsRegler,
   contestedContinuationsRegler,

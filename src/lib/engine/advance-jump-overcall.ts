@@ -22,6 +22,7 @@ import { hcp, lengths } from './hand'
 import type { Kunskap } from './overcall-continuations'
 import { hasStopper } from './overcalls'
 import { side } from './play'
+import { tx } from '../../i18n/tx'
 
 /** Ägarens trösklar 2026-09-22 (hp). */
 export const HOPPINKLIV_ADVANCE = { sang: 15, nyFarg: 15 } as const
@@ -58,7 +59,10 @@ export function advanceJumpOvercall(hand: Hand, f: AuctionFacts): Kunskap | null
   const T = HOPPINKLIV_ADVANCE
 
   if (p >= T.sang && hasStopper(hand, l.theirSuit) && legal.includes('3NT' as Bid)) {
-    return { call: '3NT', rule: 'advance hoppinkliv: 3NT', explanation: `${T.sang}+ hp och stopp i deras ${SWE_SYM[letterOfSuit(l.theirSuit)]} mot partnerns hoppinkliv (6+ kort, 6–10 hp) → 3NT (avslut).` }
+    return { call: '3NT', rule: 'advance hoppinkliv: 3NT', explanation: tx({
+        sv: `${T.sang}+ hp och stopp i deras ${SWE_SYM[letterOfSuit(l.theirSuit)]} mot partnerns hoppinkliv (6+ kort, 6–10 hp) → 3NT (avslut).`,
+        en: `${T.sang}+ HCP and a stopper in their ${SWE_SYM[letterOfSuit(l.theirSuit)]} opposite partner's jump overcall (6+ cards, 6–10 HCP) → 3NT (sign-off).`,
+      }) }
   }
   if (p >= T.nyFarg) {
     const egen = (['spades', 'hearts', 'diamonds', 'clubs'] as Suit[])
@@ -68,12 +72,21 @@ export function advanceJumpOvercall(hand: Hand, f: AuctionFacts): Kunskap | null
       const b = cheapestBidIn(f.history, f.seat, letterOfSuit(egen))
       const cb = b ? parseContractBid(b) : null
       if (b && cb && cb.level <= 3 && legal.includes(b)) {
-        return { call: b, rule: 'advance hoppinkliv: ny färg', explanation: `${T.nyFarg}+ hp och en egen ${len[egen]}-korts ${SWE_SYM[letterOfSuit(egen)]}, utan stopp i deras färg → ${prettyBid(b)} (naturligt, ej krav — partnern höjer med 3+ stöd).` }
+        return { call: b, rule: 'advance hoppinkliv: ny färg', explanation: tx({
+          sv: `${T.nyFarg}+ hp och en egen ${len[egen]}-korts ${SWE_SYM[letterOfSuit(egen)]}, utan stopp i deras färg → ${prettyBid(b)} (naturligt, ej krav — partnern höjer med 3+ stöd).`,
+          en: `${T.nyFarg}+ HCP and my own ${len[egen]}-card ${SWE_SYM[letterOfSuit(egen)]}, no stopper in their suit → ${prettyBid(b)} (natural, non-forcing — partner raises with 3+ support).`,
+        }) }
       }
     }
   }
   // Stöd utan utgångsintresse: ingen höjning (ägarbeslut 2026-09-22) — bjuder
   // motståndarna 3x tävlar vi till 4m i stället (raden advance2, 'tävla till fiten').
-  if (len[l.partnerSuit] >= 3) return { call: 'P', rule: 'pass med fit', explanation: `Stöd i partnerns ${SWE_SYM[letterOfSuit(l.partnerSuit)]} men inget utgångsintresse → pass; bjuder motståndarna vidare tävlar vi med ${prettyBid(`${l.level + 1}${letterOfSuit(l.partnerSuit)}` as Bid)}.` }
-  return { call: 'P', rule: 'pass', explanation: `Partnerns hoppinkliv är svagt (6–10 hp); utan ${T.sang}+ med stopp för 3NT och utan ${T.nyFarg}+ med egen femkortsfärg finns inget att tillägga → pass.` }
+  if (len[l.partnerSuit] >= 3) return { call: 'P', rule: 'pass med fit', explanation: tx({
+    sv: `Stöd i partnerns ${SWE_SYM[letterOfSuit(l.partnerSuit)]} men inget utgångsintresse → pass; bjuder motståndarna vidare tävlar vi med ${prettyBid(`${l.level + 1}${letterOfSuit(l.partnerSuit)}` as Bid)}.`,
+    en: `Support for partner's ${SWE_SYM[letterOfSuit(l.partnerSuit)]} but no game interest → Pass; if the opponents bid on, we compete with ${prettyBid(`${l.level + 1}${letterOfSuit(l.partnerSuit)}` as Bid)}.`,
+  }) }
+  return { call: 'P', rule: 'pass', explanation: tx({
+    sv: `Partnerns hoppinkliv är svagt (6–10 hp); utan ${T.sang}+ med stopp för 3NT och utan ${T.nyFarg}+ med egen femkortsfärg finns inget att tillägga → pass.`,
+    en: `Partner's jump overcall is weak (6–10 HCP); without ${T.sang}+ and a stopper for 3NT, and without ${T.nyFarg}+ and a five-card suit of my own, there is nothing to add → Pass.`,
+  }) }
 }

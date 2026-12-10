@@ -33,6 +33,7 @@ import { hcp, lengths, suitHcp } from './hand'
 import type { Kunskap } from './overcall-continuations'
 import { side } from './play'
 import { keycards, respondToKingAsk, respondToRKC } from './slam'
+import { tx } from '../../i18n/tx'
 
 const MINOR_SUIT: Record<string, Suit> = { C: 'clubs', D: 'diamonds' }
 const ALL_SUITS: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades']
@@ -180,9 +181,14 @@ export function rkcCorrection(hand: Hand, f: AuctionFacts): Kunskap | null {
   return {
     call: `6${letterOfSuit(trump)}`,
     rule: 'RKC: rättelse',
-    explanation:
-      `Mitt svar visade ${high === 4 ? '1 ELLER 4' : '0 ELLER 3'} nyckelkort och partnern räknade lågt i sitt stopp — ` +
-      `jag har ${high} → lyfter till 6${SWE_SYM[letterOfSuit(trump)]}.`,
+    explanation: tx({
+      sv:
+        `Mitt svar visade ${high === 4 ? '1 ELLER 4' : '0 ELLER 3'} nyckelkort och partnern räknade lågt i sitt stopp — ` +
+        `jag har ${high} → lyfter till 6${SWE_SYM[letterOfSuit(trump)]}.`,
+      en:
+        `My answer showed ${high === 4 ? '1 OR 4' : '0 OR 3'} keycards and partner counted low when signing off — ` +
+        `I have ${high} → raise to 6${SWE_SYM[letterOfSuit(trump)]}.`,
+    }),
   }
 }
 
@@ -217,9 +223,14 @@ export function raise3NTToSlam(hand: Hand, f: AuctionFacts): Kunskap | null {
   return {
     call: '6NT',
     rule: 'slamhöjning av 3NT',
-    explanation:
-      `Slamzon mot partnerns visade ${SUIT_OPENING_SHOWN_MIN}+ (öppningen) ` +
-      `→ 6NT. Slamzonen nås redan mot partnerns minimum, så jag placerar lillslammen i stället för att passa 3NT.`,
+    explanation: tx({
+      sv:
+        `Slamzon mot partnerns visade ${SUIT_OPENING_SHOWN_MIN}+ (öppningen) ` +
+        `→ 6NT. Slamzonen nås redan mot partnerns minimum, så jag placerar lillslammen i stället för att passa 3NT.`,
+      en:
+        `Slam zone opposite partner's shown ${SUIT_OPENING_SHOWN_MIN}+ (the opening) ` +
+        `→ 6NT. The slam zone is reached even opposite partner's minimum, so I place the small slam instead of passing 3NT.`,
+    }),
   }
 }
 
@@ -257,9 +268,14 @@ export function openerTry3NTStop(hand: Hand, f: AuctionFacts): Kunskap | null {
   return {
     call: '4NT',
     rule: 'slamtrevare efter 3NT',
-    explanation:
-      `Slamintresse med löpande ${SWE_SYM[m.minor]} – för starkt för att bara passa partnerns 3NT ` +
-      `→ 4NT (kvantitativ slamtrevare; partnern lyfter till 6NT med ett maximum).`,
+    explanation: tx({
+      sv:
+        `Slamintresse med löpande ${SWE_SYM[m.minor]} – för starkt för att bara passa partnerns 3NT ` +
+        `→ 4NT (kvantitativ slamtrevare; partnern lyfter till 6NT med ett maximum).`,
+      en:
+        `Slam interest with running ${SWE_SYM[m.minor]} – too strong to just pass partner's 3NT ` +
+        `→ 4NT (quantitative slam try; partner raises to 6NT with a maximum).`,
+    }),
   }
 }
 
@@ -296,9 +312,9 @@ export function answer3NTStopTry(hand: Hand, f: AuctionFacts): Kunskap | null {
     ? {
         call: '6NT',
         rule: 'accepterar slamtrevare',
-        explanation: `Maximum av min acceptans${fitHonor ? ` (topphonnör i ${SWE_SYM[m.minor]})` : ''} → 6NT.`,
+        explanation: tx({ sv: `Maximum av min acceptans${fitHonor ? ` (topphonnör i ${SWE_SYM[m.minor]})` : ''} → 6NT.`, en: `Maximum of my range${fitHonor ? ` (top honor in ${SWE_SYM[m.minor]})` : ''} → 6NT.` }),
       }
-    : { call: 'P', rule: 'avböjer slamtrevare', explanation: `Minimum – avböjer trevaren → 4NT står.` }
+    : { call: 'P', rule: 'avböjer slamtrevare', explanation: tx({ sv: `Minimum – avböjer trevaren → 4NT står.`, en: `Minimum – declines the try → 4NT stands.` }) }
 }
 
 /**

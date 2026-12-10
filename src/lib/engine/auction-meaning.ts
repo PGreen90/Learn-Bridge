@@ -26,6 +26,9 @@ import { LÅGFÄRGSKRAV, LÅGFÄRGSKRAV_SVAR } from './responses-nt'
 import { senCueLage } from './sen-cue-continuations'
 import { inklivEfter2cSvar, konstgjordaSangsvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstord } from './stort-som-ostort'
 import { cueRaiseSequenceIn, cueRaiseSteg } from './cue-raise-sequence'
+import { tx, type Flersprak } from '../../i18n/tx'
+import { aktivtSprak } from '../../i18n/sprak'
+import { regelRubrik } from './regelnamn'
 
 /** Hur säker tolkningen är. Visas för användaren så hen vet hur mycket att lita på. */
 export type Confidence = 'säker' | 'trolig' | 'gissning'
@@ -38,6 +41,44 @@ export interface CallInterpretation {
   forcing?: Forcing
   /** Regelnamn ur registret (`rules.ts`) när härledningen kan namnge regeln. */
   rule?: string
+}
+
+/**
+ * Texten på BÅDA språken, per tolkning som det här lagret byggt (språkplanen
+ * etapp 4). `text` är det aktiva språkets mening; logik som förr läste ord i
+ * texten (RKC-trumfen, "utgångskrav", resonemangslagrets konventionsfilter)
+ * läser i stället den svenska KÄLLAN härifrån — den byter aldrig språk, så
+ * beteendet är detsamma på alla språk. Hänger på objektet (WeakMap): inga
+ * typer eller fält ändras.
+ */
+const KALLA = new WeakMap<CallInterpretation, Flersprak>()
+
+/** Registrera källtexten för en tolkning. Returnerar samma objekt. */
+function märk<T extends CallInterpretation>(ci: T, text: Flersprak): T {
+  KALLA.set(ci, text)
+  return ci
+}
+
+/** Källtexten (alla språk) för en tolkning ur det här lagret, annars undefined. */
+function källtext(ci: CallInterpretation): Flersprak | undefined {
+  return KALLA.get(ci)
+}
+
+/**
+ * Tolkningens text på SVENSKA (källan) — för logik som matchar ord i texten.
+ * Faller tillbaka på `text` för texter som inte byggts här (motorns egna
+ * förklaringar på bud med regel).
+ */
+export function svenskTolkningstext(ci: CallInterpretation): string {
+  return KALLA.get(ci)?.sv ?? ci.text
+}
+
+/** En kopia av `ci` med texten utbytt (`f` körs på varje språk) — källan följer med. */
+function medText<T extends CallInterpretation>(ci: T, f: (s: string, sprak: 'sv' | 'en') => string, extra: Partial<CallInterpretation> = {}): T {
+  const k = KALLA.get(ci)
+  if (!k) return { ...ci, ...extra, text: f(ci.text, aktivtSprak() === 'sv' ? 'sv' : 'en') }
+  const ny: Flersprak = { sv: f(k.sv, 'sv'), en: f(k.en, 'en') }
+  return märk({ ...ci, ...extra, text: tx(ny) }, ny)
 }
 
 /** Ett buds systembetydelse, läst ur auktionen ensam. */
@@ -67,7 +108,10 @@ export function meaningOf(history: ResolvedCall[], index: number): Meaning {
   // Människans egna bud: härled ur auktionen, men behåll bordets förklaringstext.
   if (call.rule === EGET_BUD) {
     const d = deriveMeaning({ seat: call.seat, bid: call.bid } as ResolvedCall, prior)
-    return { ...d, text: call.explanation?.trim() || d.text, alert: isAlertRule(d.rule), källa: 'härledd' }
+    const egen = call.explanation?.trim()
+    const m: Meaning = { ...d, text: egen || d.text, alert: isAlertRule(d.rule), källa: 'härledd' }
+    const k = källtext(d)
+    return !egen && k ? märk(m, k) : m
   }
 
   // (1) Motorn satte en regel → använd dess förklaring + kravnivå (säker).
@@ -79,7 +123,9 @@ export function meaningOf(history: ResolvedCall[], index: number): Meaning {
 
   // (2) Härledning ur auktionen.
   const d = deriveMeaning(call, prior)
-  return { ...d, alert: isAlertRule(d.rule), källa: 'härledd' }
+  const m: Meaning = { ...d, alert: isAlertRule(d.rule), källa: 'härledd' }
+  const k = källtext(d)
+  return k ? märk(m, k) : m
 }
 
 /**
@@ -102,39 +148,41 @@ function interpretOur1NTContested(call: ResolvedCall, prior: ResolvedCall[]): Ca
   const responder = PARTNER[open.seat]
   const rest = prior.slice(i + 2)
   const their = inter.bid === 'X' ? 'dubbling' : `${inter.bid[0]}${SYMBOL[inter.bid[1]]}`
+  const theirEn = inter.bid === 'X' ? 'double' : `${inter.bid[0]}${SYMBOL[inter.bid[1]]}`
   const overMajor = inter.bid === '2H' || inter.bid === '2S'
   const annan = inter.bid === '2H' ? 'S' : 'H'
 
   // Straff-X i andra ronden: svararen passade inklivet först.
   if (call.bid === 'X' && call.seat === responder && rest[0]?.seat === responder && rest[0].bid === 'P') {
-    return R('straff-X (andra ronden)', `Dubbling (straff) — jag passade deras inkliv över vårt 1 sang med värden (8+ hp) och dubblar nu när budgivningen kommit tillbaka.`)
+    return R('straff-X (andra ronden)', { sv: `Dubbling (straff) — jag passade deras inkliv över vårt 1 sang med värden (8+ hp) och dubblar nu när budgivningen kommit tillbaka.`, en: `Double (penalty) — I passed their overcall of our 1NT with values (8+ HCP) and double now that the bidding has come back.` })
   }
   if (rest.some((c) => SIDE[c.seat] !== SIDE[open.seat] && c.bid !== 'P')) return null // de bjöd vidare → övriga lager
 
   // --- Svararens FÖRSTA bud -------------------------------------------------
   if (call.seat === responder && rest.length === 0) {
     if (call.bid === 'X') {
-      if (inter.bid === '2C') return R('stulet bud: Stayman', `Dubbling = Stayman (stulet bud) — motståndaren bjöd 2♣ som jag ville bjuda; frågar efter partnerns 4-korts högfärg. Inte straff.`)
-      if (inter.bid === '2D') return R('stulet bud: överföring', `Dubbling = överföring till hjärter (stulet bud) — motståndaren bjöd 2♦ som jag ville bjuda; visar 5+ hjärter, partnern bjuder 2♥. Inte straff.`)
-      if (overMajor) return R('värde-X med högfärg (stört 1NT)', `Dubbling — värden (8+ hp) och en fyrkorts ${NAME[annan]}; partnern svarar ${NAME[annan]} med fit, annars sang. Inte straff.`)
+      if (inter.bid === '2C') return R('stulet bud: Stayman', { sv: `Dubbling = Stayman (stulet bud) — motståndaren bjöd 2♣ som jag ville bjuda; frågar efter partnerns 4-korts högfärg. Inte straff.`, en: `Double = Stayman (stolen bid) — the opponent bid the 2♣ I wanted to bid; asks for partner's 4-card major. Not penalty.` })
+      if (inter.bid === '2D') return R('stulet bud: överföring', { sv: `Dubbling = överföring till hjärter (stulet bud) — motståndaren bjöd 2♦ som jag ville bjuda; visar 5+ hjärter, partnern bjuder 2♥. Inte straff.`, en: `Double = transfer to hearts (stolen bid) — the opponent bid the 2♦ I wanted to bid; shows 5+ hearts, partner bids 2♥. Not penalty.` })
+      if (overMajor) return R('värde-X med högfärg (stört 1NT)', { sv: `Dubbling — värden (8+ hp) och en fyrkorts ${NAME[annan]}; partnern svarar ${NAME[annan]} med fit, annars sang. Inte straff.`, en: `Double — values (8+ HCP) and four ${NAME_EN[annan]}; partner bids ${NAME_EN[annan]} with a fit, otherwise notrump. Not penalty.` })
       return null
     }
-    if (call.bid === 'XX') return R('straff/värden', `Redubbling — värden (8+ hp), jämn hand: vi äger given mitt emot 15–17.`)
+    if (call.bid === 'XX') return R('straff/värden', { sv: `Redubbling — värden (8+ hp), jämn hand: vi äger given mitt emot 15–17.`, en: `Redouble — values (8+ HCP), balanced hand: we own the deal opposite 15–17.` })
     const cb = parseBid(call.bid)
     if (!cb) return null
     if (overMajor && cb.level === 3 && (cb.strain === 'D' || cb.strain === 'H')) {
       const target = cb.strain === 'D' ? 'hjärter' : 'spader'
-      return R('överföring på 3-läget (stört 1NT)', `3${SYMBOL[cb.strain]} — överföring till ${target}: 5+ ${target} och 8+ hp (2-lägesöverföringen gick förlorad under deras ${their}); partnern bjuder 3 ${target}. Säger inget om ${NAME[cb.strain]}.`)
+      const targetEn = cb.strain === 'D' ? 'hearts' : 'spades'
+      return R('överföring på 3-läget (stört 1NT)', { sv: `3${SYMBOL[cb.strain]} — överföring till ${target}: 5+ ${target} och 8+ hp (2-lägesöverföringen gick förlorad under deras ${their}); partnern bjuder 3 ${target}. Säger inget om ${NAME[cb.strain]}.`, en: `3${SYMBOL[cb.strain]} — transfer to ${targetEn}: 5+ ${targetEn} and 8+ HCP (the two-level transfer was lost to their ${theirEn}); partner bids 3 ${targetEn}. Says nothing about ${NAME_EN[cb.strain]}.` })
     }
-    if (inter.bid !== 'X' && cb.strain === 'NT' && cb.level === 2) return R('2NT inbjudan', `2 sang — inbjudan: 8–9 hp, jämn hand med trolig stopp i deras färg.`)
-    if (inter.bid !== 'X' && cb.strain === 'NT' && cb.level === 3) return R('3NT till spel', `3 sang — till spel: 10+ hp, jämn hand med trolig stopp i deras färg.`)
+    if (inter.bid !== 'X' && cb.strain === 'NT' && cb.level === 2) return R('2NT inbjudan', { sv: `2 sang — inbjudan: 8–9 hp, jämn hand med trolig stopp i deras färg.`, en: `2NT — invitational: 8–9 HCP, balanced hand with a likely stopper in their suit.` })
+    if (inter.bid !== 'X' && cb.strain === 'NT' && cb.level === 3) return R('3NT till spel', { sv: `3 sang — till spel: 10+ hp, jämn hand med trolig stopp i deras färg.`, en: `3NT — to play: 10+ HCP, balanced hand with a likely stopper in their suit.` })
   }
 
   // --- Öppnarens återöppning: svararen passade, inkliv passat runt ------------
   if (call.seat === open.seat && rest.length === 2 && rest.every((c) => c.bid === 'P')) {
     const cb = parseBid(call.bid)
     if (cb && cb.level === 2 && isMajor(cb.strain)) {
-      return R('återöppning med högfärg (1NT)', `2${SYMBOL[cb.strain]} — återöppning: 5+ ${NAME[cb.strain]} i 1 sang-handen, till spel (partnern passade deras inkliv).`)
+      return R('återöppning med högfärg (1NT)', { sv: `2${SYMBOL[cb.strain]} — återöppning: 5+ ${NAME[cb.strain]} i 1 sang-handen, till spel (partnern passade deras inkliv).`, en: `2${SYMBOL[cb.strain]} — reopening: 5+ ${NAME_EN[cb.strain]} in the 1NT hand, to play (partner passed their overcall).` })
     }
     return null
   }
@@ -144,11 +192,11 @@ function interpretOur1NTContested(call: ResolvedCall, prior: ResolvedCall[]): Ca
   if (resp && resp.seat === responder && call.seat === open.seat && rest.length === 2) {
     const cb = parseBid(call.bid)
     if (cb && resp.bid === 'X' && overMajor) {
-      if (cb.strain === annan) return R('svar på värde-X (stört 1NT)', `${cb.level}${SYMBOL[cb.strain]} — fit: fyrkorts ${NAME[annan]} mitt emot partnerns visade fyra (lägsta nivå; säger inget om styrkan — partnern placerar).`)
-      if (cb.strain === 'NT') return R('svar på värde-X (stört 1NT)', `${cb.level} sang — ingen fit i ${NAME[annan]}: ${cb.level === 2 ? 'minimum' : 'maximum'}; partnern placerar.`)
+      if (cb.strain === annan) return R('svar på värde-X (stört 1NT)', { sv: `${cb.level}${SYMBOL[cb.strain]} — fit: fyrkorts ${NAME[annan]} mitt emot partnerns visade fyra (lägsta nivå; säger inget om styrkan — partnern placerar).`, en: `${cb.level}${SYMBOL[cb.strain]} — fit: four ${NAME_EN[annan]} opposite the four partner showed (cheapest level; says nothing about strength — partner places the contract).` })
+      if (cb.strain === 'NT') return R('svar på värde-X (stört 1NT)', { sv: `${cb.level} sang — ingen fit i ${NAME[annan]}: ${cb.level === 2 ? 'minimum' : 'maximum'}; partnern placerar.`, en: `${cb.level}NT — no fit in ${NAME_EN[annan]}: ${cb.level === 2 ? 'minimum' : 'maximum'}; partner places the contract.` })
     }
     if (cb && overMajor && (resp.bid === '3D' || resp.bid === '3H') && cb.level === 3) {
-      return R('fullföljd överföring (3-läget)', `3${SYMBOL[cb.strain]} — fullföljer partnerns överföring (säger inget om egen längd eller styrka; partnern avgör nivån).`)
+      return R('fullföljd överföring (3-läget)', { sv: `3${SYMBOL[cb.strain]} — fullföljer partnerns överföring (säger inget om egen längd eller styrka; partnern avgör nivån).`, en: `3${SYMBOL[cb.strain]} — completes partner's transfer (says nothing about my own length or strength; partner decides the level).` })
     }
   }
 
@@ -163,7 +211,9 @@ function interpretOur1NTContested(call: ResolvedCall, prior: ResolvedCall[]): Ca
   })
   if (call.bid === 'X' || call.bid === 'XX') return null
   const d = deriveUndisturbed(call, virtuell)
-  return { ...d, text: `${d.text} (Systems on: deras ${their} över vårt 1 sang ändrar inte systemet.)` }
+  return medText(d, (text, sprak) => sprak === 'sv'
+    ? `${text} (Systems on: deras ${their} över vårt 1 sang ändrar inte systemet.)`
+    : `${text} (Systems on: their ${theirEn} over our 1NT doesn't change the system.)`)
 }
 
 /**
@@ -192,23 +242,23 @@ function interpretDisturbedTransfer(call: ResolvedCall, prior: ResolvedCall[]): 
 
   // Öppnarens tur direkt efter deras färgbud.
   if (call.seat === open.seat && rest.length === 0) {
-    if (call.bid === 'P') return R('pass', `Pass — ingen plikt att tävla över deras ${their}: högst två kort i partnerns ${NAME[M]} (eller minimum när deras bud tagit 3-läget).`)
+    if (call.bid === 'P') return R('pass', { sv: `Pass — ingen plikt att tävla över deras ${their}: högst två kort i partnerns ${NAME[M]} (eller minimum när deras bud tagit 3-läget).`, en: `Pass — no duty to compete over their ${their}: at most two cards in partner's ${NAME_EN[M]} (or a minimum when their bid has taken the three level).` })
     if (!cb || cb.strain !== M) return null
-    if (cb.level === 4) return R('störd överföring: utgång', `4${SYMBOL[M]} — utgång: 3–4 korts stöd i partnerns ${NAME[M]} och 16+ med fördelning (oskyddade honnörer i deras färg räknas bort).`)
-    return R('störd överföring: tävlar', `${cb.level}${SYMBOL[M]} — tävlar över deras ${their}: 3–4 korts stöd i partnerns ${NAME[M]}, under 16 med fördelning. Ingen inbjudan — partnern går till utgång med 8+ hp (eller 10+ med fördelning), annars pass.`)
+    if (cb.level === 4) return R('störd överföring: utgång', { sv: `4${SYMBOL[M]} — utgång: 3–4 korts stöd i partnerns ${NAME[M]} och 16+ med fördelning (oskyddade honnörer i deras färg räknas bort).`, en: `4${SYMBOL[M]} — game: 3–4-card support for partner's ${NAME_EN[M]} and 16+ with distribution (unprotected honors in their suit are discounted).` })
+    return R('störd överföring: tävlar', { sv: `${cb.level}${SYMBOL[M]} — tävlar över deras ${their}: 3–4 korts stöd i partnerns ${NAME[M]}, under 16 med fördelning. Ingen inbjudan — partnern går till utgång med 8+ hp (eller 10+ med fördelning), annars pass.`, en: `${cb.level}${SYMBOL[M]} — competes over their ${their}: 3–4-card support for partner's ${NAME_EN[M]}, under 16 with distribution. Not an invitation — partner bids game with 8+ HCP (or 10+ with distribution), otherwise Pass.` })
   }
   // Svararens tur när budet kommit tillbaka: [öppnarens bud, pass].
   if (call.seat === PARTNER[open.seat] && rest.length === 2 && rest[0].seat === open.seat && rest[1].bid === 'P') {
     const ocb = parseBid(rest[0].bid)
     const tavlade = !!ocb && ocb.strain === M && ocb.level < 4
-    if (call.bid === 'P' && tavlade) return R('svararens pass', `Pass — överföringen var till spel: under 8 hp och under 10 med fördelning.`)
+    if (call.bid === 'P' && tavlade) return R('svararens pass', { sv: `Pass — överföringen var till spel: under 8 hp och under 10 med fördelning.`, en: `Pass — the transfer was to play: under 8 HCP and under 10 with distribution.` })
     if (cb && cb.strain === M && cb.level === 4) {
       return tavlade
-        ? R('störd överföring: till utgång', `4${SYMBOL[M]} — till utgång: partnern visade 3–4 korts stöd, och jag har 8+ hp eller 10+ med fördelning.`)
-        : rest[0].bid === 'P' ? R('störd överföring: till utgång', `4${SYMBOL[M]} — till utgång på egen färg: 6+ ${NAME[M]} och 8+ hp eller 10+ med fördelning (partnern passade = högst två kort).`) : null
+        ? R('störd överföring: till utgång', { sv: `4${SYMBOL[M]} — till utgång: partnern visade 3–4 korts stöd, och jag har 8+ hp eller 10+ med fördelning.`, en: `4${SYMBOL[M]} — to game: partner showed 3–4-card support, and I have 8+ HCP or 10+ with distribution.` })
+        : rest[0].bid === 'P' ? R('störd överföring: till utgång', { sv: `4${SYMBOL[M]} — till utgång på egen färg: 6+ ${NAME[M]} och 8+ hp eller 10+ med fördelning (partnern passade = högst två kort).`, en: `4${SYMBOL[M]} — to game on my own suit: 6+ ${NAME_EN[M]} and 8+ HCP or 10+ with distribution (partner's pass = at most two cards).` }) : null
     }
     if (call.bid === '3NT' && rest[0].bid === 'P') {
-      return R('störd överföring: till utgång', `3 sang — till utgång: exakt fem ${NAME[M]} och 8+ hp eller 10+ med fördelning (partnern passade = högst två kort i ${NAME[M]}).`)
+      return R('störd överföring: till utgång', { sv: `3 sang — till utgång: exakt fem ${NAME[M]} och 8+ hp eller 10+ med fördelning (partnern passade = högst två kort i ${NAME[M]}).`, en: `3NT — to game: exactly five ${NAME_EN[M]} and 8+ HCP or 10+ with distribution (partner's pass = at most two cards in ${NAME_EN[M]}).` })
     }
   }
   return null
@@ -244,15 +294,15 @@ function interpretMichaelsContinuation(call: ResolvedCall, prior: ResolvedCall[]
   // Advancerns första tur.
   if (call.seat === adv && ours.length === 0) {
     if (!cb) return null
-    if (cb.strain === T && cb.level === 3) return R('advance Michaels: cue (utgångsintresse)', b(3, T) + ' — cue: utgångsintresse med 8+ hp och 3+ stöd i ' + (overMinor ? 'en av partnerns högfärger' : 'partnerns ' + NAME[M!]) + '. Krav — partnern visar sin styrka (svag: billigaste färgen på lägsta nivå).')
+    if (cb.strain === T && cb.level === 3) return R('advance Michaels: cue (utgångsintresse)', { sv: b(3, T) + ' — cue: utgångsintresse med 8+ hp och 3+ stöd i ' + (overMinor ? 'en av partnerns högfärger' : 'partnerns ' + NAME[M!]) + '. Krav — partnern visar sin styrka (svag: billigaste färgen på lägsta nivå).', en: b(3, T) + ' — cuebid: game interest with 8+ HCP and 3+ support for ' + (overMinor ? 'one of partner\'s majors' : 'partner\'s ' + NAME_EN[M!]) + '. Forcing — partner shows strength (weak: cheapest suit at the lowest level).' })
     const fjarde = ['C', 'D', 'H', 'S'].find((st) => st !== T && !(overMinor ? st === 'H' || st === 'S' : st === M || st === 'D'))
-    if (cb.strain === fjarde && cb.level <= 3) return R('advance Michaels: egen färg', b(cb.level, cb.strain) + ' — egen färg: sex kort eller fler i ' + NAME[cb.strain] + ' och högst ETT kort i båda partnerns färger. Naturligt, ej krav.')
-    if (call.bid === '3NT') return R('advance Michaels: 3NT', '3 sang — avslut: stark jämn hand utan stöd i partnerns högfärg' + (overMinor ? 'er' : '') + ', med stopp i deras ' + NAME[T] + '.')
-    if (lag && cb.strain === 'D' && cb.level === 3) return R('advance tvåfärg (preferens)', '3♦ — preferens till partnerns ruter: avslut. Budet är tvingat (partnern får inte passa Michaels) och kan ha 0 poäng.')
+    if (cb.strain === fjarde && cb.level <= 3) return R('advance Michaels: egen färg', { sv: b(cb.level, cb.strain) + ' — egen färg: sex kort eller fler i ' + NAME[cb.strain] + ' och högst ETT kort i båda partnerns färger. Naturligt, ej krav.', en: b(cb.level, cb.strain) + ' — own suit: six or more ' + NAME_EN[cb.strain] + ' and at most ONE card in each of partner\'s suits. Natural, non-forcing.' })
+    if (call.bid === '3NT') return R('advance Michaels: 3NT', { sv: '3 sang — avslut: stark jämn hand utan stöd i partnerns högfärg' + (overMinor ? 'er' : '') + ', med stopp i deras ' + NAME[T] + '.', en: '3NT — sign-off: strong balanced hand without support for partner\'s major' + (overMinor ? 's' : '') + ', with a stopper in their ' + NAME_EN[T] + '.' })
+    if (lag && cb.strain === 'D' && cb.level === 3) return R('advance tvåfärg (preferens)', { sv: '3♦ — preferens till partnerns ruter: avslut. Budet är tvingat (partnern får inte passa Michaels) och kan ha 0 poäng.', en: '3♦ — preference to partner\'s diamonds: sign-off. The bid is forced (partner may not pass Michaels) and can be 0 points.' })
     if (visad(cb.strain)) {
-      if (cb.level === billigast) return R('advance tvåfärg (preferens)', b(cb.level, cb.strain) + ' — preferens till partnerns ' + NAME[cb.strain] + ' på lägsta nivå: avslut. Budet är tvingat (partnern får inte passa Michaels) och kan ha 0 poäng; med utgångsintresse hade jag cue-bjudit.')
-      if (cb.level === billigast + 1 && cb.level < 4) return R('advance Michaels: spärrhöjning', b(cb.level, cb.strain) + ' — spärrhopp: fyrkorts stöd i partnerns ' + NAME[cb.strain] + ' och en svag hand (under 8 hp). Ingen inbjudan.')
-      if (cb.level === 4) return R('advance Michaels: utgång', b(4, cb.strain) + ' — utgång: stöd i partnerns ' + NAME[cb.strain] + ' och 12+ hp.')
+      if (cb.level === billigast) return R('advance tvåfärg (preferens)', { sv: b(cb.level, cb.strain) + ' — preferens till partnerns ' + NAME[cb.strain] + ' på lägsta nivå: avslut. Budet är tvingat (partnern får inte passa Michaels) och kan ha 0 poäng; med utgångsintresse hade jag cue-bjudit.', en: b(cb.level, cb.strain) + ' — preference to partner\'s ' + NAME_EN[cb.strain] + ' at the lowest level: sign-off. The bid is forced (partner may not pass Michaels) and can be 0 points; with game interest I would have cuebid.' })
+      if (cb.level === billigast + 1 && cb.level < 4) return R('advance Michaels: spärrhöjning', { sv: b(cb.level, cb.strain) + ' — spärrhopp: fyrkorts stöd i partnerns ' + NAME[cb.strain] + ' och en svag hand (under 8 hp). Ingen inbjudan.', en: b(cb.level, cb.strain) + ' — preemptive jump: four-card support for partner\'s ' + NAME_EN[cb.strain] + ' and a weak hand (under 8 HCP). Not an invitation.' })
+      if (cb.level === 4) return R('advance Michaels: utgång', { sv: b(4, cb.strain) + ' — utgång: stöd i partnerns ' + NAME[cb.strain] + ' och 12+ hp.', en: b(4, cb.strain) + ' — game: support for partner\'s ' + NAME_EN[cb.strain] + ' and 12+ HCP.' })
     }
     return null
   }
@@ -265,16 +315,16 @@ function interpretMichaelsContinuation(call: ResolvedCall, prior: ResolvedCall[]
     if (advCue) {
       if (!cb) return null
       const svagt = overMinor ? call.bid === '3H' : call.bid === '3S'
-      if (svagt) return R('Michaels: svag efter cue', b(cb.level, cb.strain) + ' — svag Michaels (under 11 hp): billigaste färgen på lägsta nivå som svar på partnerns cue.' + (overMinor ? ' Säger inget om vilken högfärg som är bäst.' : ''))
-      return R('Michaels: stark efter cue', b(cb.level, cb.strain) + ' — stark Michaels (11+ hp) som svar på partnerns cue: utgångskrav' + (cb.level === 4 ? ', med egen bärande ' + NAME[cb.strain] : ' — partnern väljer utgång i sin fit') + '.')
+      if (svagt) return R('Michaels: svag efter cue', { sv: b(cb.level, cb.strain) + ' — svag Michaels (under 11 hp): billigaste färgen på lägsta nivå som svar på partnerns cue.' + (overMinor ? ' Säger inget om vilken högfärg som är bäst.' : ''), en: b(cb.level, cb.strain) + ' — weak Michaels (under 11 HCP): cheapest suit at the lowest level in answer to partner\'s cuebid.' + (overMinor ? ' Says nothing about which major is better.' : '') })
+      return R('Michaels: stark efter cue', { sv: b(cb.level, cb.strain) + ' — stark Michaels (11+ hp) som svar på partnerns cue: utgångskrav' + (cb.level === 4 ? ', med egen bärande ' + NAME[cb.strain] : ' — partnern väljer utgång i sin fit') + '.', en: b(cb.level, cb.strain) + ' — strong Michaels (11+ HCP) in answer to partner\'s cuebid: game forcing' + (cb.level === 4 ? ', with a self-sufficient ' + NAME_EN[cb.strain] + ' suit' : ' — partner chooses game in the fit') + '.' })
     }
-    if (lag && ours[0].bid === '3D' && call.bid === 'P') return R('Michaels: passar avslutet', 'Pass — partnerns preferens till ruter var tvingad och kan vara 0 poäng.')
+    if (lag && ours[0].bid === '3D' && call.bid === 'P') return R('Michaels: passar avslutet', { sv: 'Pass — partnerns preferens till ruter var tvingad och kan vara 0 poäng.', en: 'Pass — partner\'s preference to diamonds was forced and can be 0 points.' })
     if (!visad(acb.strain)) return null
     const sparr = acb.level > billigast
-    if (call.bid === 'P') return R('Michaels: passar avslutet', sparr ? 'Pass — partnerns hopp var spärr; under 16 hp.' : 'Pass — partnerns preferens var tvingad och kan vara 0 poäng; under 15 hp.')
+    if (call.bid === 'P') return R('Michaels: passar avslutet', { sv: sparr ? 'Pass — partnerns hopp var spärr; under 16 hp.' : 'Pass — partnerns preferens var tvingad och kan vara 0 poäng; under 15 hp.', en: sparr ? 'Pass — partner\'s jump was preemptive; under 16 HCP.' : 'Pass — partner\'s preference was forced and can be 0 points; under 15 HCP.' })
     if (!cb || cb.strain !== acb.strain) return null
-    if (cb.level === 4) return R('Michaels: utgång', sparr ? b(4, cb.strain) + ' — utgång: 16+ hp mot partnerns fyrkorts stöd.' : b(4, cb.strain) + ' — utgång på egen hand: 18+ hp och 5-5 (partnerns preferens kan vara 0 poäng).')
-    if (cb.level === acb.level + 1) return R('Michaels: inbjudan', b(cb.level, cb.strain) + ' — inbjudan: 15–17 hp. Partnerns preferens var tvingad (kan vara 0 poäng); hon bjuder utgång med 8+ hp, passar annars.')
+    if (cb.level === 4) return R('Michaels: utgång', { sv: sparr ? b(4, cb.strain) + ' — utgång: 16+ hp mot partnerns fyrkorts stöd.' : b(4, cb.strain) + ' — utgång på egen hand: 18+ hp och 5-5 (partnerns preferens kan vara 0 poäng).', en: sparr ? b(4, cb.strain) + ' — game: 16+ HCP opposite partner\'s four-card support.' : b(4, cb.strain) + ' — game on my own: 18+ HCP and 5-5 (partner\'s preference can be 0 points).' })
+    if (cb.level === acb.level + 1) return R('Michaels: inbjudan', { sv: b(cb.level, cb.strain) + ' — inbjudan: 15–17 hp. Partnerns preferens var tvingad (kan vara 0 poäng); hon bjuder utgång med 8+ hp, passar annars.', en: b(cb.level, cb.strain) + ' — invitational: 15–17 HCP. Partner\'s preference was forced (can be 0 points); partner bids game with 8+ HCP, otherwise passes.' })
     return null
   }
   // Advancerns andra tur.
@@ -283,13 +333,13 @@ function interpretMichaelsContinuation(call: ResolvedCall, prior: ResolvedCall[]
     if (!bcb) return null
     if (advCue && cb && visad(cb.strain)) {
       return cb.level === 4
-        ? R('Michaels: utgång efter cue', b(4, cb.strain) + ' — utgång i min fit efter cuen.')
-        : R('Michaels: stannar efter cue', b(cb.level, cb.strain) + ' — till spel: partnern visade en svag Michaels, och min fit är ' + NAME[cb.strain] + '.')
+        ? R('Michaels: utgång efter cue', { sv: b(4, cb.strain) + ' — utgång i min fit efter cuen.', en: b(4, cb.strain) + ' — game in my fit after the cuebid.' })
+        : R('Michaels: stannar efter cue', { sv: b(cb.level, cb.strain) + ' — till spel: partnern visade en svag Michaels, och min fit är ' + NAME[cb.strain] + '.', en: b(cb.level, cb.strain) + ' — to play: partner showed a weak Michaels, and my fit is ' + NAME_EN[cb.strain] + '.' })
     }
-    if (advCue && call.bid === 'P') return R('Michaels: stannar efter cue', 'Pass — partnern visade en svag Michaels och budet ligger i min fit.')
+    if (advCue && call.bid === 'P') return R('Michaels: stannar efter cue', { sv: 'Pass — partnern visade en svag Michaels och budet ligger i min fit.', en: 'Pass — partner showed a weak Michaels and the bid is in my fit.' })
     if (!advCue && visad(acb.strain) && bcb.strain === acb.strain && bcb.level === acb.level + 1 && bcb.level < 4) {
-      if (call.bid === 'P') return R('Michaels: avböjer inbjudan', 'Pass — avböjer partnerns inbjudan: under 8 hp.')
-      if (cb && cb.strain === acb.strain && cb.level === 4) return R('Michaels: accepterar inbjudan', b(4, cb.strain) + ' — accepterar partnerns inbjudan (15–17 hp) med 8+ hp.')
+      if (call.bid === 'P') return R('Michaels: avböjer inbjudan', { sv: 'Pass — avböjer partnerns inbjudan: under 8 hp.', en: 'Pass — declines partner\'s invitation: under 8 HCP.' })
+      if (cb && cb.strain === acb.strain && cb.level === 4) return R('Michaels: accepterar inbjudan', { sv: b(4, cb.strain) + ' — accepterar partnerns inbjudan (15–17 hp) med 8+ hp.', en: b(4, cb.strain) + ' — accepts partner\'s invitation (15–17 HCP) with 8+ HCP.' })
     }
   }
   return null
@@ -326,15 +376,15 @@ function interpretUnusual2NTContinuation(call: ResolvedCall, prior: ResolvedCall
     if (!cb) return null
     if (cb.strain === T && cb.level === 3) {
       return hjarter
-        ? R('advance ovanlig 2NT: cue (utgångsintresse)', b(3, T) + ' — cue: utgångsintresse med 8+ hp och 3+ stöd i partnerns hjärter. Krav — partnern visar sin styrka (svag: billigaste färgen på lägsta nivå; 11+ hp: 4♥).')
-        : R('advance ovanlig 2NT: cue (utgångsintresse)', b(3, T) + ' — cue: utgångsintresse med 11+ hp och 3+ stöd i en av partnerns lågfärger. Krav — partnern visar sin styrka (svag: 4♣; 11+ hp: 4♦ eller 5 i en sexkortsfärg).')
+        ? R('advance ovanlig 2NT: cue (utgångsintresse)', { sv: b(3, T) + ' — cue: utgångsintresse med 8+ hp och 3+ stöd i partnerns hjärter. Krav — partnern visar sin styrka (svag: billigaste färgen på lägsta nivå; 11+ hp: 4♥).', en: b(3, T) + ' — cuebid: game interest with 8+ HCP and 3+ support for partner\'s hearts. Forcing — partner shows strength (weak: cheapest suit at the lowest level; 11+ HCP: 4♥).' })
+        : R('advance ovanlig 2NT: cue (utgångsintresse)', { sv: b(3, T) + ' — cue: utgångsintresse med 11+ hp och 3+ stöd i en av partnerns lågfärger. Krav — partnern visar sin styrka (svag: 4♣; 11+ hp: 4♦ eller 5 i en sexkortsfärg).', en: b(3, T) + ' — cuebid: game interest with 11+ HCP and 3+ support for one of partner\'s minors. Forcing — partner shows strength (weak: 4♣; 11+ HCP: 4♦ or 5 in a six-card suit).' })
     }
-    if (cb.strain === fjarde && cb.level === 3) return R('advance ovanlig 2NT: egen färg', b(3, cb.strain) + ' — egen färg: sex kort eller fler i ' + NAME[cb.strain] + ' och högst ETT kort i båda partnerns färger. Naturligt, ej krav.')
-    if (call.bid === '3NT') return R('advance ovanlig 2NT: 3NT', '3 sang — avslut: 15+ hp utan trekorts stöd i partnerns färger, med stopp i deras ' + NAME[T] + '.')
+    if (cb.strain === fjarde && cb.level === 3) return R('advance ovanlig 2NT: egen färg', { sv: b(3, cb.strain) + ' — egen färg: sex kort eller fler i ' + NAME[cb.strain] + ' och högst ETT kort i båda partnerns färger. Naturligt, ej krav.', en: b(3, cb.strain) + ' — own suit: six or more ' + NAME_EN[cb.strain] + ' and at most ONE card in each of partner\'s suits. Natural, non-forcing.' })
+    if (call.bid === '3NT') return R('advance ovanlig 2NT: 3NT', { sv: '3 sang — avslut: 15+ hp utan trekorts stöd i partnerns färger, med stopp i deras ' + NAME[T] + '.', en: '3NT — sign-off: 15+ HCP without three-card support for partner\'s suits, with a stopper in their ' + NAME_EN[T] + '.' })
     if (!visade.includes(cb.strain)) return null
-    if (cb.level === 3) return R('advance tvåfärg (preferens)', b(3, cb.strain) + ' — preferens till partnerns ' + NAME[cb.strain] + ' på lägsta nivå: avslut. Budet är tvingat (partnern får inte passa 2 sang) och kan ha 0 poäng; med utgångsintresse hade jag cue-bjudit.')
-    if (lag(cb.strain) && cb.level === 4) return R('advance ovanlig 2NT: spärrhöjning', b(4, cb.strain) + ' — spärrhopp: fyrkorts stöd i partnerns ' + NAME[cb.strain] + ' och en svag hand (under 8 hp). Ingen inbjudan.')
-    if (lag(cb.strain) && cb.level === 5) return R('advance ovanlig 2NT: utgång', b(5, cb.strain) + ' — utgång: stöd i partnerns ' + NAME[cb.strain] + ' och 12+ hp.')
+    if (cb.level === 3) return R('advance tvåfärg (preferens)', { sv: b(3, cb.strain) + ' — preferens till partnerns ' + NAME[cb.strain] + ' på lägsta nivå: avslut. Budet är tvingat (partnern får inte passa 2 sang) och kan ha 0 poäng; med utgångsintresse hade jag cue-bjudit.', en: b(3, cb.strain) + ' — preference to partner\'s ' + NAME_EN[cb.strain] + ' at the lowest level: sign-off. The bid is forced (partner may not pass 2NT) and can be 0 points; with game interest I would have cuebid.' })
+    if (lag(cb.strain) && cb.level === 4) return R('advance ovanlig 2NT: spärrhöjning', { sv: b(4, cb.strain) + ' — spärrhopp: fyrkorts stöd i partnerns ' + NAME[cb.strain] + ' och en svag hand (under 8 hp). Ingen inbjudan.', en: b(4, cb.strain) + ' — preemptive jump: four-card support for partner\'s ' + NAME_EN[cb.strain] + ' and a weak hand (under 8 HCP). Not an invitation.' })
+    if (lag(cb.strain) && cb.level === 5) return R('advance ovanlig 2NT: utgång', { sv: b(5, cb.strain) + ' — utgång: stöd i partnerns ' + NAME[cb.strain] + ' och 12+ hp.', en: b(5, cb.strain) + ' — game: support for partner\'s ' + NAME_EN[cb.strain] + ' and 12+ HCP.' })
     return null
   }
   const acb = ours[0] ? parseBid(ours[0].bid) : null
@@ -346,16 +396,16 @@ function interpretUnusual2NTContinuation(call: ResolvedCall, prior: ResolvedCall
     if (advCue) {
       if (!cb) return null
       const svagt = hjarter ? cb.level === 3 : call.bid === '4C'
-      if (svagt) return R('efter ovanlig 2NT: svag efter cue', b(cb.level, cb.strain) + ' — svag tvåfärgshand (under 11 hp): billigaste färgen på lägsta nivå som svar på partnerns cue. Säger inget om vilken färg som är bäst.')
-      return R('efter ovanlig 2NT: stark efter cue', b(cb.level, cb.strain) + ' — stark tvåfärgshand (11+ hp) som svar på partnerns cue: utgångskrav' + (call.bid === '4D' ? ' — partnern väljer utgång i sin fit' : cb.level === 5 ? ', med egen sexkorts ' + NAME[cb.strain] : '') + '.')
+      if (svagt) return R('efter ovanlig 2NT: svag efter cue', { sv: b(cb.level, cb.strain) + ' — svag tvåfärgshand (under 11 hp): billigaste färgen på lägsta nivå som svar på partnerns cue. Säger inget om vilken färg som är bäst.', en: b(cb.level, cb.strain) + ' — weak two-suiter (under 11 HCP): cheapest suit at the lowest level in answer to partner\'s cuebid. Says nothing about which suit is better.' })
+      return R('efter ovanlig 2NT: stark efter cue', { sv: b(cb.level, cb.strain) + ' — stark tvåfärgshand (11+ hp) som svar på partnerns cue: utgångskrav' + (call.bid === '4D' ? ' — partnern väljer utgång i sin fit' : cb.level === 5 ? ', med egen sexkorts ' + NAME[cb.strain] : '') + '.', en: b(cb.level, cb.strain) + ' — strong two-suiter (11+ HCP) in answer to partner\'s cuebid: game forcing' + (call.bid === '4D' ? ' — partner chooses game in the fit' : cb.level === 5 ? ', with a six-card ' + NAME_EN[cb.strain] + ' suit' : '') + '.' })
     }
     if (!visade.includes(acb.strain)) return null
     const hj = acb.strain === 'H'
     const sparr = !hj && acb.level === 4
-    if (call.bid === 'P') return R('efter ovanlig 2NT: passar avslutet', sparr ? 'Pass — partnerns hopp var spärr; under 16 hp.' : 'Pass — partnerns preferens var tvingad och kan vara 0 poäng; under ' + (hj ? '18' : '17') + ' hp.')
+    if (call.bid === 'P') return R('efter ovanlig 2NT: passar avslutet', { sv: sparr ? 'Pass — partnerns hopp var spärr; under 16 hp.' : 'Pass — partnerns preferens var tvingad och kan vara 0 poäng; under ' + (hj ? '18' : '17') + ' hp.', en: sparr ? 'Pass — partner\'s jump was preemptive; under 16 HCP.' : 'Pass — partner\'s preference was forced and can be 0 points; under ' + (hj ? '18' : '17') + ' HCP.' })
     if (!cb || cb.strain !== acb.strain) return null
-    if (cb.level === (hj ? 4 : 5)) return R('efter ovanlig 2NT: utgång', sparr ? b(5, cb.strain) + ' — utgång: 16+ hp mot partnerns fyrkorts stöd.' : b(cb.level, cb.strain) + ' — utgång på egen hand: ' + (hj ? '18' : '20') + '+ hp och 5-5 (partnerns preferens kan vara 0 poäng).')
-    if (!hj && acb.level === 3 && cb.level === 4) return R('efter ovanlig 2NT: inbjudan', b(4, cb.strain) + ' — inbjudan: 17–19 hp. Partnerns preferens var tvingad (kan vara 0 poäng); hon bjuder utgång med 8+ hp, passar annars.')
+    if (cb.level === (hj ? 4 : 5)) return R('efter ovanlig 2NT: utgång', { sv: sparr ? b(5, cb.strain) + ' — utgång: 16+ hp mot partnerns fyrkorts stöd.' : b(cb.level, cb.strain) + ' — utgång på egen hand: ' + (hj ? '18' : '20') + '+ hp och 5-5 (partnerns preferens kan vara 0 poäng).', en: sparr ? b(5, cb.strain) + ' — game: 16+ HCP opposite partner\'s four-card support.' : b(cb.level, cb.strain) + ' — game on my own: ' + (hj ? '18' : '20') + '+ HCP and 5-5 (partner\'s preference can be 0 points).' })
+    if (!hj && acb.level === 3 && cb.level === 4) return R('efter ovanlig 2NT: inbjudan', { sv: b(4, cb.strain) + ' — inbjudan: 17–19 hp. Partnerns preferens var tvingad (kan vara 0 poäng); hon bjuder utgång med 8+ hp, passar annars.', en: b(4, cb.strain) + ' — invitational: 17–19 HCP. Partner\'s preference was forced (can be 0 points); partner bids game with 8+ HCP, otherwise passes.' })
     return null
   }
   // Advancerns andra tur.
@@ -364,13 +414,13 @@ function interpretUnusual2NTContinuation(call: ResolvedCall, prior: ResolvedCall
     if (!bcb) return null
     if (advCue && cb && visade.includes(cb.strain)) {
       return cb.level === (cb.strain === 'H' ? 4 : 5)
-        ? R('efter ovanlig 2NT: utgång efter cue', b(cb.level, cb.strain) + ' — utgång i min fit efter cuen.')
-        : R('efter ovanlig 2NT: stannar efter cue', b(cb.level, cb.strain) + ' — till spel: partnern visade en svag tvåfärgshand, och min fit är ' + NAME[cb.strain] + '.')
+        ? R('efter ovanlig 2NT: utgång efter cue', { sv: b(cb.level, cb.strain) + ' — utgång i min fit efter cuen.', en: b(cb.level, cb.strain) + ' — game in my fit after the cuebid.' })
+        : R('efter ovanlig 2NT: stannar efter cue', { sv: b(cb.level, cb.strain) + ' — till spel: partnern visade en svag tvåfärgshand, och min fit är ' + NAME[cb.strain] + '.', en: b(cb.level, cb.strain) + ' — to play: partner showed a weak two-suiter, and my fit is ' + NAME_EN[cb.strain] + '.' })
     }
-    if (advCue && call.bid === 'P') return R('efter ovanlig 2NT: stannar efter cue', 'Pass — budet ligger i min fit.')
+    if (advCue && call.bid === 'P') return R('efter ovanlig 2NT: stannar efter cue', { sv: 'Pass — budet ligger i min fit.', en: 'Pass — the bid is in my fit.' })
     if (!advCue && lag(acb.strain) && visade.includes(acb.strain) && acb.level === 3 && bcb.strain === acb.strain && bcb.level === 4) {
-      if (call.bid === 'P') return R('efter ovanlig 2NT: avböjer inbjudan', 'Pass — avböjer partnerns inbjudan: under 8 hp.')
-      if (cb && cb.strain === acb.strain && cb.level === 5) return R('efter ovanlig 2NT: accepterar inbjudan', b(5, cb.strain) + ' — accepterar partnerns inbjudan (17–19 hp) med 8+ hp.')
+      if (call.bid === 'P') return R('efter ovanlig 2NT: avböjer inbjudan', { sv: 'Pass — avböjer partnerns inbjudan: under 8 hp.', en: 'Pass — declines partner\'s invitation: under 8 HCP.' })
+      if (cb && cb.strain === acb.strain && cb.level === 5) return R('efter ovanlig 2NT: accepterar inbjudan', { sv: b(5, cb.strain) + ' — accepterar partnerns inbjudan (17–19 hp) med 8+ hp.', en: b(5, cb.strain) + ' — accepts partner\'s invitation (17–19 HCP) with 8+ HCP.' })
     }
   }
   return null
@@ -395,9 +445,9 @@ function interpretJumpOvercallAdvance(call: ResolvedCall, prior: ResolvedCall[])
   if (ocb.level !== cheapest + 1) return null
   const cb = parseBid(call.bid)
   if (!cb) return null
-  if (call.bid === '3NT') return R('advance hoppinkliv: 3NT', '3 sang — avslut: 15+ hp och stopp i deras ' + NAME[open.cb.strain] + ' mot partnerns svaga hoppinkliv (6+ kort, 6–10 hp).')
+  if (call.bid === '3NT') return R('advance hoppinkliv: 3NT', { sv: '3 sang — avslut: 15+ hp och stopp i deras ' + NAME[open.cb.strain] + ' mot partnerns svaga hoppinkliv (6+ kort, 6–10 hp).', en: '3NT — sign-off: 15+ HCP and a stopper in their ' + NAME_EN[open.cb.strain] + ' opposite partner\'s weak jump overcall (6+ cards, 6–10 HCP).' })
   if (cb.strain !== ocb.strain && cb.strain !== open.cb.strain && cb.strain !== 'NT' && cb.level <= 3) {
-    return R('advance hoppinkliv: ny färg', cb.level + SYMBOL[cb.strain] + ' — ny färg mot partnerns svaga hoppinkliv: 5+ kort och 15+ hp, utan stopp i deras färg. Naturligt, ej krav — partnern höjer med 3+ stöd.')
+    return R('advance hoppinkliv: ny färg', { sv: cb.level + SYMBOL[cb.strain] + ' — ny färg mot partnerns svaga hoppinkliv: 5+ kort och 15+ hp, utan stopp i deras färg. Naturligt, ej krav — partnern höjer med 3+ stöd.', en: cb.level + SYMBOL[cb.strain] + ' — new suit opposite partner\'s weak jump overcall: 5+ cards and 15+ HCP, without a stopper in their suit. Natural, non-forcing — partner raises with 3+ support.' })
   }
   return null
 }
@@ -412,7 +462,7 @@ function interpretSenCue(call: ResolvedCall, prior: ResolvedCall[]): CallInterpr
   // Själva cuen: läget finns först när budet lagts.
   const medBudet = senCueLage([...prior, call], call.seat)
   if (medBudet && medBudet.ink === call.seat && medBudet.ours.length === 0 && !medBudet.stort && cb && senCueLage(prior, call.seat) === null) {
-    return R('sen cue (båda högfärgerna)', cb.level + SYMBOL[cb.strain] + ' — sen cue i öppnarens lågfärg efter deras 1 sang: båda högfärgerna, minst 4-4, och 13+ hp. Krav — partnern får inte passa (preferens på 2-läget; cue med 8+ hp och stöd).')
+    return R('sen cue (båda högfärgerna)', { sv: cb.level + SYMBOL[cb.strain] + ' — sen cue i öppnarens lågfärg efter deras 1 sang: båda högfärgerna, minst 4-4, och 13+ hp. Krav — partnern får inte passa (preferens på 2-läget; cue med 8+ hp och stöd).', en: cb.level + SYMBOL[cb.strain] + ' — late cuebid in opener\'s minor after their 1NT: both majors, at least 4-4, and 13+ HCP. Forcing — partner may not pass (preference at the two level; cuebid with 8+ HCP and support).' })
   }
   const l = senCueLage(prior, call.seat)
   if (!l || l.stort) return null
@@ -420,23 +470,23 @@ function interpretSenCue(call: ResolvedCall, prior: ResolvedCall[]): CallInterpr
   const n = l.ours.length
   if (call.seat === l.adv && n === 0) {
     if (!cb) return null
-    if (cb.strain === T && cb.level === 3) return R('advance sen cue: cue (utgångsintresse)', '3' + SYMBOL[T] + ' — cue: utgångsintresse med 8+ hp och 3+ stöd i en av partnerns högfärger. Krav — partnern visar minimum (3♥) eller maximum (3♠).')
-    if ((cb.strain === 'H' || cb.strain === 'S') && cb.level === 2) return R('advance sen cue: preferens', '2' + SYMBOL[cb.strain] + ' — preferens till partnerns ' + NAME[cb.strain] + ' på lägsta nivå: avslut. Budet är tvingat (den sena cuen får inte passas) och kan ha 0 poäng; med utgångsintresse hade jag cue-bjudit.')
+    if (cb.strain === T && cb.level === 3) return R('advance sen cue: cue (utgångsintresse)', { sv: '3' + SYMBOL[T] + ' — cue: utgångsintresse med 8+ hp och 3+ stöd i en av partnerns högfärger. Krav — partnern visar minimum (3♥) eller maximum (3♠).', en: '3' + SYMBOL[T] + ' — cuebid: game interest with 8+ HCP and 3+ support for one of partner\'s majors. Forcing — partner shows minimum (3♥) or maximum (3♠).' })
+    if ((cb.strain === 'H' || cb.strain === 'S') && cb.level === 2) return R('advance sen cue: preferens', { sv: '2' + SYMBOL[cb.strain] + ' — preferens till partnerns ' + NAME[cb.strain] + ' på lägsta nivå: avslut. Budet är tvingat (den sena cuen får inte passas) och kan ha 0 poäng; med utgångsintresse hade jag cue-bjudit.', en: '2' + SYMBOL[cb.strain] + ' — preference to partner\'s ' + NAME_EN[cb.strain] + ' at the lowest level: sign-off. The bid is forced (the late cuebid may not be passed) and can be 0 points; with game interest I would have cuebid.' })
     return null
   }
   const advCue = l.ours[0]?.bid === '3' + T
   if (call.seat === l.ink && n === 1) {
-    if (advCue && call.bid === '3H') return R('sen cue: minimum efter cue', '3♥ — minimum (13–14 hp) som svar på partnerns cue. Säger inget om vilken högfärg som är bäst.')
-    if (advCue && call.bid === '3S') return R('sen cue: maximum efter cue', '3♠ — maximum (15+ hp) som svar på partnerns cue: utgångskrav, partnern väljer utgång i sin fit.')
-    if (!advCue && call.bid === 'P') return R('sen cue: passar avslutet', 'Pass — partnerns preferens var tvingad och kan vara 0 poäng.')
+    if (advCue && call.bid === '3H') return R('sen cue: minimum efter cue', { sv: '3♥ — minimum (13–14 hp) som svar på partnerns cue. Säger inget om vilken högfärg som är bäst.', en: '3♥ — minimum (13–14 HCP) in answer to partner\'s cuebid. Says nothing about which major is better.' })
+    if (advCue && call.bid === '3S') return R('sen cue: maximum efter cue', { sv: '3♠ — maximum (15+ hp) som svar på partnerns cue: utgångskrav, partnern väljer utgång i sin fit.', en: '3♠ — maximum (15+ HCP) in answer to partner\'s cuebid: game forcing, partner chooses game in the fit.' })
+    if (!advCue && call.bid === 'P') return R('sen cue: passar avslutet', { sv: 'Pass — partnerns preferens var tvingad och kan vara 0 poäng.', en: 'Pass — partner\'s preference was forced and can be 0 points.' })
     return null
   }
   if (call.seat === l.adv && n === 2 && advCue) {
-    if (call.bid === 'P') return R('sen cue: stannar efter cue', 'Pass — partnern visade minimum och budet ligger i min fit.')
+    if (call.bid === 'P') return R('sen cue: stannar efter cue', { sv: 'Pass — partnern visade minimum och budet ligger i min fit.', en: 'Pass — partner showed a minimum and the bid is in my fit.' })
     if (!cb || (cb.strain !== 'H' && cb.strain !== 'S')) return null
     return cb.level === 4
-      ? R('sen cue: utgång efter cue', '4' + SYMBOL[cb.strain] + ' — utgång i min fit efter cuen.')
-      : R('sen cue: stannar efter cue', cb.level + SYMBOL[cb.strain] + ' — till spel: partnern visade minimum, och min fit är ' + NAME[cb.strain] + '.')
+      ? R('sen cue: utgång efter cue', { sv: '4' + SYMBOL[cb.strain] + ' — utgång i min fit efter cuen.', en: '4' + SYMBOL[cb.strain] + ' — game in my fit after the cuebid.' })
+      : R('sen cue: stannar efter cue', { sv: cb.level + SYMBOL[cb.strain] + ' — till spel: partnern visade minimum, och min fit är ' + NAME[cb.strain] + '.', en: cb.level + SYMBOL[cb.strain] + ' — to play: partner showed a minimum, and my fit is ' + NAME_EN[cb.strain] + '.' })
   }
   return null
 }
@@ -475,17 +525,20 @@ function interpretSomOstort(call: ResolvedCall, prior: ResolvedCall[]): CallInte
     const bud = s.efter.filter((c) => c.bid !== 'P')
     const cb = parseBid(call.bid)
     if (bud.length === 0 && call.seat === s.dubblaren) {
-      if (call.bid === '4C') return R('Gerber', `4♣ — Gerber: essfråga över partnerns sang. Partnern svarar 4♦ = 0/4 ess, 4♥ = 1, 4♠ = 2, 4NT = 3. Säger inget om klöver.`)
-      if (call.bid === '4NT') return R('4NT kvantitativ', `4 sang — kvantitativ slaminbjudan över partnerns sang: bjud 6 sang med mer än minimum, passa annars.`)
+      if (call.bid === '4C') return R('Gerber', { sv: `4♣ — Gerber: essfråga över partnerns sang. Partnern svarar 4♦ = 0/4 ess, 4♥ = 1, 4♠ = 2, 4NT = 3. Säger inget om klöver.`, en: `4♣ — Gerber: ace ask over partner's notrump. Partner answers 4♦ = 0/4 aces, 4♥ = 1, 4♠ = 2, 4NT = 3. Says nothing about clubs.` })
+      if (call.bid === '4NT') return R('4NT kvantitativ', { sv: `4 sang — kvantitativ slaminbjudan över partnerns sang: bjud 6 sang med mer än minimum, passa annars.`, en: `4NT — quantitative slam invitation over partner's notrump: bid 6NT with more than a minimum, otherwise pass.` })
     }
     if (cb && bud[0]?.bid === '4C' && bud[0].seat === s.dubblaren) {
       const svar = (vad: string, en: string): string | undefined => ({ D: `0 eller 4 ${vad}`, H: `1 ${en}`, S: `2 ${vad}`, NT: `3 ${vad}` } as Record<string, string>)[cb.strain]
       const ess = svar('ess', 'ess')
-      if (bud.length === 1 && cb.level === 4 && ess) return R('Gerber', `${B(cb)} — svar på Gerber: ${ess}. Säger inget om ${NAME[cb.strain]}.`)
-      if (bud.length === 2 && call.bid === '4NT') return R('Gerber: stannar', `4 sang — stannar efter Gerber-svaret: två ess saknas. Till spel, ingen essfråga.`)
-      if (bud.length === 2 && call.bid === '5C') return R('Gerber kungfråga', `5♣ — kungfråga (Gerber) efter ess-svaret. Partnern svarar 5♦ = 0/4 kungar, 5♥ = 1, 5♠ = 2, 5 sang = 3. Säger inget om klöver.`)
+      const svarEn = (vad: string, en: string): string | undefined => ({ D: `0 or 4 ${vad}`, H: `1 ${en}`, S: `2 ${vad}`, NT: `3 ${vad}` } as Record<string, string>)[cb.strain]
+      const essEn = svarEn('aces', 'ace')
+      if (bud.length === 1 && cb.level === 4 && ess) return R('Gerber', { sv: `${B(cb)} — svar på Gerber: ${ess}. Säger inget om ${NAME[cb.strain]}.`, en: `${BE(cb)} — answer to Gerber: ${essEn}. Says nothing about ${NAME_EN[cb.strain]}.` })
+      if (bud.length === 2 && call.bid === '4NT') return R('Gerber: stannar', { sv: `4 sang — stannar efter Gerber-svaret: två ess saknas. Till spel, ingen essfråga.`, en: `4NT — stops after the Gerber answer: two aces are missing. To play, not an ace ask.` })
+      if (bud.length === 2 && call.bid === '5C') return R('Gerber kungfråga', { sv: `5♣ — kungfråga (Gerber) efter ess-svaret. Partnern svarar 5♦ = 0/4 kungar, 5♥ = 1, 5♠ = 2, 5 sang = 3. Säger inget om klöver.`, en: `5♣ — king ask (Gerber) after the ace answer. Partner answers 5♦ = 0/4 kings, 5♥ = 1, 5♠ = 2, 5NT = 3. Says nothing about clubs.` })
       const kungar = svar('kungar', 'kung')
-      if (bud.length === 3 && bud[2].bid === '5C' && cb.level === 5 && kungar) return R('Gerber kungfråga', `${B(cb)} — svar på Gerbers kungfråga: ${kungar}. Säger inget om ${NAME[cb.strain]}.`)
+      const kungarEn = svarEn('kings', 'king')
+      if (bud.length === 3 && bud[2].bid === '5C' && cb.level === 5 && kungar) return R('Gerber kungfråga', { sv: `${B(cb)} — svar på Gerbers kungfråga: ${kungar}. Säger inget om ${NAME[cb.strain]}.`, en: `${BE(cb)} — answer to Gerber's king ask: ${kungarEn}. Says nothing about ${NAME_EN[cb.strain]}.` })
     }
   }
 
@@ -503,7 +556,10 @@ function interpretSomOstort(call: ResolvedCall, prior: ResolvedCall[]): CallInte
     if (våra.length === 1 && !/^(2NT|3[CDHS]|3NT)$/.test(call.bid)) return null
     const d = deriveUndisturbed(call, efter.map((c) => (c.bid === 'X' ? ({ seat: c.seat, bid: 'P' } as ResolvedCall) : c)))
     if (k !== öppningen + 3) return d
-    return { ...d, text: d.text.replace('8–9 hp', '11–12 hp').replace('16–17 hp', '13–14 hp').replace('15–17', '11–14') }
+    // Balanseringens 1NT (11–14): samma texter med balanseringens gränser, på varje språk.
+    return medText(d, (text, sprak) => sprak === 'sv'
+      ? text.replace('8–9 hp', '11–12 hp').replace('16–17 hp', '13–14 hp').replace('15–17', '11–14')
+      : text.replace('8–9 HCP', '11–12 HCP').replace('16–17 HCP', '13–14 HCP').replace('15–17', '11–14'))
   }
   return null
 }
@@ -557,20 +613,22 @@ function interpretInvertedContested(call: ResolvedCall, prior: ResolvedCall[]): 
   const efter = prior.slice(h + 2)
   const their = `2${SYMBOL[tb.strain]}`
   const mNamn = NAME[m]
+  const mNamnEn = NAME_EN[m]
   const dNamn = NAME[tb.strain]
+  const dNamnEn = NAME_EN[tb.strain]
   const cb = parseBid(call.bid)
   // Öppnarens tur direkt över inklivet.
   if (efter.length === 0 && call.seat === open.seat) {
-    if (call.bid === 'P') return R('störd inverterad: pass', `Pass över deras ${their} — KRAV: minimum (12–13) utan stopp i ${dNamn}, utan ny fyrkortsfärg och utan femte ${mNamn}. Frågar partnern: har du stopp bjuder vi sang, annars 3${SYMBOL[m]}.`)
-    if (call.bid === 'X') return R('störd inverterad: dubbling', `Dubbling av deras ${their} — inte straff: 14–15 hp utan stopp i ${dNamn}, utan ny fyrkortsfärg och utan femte ${mNamn}. Frågar partnern efter stopp.`)
+    if (call.bid === 'P') return R('störd inverterad: pass', { sv: `Pass över deras ${their} — KRAV: minimum (12–13) utan stopp i ${dNamn}, utan ny fyrkortsfärg och utan femte ${mNamn}. Frågar partnern: har du stopp bjuder vi sang, annars 3${SYMBOL[m]}.`, en: `Pass over their ${their} — FORCING: minimum (12–13) without a stopper in ${dNamnEn}, without a new four-card suit and without a fifth ${NAME1_EN[m]}. Asks partner: with a stopper we bid notrump, otherwise 3${SYMBOL[m]}.` })
+    if (call.bid === 'X') return R('störd inverterad: dubbling', { sv: `Dubbling av deras ${their} — inte straff: 14–15 hp utan stopp i ${dNamn}, utan ny fyrkortsfärg och utan femte ${mNamn}. Frågar partnern efter stopp.`, en: `Double of their ${their} — not penalty: 14–15 HCP without a stopper in ${dNamnEn}, without a new four-card suit and without a fifth ${NAME1_EN[m]}. Asks partner for a stopper.` })
     if (!cb) return null
-    if (cb.strain === 'NT') return R('störd inverterad: sang', cb.level === 2 ? `2 sang — stopp i deras ${dNamn}, 12–15 hp.` : `3 sang — stopp i deras ${dNamn}, 16+ hp.`, cb.level >= 3 ? 'avslut' : undefined)
-    if (cb.strain === tb.strain) return cb.level === 3 ? R('störd inverterad: utgångskrav', `3${SYMBOL[tb.strain]} i deras färg — utgångskrav: 16+ hp och 5+ ${mNamn}.`) : null
-    if (cb.strain === m) return cb.level === 3 ? R('störd inverterad: minimum', `3${SYMBOL[m]} — fem ${mNamn}, 12–15 hp, ingen stopp i ${dNamn}. Ej krav.`) : null
+    if (cb.strain === 'NT') return R('störd inverterad: sang', { sv: cb.level === 2 ? `2 sang — stopp i deras ${dNamn}, 12–15 hp.` : `3 sang — stopp i deras ${dNamn}, 16+ hp.`, en: cb.level === 2 ? `2NT — stopper in their ${dNamnEn}, 12–15 HCP.` : `3NT — stopper in their ${dNamnEn}, 16+ HCP.` }, cb.level >= 3 ? 'avslut' : undefined)
+    if (cb.strain === tb.strain) return cb.level === 3 ? R('störd inverterad: utgångskrav', { sv: `3${SYMBOL[tb.strain]} i deras färg — utgångskrav: 16+ hp och 5+ ${mNamn}.`, en: `3${SYMBOL[tb.strain]} in their suit — game forcing: 16+ HCP and 5+ ${mNamnEn}.` }) : null
+    if (cb.strain === m) return cb.level === 3 ? R('störd inverterad: minimum', { sv: `3${SYMBOL[m]} — fem ${mNamn}, 12–15 hp, ingen stopp i ${dNamn}. Ej krav.`, en: `3${SYMBOL[m]} — five ${mNamnEn}, 12–15 HCP, no stopper in ${dNamnEn}. Non-forcing.` }) : null
     const order = ['C', 'D', 'H', 'S']
     const billigast = order.indexOf(cb.strain) > order.indexOf(tb.strain) ? 2 : 3
-    if (cb.level > billigast) return R('störd inverterad: kontrollhopp', `Hopp till ${cb.level}${SYMBOL[cb.strain]} — kontrollbud (kort ${NAME[cb.strain]}): 16+ hp och lång ${mNamn}, slamintresse. Sang ser inte ut som slutbudet.`)
-    return R('störd inverterad: ny färg', `${cb.level}${SYMBOL[cb.strain]} — naturlig fyrkortsfärg bredvid fem ${mNamn}, ingen stopp i ${dNamn}. Krav en rond.`)
+    if (cb.level > billigast) return R('störd inverterad: kontrollhopp', { sv: `Hopp till ${cb.level}${SYMBOL[cb.strain]} — kontrollbud (kort ${NAME[cb.strain]}): 16+ hp och lång ${mNamn}, slamintresse. Sang ser inte ut som slutbudet.`, en: `Jump to ${cb.level}${SYMBOL[cb.strain]} — control bid (short ${NAME_EN[cb.strain]}): 16+ HCP and long ${mNamnEn}, slam interest. Notrump doesn't look like the final contract.` })
+    return R('störd inverterad: ny färg', { sv: `${cb.level}${SYMBOL[cb.strain]} — naturlig fyrkortsfärg bredvid fem ${mNamn}, ingen stopp i ${dNamn}. Krav en rond.`, en: `${cb.level}${SYMBOL[cb.strain]} — natural four-card suit alongside five ${mNamnEn}, no stopper in ${dNamnEn}. Forcing one round.` })
   }
   // Efter öppnarens kontrollhopp: svararens kontrollbud / 5m, öppnarens 5m.
   const hoppCb = efter.length >= 2 ? parseBid(efter[0].bid) : null
@@ -578,14 +636,14 @@ function interpretInvertedContested(call: ResolvedCall, prior: ResolvedCall[]): 
     hoppCb.level > (['C', 'D', 'H', 'S'].indexOf(hoppCb.strain) > ['C', 'D', 'H', 'S'].indexOf(tb.strain) ? 2 : 3)
   if (varHopp && efter[1].bid === 'P' && cb) {
     if (efter.length === 2 && call.seat === PARTNER[open.seat]) {
-      if (cb.strain === m && cb.level === 5) return R('svar på kontrollhopp: ingen kontroll', `5${SYMBOL[m]} — ingen kontroll att visa efter partnerns kontrollhopp. Slutbud.`)
+      if (cb.strain === m && cb.level === 5) return R('svar på kontrollhopp: ingen kontroll', { sv: `5${SYMBOL[m]} — ingen kontroll att visa efter partnerns kontrollhopp. Slutbud.`, en: `5${SYMBOL[m]} — no control to show after partner's control jump. Sign-off.` })
       if (cb.strain !== 'NT' && cb.strain !== m && cb.strain !== hoppCb!.strain && (cb.level === 4 || (cb.level === 5 && ['C', 'D', 'H', 'S'].indexOf(cb.strain) < ['C', 'D', 'H', 'S'].indexOf(m)))) {
-        return R('svar på kontrollhopp: kontrollbud', `${cb.level}${SYMBOL[cb.strain]} — kontrollbud: ess, kung eller kortfärg i ${NAME[cb.strain]}. Svar på partnerns kontrollhopp, ${mNamn} är trumf.`)
+        return R('svar på kontrollhopp: kontrollbud', { sv: `${cb.level}${SYMBOL[cb.strain]} — kontrollbud: ess, kung eller kortfärg i ${NAME[cb.strain]}. Svar på partnerns kontrollhopp, ${mNamn} är trumf.`, en: `${cb.level}${SYMBOL[cb.strain]} — control bid: ace, king or shortness in ${NAME_EN[cb.strain]}. Answer to partner's control jump, ${mNamnEn} are trumps.` })
       }
       return null
     }
     if (efter.length === 4 && call.seat === open.seat && efter[3].bid === 'P' && cb.strain === m && cb.level === 5) {
-      return R('efter kontrollsvaret: stannar i utgång', `5${SYMBOL[m]} — en färg saknar kontroll, ingen slam. Slutbud.`)
+      return R('efter kontrollsvaret: stannar i utgång', { sv: `5${SYMBOL[m]} — en färg saknar kontroll, ingen slam. Slutbud.`, en: `5${SYMBOL[m]} — one suit lacks a control, no slam. Sign-off.` })
     }
     return null
   }
@@ -594,30 +652,33 @@ function interpretInvertedContested(call: ResolvedCall, prior: ResolvedCall[]): 
   const nyFärg = !!e0 && e0.strain !== 'NT' && e0.strain !== tb.strain && e0.strain !== m
     && e0.level === (['C', 'D', 'H', 'S'].indexOf(e0.strain) > ['C', 'D', 'H', 'S'].indexOf(tb.strain) ? 2 : 3)
   if (nyFärg && e0 && cb && efter.length === 2 && call.seat === PARTNER[open.seat] && efter[1].bid === 'P' && cb.strain === e0.strain) {
-    return R('störd inverterad: svararen stöder nya färgen', cb.level >= 4 && (cb.strain === 'H' || cb.strain === 'S')
+    return R('störd inverterad: svararen stöder nya färgen', { sv: cb.level >= 4 && (cb.strain === 'H' || cb.strain === 'S')
       ? `${cb.level}${SYMBOL[cb.strain]} — fyra kort i partnerns nya färg och 13+ hp: utgång.`
-      : `${cb.level}${SYMBOL[cb.strain]} — fyra kort i partnerns nya färg, 10–12 hp. Ej krav.`, cb.level >= 4 ? 'avslut' : undefined)
+      : `${cb.level}${SYMBOL[cb.strain]} — fyra kort i partnerns nya färg, 10–12 hp. Ej krav.`, en: cb.level >= 4 && (cb.strain === 'H' || cb.strain === 'S')
+      ? `${cb.level}${SYMBOL[cb.strain]} — four cards in partner's new suit and 13+ HCP: game.`
+      : `${cb.level}${SYMBOL[cb.strain]} — four cards in partner's new suit, 10–12 HCP. Non-forcing.` }, cb.level >= 4 ? 'avslut' : undefined)
   }
   // Svararen efter öppnarens pass/X eller nya färg (motståndaren passade).
   if (efter.length === 2 && call.seat === PARTNER[open.seat] && (efter[0].bid === 'P' || efter[0].bid === 'X' || nyFärg) && efter[1].bid === 'P') {
     if (!cb) return null
     const fråga = efter[0].bid === 'P' ? 'pass' : efter[0].bid === 'X' ? 'dubbling' : 'nya färg'
-    if (cb.strain === 'NT' && cb.level <= 3) return R('störd inverterad: svararen med stopp', cb.level === 2 ? `2 sang — svar på partnerns ${fråga}: stopp i ${dNamn}, 10–12 hp.` : `3 sang — svar på partnerns ${fråga}: stopp i ${dNamn}, 13+ hp.`, cb.level >= 3 ? 'avslut' : undefined)
-    if (cb.strain === tb.strain && cb.level === 3) return R('störd inverterad: svararen utan stopp (13+)', `3${SYMBOL[tb.strain]} i deras färg — svar på partnerns ${fråga}: ingen stopp i ${dNamn}, men 13+ hp. Utgångskrav.`)
-    if (cb.strain === m && cb.level === 3) return R('störd inverterad: svararen utan stopp (minimum)', `3${SYMBOL[m]} — svar på partnerns ${fråga}: ingen stopp i ${dNamn} och minimum (10–12). Ej krav.`)
+    const frågaEn = efter[0].bid === 'P' ? 'pass' : efter[0].bid === 'X' ? 'double' : 'new suit'
+    if (cb.strain === 'NT' && cb.level <= 3) return R('störd inverterad: svararen med stopp', { sv: cb.level === 2 ? `2 sang — svar på partnerns ${fråga}: stopp i ${dNamn}, 10–12 hp.` : `3 sang — svar på partnerns ${fråga}: stopp i ${dNamn}, 13+ hp.`, en: cb.level === 2 ? `2NT — answer to partner's ${frågaEn}: stopper in ${dNamnEn}, 10–12 HCP.` : `3NT — answer to partner's ${frågaEn}: stopper in ${dNamnEn}, 13+ HCP.` }, cb.level >= 3 ? 'avslut' : undefined)
+    if (cb.strain === tb.strain && cb.level === 3) return R('störd inverterad: svararen utan stopp (13+)', { sv: `3${SYMBOL[tb.strain]} i deras färg — svar på partnerns ${fråga}: ingen stopp i ${dNamn}, men 13+ hp. Utgångskrav.`, en: `3${SYMBOL[tb.strain]} in their suit — answer to partner's ${frågaEn}: no stopper in ${dNamnEn}, but 13+ HCP. Game forcing.` })
+    if (cb.strain === m && cb.level === 3) return R('störd inverterad: svararen utan stopp (minimum)', { sv: `3${SYMBOL[m]} — svar på partnerns ${fråga}: ingen stopp i ${dNamn} och minimum (10–12). Ej krav.`, en: `3${SYMBOL[m]} — answer to partner's ${frågaEn}: no stopper in ${dNamnEn} and a minimum (10–12). Non-forcing.` })
     return null
   }
   // Utgångskravet står: jag bjöd 3 i deras färg, partnern svarade 4m → 5m.
   if (call.bid === `5${m}` && efter.length >= 4) {
     const e = efter.length
     if (efter[e - 1].bid === 'P' && efter[e - 2].bid === `4${m}` && efter[e - 3].bid === 'P' && efter[e - 4].bid === `3${tb.strain}` && efter[e - 4].seat === call.seat) {
-      return R('störd inverterad: utgång efter utgångskravet', `5${SYMBOL[m]} — utgång: budet i deras färg var utgångskrav och partnerns 4${SYMBOL[m]} nekade stopp i ${dNamn}.`)
+      return R('störd inverterad: utgång efter utgångskravet', { sv: `5${SYMBOL[m]} — utgång: budet i deras färg var utgångskrav och partnerns 4${SYMBOL[m]} nekade stopp i ${dNamn}.`, en: `5${SYMBOL[m]} — game: the bid in their suit was game forcing and partner's 4${SYMBOL[m]} denied a stopper in ${dNamnEn}.` })
     }
   }
   // Öppnarens tredje tur efter svararens 2NT / 3m.
   if (efter.length === 4 && call.seat === open.seat && (efter[0].bid === 'P' || efter[0].bid === 'X') && efter[1].bid === 'P' && efter[3].bid === 'P' && (efter[2].bid === '2NT' || efter[2].bid === `3${m}`)) {
-    if (call.bid === '3NT' && efter[2].bid === '2NT') return R('störd inverterad: öppnaren höjer sangen', '3 sang — öppnaren höjer partnerns 2 sang till utgång.')
-    if (call.bid === 'P') return R('störd inverterad: öppnaren passar', efter[2].bid === '2NT' ? 'Pass — minimum mot partnerns 2 sang (10–12 med stopp).' : `Pass — 3${SYMBOL[m]} står: ingen stopp och inga extra värden.`)
+    if (call.bid === '3NT' && efter[2].bid === '2NT') return R('störd inverterad: öppnaren höjer sangen', { sv: '3 sang — öppnaren höjer partnerns 2 sang till utgång.', en: '3NT — opener raises partner\'s 2NT to game.' })
+    if (call.bid === 'P') return R('störd inverterad: öppnaren passar', { sv: efter[2].bid === '2NT' ? 'Pass — minimum mot partnerns 2 sang (10–12 med stopp).' : `Pass — 3${SYMBOL[m]} står: ingen stopp och inga extra värden.`, en: efter[2].bid === '2NT' ? 'Pass — minimum opposite partner\'s 2NT (10–12 with a stopper).' : `Pass — 3${SYMBOL[m]} stands: no stopper and no extra values.` })
   }
   return null
 }
@@ -642,18 +703,18 @@ function interpretStrong2cContested(call: ResolvedCall, prior: ResolvedCall[]): 
   if (call.seat === open.seat && ours.length === 1 && prior.filter((c) => c.seat === open.seat).length === 1) {
     if (prior.slice(prior.indexOf(last) + 1).some((c) => c.bid !== 'P')) return null
     if (call.bid === 'P') return null
-    if (call.bid === 'X') return R('stört 2♣: dubbling', `Dubbling — 2♣-öppnaren passar aldrig ut deras ${their}: stark hand utan lång färg och utan sang att bjuda. Tvingar partnern att bjuda sin längsta färg.`)
+    if (call.bid === 'X') return R('stört 2♣: dubbling', { sv: `Dubbling — 2♣-öppnaren passar aldrig ut deras ${their}: stark hand utan lång färg och utan sang att bjuda. Tvingar partnern att bjuda sin längsta färg.`, en: `Double — the 2♣ opener never passes out their ${their}: strong hand without a long suit and without a notrump bid available. Forces partner to bid the longest suit.` })
     const cb = parseBid(call.bid)
     if (!cb) return null
-    if (cb.strain === 'NT') return R('stört 2♣: sang', `${cb.level} sang — 2♣-öppnaren passar aldrig ut deras ${their}: stark jämn hand (22+) med stopp i ${NAME[tb.strain]}. Naturligt.`)
+    if (cb.strain === 'NT') return R('stört 2♣: sang', { sv: `${cb.level} sang — 2♣-öppnaren passar aldrig ut deras ${their}: stark jämn hand (22+) med stopp i ${NAME[tb.strain]}. Naturligt.`, en: `${cb.level}NT — the 2♣ opener never passes out their ${their}: strong balanced hand (22+) with a stopper in ${NAME_EN[tb.strain]}. Natural.` })
     if (cb.strain === tb.strain) return null
-    return R('stört 2♣: egen färg', `${cb.level}${SYMBOL[cb.strain]} — 2♣-öppnaren passar aldrig ut deras ${their}: naturligt, 5+ ${NAME[cb.strain]} i den starka handen.`)
+    return R('stört 2♣: egen färg', { sv: `${cb.level}${SYMBOL[cb.strain]} — 2♣-öppnaren passar aldrig ut deras ${their}: naturligt, 5+ ${NAME[cb.strain]} i den starka handen.`, en: `${cb.level}${SYMBOL[cb.strain]} — the 2♣ opener never passes out their ${their}: natural, 5+ ${NAME_EN[cb.strain]} in the strong hand.` })
   }
   // Svararens tvingade bud på öppnarens dubbling.
   if (call.seat === PARTNER[open.seat] && ours.length === 2 && ours[1].seat === open.seat && ours[1].bid === 'X' && !prior.some((c) => c.seat === call.seat && c.bid !== 'P')) {
     const cb = parseBid(call.bid)
     if (!cb || cb.strain === 'NT' || cb.strain === tb.strain) return null
-    return R('svar på 2♣-öppnarens dubbling', `${cb.level}${SYMBOL[cb.strain]} — tvingat svar på 2♣-öppnarens dubbling: längsta färgen, lovar ingenting (kan vara noll poäng).`)
+    return R('svar på 2♣-öppnarens dubbling', { sv: `${cb.level}${SYMBOL[cb.strain]} — tvingat svar på 2♣-öppnarens dubbling: längsta färgen, lovar ingenting (kan vara noll poäng).`, en: `${cb.level}${SYMBOL[cb.strain]} — forced answer to the 2♣ opener's double: longest suit, promises nothing (can be zero points).` })
   }
   return null
 }
@@ -676,16 +737,17 @@ function interpretAdvanceOver3LevelOvercall(call: ResolvedCall, prior: ResolvedC
   const cb = parseBid(call.bid)
   if (!cb || cb.strain === 'NT' && ours.length === 1) return null
   const tname = NAME[open.cb.strain]
+  const tnameEn = NAME_EN[open.cb.strain]
   if (ours.length === 1 && ours[0].seat === PARTNER[call.seat]) {
     if (cb.strain === 'NT' || cb.strain === ov.strain || cb.strain === open.cb.strain) return null
-    return R('advance 3-lägesinkliv: ny färg', `${cb.level}${SYMBOL[cb.strain]} — naturligt mot partnerns 3-lägesinkliv: ${cb.level >= 4 ? '6+' : '5+'} ${NAME[cb.strain]}, 12+ hp, avslag från partnerns ${NAME[ov.strain]} (högst 2 kort). Partnern bjuder 3NT med stopp i ${tname} eller utgång med 3-korts stöd.`)
+    return R('advance 3-lägesinkliv: ny färg', { sv: `${cb.level}${SYMBOL[cb.strain]} — naturligt mot partnerns 3-lägesinkliv: ${cb.level >= 4 ? '6+' : '5+'} ${NAME[cb.strain]}, 12+ hp, avslag från partnerns ${NAME[ov.strain]} (högst 2 kort). Partnern bjuder 3NT med stopp i ${tname} eller utgång med 3-korts stöd.`, en: `${cb.level}${SYMBOL[cb.strain]} — natural opposite partner's three-level overcall: ${cb.level >= 4 ? '6+' : '5+'} ${NAME_EN[cb.strain]}, 12+ HCP, a misfit for partner's ${NAME_EN[ov.strain]} (at most 2 cards). Partner bids 3NT with a stopper in ${tnameEn} or game with 3-card support.` })
   }
   if (ours.length === 2 && ours[0].seat === call.seat && ours[1].seat === PARTNER[call.seat]) {
     const adv = parseBid(ours[1].bid)
     if (!adv || adv.strain === 'NT' || adv.strain === ov.strain) return null
-    if (cb.strain === 'NT' && cb.level === 3) return R('advance 3-lägesinkliv: svar', `3 sang — stopp i deras ${tname} mot partnerns naturliga ${NAME[adv.strain]}; till spel.`)
-    if (cb.strain === adv.strain) return R('advance 3-lägesinkliv: svar', `${cb.level}${SYMBOL[cb.strain]} — 3+ stöd i partnerns ${NAME[adv.strain]}: utgång.`)
-    if (cb.strain === ov.strain) return R('advance 3-lägesinkliv: svar', `${cb.level}${SYMBOL[cb.strain]} — rebjuder egen färg (6+): inget stopp i ${tname}, inget stöd.`)
+    if (cb.strain === 'NT' && cb.level === 3) return R('advance 3-lägesinkliv: svar', { sv: `3 sang — stopp i deras ${tname} mot partnerns naturliga ${NAME[adv.strain]}; till spel.`, en: `3NT — stopper in their ${tnameEn} opposite partner's natural ${NAME_EN[adv.strain]}; to play.` })
+    if (cb.strain === adv.strain) return R('advance 3-lägesinkliv: svar', { sv: `${cb.level}${SYMBOL[cb.strain]} — 3+ stöd i partnerns ${NAME[adv.strain]}: utgång.`, en: `${cb.level}${SYMBOL[cb.strain]} — 3+ support for partner's ${NAME_EN[adv.strain]}: game.` })
+    if (cb.strain === ov.strain) return R('advance 3-lägesinkliv: svar', { sv: `${cb.level}${SYMBOL[cb.strain]} — rebjuder egen färg (6+): inget stopp i ${tname}, inget stöd.`, en: `${cb.level}${SYMBOL[cb.strain]} — rebids own suit (6+): no stopper in ${tnameEn}, no support.` })
   }
   return null
 }
@@ -710,16 +772,18 @@ function interpretOurWeakTwoContested(call: ResolvedCall, prior: ResolvedCall[])
   if (ours.some((c) => parseBid(c.bid)?.strain === ov.strain)) return null // cue-sekvens → cue-grenen
   const responder = PARTNER[open.seat]
   const wname = NAME[open.cb.strain]
+  const wnameEn = NAME_EN[open.cb.strain]
   const tname = NAME[ov.strain]
+  const tnameEn = NAME_EN[ov.strain]
   const unbid = ['S', 'H', 'D', 'C'].filter((s) => s !== open.cb.strain && s !== ov.strain)
   if (call.bid === 'X') {
     if (call.seat === responder && ov.level >= 3 && prior[prior.length - 1].seat !== call.seat) {
-      return { text: `Dubbling av deras ${ov.level}${SYMBOL[ov.strain]} — STRAFF: trumfstack i ${tname} och styrka efter partnerns svaga tvåa (dubbling på 3-läget är straff). Partnern får passa.`, confidence: 'trolig', rule: 'straffdubbling', forcing: 'ej-krav' }
+      return T({ text: { sv: `Dubbling av deras ${ov.level}${SYMBOL[ov.strain]} — STRAFF: trumfstack i ${tname} och styrka efter partnerns svaga tvåa (dubbling på 3-läget är straff). Partnern får passa.`, en: `Double of their ${ov.level}${SYMBOL[ov.strain]} — PENALTY: trump stack in ${tnameEn} and strength after partner's weak two (a double at the three level is penalty). Partner may pass.` }, confidence: 'trolig', rule: 'straffdubbling', forcing: 'ej-krav' })
     }
     // Deras 2-lägesinkliv (ägarbeslut 2026-09-25): upplysning — de två objudna
     // färgerna lika långa (minst 4-4), förnekar partnerns färg helt.
     if (call.seat === responder && ov.level === 2 && ours.length === 1 && !prior.some((c) => c.seat === call.seat && c.bid === 'P' && prior.indexOf(c) > prior.indexOf(theirs[0]))) {
-      return R('negativ dubbling', `Upplysningsdubbling — ${NAME[unbid[0]]} och ${NAME[unbid[1]]} lika långa (minst 4-4), högst 1 kort i partnerns ${wname}, 10+ hp; partnern bjuder sin längsta av dem. Krav.`)
+      return R('negativ dubbling', { sv: `Upplysningsdubbling — ${NAME[unbid[0]]} och ${NAME[unbid[1]]} lika långa (minst 4-4), högst 1 kort i partnerns ${wname}, 10+ hp; partnern bjuder sin längsta av dem. Krav.`, en: `Takeout double — ${NAME_EN[unbid[0]]} and ${NAME_EN[unbid[1]]} of equal length (at least 4-4), at most 1 card in partner's ${wnameEn}, 10+ HCP; partner bids the longer of them. Forcing.` })
     }
     return null
   }
@@ -728,17 +792,17 @@ function interpretOurWeakTwoContested(call: ResolvedCall, prior: ResolvedCall[])
   // Öppnarens svar på partnerns upplysningsdubbling: längsta objudna färgen.
   const lastOurs = [...prior].reverse().find((c) => SIDE[c.seat] === SIDE[call.seat] && c.bid !== 'P')
   if (call.seat === open.seat && ours.length === 1 && lastOurs?.bid === 'X' && unbid.includes(cb.strain)) {
-    return R('svar på negativ dubbling', `${cb.level}${SYMBOL[cb.strain]} — svar på partnerns upplysningsdubbling: min längsta av ${NAME[unbid[0]]}/${NAME[unbid[1]]}. Ej krav.`)
+    return R('svar på negativ dubbling', { sv: `${cb.level}${SYMBOL[cb.strain]} — svar på partnerns upplysningsdubbling: min längsta av ${NAME[unbid[0]]}/${NAME[unbid[1]]}. Ej krav.`, en: `${cb.level}${SYMBOL[cb.strain]} — answer to partner's takeout double: my longer of ${NAME_EN[unbid[0]]}/${NAME_EN[unbid[1]]}. Non-forcing.` })
   }
   if (call.seat === responder && ours.length === 1) {
     if (cb.strain === ov.strain) return null // cue = stark höjning (cue-grenen)
     if (cb.strain === open.cb.strain && cb.level === 3) {
-      return { text: `3${SYMBOL[cb.strain]} — tävlande höjning över deras inkliv: 2 kort i partnerns ${wname} med värden (10+), eller 3+ som spärr. Ej krav.`, confidence: 'trolig', rule: 'konkurrenshöjning', forcing: 'ej-krav' }
+      return T({ text: { sv: `3${SYMBOL[cb.strain]} — tävlande höjning över deras inkliv: 2 kort i partnerns ${wname} med värden (10+), eller 3+ som spärr. Ej krav.`, en: `3${SYMBOL[cb.strain]} — competitive raise over their overcall: 2 cards in partner's ${wnameEn} with values (10+), or 3+ as a preempt. Non-forcing.` }, confidence: 'trolig', rule: 'konkurrenshöjning', forcing: 'ej-krav' })
     }
-    if (cb.level === 2 && cb.strain === 'NT') return R('Ogust', `2 sang — Ogust, systems on över deras inkliv: konstgjord fråga om styrka och färgkvalitet (svar 3♣ = min/dålig, 3♦ = min/bra, 3♥ = max/dålig, 3♠ = max/bra, 3NT = max/utmärkt). Krav. Säger inget om sang.`)
-    if (cb.level === 3 && cb.strain === 'NT') return R('3NT till spel', `3 sang — till spel: 18+ hp med stopp i deras ${tname}.`)
+    if (cb.level === 2 && cb.strain === 'NT') return R('Ogust', { sv: `2 sang — Ogust, systems on över deras inkliv: konstgjord fråga om styrka och färgkvalitet (svar 3♣ = min/dålig, 3♦ = min/bra, 3♥ = max/dålig, 3♠ = max/bra, 3NT = max/utmärkt). Krav. Säger inget om sang.`, en: `2NT — Ogust, systems on over their overcall: artificial ask about strength and suit quality (answers 3♣ = min/poor, 3♦ = min/good, 3♥ = max/poor, 3♠ = max/good, 3NT = max/excellent). Forcing. Says nothing about notrump.` })
+    if (cb.level === 3 && cb.strain === 'NT') return R('3NT till spel', { sv: `3 sang — till spel: 18+ hp med stopp i deras ${tname}.`, en: `3NT — to play: 18+ HCP with a stopper in their ${tnameEn}.` })
     if (cb.strain !== 'NT' && cb.strain !== open.cb.strain && cb.level <= 3) {
-      return R('ny färg (krav)', `${cb.level}${SYMBOL[cb.strain]} — naturligt: 5+ ${NAME[cb.strain]}, 12+ hp, förnekar 2-korts stöd i partnerns ${wname} (högst 1 kort). Krav 1 rond.`)
+      return R('ny färg (krav)', { sv: `${cb.level}${SYMBOL[cb.strain]} — naturligt: 5+ ${NAME[cb.strain]}, 12+ hp, förnekar 2-korts stöd i partnerns ${wname} (högst 1 kort). Krav 1 rond.`, en: `${cb.level}${SYMBOL[cb.strain]} — natural: 5+ ${NAME_EN[cb.strain]}, 12+ HCP, denies 2-card support for partner's ${wnameEn} (at most 1 card). Forcing one round.` })
     }
     return null
   }
@@ -750,7 +814,7 @@ function interpretOurWeakTwoContested(call: ResolvedCall, prior: ResolvedCall[])
   const u = undisturbed(call.seat, virtual)
   if (!u || u.bids.length < 2) return null
   const m = afterWeakTwo(call.seat, cb, u)
-  return m ? { ...m, text: `${m.text} (systems on över deras inkliv.)` } : null
+  return m ? medText(m, (text, sprak) => sprak === 'sv' ? `${text} (systems on över deras inkliv.)` : `${text} (systems on over their overcall.)`) : null
 }
 
 function deriveUndisturbed(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation {
@@ -759,7 +823,7 @@ function deriveUndisturbed(call: ResolvedCall, prior: ResolvedCall[]): CallInter
   if (call.bid === 'XX') return interpretRedouble(call.seat, prior)
 
   const cb = parseBid(call.bid)
-  if (!cb) return { text: 'Bud utan känd betydelse.', confidence: 'gissning' }
+  if (!cb) return T({ text: { sv: 'Bud utan känd betydelse.', en: 'Bid with no known meaning.' }, confidence: 'gissning' })
   return interpretContractBid(call.seat, cb, prior)
 }
 
@@ -775,6 +839,16 @@ const NAME: Record<string, string> = {
   S: 'spader',
   NT: 'sang',
 }
+/** Engelska motsvarigheterna (färgnamn med gemener i löptext). */
+const NAME_EN: Record<string, string> = {
+  C: 'clubs',
+  D: 'diamonds',
+  H: 'hearts',
+  S: 'spades',
+  NT: 'notrump',
+}
+/** Singular ("a fifth club"). */
+const NAME1_EN: Record<string, string> = { C: 'club', D: 'diamond', H: 'heart', S: 'spade' }
 
 const CONTRACT_BID = /^([1-7])(C|D|H|S|NT)$/
 
@@ -882,6 +956,11 @@ function michaelsPhrase(openerStrain: string): string {
   const suits = michaelsSuits(openerStrain)
   const bada = suits[0] === 'H' && suits[1] === 'S'
   return bada ? `båda högfärgerna (${NAME[suits[0]]} och ${NAME[suits[1]]})` : `${NAME[suits[0]]} och ${NAME[suits[1]]} (de två högsta objudna färgerna)`
+}
+function michaelsPhraseEn(openerStrain: string): string {
+  const suits = michaelsSuits(openerStrain)
+  const bada = suits[0] === 'H' && suits[1] === 'S'
+  return bada ? `both majors (${NAME_EN[suits[0]]} and ${NAME_EN[suits[1]]})` : `${NAME_EN[suits[0]]} and ${NAME_EN[suits[1]]} (the two highest unbid suits)`
 }
 
 /**
@@ -1064,7 +1143,8 @@ function rkcSequence(
   // Ett 4NT i Gerber-dialogen (svaret "3 ess" eller stoppet) är ingen essfråga —
   // miljonsvepet: 2NT–4♣–4NT–5♣ (kungfrågan) lästes som ett RKC-svar.
   if (fyraSang.rule?.startsWith('Gerber')) return null
-  const named = RKC_TRUMP_I_TEXT.exec(fyraSang.text)
+  // Läses ur den SVENSKA källtexten (byter aldrig språk) — samma beteende på alla språk.
+  const named = RKC_TRUMP_I_TEXT.exec(svenskTolkningstext(fyraSang))
   const trump = named ? STRAIN_OF_NAME[named[1]] : (agreedSuit(asker, before) ?? askTrumpFallback(asker, before))
   if (!trump) return null
   const after = prior.slice(askIdx + 1).filter((c) => parseBid(c.bid))
@@ -1219,10 +1299,16 @@ function interpretContractBid(seat: Seat, cb: ParsedBid, prior: ResolvedCall[]):
     raw.forcing !== 'slamintresse' &&
     twoOverOneGameForce(seat, prior)
   ) {
-    const note = /utgångskrav/i.test(raw.text)
-      ? ''
-      : ' Utgångskravet från 2-över-1 gäller — ingen av er får passa under utgång.'
-    return { ...raw, text: raw.text + note, forcing: 'utgangskrav' }
+    // "Säger texten redan det?" läses ur den SVENSKA källtexten — samma beteende på alla språk.
+    const sägerDet = /utgångskrav/i.test(svenskTolkningstext(raw))
+    return medText(raw, (text, sprak) => {
+      const note = sägerDet
+        ? ''
+        : sprak === 'sv'
+          ? ' Utgångskravet från 2-över-1 gäller — ingen av er får passa under utgång.'
+          : ' The 2/1 game force applies — neither of you may pass below game.'
+      return text + note
+    }, { forcing: 'utgangskrav' })
   }
   return raw
 }
@@ -1230,6 +1316,7 @@ function interpretContractBid(seat: Seat, cb: ParsedBid, prior: ResolvedCall[]):
 function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[]): CallInterpretation {
   const sym = SYMBOL[cb.strain]
   const name = NAME[cb.strain]
+  const nameEn = NAME_EN[cb.strain]
   const competitive = opponentsHaveBid(seat, prior)
   const partnerSuits = suitsShown(PARTNER[seat], prior)
   const ownSuits = suitsShown(seat, prior)
@@ -1240,27 +1327,28 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
   if (!opening(prior)) {
     if (cb.strain === 'NT') {
       // 3NT = Gambling (§3.1, 2026-09-14): solid lågfärg, inte en balanserad hand.
-      if (cb.level === 3) return R('Gambling 3NT', `Öppningsbud 3 sang — Gambling: solid 7+ lågfärg (AKQ i topp), inget ess eller kung vid sidan om, ingen renons. Partnern passar med håll i sidofärgerna, annars 4♣ = pass eller rätta.`)
+      if (cb.level === 3) return R('Gambling 3NT', { sv: `Öppningsbud 3 sang — Gambling: solid 7+ lågfärg (AKQ i topp), inget ess eller kung vid sidan om, ingen renons. Partnern passar med håll i sidofärgerna, annars 4♣ = pass eller rätta.`, en: `Opening bid 3NT — Gambling: solid 7+ minor (AKQ on top), no ace or king outside, no void. Partner passes with stoppers in the side suits, otherwise 4♣ = pass or correct.` })
       const range = cb.level === 1 ? '15–17 hp' : '20–21 hp'
-      return R(cb.level === 1 ? '1NT' : '2NT', `Öppningsbud ${cb.level} sang — balanserad hand, ${range}.`)
+      const rangeEn = cb.level === 1 ? '15–17 HCP' : '20–21 HCP'
+      return R(cb.level === 1 ? '1NT' : '2NT', { sv: `Öppningsbud ${cb.level} sang — balanserad hand, ${range}.`, en: `Opening bid ${cb.level}NT — balanced hand, ${rangeEn}.` })
     }
     if (cb.level === 1) {
       const major = cb.strain === 'H' || cb.strain === 'S'
-      return R(major ? '5-korts högfärg' : 'minor-regeln', `Öppningsbud 1${sym} — visar en öppningshand (${major ? "11+" : "12+"} hp) med ${major ? '5+' : '3+'} ${name}.`)
+      return R(major ? '5-korts högfärg' : 'minor-regeln', { sv: `Öppningsbud 1${sym} — visar en öppningshand (${major ? "11+" : "12+"} hp) med ${major ? '5+' : '3+'} ${name}.`, en: `Opening bid 1${sym} — shows an opening hand (${major ? "11+" : "12+"} HCP) with ${major ? '5+' : '3+'} ${nameEn}.` })
     }
     if (cb.level === 2 && cb.strain === 'C') {
-      return R('stark 2♣', `Öppningsbud 2♣ — stark, konstgjord öppning (22+ hp eller ~8½+ spelstick), krav. Säger inget om klöver.`)
+      return R('stark 2♣', { sv: `Öppningsbud 2♣ — stark, konstgjord öppning (22+ hp eller ~8½+ spelstick), krav. Säger inget om klöver.`, en: `Opening bid 2♣ — strong, artificial opening (22+ HCP or ~8½+ playing tricks), forcing. Says nothing about clubs.` })
     }
     if (cb.level === 2) {
-      return R('svag tvåa', `Öppningsbud 2${sym} — svag tvåöppning: 6–11 hp med en 6-korts ${name}.`)
+      return R('svag tvåa', { sv: `Öppningsbud 2${sym} — svag tvåöppning: 6–11 hp med en 6-korts ${name}.`, en: `Opening bid 2${sym} — weak two: 6–11 HCP with a 6-card ${nameEn} suit.` })
     }
     if (cb.level === 3) {
-      return R('spärr', `Öppningsbud 3${sym} — spärröppning: svag hand (under öppningsstyrka) med 7-korts ${name}.`)
+      return R('spärr', { sv: `Öppningsbud 3${sym} — spärröppning: svag hand (under öppningsstyrka) med 7-korts ${name}.`, en: `Opening bid 3${sym} — preemptive opening: weak hand (below opening strength) with a 7-card ${nameEn} suit.` })
     }
     if (cb.level === 4 && (cb.strain === 'H' || cb.strain === 'S')) {
-      return R('spärr', `Öppningsbud 4${sym} — spärr till utgång: svag hand med lång ${name} (8+ kort, ~7+ spelstick).`)
+      return R('spärr', { sv: `Öppningsbud 4${sym} — spärr till utgång: svag hand med lång ${name} (8+ kort, ~7+ spelstick).`, en: `Opening bid 4${sym} — preempt to game: weak hand with long ${nameEn} (8+ cards, ~7+ playing tricks).` })
     }
-    return R('spärr', `Öppningsbud ${cb.level}${sym} — spärröppning: svag hand med mycket lång ${name} (8+ kort).`)
+    return R('spärr', { sv: `Öppningsbud ${cb.level}${sym} — spärröppning: svag hand med mycket lång ${name} (8+ kort).`, en: `Opening bid ${cb.level}${sym} — preemptive opening: weak hand with very long ${nameEn} (8+ cards).` })
   }
 
   // Essfrågesekvensen (1430 RKC, §6.1) — felrapport #60: svaret 5♣ lästes som
@@ -1273,8 +1361,12 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
         C: '1 eller 4 nyckelkort', D: '0 eller 3 nyckelkort',
         H: '2 (eller 5) nyckelkort utan trumfdam', S: '2 (eller 5) nyckelkort med trumfdam',
       }
+      const stepEn: Record<string, string> = {
+        C: '1 or 4 keycards', D: '0 or 3 keycards',
+        H: '2 (or 5) keycards without the trump queen', S: '2 (or 5) keycards with the trump queen',
+      }
       if (step[cb.strain]) {
-        return R('1430 RKC', `5${sym} — svar på essfrågan: ${step[cb.strain]} (1430 RKC, ${NAME[rkc.trump]} som trumf). Säger inget om ${name}.`)
+        return R('1430 RKC', { sv: `5${sym} — svar på essfrågan: ${step[cb.strain]} (1430 RKC, ${NAME[rkc.trump]} som trumf). Säger inget om ${name}.`, en: `5${sym} — answer to the ace ask: ${stepEn[cb.strain]} (1430 RKC, ${NAME_EN[rkc.trump]} as trumps). Says nothing about ${nameEn}.` })
       }
     }
     // Trumfdam-frågan och dess svar (§6.1) — felrapport #95: frågan 5♦ och
@@ -1283,35 +1375,36 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
     if (ask && rkc.bidsAfter === 1 && seat === rkc.asker && same(cb, ask.level, ask.strain)) {
       return R(
         'trumfdam-fråga',
-        `5${sym} — trumfdam-fråga: har du damen i ${NAME[rkc.trump]}? Svar: 5${tsym} = nej · 5 sang = ja, utan sidokung · annan färg = ja, plus kungen i den färgen. Säger inget om ${name}.`,
+        { sv: `5${sym} — trumfdam-fråga: har du damen i ${NAME[rkc.trump]}? Svar: 5${tsym} = nej · 5 sang = ja, utan sidokung · annan färg = ja, plus kungen i den färgen. Säger inget om ${name}.`, en: `5${sym} — trump queen ask: do you have the queen of ${NAME_EN[rkc.trump]}? Answers: 5${tsym} = no · 5NT = yes, no side king · other suit = yes, plus the king of that suit. Says nothing about ${nameEn}.` },
       )
     }
     if (rkc.queenAsk && rkc.bidsAfter === 2 && seat === PARTNER[rkc.asker] && cb.level <= 6) {
-      if (same(cb, 5, rkc.trump)) return R('trumfdam: nej', `5${tsym} — svar på trumfdam-frågan: ingen trumfdam (tillbaka till trumf).`)
-      if (same(cb, 5, 'NT')) return R('trumfdam: ja, ingen sidokung', `5 sang — svar på trumfdam-frågan: trumfdam, men ingen sidokung att visa. Säger inget om sang.`)
+      if (same(cb, 5, rkc.trump)) return R('trumfdam: nej', { sv: `5${tsym} — svar på trumfdam-frågan: ingen trumfdam (tillbaka till trumf).`, en: `5${tsym} — answer to the trump queen ask: no trump queen (back to trumps).` })
+      if (same(cb, 5, 'NT')) return R('trumfdam: ja, ingen sidokung', { sv: `5 sang — svar på trumfdam-frågan: trumfdam, men ingen sidokung att visa. Säger inget om sang.`, en: `5NT — answer to the trump queen ask: trump queen, but no side king to show. Says nothing about notrump.` })
       if (cb.strain !== 'NT' && (cb.level === 5 || rankAbove(rkc.trump, cb.strain))) {
-        return R('trumfdam: ja + kung', `${cb.level}${sym} — svar på trumfdam-frågan: trumfdam och kungen i ${name}.`)
+        return R('trumfdam: ja + kung', { sv: `${cb.level}${sym} — svar på trumfdam-frågan: trumfdam och kungen i ${name}.`, en: `${cb.level}${sym} — answer to the trump queen ask: trump queen and the king of ${nameEn}.` })
       }
     }
     if (rkc.queenAnswer && rkc.bidsAfter === 3 && seat === rkc.asker && same(cb, 6, rkc.trump) && rkc.queenAnswer.strain !== rkc.trump) {
-      return R('slamavslut', `6${tsym} — lillslam: trumfdamen visad.`)
+      return R('slamavslut', { sv: `6${tsym} — lillslam: trumfdamen visad.`, en: `6${tsym} — small slam: the trump queen was shown.` })
     }
     if (rkc.answer && !rkc.signoff && seat === rkc.asker && cb.strain === rkc.trump) {
       if (cb.level === 5) {
         return R(
           'RKC: stopp',
-          `5${tsym} — stopp efter essfrågan: räknat lågt saknas två nyckelkort. ` +
-            `Partnern passar med det låga antalet i sitt svar och bjuder 6${tsym} med det höga.`,
+          { sv: `5${tsym} — stopp efter essfrågan: räknat lågt saknas två nyckelkort. ` +
+            `Partnern passar med det låga antalet i sitt svar och bjuder 6${tsym} med det höga.`, en: `5${tsym} — sign-off after the ace ask: counting low, two keycards are missing. ` +
+            `Partner passes with the low count in the answer and bids 6${tsym} with the high count.` },
           'avslut',
         )
       }
       if (cb.level === 6) {
-        return R('slamavslut', `6${tsym} — lillslam: nyckelkortssvaret räckte (högst ett nyckelkort saknas).`)
+        return R('slamavslut', { sv: `6${tsym} — lillslam: nyckelkortssvaret räckte (högst ett nyckelkort saknas).`, en: `6${tsym} — small slam: the keycard answer was enough (at most one keycard missing).` })
       }
     }
     if (rkc.answer && rkc.signoff && seat === PARTNER[rkc.asker] && cb.level === 6 && cb.strain === rkc.trump) {
       const high = rkc.answer.strain === 'C' ? '4' : rkc.answer.strain === 'D' ? '3' : '5'
-      return R('RKC: rättelse', `6${tsym} — rättelse över stoppbudet: svaret 5${SYMBOL[rkc.answer.strain]} var tvetydigt och jag har det höga antalet (${high} nyckelkort).`)
+      return R('RKC: rättelse', { sv: `6${tsym} — rättelse över stoppbudet: svaret 5${SYMBOL[rkc.answer.strain]} var tvetydigt och jag har det höga antalet (${high} nyckelkort).`, en: `6${tsym} — correction over the sign-off: the 5${SYMBOL[rkc.answer.strain]} answer was ambiguous and I have the high count (${high} keycards).` })
     }
   }
 
@@ -1320,24 +1413,27 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
   const exc = cb.level >= 5 ? exclusionSequence(prior) : null
   if (exc) {
     const tname = NAME[exc.trump]
+    const tnameEn = NAME_EN[exc.trump]
     const [ask, answer] = exc.rest
     if (!ask && seat === exc.responder && cb.level === 5 && cb.strain !== 'NT' && cb.strain !== exc.trump) {
       return R(
         'Exclusion',
-        `5${sym} — Exclusion: renons i ${name}, frågar efter nyckelkort med ${tname} som trumf — esset i ${name} räknas inte. ` +
-          `Partnern svarar i steg: 1:a = 1/4 nyckelkort, 2:a = 0/3, 3:e = 2 utan trumfdam, 4:e = 2 med. Säger inget om längd i ${name}.`,
+        { sv: `5${sym} — Exclusion: renons i ${name}, frågar efter nyckelkort med ${tname} som trumf — esset i ${name} räknas inte. ` +
+          `Partnern svarar i steg: 1:a = 1/4 nyckelkort, 2:a = 0/3, 3:e = 2 utan trumfdam, 4:e = 2 med. Säger inget om längd i ${name}.`, en: `5${sym} — Exclusion: void in ${nameEn}, asks for keycards with ${tnameEn} as trumps — the ace of ${nameEn} doesn't count. ` +
+          `Partner answers in steps: 1st = 1/4 keycards, 2nd = 0/3, 3rd = 2 without the trump queen, 4th = 2 with. Says nothing about length in ${nameEn}.` },
       )
     }
     const frågad = !!ask && ask.level === 5 && ask.strain !== 'NT' && ask.strain !== exc.trump
     if (frågad && !answer && seat === exc.opener) {
       const step = bidRank(cb) - bidRank(ask)
       const steg = ['1 eller 4 nyckelkort', '0 eller 3 nyckelkort', '2 nyckelkort utan trumfdam', '2 nyckelkort med trumfdam'][step - 1]
+      const stegEn = ['1 or 4 keycards', '0 or 3 keycards', '2 keycards without the trump queen', '2 keycards with the trump queen'][step - 1]
       if (steg) {
-        return R('Exclusion', `${B(cb)} — svar på Exclusion (steg ${step}): ${steg}, esset i ${NAME[ask.strain]} borträknat (${tname} som trumf). Säger inget om ${name}.`)
+        return R('Exclusion', { sv: `${B(cb)} — svar på Exclusion (steg ${step}): ${steg}, esset i ${NAME[ask.strain]} borträknat (${tname} som trumf). Säger inget om ${name}.`, en: `${BE(cb)} — answer to Exclusion (step ${step}): ${stegEn}, the ace of ${NAME_EN[ask.strain]} excluded (${tnameEn} as trumps). Says nothing about ${nameEn}.` })
       }
     }
     if (frågad && answer && exc.rest.length === 2 && seat === exc.responder && same(cb, 5, exc.trump)) {
-      return R('Exclusion: stopp', `5${SYMBOL[exc.trump]} — stopp efter Exclusion-svaret: två nyckelkort saknas.`)
+      return R('Exclusion: stopp', { sv: `5${SYMBOL[exc.trump]} — stopp efter Exclusion-svaret: två nyckelkort saknas.`, en: `5${SYMBOL[exc.trump]} — sign-off after the Exclusion answer: two keycards are missing.` })
     }
   }
 
@@ -1345,23 +1441,24 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
   // felrapport #59: lästes som Stayman / "minst 4 kort, krav 1 rond").
   if (!competitive && openerNewSuitAfter1NTResponse(seat, cb, prior)) {
     const minLen = cb.strain === 'H' ? '4+' : '3+ (oftast 4+)'
-    return {
+    const minLenEn = cb.strain === 'H' ? '4+' : '3+ (usually 4+)'
+    return T({
       rule: 'rebid: ny färg',
-      text: `2${sym} — återbud i ny färg efter partnerns 1 sang: naturligt, ${minLen} ${name}, minimum (~12–15 hp). Partnern får passa.`,
+      text: { sv: `2${sym} — återbud i ny färg efter partnerns 1 sang: naturligt, ${minLen} ${name}, minimum (~12–15 hp). Partnern får passa.`, en: `2${sym} — rebid in a new suit after partner's 1NT: natural, ${minLenEn} ${nameEn}, minimum (~12–15 HCP). Partner may pass.` },
       confidence: 'trolig',
       forcing: 'ej-krav',
-    }
+    })
   }
 
   // Svararens ny färg efter eget 1NT-svar (1M–1NT–2x–2y, §5.1; felrapport #59).
   // Regelnamnet är motorns (`responderSecondBid`) — öppnarens tredje bud dispatchar på det.
   if (!competitive && responderNewSuitAfter1NT(seat, cb, prior)) {
-    return {
+    return T({
       rule: 'ny färg efter 1NT',
-      text: `2${sym} — egen färg efter 1 sang-svaret: naturligt, 5+ ${name} (oftast 6), svag hand utan stöd för partnern. Partnern får passa.`,
+      text: { sv: `2${sym} — egen färg efter 1 sang-svaret: naturligt, 5+ ${name} (oftast 6), svag hand utan stöd för partnern. Partnern får passa.`, en: `2${sym} — own suit after the 1NT response: natural, 5+ ${nameEn} (usually 6), weak hand without support for partner. Partner may pass.` },
       confidence: 'trolig',
       forcing: 'ej-krav',
-    }
+    })
   }
 
   // Systems on efter vårt 2NT-inkliv över deras svaga tvåa/spärr (live-prov
@@ -1381,7 +1478,7 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
     const open = opening(prior)!
     const oppS = opponentSuits(seat, prior)
     if (open.cb.level === 1 && oppS.size === 1 && cb.strain === open.cb.strain) {
-      return R('Michaels', `Michaels cue-bud (${cb.level}${sym}) — tvåfärgshand: ${michaelsPhrase(open.cb.strain)}, oftast 5–5.`)
+      return R('Michaels', { sv: `Michaels cue-bud (${cb.level}${sym}) — tvåfärgshand: ${michaelsPhrase(open.cb.strain)}, oftast 5–5.`, en: `Michaels cuebid (${cb.level}${sym}) — two-suiter: ${michaelsPhraseEn(open.cb.strain)}, usually 5–5.` })
     }
     // SENT cue (felrapport #80): motståndarna har visat två färger eller mer —
     // Michaels finns bara direkt över öppningen. Cuet är konstgjort: styrka och
@@ -1393,11 +1490,17 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
         : unbid.length === 1
           ? `styrka och den objudna färgen ${NAME[unbid[0]]}`
           : 'styrka utan klar egen färg (frågar efter stopp för sang)'
-    return {
-      text: `Cue-bud i motståndarnas ${name} (${cb.level}${sym}) — konstgjort (de har visat ${oppS.size} färger, så ingen tvåfärgscue över öppningen): ${vis}. Krav — partnern beskriver sin hand.`,
+    const visEn =
+      unbid.length === 2
+        ? `a two-suiter in the unbid suits ${NAME_EN[unbid[0]]} and ${NAME_EN[unbid[1]]} (usually 5-5)`
+        : unbid.length === 1
+          ? `strength and the unbid suit ${NAME_EN[unbid[0]]}`
+          : 'strength without a clear suit of its own (asks for a stopper for notrump)'
+    return T({
+      text: { sv: `Cue-bud i motståndarnas ${name} (${cb.level}${sym}) — konstgjort (de har visat ${oppS.size} färger, så ingen tvåfärgscue över öppningen): ${vis}. Krav — partnern beskriver sin hand.`, en: `Cuebid in the opponents' ${nameEn} (${cb.level}${sym}) — artificial (they have shown ${oppS.size} suits, so no two-suited cuebid over the opening): ${visEn}. Forcing — partner describes the hand.` },
       confidence: 'trolig',
       forcing: 'krav-1-rond',
-    }
+    })
   }
 
   // Systems on över partnerns naturliga 1NT (öppning ELLER inkliv): på 2-läget
@@ -1408,16 +1511,18 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
     if (cb.strain === 'C') {
       return R(
         'Stayman',
-        `2♣ — Stayman: frågar efter partnerns 4-korts högfärg (svar 2♦ = ingen, ` +
-          `2♥/2♠ = den högfärgen). Säger inget om klöver.`,
+        { sv: `2♣ — Stayman: frågar efter partnerns 4-korts högfärg (svar 2♦ = ingen, ` +
+          `2♥/2♠ = den högfärgen). Säger inget om klöver.`, en: `2♣ — Stayman: asks for partner's 4-card major (answers 2♦ = none, ` +
+          `2♥/2♠ = that major). Says nothing about clubs.` },
       )
     }
     if (cb.strain === 'D' || cb.strain === 'H') {
       const target = cb.strain === 'D' ? 'hjärter' : 'spader'
-      return R('Jacoby-transfer', `2${sym} — Jacoby-transfer: visar 5+ ${target}, partnern bjuder ${target} (säger inget om ${name}).`)
+      const targetEn = cb.strain === 'D' ? 'hearts' : 'spades'
+      return R('Jacoby-transfer', { sv: `2${sym} — Jacoby-transfer: visar 5+ ${target}, partnern bjuder ${target} (säger inget om ${name}).`, en: `2${sym} — Jacoby transfer: shows 5+ ${targetEn}, partner bids ${targetEn} (says nothing about ${nameEn}).` })
     }
     if (cb.strain === 'S') {
-      return R('Minor Suit Stayman', `2♠ — Minor Suit Stayman: 5-4+ i lågfärgerna utan högfärg, utgångs-/slamintresse (säger inget om spader).`)
+      return R('Minor Suit Stayman', { sv: `2♠ — Minor Suit Stayman: 5-4+ i lågfärgerna utan högfärg, utgångs-/slamintresse (säger inget om spader).`, en: `2♠ — Minor Suit Stayman: 5-4+ in the minors without a major, game/slam interest (says nothing about spades).` })
     }
   }
 
@@ -1427,21 +1532,21 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
   const conv = partnerNTConventionToAnswer(seat, prior)
   if (conv === 'C' && cb.level === 2) {
     if (cb.strain === 'D') {
-      return R('Stayman-svar', `2♦ — svar på Stayman: ingen 4-korts högfärg. Säger inget om ruter.`)
+      return R('Stayman-svar', { sv: `2♦ — svar på Stayman: ingen 4-korts högfärg. Säger inget om ruter.`, en: `2♦ — answer to Stayman: no 4-card major. Says nothing about diamonds.` })
     }
     if (cb.strain === 'H') {
-      return R('Stayman-svar', `2♥ — svar på Stayman: 4 hjärter (kan ha 4 spader också).`)
+      return R('Stayman-svar', { sv: `2♥ — svar på Stayman: 4 hjärter (kan ha 4 spader också).`, en: `2♥ — answer to Stayman: 4 hearts (may also have 4 spades).` })
     }
     if (cb.strain === 'S') {
-      return R('Stayman-svar', `2♠ — svar på Stayman: 4 spader, förnekar 4 hjärter.`)
+      return R('Stayman-svar', { sv: `2♠ — svar på Stayman: 4 spader, förnekar 4 hjärter.`, en: `2♠ — answer to Stayman: 4 spades, denies 4 hearts.` })
     }
   }
   if ((conv === 'D' && cb.strain === 'H') || (conv === 'H' && cb.strain === 'S')) {
     if (cb.level === 2) {
-      return R('fullföljd transfer', `2${sym} — fullföljer partnerns Jacoby-transfer (partnern visade 5+ ${name}). Säger inget om egen längd i ${name}.`)
+      return R('fullföljd transfer', { sv: `2${sym} — fullföljer partnerns Jacoby-transfer (partnern visade 5+ ${name}). Säger inget om egen längd i ${name}.`, en: `2${sym} — completes partner's Jacoby transfer (partner showed 5+ ${nameEn}). Says nothing about own length in ${nameEn}.` })
     }
     if (cb.level === 3) {
-      return R('superaccept', `3${sym} — superaccept av transfern: 4-korts ${name} och maximum, inbjuder utgång.`, 'inbjudan')
+      return R('superaccept', { sv: `3${sym} — superaccept av transfern: 4-korts ${name} och maximum, inbjuder utgång.`, en: `3${sym} — super-accept of the transfer: 4-card ${nameEn} support and a maximum, invites game.` }, 'inbjudan')
     }
   }
 
@@ -1456,42 +1561,42 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
     // Steg 1 – svararens bud direkt efter 2NT (tre kontraktsbud före).
     if (n === 3 && seat === twoNT.responder) {
       if (cb.level === 3 && cb.strain === 'C') {
-        return R('2NT-checkback', `3♣ — checkback efter partnerns 2NT-återbud (18–19 balanserad): frågar efter en dold 4-korts ${NAME[otherMajor]} eller 3-korts stöd i din ${NAME[twoNT.responderMajor]} (5+). Konstgjort — säger inget om klöver.`)
+        return R('2NT-checkback', { sv: `3♣ — checkback efter partnerns 2NT-återbud (18–19 balanserad): frågar efter en dold 4-korts ${NAME[otherMajor]} eller 3-korts stöd i din ${NAME[twoNT.responderMajor]} (5+). Konstgjort — säger inget om klöver.`, en: `3♣ — checkback after partner's 2NT rebid (18–19 balanced): asks for a hidden 4-card ${NAME_EN[otherMajor]} suit or 3-card support for your ${NAME_EN[twoNT.responderMajor]} (5+). Artificial — says nothing about clubs.` })
       }
       if (cb.level === 3 && cb.strain === twoNT.responderMajor) {
-        return R('2NT-återbud (5-3-jakt)', `3${sym} — visar en 5-korts ${name} och söker partnerns dolda 3-korts stöd (5-3-fit). Partnern höjer 4${sym} med stöd, annars 3NT.`)
+        return R('2NT-återbud (5-3-jakt)', { sv: `3${sym} — visar en 5-korts ${name} och söker partnerns dolda 3-korts stöd (5-3-fit). Partnern höjer 4${sym} med stöd, annars 3NT.`, en: `3${sym} — shows a 5-card ${nameEn} suit and looks for partner's hidden 3-card support (5-3 fit). Partner raises to 4${sym} with support, otherwise 3NT.` })
       }
       if (cb.level === 3 && cb.strain === 'NT') {
-        return R('3NT till spel', `3NT — till spel mittemot 18–19 balanserad; ingen högfärgsfit att jaga.`)
+        return R('3NT till spel', { sv: `3NT — till spel mittemot 18–19 balanserad; ingen högfärgsfit att jaga.`, en: `3NT — to play opposite 18–19 balanced; no major fit to look for.` })
       }
     }
 
     // Steg 2 – öppnarens svar på 3♣-checkbacken (sista budet före = 3♣).
     if (n === 4 && seat === twoNT.opener && last.level === 3 && last.strain === 'C') {
       if (cb.level === 3 && cb.strain === otherMajor) {
-        return R('svar på 2NT-checkback', `3${sym} — svar på checkbacken: visar din dolda 4-korts ${name} (4-4-fit).`)
+        return R('svar på 2NT-checkback', { sv: `3${sym} — svar på checkbacken: visar din dolda 4-korts ${name} (4-4-fit).`, en: `3${sym} — answer to the checkback: shows your hidden 4-card ${nameEn} suit (4-4 fit).` })
       }
       if (cb.level === 3 && cb.strain === twoNT.responderMajor) {
-        return R('svar på 2NT-checkback', `3${sym} — svar på checkbacken: 3-korts stöd i partnerns ${name} (5-3-fit).`)
+        return R('svar på 2NT-checkback', { sv: `3${sym} — svar på checkbacken: 3-korts stöd i partnerns ${name} (5-3-fit).`, en: `3${sym} — answer to the checkback: 3-card support for partner's ${nameEn} (5-3 fit).` })
       }
       if (cb.level === 3 && cb.strain === 'NT') {
-        return R('svar på 2NT-checkback', `3NT — svar på checkbacken: varken dold 4-korts ${NAME[otherMajor]} eller 3-stöd i ${NAME[twoNT.responderMajor]}.`, 'avslut')
+        return R('svar på 2NT-checkback', { sv: `3NT — svar på checkbacken: varken dold 4-korts ${NAME[otherMajor]} eller 3-stöd i ${NAME[twoNT.responderMajor]}.`, en: `3NT — answer to the checkback: neither a hidden 4-card ${NAME_EN[otherMajor]} suit nor 3-card support for ${NAME_EN[twoNT.responderMajor]}.` }, 'avslut')
       }
     }
 
     // Steg 2b – öppnarens svar på svararens direkta 3M (5-3-jakt).
     if (n === 4 && seat === twoNT.opener && last.level === 3 && last.strain === twoNT.responderMajor) {
       if (cb.level === 4 && cb.strain === twoNT.responderMajor) {
-        return R('svar på 2NT-återbud (5-3-jakt)', `4${sym} — höjer partnerns 5-korts ${name} med 3-korts stöd (5-3-fit, till spel).`)
+        return R('svar på 2NT-återbud (5-3-jakt)', { sv: `4${sym} — höjer partnerns 5-korts ${name} med 3-korts stöd (5-3-fit, till spel).`, en: `4${sym} — raises partner's 5-card ${nameEn} with 3-card support (5-3 fit, to play).` })
       }
       if (cb.level === 3 && cb.strain === 'NT') {
-        return R('svar på 2NT-återbud (5-3-jakt)', `3NT — bara 2-korts ${NAME[twoNT.responderMajor]}, ingen 5-3-fit → till spel i sang.`)
+        return R('svar på 2NT-återbud (5-3-jakt)', { sv: `3NT — bara 2-korts ${NAME[twoNT.responderMajor]}, ingen 5-3-fit → till spel i sang.`, en: `3NT — only 2-card ${NAME_EN[twoNT.responderMajor]}, no 5-3 fit → to play in notrump.` })
       }
     }
 
     // Steg 3 – svararen placerar den hittade högfärgsfiten (4♥/4♠).
     if (n === 5 && seat === twoNT.responder && cb.level === 4 && cb.strain !== 'NT') {
-      return R('placering efter 2NT-checkback', `Utgång 4${sym} — placerar den högfärgsfit checkbacken hittade.`)
+      return R('placering efter 2NT-checkback', { sv: `Utgång 4${sym} — placerar den högfärgsfit checkbacken hittade.`, en: `Game 4${sym} — places the contract in the major fit the checkback found.` })
     }
   }
 
@@ -1512,24 +1617,24 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
     const last = lastContract(prior)!
     const minLevel = last.cb.level + (rankAbove(cb.strain, last.cb.strain) ? 0 : 1)
     if (isGameLevel(cb)) {
-      return {
-        text: `Svar på partnerns negativa dubbling — utgång i ${name} (${cb.level}${sym}): partnern visade 4+ ${name}, du har fit och utgångsvärden.`,
+      return T({
+        text: { sv: `Svar på partnerns negativa dubbling — utgång i ${name} (${cb.level}${sym}): partnern visade 4+ ${name}, du har fit och utgångsvärden.`, en: `Answer to partner's negative double — game in ${nameEn} (${cb.level}${sym}): partner showed 4+ ${nameEn}, you have a fit and game values.` },
         confidence: 'trolig',
         forcing: 'avslut',
-      }
+      })
     }
     if (cb.level > minLevel) {
-      return {
-        text: `Svar på partnerns negativa dubbling — hoppet till ${cb.level}${sym} är INBJUDANDE: partnern visade 4+ ${name}, du har fit och extra styrka (~16+).`,
+      return T({
+        text: { sv: `Svar på partnerns negativa dubbling — hoppet till ${cb.level}${sym} är INBJUDANDE: partnern visade 4+ ${name}, du har fit och extra styrka (~16+).`, en: `Answer to partner's negative double — the jump to ${cb.level}${sym} is INVITATIONAL: partner showed 4+ ${nameEn}, you have a fit and extra strength (~16+).` },
         confidence: 'trolig',
         forcing: 'inbjudan',
-      }
+      })
     }
-    return {
-      text: `Svar på partnerns negativa dubbling — ${cb.level}${sym} väljer ${name} (partnern visade 4+ kort) med minimihand.`,
+    return T({
+      text: { sv: `Svar på partnerns negativa dubbling — ${cb.level}${sym} väljer ${name} (partnern visade 4+ kort) med minimihand.`, en: `Answer to partner's negative double — ${cb.level}${sym} chooses ${nameEn} (partner showed 4+ cards) with a minimum hand.` },
       confidence: 'trolig',
       forcing: 'ej-krav',
-    }
+    })
   }
 
   // Med en ETABLERAD 8-korts högfärgsfit är trumf redan bestämd. Ett nytt
@@ -1545,7 +1650,7 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
     cb.level === 4 &&
     bidRank(cb) < bidRank({ level: 4, strain: majorFit })
   ) {
-    return R('cue-bid', `Kontrollbud (${cb.level}${sym}) — ${NAME[majorFit]} är redan trumf (8-korts fit), så ${cb.level}${sym} visar kontroll (ess, kung-dam, singel eller renons — motståndarna kan inte ta två raka stick) i ${name} och slamintresse. Partnern cue:ar tillbaka en egen kontroll eller stannar i 4${SYMBOL[majorFit]}.`)
+    return R('cue-bid', { sv: `Kontrollbud (${cb.level}${sym}) — ${NAME[majorFit]} är redan trumf (8-korts fit), så ${cb.level}${sym} visar kontroll (ess, kung-dam, singel eller renons — motståndarna kan inte ta två raka stick) i ${name} och slamintresse. Partnern cue:ar tillbaka en egen kontroll eller stannar i 4${SYMBOL[majorFit]}.`, en: `Control bid (${cb.level}${sym}) — ${NAME_EN[majorFit]} are already trumps (8-card fit), so ${cb.level}${sym} shows a control (ace, king-queen, singleton or void — the opponents can't take two quick tricks) in ${nameEn} and slam interest. Partner cuebids a control back or stops in 4${SYMBOL[majorFit]}.` })
   }
 
   // Inklivarens utgångsförsök efter advancerns ENKLA höjning, och advancerns
@@ -1554,63 +1659,64 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
   const tryCtx = overcallerAfterRaiseContext(seat, prior)
   if (tryCtx) {
     const M = tryCtx.major
-    if (cb.strain === M && cb.level === 3) return R('inklivarens utgångsinvit', `${cb.level}${sym} — utgångsinvit: 16–17 hp utan 4-korts sidofärg mittemot din höjning (6–9). Partnern bjuder 4${SYMBOL[M]} med 8–9, passar med 6–7.`)
-    if (cb.strain === M && cb.level === 4) return R('inklivaren till utgång', `${cb.level}${sym} — 18+ totalpoäng mittemot din höjning (6–9). Till spel.`)
+    if (cb.strain === M && cb.level === 3) return R('inklivarens utgångsinvit', { sv: `${cb.level}${sym} — utgångsinvit: 16–17 hp utan 4-korts sidofärg mittemot din höjning (6–9). Partnern bjuder 4${SYMBOL[M]} med 8–9, passar med 6–7.`, en: `${cb.level}${sym} — game invitation: 16–17 HCP without a 4-card side suit opposite your raise (6–9). Partner bids 4${SYMBOL[M]} with 8–9, passes with 6–7.` })
+    if (cb.strain === M && cb.level === 4) return R('inklivaren till utgång', { sv: `${cb.level}${sym} — 18+ totalpoäng mittemot din höjning (6–9). Till spel.`, en: `${cb.level}${sym} — 18+ total points opposite your raise (6–9). To play.` })
     if (cb.strain !== 'NT' && cb.strain !== M && !tryCtx.theirs.has(cb.strain) && bidRank(cb) < bidRank({ level: 3, strain: M })) {
-      return R('inklivarens utgångsförsök (ny färg)', `${cb.level}${sym} — utgångsförsök: 16+ hp, 5+ ${NAME[M]} och 4 ${name}. Ej krav: partnern bjuder 3${SYMBOL[M]} med minimum (6–7) och 4${SYMBOL[M]} med maximum (8–9).`)
+      return R('inklivarens utgångsförsök (ny färg)', { sv: `${cb.level}${sym} — utgångsförsök: 16+ hp, 5+ ${NAME[M]} och 4 ${name}. Ej krav: partnern bjuder 3${SYMBOL[M]} med minimum (6–7) och 4${SYMBOL[M]} med maximum (8–9).`, en: `${cb.level}${sym} — game try: 16+ HCP, 5+ ${NAME_EN[M]} and 4 ${nameEn}. Non-forcing: partner bids 3${SYMBOL[M]} with a minimum (6–7) and 4${SYMBOL[M]} with a maximum (8–9).` })
     }
   }
   const ansCtx = advancerAnswersTryContext(seat, prior)
   if (ansCtx && cb.strain === ansCtx.major) {
-    if (cb.level === 3) return R('advancern avböjer utgångsförsöket', `${cb.level}${sym} — avböjer partnerns utgångsförsök: minimum (6–7) för höjningen. Avslut.`)
-    if (cb.level === 4) return R('advancern accepterar utgångsförsöket', `${cb.level}${sym} — accepterar partnerns ${ansCtx.invite ? 'utgångsinvit' : 'utgångsförsök'}: maximum (8–9) för höjningen. Till spel.`)
+    if (cb.level === 3) return R('advancern avböjer utgångsförsöket', { sv: `${cb.level}${sym} — avböjer partnerns utgångsförsök: minimum (6–7) för höjningen. Avslut.`, en: `${cb.level}${sym} — declines partner's game try: minimum (6–7) for the raise. Sign-off.` })
+    if (cb.level === 4) return R('advancern accepterar utgångsförsöket', { sv: `${cb.level}${sym} — accepterar partnerns ${ansCtx.invite ? 'utgångsinvit' : 'utgångsförsök'}: maximum (8–9) för höjningen. Till spel.`, en: `${cb.level}${sym} — accepts partner's ${ansCtx.invite ? 'game invitation' : 'game try'}: maximum (8–9) for the raise. To play.` })
   }
 
   // Stöd/höjning i partnerns visade färg.
   if (cb.strain !== 'NT' && partnerSuits.has(cb.strain)) {
     const comp = competitive ? ' Samtidigt tar du budet vidare i konkurrensen.' : ''
+    const compEn = competitive ? ' At the same time you push the bidding on in the competition.' : ''
     if (isGameLevel(cb)) {
-      return {
-        text: `Utgångsbud i ${name} (${cb.level}${sym}) — du stöder partnerns ${name} och höjer till utgång.${comp}`,
+      return T({
+        text: { sv: `Utgångsbud i ${name} (${cb.level}${sym}) — du stöder partnerns ${name} och höjer till utgång.${comp}`, en: `Game bid in ${nameEn} (${cb.level}${sym}) — you support partner's ${nameEn} and raise to game.${compEn}` },
         confidence: 'trolig',
         forcing: 'avslut',
-      }
+      })
     }
     if (isJumpRaise(cb, PARTNER[seat], prior)) {
       // En hopphöjning i konkurrens är preemptiv (lagen om totala stick, ej krav)
       // om jag INTE är öppnaren; öppnarens hopphöjning är ett utgångsförsök. (Familj 9.)
       if (opponentsInterfered(seat, prior) && !iAmOpener(seat, prior)) {
-        return {
-          text: `Höjning i ${name} (${cb.level}${sym}) — konkurrenshöjning med hopp: fördelningsstöd som tar upp budgivningen (lagen om totala stick), inte en styrkeinbjudan.${comp}`,
+        return T({
+          text: { sv: `Höjning i ${name} (${cb.level}${sym}) — konkurrenshöjning med hopp: fördelningsstöd som tar upp budgivningen (lagen om totala stick), inte en styrkeinbjudan.${comp}`, en: `Raise in ${nameEn} (${cb.level}${sym}) — competitive jump raise: distributional support that takes up bidding space (Law of Total Tricks), not a strength invitation.${compEn}` },
           confidence: 'trolig',
           forcing: 'ej-krav',
-        }
+        })
       }
-      return {
-        text: `Inbjudande höjning i ${name} (${cb.level}${sym}) — bra stöd men begränsad styrka. Partnern kan stanna eller gå vidare mot utgång (och slam med kontrollbud).${comp}`,
+      return T({
+        text: { sv: `Inbjudande höjning i ${name} (${cb.level}${sym}) — bra stöd men begränsad styrka. Partnern kan stanna eller gå vidare mot utgång (och slam med kontrollbud).${comp}`, en: `Invitational raise in ${nameEn} (${cb.level}${sym}) — good support but limited strength. Partner can stop or go on toward game (and slam with control bids).${compEn}` },
         confidence: 'trolig',
         forcing: 'inbjudan',
-      }
+      })
     }
     // Har JAG dubblat (upplysning) och höjer nu partnerns svarsfärg = jag har
     // mer än ett minimum → inbjudande (dubblaren höjer). (Familj 9.)
     if (iDoubledFirst(seat, prior) && opponentsInterfered(seat, prior)) {
       const open = opening(prior)
       if (open && SIDE[open.seat] !== SIDE[seat]) {
-        return {
-          text: `Dubblaren höjer partnerns ${name} (${cb.level}${sym}) — inbjudande: du dubblade och höjer nu, alltså extra styrka utöver ett minimum.`,
+        return T({
+          text: { sv: `Dubblaren höjer partnerns ${name} (${cb.level}${sym}) — inbjudande: du dubblade och höjer nu, alltså extra styrka utöver ett minimum.`, en: `The doubler raises partner's ${nameEn} (${cb.level}${sym}) — invitational: you doubled and now raise, so extra strength beyond a minimum.` },
           confidence: 'trolig',
           forcing: 'inbjudan',
-        }
+        })
       }
     }
     // En enkel höjning i konkurrens (även efter en dubbling) är ej krav; en
     // höjning av partnerns SPÄRR är ett avslut (lagen om totala stick). (Familj 9.)
-    return {
-      text: `Höjning i ${name} (${cb.level}${sym}) — du har stöd för partnerns färg.${comp}`,
+    return T({
+      text: { sv: `Höjning i ${name} (${cb.level}${sym}) — du har stöd för partnerns färg.${comp}`, en: `Raise in ${nameEn} (${cb.level}${sym}) — you have support for partner's suit.${compEn}` },
       confidence: 'trolig',
       forcing: raisesPartnerPreempt(seat, cb, prior) ? 'avslut' : opponentsInterfered(seat, prior) ? 'ej-krav' : undefined,
-    }
+    })
   }
 
   // Hål D steg 2 (2026-09-30, §7.8 c): buden EFTER partnerns cue-höjning av vår
@@ -1641,7 +1747,11 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
   if (cb.strain !== 'NT' && !ownSuits.has(cb.strain) && isCueOfOpponentSuit(seat, cb.strain, prior)) {
     const partnerSuit = [...partnerSuits][0]
     const where = partnerSuit ? ` av partnerns ${NAME[partnerSuit]}` : ''
-    const text = `Cue-bud i motståndarnas ${name} (${cb.level}${sym}) — stark höjning${where} (minst limithöjning, krav). Partnern kan stanna eller gå vidare mot slam med kontrollbud.`
+    const whereEn = partnerSuit ? ` of partner's ${NAME_EN[partnerSuit]}` : ''
+    const text: Flersprak = {
+      sv: `Cue-bud i motståndarnas ${name} (${cb.level}${sym}) — stark höjning${where} (minst limithöjning, krav). Partnern kan stanna eller gå vidare mot slam med kontrollbud.`,
+      en: `Cuebid in the opponents' ${nameEn} (${cb.level}${sym}) — strong raise${whereEn} (at least a limit raise, forcing). Partner can stop or go on toward slam with control bids.`,
+    }
     const iDoubled = prior.some((c) => c.seat === seat && c.bid === 'X')
     if (!iAmOpener(seat, prior) && !iDoubled) return R('cue (limithöjning+)', text)
     // Öppnarens/dubblarens cue är ett utgångskrav i konkurrens (alertpliktigt cue).
@@ -1658,11 +1768,11 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
   // Rebjuden egen färg. I konkurrens: svararens fria rebud visar extra
   // (inbjudan); öppnarens/inklivarens rebud är minimum (ej krav). (Familj 9.)
   if (cb.strain !== 'NT' && ownSuits.has(cb.strain)) {
-    return {
-      text: `Rebjuder ${name} (${cb.level}${sym}) — visar extra längd i färgen (oftast 6+ kort).`,
+    return T({
+      text: { sv: `Rebjuder ${name} (${cb.level}${sym}) — visar extra längd i färgen (oftast 6+ kort).`, en: `Rebids ${nameEn} (${cb.level}${sym}) — shows extra length in the suit (usually 6+ cards).` },
       confidence: 'trolig',
       forcing: opponentsInterfered(seat, prior) ? (freeResponder(seat, prior) && !iAmOpener(seat, prior) ? 'inbjudan' : 'ej-krav') : undefined,
-    }
+    })
   }
 
   // Sangbud.
@@ -1677,8 +1787,9 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
       if (trump) {
         return R(
           '1430 RKC',
-          `4 sang — essfråga (1430 RKC) med ${NAME[trump]} som trumf. ` +
-            `Partnern svarar i steg: 5♣ = 1/4 nyckelkort, 5♦ = 0/3, 5♥ = 2 utan trumfdam, 5♠ = 2 med.`,
+          { sv: `4 sang — essfråga (1430 RKC) med ${NAME[trump]} som trumf. ` +
+            `Partnern svarar i steg: 5♣ = 1/4 nyckelkort, 5♦ = 0/3, 5♥ = 2 utan trumfdam, 5♠ = 2 med.`, en: `4NT — ace ask (1430 RKC) with ${NAME_EN[trump]} as trumps. ` +
+            `Partner answers in steps: 5♣ = 1/4 keycards, 5♦ = 0/3, 5♥ = 2 without the trump queen, 5♠ = 2 with.` },
         )
       }
     }
@@ -1686,6 +1797,11 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
       ? opponentSuits(seat, prior).size >= 2
         ? ' (lovar stopp i motståndarnas färger)'
         : ' (lovar stopp i motståndarnas färg)'
+      : ''
+    const stoppEn = competitive
+      ? opponentSuits(seat, prior).size >= 2
+        ? " (promises stoppers in the opponents' suits)"
+        : " (promises a stopper in the opponents' suit)"
       : ''
     // 2NT-KONVENTIONER i konkurrens (familj 9), lästa ur sitsen:
     const nt2 = interpretCompetitive2NT(seat, cb, prior)
@@ -1697,17 +1813,20 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
     if (cb.level === 1 && !ownSideHasBid(seat, prior)) {
       const open = opening(prior)!
       const theirSuit = open.cb.strain !== 'NT' ? NAME[open.cb.strain] : 'motståndarnas färg'
+      const theirSuitEn = open.cb.strain !== 'NT' ? NAME_EN[open.cb.strain] : "the opponents' suit"
       const balancing = inBalancingSeat(prior)
       const range = balancing ? '11–14 hp' : '15–18 hp'
+      const rangeEn = balancing ? '11–14 HCP' : '15–18 HCP'
       const kind = balancing ? '1NT-inkliv i balansering (återöppning)' : '1NT-inkliv'
-      return {
-        text: `1 sang — ${kind}: ${range}, balanserad med stopp i ${theirSuit} (kör 1NT-systemet).`,
+      const kindEn = balancing ? '1NT overcall in the balancing seat (reopening)' : '1NT overcall'
+      return T({
+        text: { sv: `1 sang — ${kind}: ${range}, balanserad med stopp i ${theirSuit} (kör 1NT-systemet).`, en: `1NT — ${kindEn}: ${rangeEn}, balanced with a stopper in ${theirSuitEn} (runs the 1NT system).` },
         confidence: 'trolig',
         forcing: 'ej-krav',
-      }
+      })
     }
     if (cb.level >= 3) {
-      return { text: `${cb.level} sang — till spel, balanserad hand${stopp}.`, confidence: 'trolig', forcing: 'avslut' }
+      return T({ text: { sv: `${cb.level} sang — till spel, balanserad hand${stopp}.`, en: `${cb.level}NT — to play, balanced hand${stoppEn}.` }, confidence: 'trolig', forcing: 'avslut' })
     }
     // Öppnarens EGET sangåterbud efter att ha öppnat i FÄRG beskriver styrka/form
     // (budsystem.md §5.2), inte en svag hand: 1NT = balanserad minimihand
@@ -1718,43 +1837,44 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
     // ingen hoppstyrka utan "balanserad utan extra form" — och hela auktionen
     // är utgångskrav, så partnern får aldrig passa.
     if (cb.level === 2 && open && open.seat === seat && open.cb.strain !== 'NT' && twoOverOneGameForce(seat, prior)) {
-      return {
-        text: `Återbud 2 sang efter partnerns 2-över-1 — balanserad hand utan extra form (~12–15 hp). Utgångskravet gäller: partnern får inte passa.`,
+      return T({
+        text: { sv: `Återbud 2 sang efter partnerns 2-över-1 — balanserad hand utan extra form (~12–15 hp). Utgångskravet gäller: partnern får inte passa.`, en: `2NT rebid after partner's 2/1 — balanced hand without extra shape (~12–15 HCP). The game force applies: partner may not pass.` },
         confidence: 'trolig',
         forcing: 'utgangskrav',
-      }
+      })
     }
     if (open && open.seat === seat && open.cb.strain !== 'NT') {
       if (cb.level === 1) {
-        return {
-          text: `Återbud 1 sang — balanserad minimihand (~12–14 hp; 15–17 hade öppnat 1 sang)${stopp}.`,
+        return T({
+          text: { sv: `Återbud 1 sang — balanserad minimihand (~12–14 hp; 15–17 hade öppnat 1 sang)${stopp}.`, en: `1NT rebid — balanced minimum hand (~12–14 HCP; with 15–17 I would have opened 1NT)${stoppEn}.` },
           confidence: 'trolig',
           forcing: competitive ? 'ej-krav' : undefined,
-        }
+        })
       }
       // 2NT-återbud: uncontested hopp = 18–19 hp (inbjuder utgång); i konkurrens
       // är öppnarens 2NT ett naturligt återbud (ej krav). (Familj 9.)
-      return {
-        text: `Återbud 2 sang — stark balanserad hand (~18–19 hp), inbjuder utgång${stopp}.`,
+      return T({
+        text: { sv: `Återbud 2 sang — stark balanserad hand (~18–19 hp), inbjuder utgång${stopp}.`, en: `2NT rebid — strong balanced hand (~18–19 HCP), invites game${stoppEn}.` },
         confidence: 'trolig',
         forcing: competitive ? 'ej-krav' : 'inbjudan',
-      }
+      })
     }
     // Övriga sangbud (svararens/advancerns): begränsat svar, inte en spärr. I
     // konkurrens är svaret/advancen naturligt och ej krav (familj 9).
     const range = cb.level === 1 ? '6–11 hp, balanserad, saknar stöd och bättre bud' : 'inbjudande balanserad hand (~11–12 hp)'
+    const rangeEn = cb.level === 1 ? '6–11 HCP, balanced, no support and no better bid' : 'invitational balanced hand (~11–12 HCP)'
     const otherForcing = competitive ? 'ej-krav' : cb.level === 2 ? 'inbjudan' : undefined
-    return { text: `${cb.level} sang — ${range}${stopp}.`, confidence: 'trolig', forcing: otherForcing }
+    return T({ text: { sv: `${cb.level} sang — ${range}${stopp}.`, en: `${cb.level}NT — ${rangeEn}${stoppEn}.` }, confidence: 'trolig', forcing: otherForcing })
   }
 
   // 2-ÖVER-1 (§4.2, felrapport #58): svararens FÖRSTA bud, en ny LÄGRE färg
   // på 2-läget över partnerns 1-färgsöppning, ostört och opassad = utgångskrav.
   if (isTwoOverOneResponse(seat, cb, prior)) {
-    return {
-      text: `${cb.level}${sym} — 2-över-1: naturligt, 4+ (oftast 5+) ${name} och 12+ hp. Utgångskrav — ingen av er får passa under utgång.`,
+    return T({
+      text: { sv: `${cb.level}${sym} — 2-över-1: naturligt, 4+ (oftast 5+) ${name} och 12+ hp. Utgångskrav — ingen av er får passa under utgång.`, en: `${cb.level}${sym} — 2/1: natural, 4+ (usually 5+) ${nameEn} and 12+ HCP. Game forcing — neither of you may pass below game.` },
       confidence: 'trolig',
       forcing: 'utgangskrav',
-    }
+    })
   }
 
   // Ny färg med hopp. Ett HOPPINKLIV (motståndarna öppnade, vår sida gör sin
@@ -1769,25 +1889,26 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
       // På utgångsnivå (felrapport #80): lång färg, till spel eller offring — inte
       // det svaga 2-/3-lägeshoppet på ~7–10 hp.
       if (cb.level >= 4) {
-        return {
-          text: `Spärrinkliv på utgångsnivå i ${name} (${cb.level}${sym}) — lång färg (7+ kort), till spel eller som offring; styrkan ligger i formen, inte i honnörspoängen. Ej krav.`,
+        return T({
+          text: { sv: `Spärrinkliv på utgångsnivå i ${name} (${cb.level}${sym}) — lång färg (7+ kort), till spel eller som offring; styrkan ligger i formen, inte i honnörspoängen. Ej krav.`, en: `Preemptive overcall at game level in ${nameEn} (${cb.level}${sym}) — long suit (7+ cards), to make or as a sacrifice; the strength lies in the shape, not the high-card points. Non-forcing.` },
           confidence: 'trolig',
           forcing: 'ej-krav',
-        }
+        })
       }
-      return {
-        text: `Hoppinkliv i ${name} (${cb.level}${sym}) — spärrartat inkliv: lång färg (6+ kort, gärna 7) med begränsad styrka (~7–10 hp). Ej krav.`,
+      return T({
+        text: { sv: `Hoppinkliv i ${name} (${cb.level}${sym}) — spärrartat inkliv: lång färg (6+ kort, gärna 7) med begränsad styrka (~7–10 hp). Ej krav.`, en: `Jump overcall in ${nameEn} (${cb.level}${sym}) — preemptive overcall: long suit (6+ cards, preferably 7) with limited strength (~7–10 HCP). Non-forcing.` },
         confidence: 'trolig',
         forcing: 'ej-krav',
-      }
+      })
     }
     const partnerSuit = [...partnerSuits][0]
     const short = partnerSuit ? `, ofta kort i partnerns ${NAME[partnerSuit]}` : ''
-    return {
-      text: `Hoppbud i ${name} (${cb.level}${sym}) — lång färg (6+ kort, gärna 7) med begränsad styrka (~7–10 hp)${short}; inbjuder till utgång i ${name}.`,
+    const shortEn = partnerSuit ? `, often short in partner's ${NAME_EN[partnerSuit]}` : ''
+    return T({
+      text: { sv: `Hoppbud i ${name} (${cb.level}${sym}) — lång färg (6+ kort, gärna 7) med begränsad styrka (~7–10 hp)${short}; inbjuder till utgång i ${name}.`, en: `Jump bid in ${nameEn} (${cb.level}${sym}) — long suit (6+ cards, preferably 7) with limited strength (~7–10 HCP)${shortEn}; invites game in ${nameEn}.` },
       confidence: 'trolig',
       forcing: 'inbjudan',
-    }
+    })
   }
   // INKLIV utan hopp (felrapport #80): motståndarna öppnade och vår sida gör sin
   // FÖRSTA aktion i en ny färg (inte deras). Direkt eller i balansering = enkelt
@@ -1799,11 +1920,11 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
     if (open && SIDE[open.seat] !== SIDE[seat] && !ownSideActed(seat, prior) && !isCueOfOpponentSuit(seat, cb.strain, prior)) {
       const oppS = opponentSuits(seat, prior)
       if (oppS.size >= 2 || cb.level >= 4) {
-        return {
-          text: `Inkliv i ${name} (${cb.level}${sym}) sent i motståndarnas budgivning — lång färg (6+ kort), spelstyrka snarare än poäng; kan vara en offring. Ej krav.`,
+        return T({
+          text: { sv: `Inkliv i ${name} (${cb.level}${sym}) sent i motståndarnas budgivning — lång färg (6+ kort), spelstyrka snarare än poäng; kan vara en offring. Ej krav.`, en: `Overcall in ${nameEn} (${cb.level}${sym}) late in the opponents' auction — long suit (6+ cards), playing strength rather than points; may be a sacrifice. Non-forcing.` },
           confidence: 'trolig',
           forcing: 'ej-krav',
-        }
+        })
       }
       const bal = inBalancingSeat(prior)
       const range =
@@ -1812,12 +1933,19 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
           : cb.level === 2
             ? bal ? '7–16 hp (i balansering, "lånad kung")' : '10–16 hp'
             : '~11–16 hp'
+      const rangeEn =
+        cb.level === 1
+          ? bal ? '5–16 HCP (in the balancing seat, "borrowed king")' : '8–16 HCP'
+          : cb.level === 2
+            ? bal ? '7–16 HCP (in the balancing seat, "borrowed king")' : '10–16 HCP'
+            : '~11–16 HCP'
       const langd = cb.level === 1 ? '5+' : '5+ (oftast 6)'
-      return {
-        text: `Inkliv i ${name} (${cb.level}${sym}) — naturligt: bra ${langd} ${name}, ${range}. Färgkvalitet går före poäng. Ej krav.`,
+      const langdEn = cb.level === 1 ? '5+' : '5+ (usually 6)'
+      return T({
+        text: { sv: `Inkliv i ${name} (${cb.level}${sym}) — naturligt: bra ${langd} ${name}, ${range}. Färgkvalitet går före poäng. Ej krav.`, en: `Overcall in ${nameEn} (${cb.level}${sym}) — natural: good ${langdEn} ${nameEn}, ${rangeEn}. Suit quality comes before points. Non-forcing.` },
         confidence: 'trolig',
         forcing: 'ej-krav',
-      }
+      })
     }
   }
   // (Flykten över deras X av vårt 1 sang finns inte längre: systems on sedan
@@ -1833,11 +1961,11 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
       o && o.seat === PARTNER[seat] && o.cb.level === 1 && o.cb.strain !== 'NT' && cb.level === 3 && isMajor(cb.strain) &&
       theirBids.length > 0 && ours.length === 2 && ours.every((c) => c.seat === PARTNER[seat]) && ours[1].bid === '2NT'
     ) {
-      return {
-        text: `Svag rymning ${cb.level}${sym} — 5+ ${name}, för svag för sang; till spel över partnerns 2 sang-återbud i konkurrens. Ej krav.`,
+      return T({
+        text: { sv: `Svag rymning ${cb.level}${sym} — 5+ ${name}, för svag för sang; till spel över partnerns 2 sang-återbud i konkurrens. Ej krav.`, en: `Weak escape ${cb.level}${sym} — 5+ ${nameEn}, too weak for notrump; to play over partner's 2NT rebid in competition. Non-forcing.` },
         confidence: 'trolig',
         forcing: 'avslut',
-      }
+      })
     }
   }
   // Har JAG dubblat och bjuder nu en NY färg visar det värden utöver dubblingen:
@@ -1849,12 +1977,12 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
     // det TVINGADE svaret på den — inte ett starkt återbud (frö 20271014,
     // slutförandet 2026-09-13: "17+, krav" gav catch-allen 5♣ på 10 hp).
     if (open && SIDE[open.seat] !== SIDE[seat] && prior.some((c) => c.seat === PARTNER[seat] && c.bid === 'X')) {
-      return { text: `Svar på partnerns responsiva dubbling (${cb.level}${sym}) — väljer ${name} som partnern bad om; tvingat, lovar inget utöver upplysningsdubblingen (12–15). Ej krav.`, confidence: 'trolig', forcing: 'ej-krav' }
+      return T({ text: { sv: `Svar på partnerns responsiva dubbling (${cb.level}${sym}) — väljer ${name} som partnern bad om; tvingat, lovar inget utöver upplysningsdubblingen (12–15). Ej krav.`, en: `Answer to partner's responsive double (${cb.level}${sym}) — chooses ${nameEn} as partner asked; forced, promises nothing beyond the takeout double (12–15). Non-forcing.` }, confidence: 'trolig', forcing: 'ej-krav' })
     }
     if (open && SIDE[open.seat] !== SIDE[seat]) {
-      return { text: `Starkt återbud i ny färg (${cb.level}${sym}) — du dubblade och bjuder nu egen ${name}: en stark hand (~17+), krav.`, confidence: 'trolig', forcing: 'krav-1-rond' }
+      return T({ text: { sv: `Starkt återbud i ny färg (${cb.level}${sym}) — du dubblade och bjuder nu egen ${name}: en stark hand (~17+), krav.`, en: `Strong rebid in a new suit (${cb.level}${sym}) — you doubled and now bid your own ${nameEn}: a strong hand (~17+), forcing.` }, confidence: 'trolig', forcing: 'krav-1-rond' })
     }
-    return { text: `Ny färg ${name} (${cb.level}${sym}) efter din negativa dubbling — inbjudande med värden och egen längd.`, confidence: 'trolig', forcing: 'inbjudan' }
+    return T({ text: { sv: `Ny färg ${name} (${cb.level}${sym}) efter din negativa dubbling — inbjudande med värden och egen längd.`, en: `New suit ${nameEn} (${cb.level}${sym}) after your negative double — invitational with values and length of your own.` }, confidence: 'trolig', forcing: 'inbjudan' })
   }
 
   // Öppnarens svar på partnerns NEGATIVA dubbling när fjärde hand bjudit vidare
@@ -1871,7 +1999,7 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
       theirBids.length === 2 && prior.indexOf(theirBids[1]) > prior.indexOf(partnerX[0]) &&
       theirBids[0].bid !== '1NT' && cb.strain !== open.cb.strain && isMajor(cb.strain)
     ) {
-      return R('svar på negativ dubbling', `${B(cb)} — svar på partnerns negativa dubbling trots deras ${theirBids[1].bid.replace('C', '♣').replace('D', '♦').replace('H', '♥').replace('S', '♠')}: 4+ ${name}, kan vara minimum. Ej krav.`, 'ej-krav')
+      return R('svar på negativ dubbling', { sv: `${B(cb)} — svar på partnerns negativa dubbling trots deras ${theirBids[1].bid.replace('C', '♣').replace('D', '♦').replace('H', '♥').replace('S', '♠')}: 4+ ${name}, kan vara minimum. Ej krav.`, en: `${BE(cb)} — answer to partner's negative double despite their ${theirBids[1].bid.replace('C', '♣').replace('D', '♦').replace('H', '♥').replace('S', '♠')}: 4+ ${nameEn}, can be a minimum. Non-forcing.` }, 'ej-krav')
     }
   }
 
@@ -1889,18 +2017,22 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
   const openerReverse = !!openReverse && openReverse.cb.strain !== 'NT' && iAmOpener(seat, prior) &&
     partnerFreeBid && !ourDoubled &&
     cb.strain !== openReverse.cb.strain && cb.level >= 2 && rankAbove(cb.strain, openReverse.cb.strain)
-  return {
-    text: twoLevelFreeBid
+  return T({
+    text: { sv: twoLevelFreeBid
       ? `Fritt bud i ny färg ${name} (${cb.level}${sym}) — naturligt, 5+ ${name} och värden (10+), rondkrav (med bara 4 kort dubblar man i stället).`
       : openerReverse && opponentsInterfered(seat, prior)
       ? `Reverse i konkurrens (${cb.level}${sym}) — 5-4 (5 i öppningsfärgen + 4 ${name}) utan stopp i deras färg, rondkrav.`
-      : `Ny färg ${name} (${cb.level}${sym}) — naturligt, visar minst 4 kort i ${name}.`,
+      : `Ny färg ${name} (${cb.level}${sym}) — naturligt, visar minst 4 kort i ${name}.`, en: twoLevelFreeBid
+      ? `Free bid in a new suit, ${nameEn} (${cb.level}${sym}) — natural, 5+ ${nameEn} and values (10+), forcing one round (with only 4 cards you double instead).`
+      : openerReverse && opponentsInterfered(seat, prior)
+      ? `Reverse in competition (${cb.level}${sym}) — 5-4 (5 in the opening suit + 4 ${nameEn}) without a stopper in their suit, forcing one round.`
+      : `New suit ${nameEn} (${cb.level}${sym}) — natural, shows at least 4 cards in ${nameEn}.` },
     confidence: 'trolig',
     // Ny färg i konkurrens (även efter en ren dubbling): svararens fria bud och
     // öppnarens reverse är krav 1 rond, övriga inkliv/advance/återbud är
     // naturliga och ej krav; helt ostört är en ny färg krav 1 rond. (Familj 9.)
     forcing: opponentsInterfered(seat, prior) ? (freeResponder(seat, prior) || openerReverse ? 'krav-1-rond' : 'ej-krav') : 'krav-1-rond',
-  }
+  })
 }
 
 /**
@@ -2039,14 +2171,15 @@ function weakTwoCueAnswer(seat: Seat, cb: ParsedBid, prior: ResolvedCall[]): Cal
   const cue = parseBid(ours[1].bid)!
   if (!isCueOfOpponentSuit(PARTNER[seat], cue.strain, prior.slice(0, prior.indexOf(ours[1])))) return null
   const deras = NAME[cue.strain]
+  const derasEn = NAME_EN[cue.strain]
   if (cb.strain === open.cb.strain) {
     const game = (isMajor(cb.strain) && cb.level === 4) || (!isMajor(cb.strain) && cb.level === 5)
     return game
-      ? { text: `${cb.level}${SYMBOL[cb.strain]} — svar på partnerns cue i deras ${deras} (stark höjning): utgång i ${NAME[cb.strain]}.`, confidence: 'trolig', forcing: 'avslut' }
-      : { text: `${cb.level}${SYMBOL[cb.strain]} — svar på partnerns cue i deras ${deras} (stark höjning): minimum (6–8 hp), lägsta bud i egen färg. Partnern får passa.`, confidence: 'trolig', forcing: 'ej-krav' }
+      ? T({ text: { sv: `${cb.level}${SYMBOL[cb.strain]} — svar på partnerns cue i deras ${deras} (stark höjning): utgång i ${NAME[cb.strain]}.`, en: `${cb.level}${SYMBOL[cb.strain]} — answer to partner's cuebid in their ${derasEn} (strong raise): game in ${NAME_EN[cb.strain]}.` }, confidence: 'trolig', forcing: 'avslut' })
+      : T({ text: { sv: `${cb.level}${SYMBOL[cb.strain]} — svar på partnerns cue i deras ${deras} (stark höjning): minimum (6–8 hp), lägsta bud i egen färg. Partnern får passa.`, en: `${cb.level}${SYMBOL[cb.strain]} — answer to partner's cuebid in their ${derasEn} (strong raise): minimum (6–8 HCP), cheapest bid in own suit. Partner may pass.` }, confidence: 'trolig', forcing: 'ej-krav' })
   }
   if (cb.strain === 'NT' && cb.level === 3) {
-    return { text: `3 sang — svar på partnerns cue i deras ${deras} (stark höjning): maximum (9–11 hp) med stopp i deras ${deras}; till spel.`, confidence: 'trolig', forcing: 'avslut' }
+    return T({ text: { sv: `3 sang — svar på partnerns cue i deras ${deras} (stark höjning): maximum (9–11 hp) med stopp i deras ${deras}; till spel.`, en: `3NT — answer to partner's cuebid in their ${derasEn} (strong raise): maximum (9–11 HCP) with a stopper in their ${derasEn}; to play.` }, confidence: 'trolig', forcing: 'avslut' })
   }
   return null
 }
@@ -2081,12 +2214,12 @@ function stoppfragan(seat: Seat, cb: ParsedBid, prior: ResolvedCall[]): CallInte
     const mine = prior.filter((c) => c.seat === seat && c.bid !== 'P')
     if (mine.length !== 1 || mine[0].bid !== 'X') return null
     if (ours.length !== 2 || ours[1].seat !== PARTNER[seat] || parseBid(ours[1].bid as Bid)!.strain === 'NT') return null
-    return {
-      text: `Cue-bud i motståndarnas ${NAME[theirStrain]} (${cb.level}${tsym}) — stoppfråga efter den negativa dubblingen: utgångsvärden men inget stopp i ${tsym}. Krav — partnern bjuder 3NT med stopp i ${tsym}, annars sin färg.`,
+    return T({
+      text: { sv: `Cue-bud i motståndarnas ${NAME[theirStrain]} (${cb.level}${tsym}) — stoppfråga efter den negativa dubblingen: utgångsvärden men inget stopp i ${tsym}. Krav — partnern bjuder 3NT med stopp i ${tsym}, annars sin färg.`, en: `Cuebid in the opponents' ${NAME_EN[theirStrain]} (${cb.level}${tsym}) — stopper ask after the negative double: game values but no stopper in ${tsym}. Forcing — partner bids 3NT with a stopper in ${tsym}, otherwise the own suit.` },
       confidence: 'trolig',
       forcing: 'utgangskrav',
       rule: 'negativ-dubblarens cue (utgångskrav)',
-    }
+    })
   }
   // (b) Öppnaren svarar på frågan.
   if (open.seat === seat && ours.length === 3 && ours[2].seat === PARTNER[seat] && parseBid(ours[2].bid as Bid)!.strain === theirStrain) {
@@ -2096,9 +2229,9 @@ function stoppfragan(seat: Seat, cb: ParsedBid, prior: ResolvedCall[]): CallInte
     const sedanCuet = prior.slice(prior.indexOf(ours[2]) + 1).filter((c) => c.bid !== 'P')
     if (sedanCuet.length > 1 || sedanCuet.some((c) => c.bid !== 'X' || SIDE[c.seat] === SIDE[seat])) return null
     if (cb.strain === 'NT') {
-      return { text: `${cb.level} sang — svar på partnerns stoppfråga: stopp i motståndarnas ${NAME[theirStrain]}; till spel.`, confidence: 'trolig', forcing: 'avslut', rule: 'svar på partnerns cue' }
+      return T({ text: { sv: `${cb.level} sang — svar på partnerns stoppfråga: stopp i motståndarnas ${NAME[theirStrain]}; till spel.`, en: `${cb.level}NT — answer to partner's stopper ask: stopper in the opponents' ${NAME_EN[theirStrain]}; to play.` }, confidence: 'trolig', forcing: 'avslut', rule: 'svar på partnerns cue' })
     }
-    return { text: `${cb.level}${SYMBOL[cb.strain]} — svar på partnerns stoppfråga: inget stopp i ${tsym}, visar ${NAME[cb.strain]} i stället. Partnern placerar kontraktet (krav).`, confidence: 'trolig', forcing: 'krav-1-rond', rule: 'svar på partnerns cue' }
+    return T({ text: { sv: `${cb.level}${SYMBOL[cb.strain]} — svar på partnerns stoppfråga: inget stopp i ${tsym}, visar ${NAME[cb.strain]} i stället. Partnern placerar kontraktet (krav).`, en: `${cb.level}${SYMBOL[cb.strain]} — answer to partner's stopper ask: no stopper in ${tsym}, shows ${NAME_EN[cb.strain]} instead. Partner places the contract (forcing).` }, confidence: 'trolig', forcing: 'krav-1-rond', rule: 'svar på partnerns cue' })
   }
   return null
 }
@@ -2111,33 +2244,38 @@ function cueRaiseFortsattning(seat: Seat, cb: ParsedBid, prior: ResolvedCall[]):
   if (last.seat !== seat || last.bid !== bid) return null
   const steg = cueRaiseSteg(bid, seq)
   const M = NAME[seq.trumpStrain]
+  const MEn = NAME_EN[seq.trumpStrain]
   const msym = SYMBOL[seq.trumpStrain]
   const deras = NAME[seq.theirStrain]
+  const derasEn = NAME_EN[seq.theirStrain]
   const kontroll = cb.strain === 'NT' ? '' : `(ess, singel, renons eller KQ i ${NAME[cb.strain]})`
+  const kontrollEn = cb.strain === 'NT' ? '' : `(ace, singleton, void or KQ in ${NAME_EN[cb.strain]})`
   if (seat === seq.opener) {
     if (seq.after.length === 1) {
-      if (steg === 'minimum') return R('svar på cue-höjning', `${B(cb)} — svar på partnerns cue i deras ${deras} (limithöjning eller bättre): minimum (högst 12 hp), billigaste bud i ${M}. Partnern får passa med limitvärden.`)
-      if (steg === '3NT') return R('svar på cue-höjning: 3NT (14–15)', `3 sang — svar på partnerns cue-höjning: 14–15 balanserad med stopp i deras ${deras}. Partnern väljer pass, 4${msym} eller ett kontrollbud.`)
-      if (steg === 'kontrollbud') return R('svar på cue-höjning: kontrollbud', `${B(cb)} — kontrollbud ${kontroll} på partnerns cue-höjning: 13+ hp, ${M} är trumf. Utgångskrav — partnern cue:ar sin egen kontroll eller stannar i 4${msym}.`)
-      if (steg === 'utgång') return R('svar på cue-höjning: utgång (ingen kontroll)', `${B(cb)} — utgång på partnerns cue-höjning: 13+ hp men ingen äkta kontroll (ess, singel, renons eller KQ) att visa.`)
+      if (steg === 'minimum') return R('svar på cue-höjning', { sv: `${B(cb)} — svar på partnerns cue i deras ${deras} (limithöjning eller bättre): minimum (högst 12 hp), billigaste bud i ${M}. Partnern får passa med limitvärden.`, en: `${BE(cb)} — answer to partner's cuebid in their ${derasEn} (limit raise or better): minimum (at most 12 HCP), cheapest bid in ${MEn}. Partner may pass with limit values.` })
+      if (steg === '3NT') return R('svar på cue-höjning: 3NT (14–15)', { sv: `3 sang — svar på partnerns cue-höjning: 14–15 balanserad med stopp i deras ${deras}. Partnern väljer pass, 4${msym} eller ett kontrollbud.`, en: `3NT — answer to partner's cue raise: 14–15 balanced with a stopper in their ${derasEn}. Partner chooses Pass, 4${msym} or a control bid.` })
+      if (steg === 'kontrollbud') return R('svar på cue-höjning: kontrollbud', { sv: `${B(cb)} — kontrollbud ${kontroll} på partnerns cue-höjning: 13+ hp, ${M} är trumf. Utgångskrav — partnern cue:ar sin egen kontroll eller stannar i 4${msym}.`, en: `${BE(cb)} — control bid ${kontrollEn} over partner's cue raise: 13+ HCP, ${MEn} are trumps. Game forcing — partner cuebids an own control or stops in 4${msym}.` })
+      if (steg === 'utgång') return R('svar på cue-höjning: utgång (ingen kontroll)', { sv: `${B(cb)} — utgång på partnerns cue-höjning: 13+ hp men ingen äkta kontroll (ess, singel, renons eller KQ) att visa.`, en: `${BE(cb)} — game over partner's cue raise: 13+ HCP but no real control (ace, singleton, void or KQ) to show.` })
       return null
     }
-    if (steg === 'kontrollbud') return R('kontrollbud efter cue-höjning', `${B(cb)} — kontrollbud ${kontroll}; ${M} är trumf. Partnern väljer 4${msym} eller 4 sang.`)
-    if (steg === 'utgång') return R('cue-höjning: inget mer att visa', `${B(cb)} — inget mer att visa efter kontrollbuden. Partnern frågar 4 sang med 16+ hp och alla sidofärger kontrollerade mellan oss, annars pass.`)
+    if (steg === 'kontrollbud') return R('kontrollbud efter cue-höjning', { sv: `${B(cb)} — kontrollbud ${kontroll}; ${M} är trumf. Partnern väljer 4${msym} eller 4 sang.`, en: `${BE(cb)} — control bid ${kontrollEn}; ${MEn} are trumps. Partner chooses 4${msym} or 4NT.` })
+    if (steg === 'utgång') return R('cue-höjning: inget mer att visa', { sv: `${B(cb)} — inget mer att visa efter kontrollbuden. Partnern frågar 4 sang med 16+ hp och alla sidofärger kontrollerade mellan oss, annars pass.`, en: `${BE(cb)} — nothing more to show after the control bids. Partner asks with 4NT with 16+ HCP and all side suits controlled between us, otherwise passes.` })
     return null
   }
   // Höjaren (cue-bjudaren).
   const prev = seq.after[seq.after.length - 2]
   const prevSteg = prev ? cueRaiseSteg(prev.bid, seq) : null
   if (steg === 'kontrollbud') {
-    return R('kontrollbud efter cue-höjning', prevSteg === '3NT'
+    return R('kontrollbud efter cue-höjning', { sv: prevSteg === '3NT'
       ? `${B(cb)} — kontrollbud ${kontroll} över öppnarens 3 sang: slamintresse (16+ hp), ${M} är trumf.`
-      : `${B(cb)} — kontrollbud ${kontroll}: visar min kontroll oavsett styrka; ${M} är trumf.`)
+      : `${B(cb)} — kontrollbud ${kontroll}: visar min kontroll oavsett styrka; ${M} är trumf.`, en: prevSteg === '3NT'
+      ? `${BE(cb)} — control bid ${kontrollEn} over opener's 3NT: slam interest (16+ HCP), ${MEn} are trumps.`
+      : `${BE(cb)} — control bid ${kontrollEn}: shows my control regardless of strength; ${MEn} are trumps.` })
   }
-  if (steg === '4NT') return R('1430 RKC', `4 sang — essfråga (1430 RKC) med ${M} som trumf: 16+ hp och alla sidofärger kontrollerade mellan oss. Partnern svarar i steg: 5♣ = 1/4 nyckelkort, 5♦ = 0/3, 5♥ = 2 utan trumfdam, 5♠ = 2 med.`)
+  if (steg === '4NT') return R('1430 RKC', { sv: `4 sang — essfråga (1430 RKC) med ${M} som trumf: 16+ hp och alla sidofärger kontrollerade mellan oss. Partnern svarar i steg: 5♣ = 1/4 nyckelkort, 5♦ = 0/3, 5♥ = 2 utan trumfdam, 5♠ = 2 med.`, en: `4NT — ace ask (1430 RKC) with ${MEn} as trumps: 16+ HCP and all side suits controlled between us. Partner answers in steps: 5♣ = 1/4 keycards, 5♦ = 0/3, 5♥ = 2 without the trump queen, 5♠ = 2 with.` })
   if (steg === 'utgång') {
-    if (prevSteg === '3NT') return R('cue-höjning: rättar till trumf', `${B(cb)} — rättar till ${M} över öppnarens 3 sang (4+ trumf eller ojämn hand); till spel.`)
-    if (prevSteg === 'kontrollbud' || prevSteg === 'utgång') return R('cue-höjning: stannar i utgång', `${B(cb)} — stannar i utgång efter kontrollbuden: ingen ny kontroll att visa, inget slamintresse.`)
+    if (prevSteg === '3NT') return R('cue-höjning: rättar till trumf', { sv: `${B(cb)} — rättar till ${M} över öppnarens 3 sang (4+ trumf eller ojämn hand); till spel.`, en: `${BE(cb)} — corrects to ${MEn} over opener's 3NT (4+ trumps or an unbalanced hand); to play.` })
+    if (prevSteg === 'kontrollbud' || prevSteg === 'utgång') return R('cue-höjning: stannar i utgång', { sv: `${B(cb)} — stannar i utgång efter kontrollbuden: ingen ny kontroll att visa, inget slamintresse.`, en: `${BE(cb)} — stops in game after the control bids: no new control to show, no slam interest.` })
   }
   return null
 }
@@ -2182,17 +2320,17 @@ function interpretCompetitive2NT(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
   // Jordan 2NT: partnern öppnade 1 i färg, motståndaren dubblade, jag (svararen)
   // svarar 2NT som konstlad limithöjning eller bättre.
   if (open.seat === partner && open.cb.level === 1 && open.cb.strain !== 'NT' && !iHaveBid && oppDoubled && !oppOvercalled) {
-    return R('Jordan 2NT', `2 sang (Jordan) — konstlad höjning av partnerns ${NAME[open.cb.strain]}: limithöjning eller bättre (10+ med stöd), krav till minst 3 i färgen. Säger inget om sang.`)
+    return R('Jordan 2NT', { sv: `2 sang (Jordan) — konstlad höjning av partnerns ${NAME[open.cb.strain]}: limithöjning eller bättre (10+ med stöd), krav till minst 3 i färgen. Säger inget om sang.`, en: `2NT (Jordan) — artificial raise of partner's ${NAME_EN[open.cb.strain]}: limit raise or better (10+ with support), forcing to at least three of the suit. Says nothing about notrump.` })
   }
 
   // Motståndarna öppnade och vår sida är ännu OBJUDEN (inte ens en dubbling).
   if (SIDE[open.seat] !== SIDE[seat] && !ownSideActed(seat, prior) && open.cb.strain !== 'NT') {
     const preempt = open.cb.level >= 3 || (open.cb.level === 2 && open.cb.strain !== 'C')
     if (preempt) {
-      return R('2NT-inkliv (15–18)', `2 sang — naturligt 2NT-inkliv över deras ${NAME[open.cb.strain]}: 15–18 hp, balanserad med stopp. Ej krav.`)
+      return R('2NT-inkliv (15–18)', { sv: `2 sang — naturligt 2NT-inkliv över deras ${NAME[open.cb.strain]}: 15–18 hp, balanserad med stopp. Ej krav.`, en: `2NT — natural 2NT overcall over their ${NAME_EN[open.cb.strain]}: 15–18 HCP, balanced with a stopper. Non-forcing.` })
     }
     if (open.cb.level === 1) {
-      return R('ovanlig 2NT', `2 sang (ovanlig sang) — tvåfärgshand: de två lägsta objudna färgerna (minst 5–5), 8+ hp, svag eller stark. Krav — partnern får inte passa ostört, hon väljer en av färgerna.`)
+      return R('ovanlig 2NT', { sv: `2 sang (ovanlig sang) — tvåfärgshand: de två lägsta objudna färgerna (minst 5–5), 8+ hp, svag eller stark. Krav — partnern får inte passa ostört, hon väljer en av färgerna.`, en: `2NT (Unusual 2NT) — two-suiter: the two lowest unbid suits (at least 5–5), 8+ HCP, weak or strong. Forcing — partner may not pass in an uncontested auction, partner chooses one of the suits.` })
     }
   }
   return null
@@ -2220,10 +2358,10 @@ function interpretOvercallNTSystemsOn(seat: Seat, cb: ParsedBid, prior: Resolved
 
   // Advancerns svar på 2NT-inklivet.
   if (ourBids.length === 1 && seat === advancer) {
-    if (same(cb, 3, 'C')) return R(PUPPET.ask, `3♣ — Puppet Stayman över partnerns 2NT-inkliv: frågar efter en 5-korts högfärg (svar 3♥/3♠), i andra hand en 4-korts (3♦ = minst en, 3NT = ingen). Utgångsvärden mot 15–18 och minst en 3-korts högfärg. Säger inget om klöver.`)
-    if (same(cb, 3, 'D')) return R('2NT-inkliv: transfer', `3♦ — transfer till hjärter (5+ ♥): systems on över partnerns 2NT-inkliv. Partnern bjuder 3♥.`)
-    if (same(cb, 3, 'H')) return R('2NT-inkliv: transfer', `3♥ — transfer till spader (5+ ♠): systems on över partnerns 2NT-inkliv. Partnern bjuder 3♠.`)
-    if (same(cb, 3, 'NT')) return R('2NT-inkliv: till spel', `3 sang — till spel: balanserad utan 3-korts högfärg mittemot partnerns 15–18.`)
+    if (same(cb, 3, 'C')) return R(PUPPET.ask, { sv: `3♣ — Puppet Stayman över partnerns 2NT-inkliv: frågar efter en 5-korts högfärg (svar 3♥/3♠), i andra hand en 4-korts (3♦ = minst en, 3NT = ingen). Utgångsvärden mot 15–18 och minst en 3-korts högfärg. Säger inget om klöver.`, en: `3♣ — Puppet Stayman over partner's 2NT overcall: asks for a 5-card major (answers 3♥/3♠), secondly a 4-card one (3♦ = at least one, 3NT = none). Game values opposite 15–18 and at least one 3-card major. Says nothing about clubs.` })
+    if (same(cb, 3, 'D')) return R('2NT-inkliv: transfer', { sv: `3♦ — transfer till hjärter (5+ ♥): systems on över partnerns 2NT-inkliv. Partnern bjuder 3♥.`, en: `3♦ — transfer to hearts (5+ ♥): systems on over partner's 2NT overcall. Partner bids 3♥.` })
+    if (same(cb, 3, 'H')) return R('2NT-inkliv: transfer', { sv: `3♥ — transfer till spader (5+ ♠): systems on över partnerns 2NT-inkliv. Partnern bjuder 3♠.`, en: `3♥ — transfer to spades (5+ ♠): systems on over partner's 2NT overcall. Partner bids 3♠.` })
+    if (same(cb, 3, 'NT')) return R('2NT-inkliv: till spel', { sv: `3 sang — till spel: balanserad utan 3-korts högfärg mittemot partnerns 15–18.`, en: `3NT — to play: balanced without a 3-card major opposite partner's 15–18.` })
     return null
   }
   const puppet = same(parseBid(ourBids[1]?.bid ?? '') ?? { level: 0, strain: 'NT' }, 3, 'C')
@@ -2234,8 +2372,9 @@ function interpretOvercallNTSystemsOn(seat: Seat, cb: ParsedBid, prior: Resolved
     if (!t || t.level !== 3 || (t.strain !== 'D' && t.strain !== 'H')) return null
     const target = t.strain === 'D' ? 'H' : 'S'
     const tname = target === 'H' ? 'hjärter' : 'spader'
-    if (same(cb, 3, target)) return R('2NT-inkliv: fullföljd transfer', `3${SYMBOL[target]} — fullföljer transfern till ${tname}.`)
-    if (same(cb, 4, target)) return R('2NT-inkliv: super-accept', `4${SYMBOL[target]} — super-accept: maximum (17–18) med 3-korts stöd → hopp till utgång.`)
+    const tnameEn = target === 'H' ? 'hearts' : 'spades'
+    if (same(cb, 3, target)) return R('2NT-inkliv: fullföljd transfer', { sv: `3${SYMBOL[target]} — fullföljer transfern till ${tname}.`, en: `3${SYMBOL[target]} — completes the transfer to ${tnameEn}.` })
+    if (same(cb, 4, target)) return R('2NT-inkliv: super-accept', { sv: `4${SYMBOL[target]} — super-accept: maximum (17–18) med 3-korts stöd → hopp till utgång.`, en: `4${SYMBOL[target]} — super-accept: maximum (17–18) with 3-card support → jump to game.` })
     return null
   }
   // Advancerns rebud efter Puppet-svaret / efter enkel fullföljning (3♥/3♠).
@@ -2244,8 +2383,8 @@ function interpretOvercallNTSystemsOn(seat: Seat, cb: ParsedBid, prior: Resolved
     if (!c) return null
     if (puppet) return puppetContinuationMeaning(cb, c, '15–18')
     if (c.level !== 3 || (c.strain !== 'H' && c.strain !== 'S')) return null
-    if (same(cb, 3, 'NT')) return R('2NT-inkliv: inbjudan', `3 sang — inbjudan med stopp i deras färg: partnern väljer 3 sang eller utgång i högfärgen.`)
-    if (same(cb, 4, c.strain)) return R('2NT-inkliv: utgång', `4${SYMBOL[c.strain]} — utgång: 6-korts ${c.strain === 'H' ? 'hjärter' : 'spader'}.`)
+    if (same(cb, 3, 'NT')) return R('2NT-inkliv: inbjudan', { sv: `3 sang — inbjudan med stopp i deras färg: partnern väljer 3 sang eller utgång i högfärgen.`, en: `3NT — invitation with a stopper in their suit: partner chooses 3NT or game in the major.` })
+    if (same(cb, 4, c.strain)) return R('2NT-inkliv: utgång', { sv: `4${SYMBOL[c.strain]} — utgång: 6-korts ${c.strain === 'H' ? 'hjärter' : 'spader'}.`, en: `4${SYMBOL[c.strain]} — game: 6-card ${c.strain === 'H' ? 'heart' : 'spade'} suit.` })
     return null
   }
   // Inklivarens val efter advancerns Puppet-placering.
@@ -2281,16 +2420,16 @@ function interpretNTDefenseSuit(seat: Seat, cb: ParsedBid, prior: ResolvedCall[]
     // Vår FÖRSTA aktion: direkt/balanserande DONT-tvåfärg (ej 2♠, som är naturlig).
     if (ourActions.length === 0) {
       if (cb.level === 2 && cb.strain !== 'S') {
-        return R('DONT tvåfärg', `${cb.level}${SYMBOL[cb.strain]} (DONT) — tvåfärgshand: ${NAME[cb.strain]} och en högre färg (minst 5–4). Konstlat.`)
+        return R('DONT tvåfärg', { sv: `${cb.level}${SYMBOL[cb.strain]} (DONT) — tvåfärgshand: ${NAME[cb.strain]} och en högre färg (minst 5–4). Konstlat.`, en: `${cb.level}${SYMBOL[cb.strain]} (DONT) — two-suiter: ${NAME_EN[cb.strain]} and a higher suit (at least 5–4). Artificial.` })
       }
       return null // 2♠ / annan nivå: naturligt inkliv
     }
     // Vi är i en DONT-auktion → färgfortsättningarna är konstlade (ej krav).
     if (weStartedDONT && cb.level <= 3) {
       if (cb.strain === 'C' && first.bid === 'X') {
-        return R('DONT relä', `2♣ (DONT-relä) — svar på partnerns DONT-dubbling: bjud din enfärg. Konstlat, säger inget om klöver.`)
+        return R('DONT relä', { sv: `2♣ (DONT-relä) — svar på partnerns DONT-dubbling: bjud din enfärg. Konstlat, säger inget om klöver.`, en: `2♣ (DONT relay) — answer to partner's DONT double: bid your one-suiter. Artificial, says nothing about clubs.` })
       }
-      return R('DONT tvåfärg', `${cb.level}${SYMBOL[cb.strain]} — DONT-fortsättning (pass-eller-rätta/rättelse): väljer färg i den konstlade sekvensen. Ej krav.`)
+      return R('DONT tvåfärg', { sv: `${cb.level}${SYMBOL[cb.strain]} — DONT-fortsättning (pass-eller-rätta/rättelse): väljer färg i den konstlade sekvensen. Ej krav.`, en: `${cb.level}${SYMBOL[cb.strain]} — DONT continuation (pass or correct/correction): chooses a suit in the artificial sequence. Non-forcing.` })
     }
     return null
   }
@@ -2300,18 +2439,19 @@ function interpretNTDefenseSuit(seat: Seat, cb: ParsedBid, prior: ResolvedCall[]
 
 function interpretPass(seat: Seat, prior: ResolvedCall[]): CallInterpretation {
   if (!opening(prior)) {
-    return { text: 'Pass — avstår från att öppna (handen når inte öppningskraven).', confidence: 'trolig', forcing: 'avslut' }
+    return T({ text: { sv: 'Pass — avstår från att öppna (handen når inte öppningskraven).', en: 'Pass — declines to open (the hand doesn\'t meet the opening requirements).' }, confidence: 'trolig', forcing: 'avslut' })
   }
   const trailing = countTrailingPasses(prior)
   if (trailing >= 2) {
     const last = lastContract(prior)
     const where = last ? ` Ni stannar i ${last.cb.level}${SYMBOL[last.cb.strain]}.` : ''
-    return { text: `Pass — budgivningen är slut.${where}`, confidence: 'säker', forcing: 'avslut' }
+    const whereEn = last ? ` You stop in ${last.cb.level}${SYMBOL[last.cb.strain]}.` : ''
+    return T({ text: { sv: `Pass — budgivningen är slut.${where}`, en: `Pass — the auction is over.${whereEn}` }, confidence: 'säker', forcing: 'avslut' })
   }
   if (opponentsHaveBid(seat, prior)) {
-    return { text: 'Pass — ingen ytterligare handling i den här ronden.', confidence: 'trolig' }
+    return T({ text: { sv: 'Pass — ingen ytterligare handling i den här ronden.', en: 'Pass — no further action this round.' }, confidence: 'trolig' })
   }
-  return { text: 'Pass.', confidence: 'trolig' }
+  return T({ text: { sv: 'Pass.', en: 'Pass.' }, confidence: 'trolig' })
 }
 
 function countTrailingPasses(prior: ResolvedCall[]): number {
@@ -2342,7 +2482,7 @@ function opponentSuits(seat: Seat, prior: ResolvedCall[]): Set<string> {
 function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation {
   const open = opening(prior)
   const last = lastContract(prior)
-  if (!last) return { text: 'Dubbelt.', confidence: 'trolig' }
+  if (!last) return T({ text: { sv: 'Dubbelt.', en: 'Doubled.' }, confidence: 'trolig' })
 
   const partner = PARTNER[seat]
   const ours = prior.filter((c) => SIDE[c.seat] === SIDE[seat] && parseBid(c.bid))
@@ -2350,12 +2490,13 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
   const seatHasBid = prior.some((c) => c.seat === seat && parseBid(c.bid))
   const doubledIsOpp = SIDE[last.seat] !== SIDE[seat]
   const doubledName = last.cb.strain === 'NT' ? 'sang' : NAME[last.cb.strain]
+  const doubledNameEn = last.cb.strain === 'NT' ? 'notrump' : NAME_EN[last.cb.strain]
 
   // (0) REDUBBLARENS DUBBLING (§7.8 b, felrapport #124) — jag redubblade deras
   //     upplysningsdubbling ("vi äger given"); min X på deras flykt är STRAFF,
   //     aldrig en negativ dubbling (XX är inget kontraktsbud, så (1) tog den förr).
   if (prior.some((c) => c.seat === seat && c.bid === 'XX') && doubledIsOpp && last.cb.strain !== 'NT') {
-    return R('redubblaren: straffdubbling', `Straffdubbling — du redubblade (styrka, "vi äger given") och dubblar nu deras flykt till ${last.cb.level}${SYMBOL[last.cb.strain]}: längd med honnörer i ${doubledName}. Partnern passar.`)
+    return R('redubblaren: straffdubbling', { sv: `Straffdubbling — du redubblade (styrka, "vi äger given") och dubblar nu deras flykt till ${last.cb.level}${SYMBOL[last.cb.strain]}: längd med honnörer i ${doubledName}. Partnern passar.`, en: `Penalty double — you redoubled (strength, "we own the deal") and now double their escape to ${last.cb.level}${SYMBOL[last.cb.strain]}: length with honors in ${doubledNameEn}. Partner passes.` })
   }
 
   // (0b) DERAS KONSTGJORDA SVAR PÅ SANG (1NT–P–2♥–X, 2026-12-08): budet visar inte
@@ -2364,11 +2505,11 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
   const konstgjorda = doubledIsOpp ? konstgjordaSangsvar(prior, last.seat) : []
   const senast = prior.filter((c) => parseBid(c.bid)).pop()
   if (senast && konstgjorda.includes(senast)) {
-    return {
-      text: `Dubbling av deras konstgjorda ${last.cb.level}${SYMBOL[last.cb.strain]} — visar längd och honnörer i ${doubledName}, ett bra utspel för partnern. Ingen upplysningsdubbling; partnern får passa.`,
+    return T({
+      text: { sv: `Dubbling av deras konstgjorda ${last.cb.level}${SYMBOL[last.cb.strain]} — visar längd och honnörer i ${doubledName}, ett bra utspel för partnern. Ingen upplysningsdubbling; partnern får passa.`, en: `Double of their artificial ${last.cb.level}${SYMBOL[last.cb.strain]} — shows length and honors in ${doubledNameEn}, a good lead for partner. Not a takeout double; partner may pass.` },
       confidence: 'trolig',
       forcing: 'ej-krav',
-    }
+    })
   }
 
   // (1) NEGATIV DUBBLING — partnern öppnade 1 i färg, motståndaren klev in, och
@@ -2391,7 +2532,15 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
         : majors.length === 1
           ? `4+ ${NAME[majors[0]]} (den objudna högfärgen)`
           : 'de objudna färgerna (minst 4-4 i lågfärgerna)'
-    return R('negativ dubbling', `Negativ dubbling — visar ${shown} och ungefär svarsstyrka; takeout-artad, ber partnern välja färg (INTE straff).`)
+    const shownEn =
+      majors.length === 2
+        ? last.cb.level === 1
+          ? 'both unbid majors (at least 4-4; a lone four-card major is bid naturally)'
+          : 'at least one four-card major (hearts or spades), 9+ HCP'
+        : majors.length === 1
+          ? `4+ ${NAME_EN[majors[0]]} (the unbid major)`
+          : 'the unbid suits (at least 4-4 in the minors)'
+    return R('negativ dubbling', { sv: `Negativ dubbling — visar ${shown} och ungefär svarsstyrka; takeout-artad, ber partnern välja färg (INTE straff).`, en: `Negative double — shows ${shownEn} and roughly responding strength; takeout-like, asks partner to choose a suit (NOT penalty).` })
   }
 
   // (2) STÖDDUBBLING — jag öppnade, partnern svarade i NY färg, motståndaren klev
@@ -2404,7 +2553,7 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
       ours.length === 2 && doubledIsOpp &&
       bidRank(last.cb) <= bidRank({ level: 2, strain: pcb.strain })
     ) {
-      return R('stöddubbling', `Stöddubbling — visar exakt 3-korts stöd i partnerns ${NAME[pcb.strain]} (med 4-korts stöd höjer man färgen i stället).`)
+      return R('stöddubbling', { sv: `Stöddubbling — visar exakt 3-korts stöd i partnerns ${NAME[pcb.strain]} (med 4-korts stöd höjer man färgen i stället).`, en: `Support double — shows exactly 3-card support for partner's ${NAME_EN[pcb.strain]} (with 4-card support you raise the suit instead).` })
     }
   }
 
@@ -2415,7 +2564,7 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
     const partnerX = prior.filter((c) => c.seat === partner && c.bid !== 'P')
     const theirBids = prior.filter((c) => SIDE[c.seat] !== SIDE[seat] && !!parseBid(c.bid))
     if (partnerX.length === 1 && partnerX[0].bid === 'X' && theirBids.length === 2 && prior.indexOf(theirBids[1]) > prior.indexOf(partnerX[0]) && theirBids[0].bid !== '1NT') {
-      return R('öppnarens dubbling (visa din hand)', `Dubbling — svar på partnerns negativa dubbling trots deras ${last.cb.level}${SYMBOL[last.cb.strain]}: ingen färg att visa på den här nivån (ingen objuden fyrkorts högfärg, och öppningsfärgen är inte lång nog att bjudas om: fem kort på 3-läget, sex på 4-läget); partnern beskriver sin hand. Krav 1 rond.`)
+      return R('öppnarens dubbling (visa din hand)', { sv: `Dubbling — svar på partnerns negativa dubbling trots deras ${last.cb.level}${SYMBOL[last.cb.strain]}: ingen färg att visa på den här nivån (ingen objuden fyrkorts högfärg, och öppningsfärgen är inte lång nog att bjudas om: fem kort på 3-läget, sex på 4-läget); partnern beskriver sin hand. Krav 1 rond.`, en: `Double — answer to partner's negative double despite their ${last.cb.level}${SYMBOL[last.cb.strain]}: no suit to show at this level (no unbid four-card major, and the opening suit isn't long enough to rebid: five cards at the three level, six at the four level); partner describes the hand. Forcing one round.` })
     }
   }
 
@@ -2428,7 +2577,7 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
   ) {
     return R(
       'öppnarens återöppningsdubbling (partnern passade)',
-      `Återöppningsdubbling — takeout: du öppnade, motståndarna klev in och partnern passade. Du återöppnar med kort i ${doubledName} och extra värden och ber partnern välja (partnern kan sitta kvar för straff).`,
+      { sv: `Återöppningsdubbling — takeout: du öppnade, motståndarna klev in och partnern passade. Du återöppnar med kort i ${doubledName} och extra värden och ber partnern välja (partnern kan sitta kvar för straff).`, en: `Reopening double — takeout: you opened, the opponents overcalled and partner passed. You reopen with shortness in ${doubledNameEn} and extra values and ask partner to choose (partner can leave it in for penalty).` },
     )
   }
 
@@ -2440,11 +2589,11 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
     // 3-läget (styrka) — ingen upplysningsdubbling längre utan straff/utspels-
     // dirigering: styrka i den dubblade färgen. Ej krav.
     if (oppS.length >= 2 && last.cb.level >= 3) {
-      return {
-        text: `Dubbling av deras ${last.cb.level}${SYMBOL[last.cb.strain]} — straff/utspelsdirigerande: styrka i ${doubledName} (motståndarna har visat två färger och utgångsvärden, så ingen upplysningsdubbling). Partnern får passa.`,
+      return T({
+        text: { sv: `Dubbling av deras ${last.cb.level}${SYMBOL[last.cb.strain]} — straff/utspelsdirigerande: styrka i ${doubledName} (motståndarna har visat två färger och utgångsvärden, så ingen upplysningsdubbling). Partnern får passa.`, en: `Double of their ${last.cb.level}${SYMBOL[last.cb.strain]} — penalty/lead-directing: strength in ${doubledNameEn} (the opponents have shown two suits and game values, so not a takeout double). Partner may pass.` },
         confidence: 'trolig',
         forcing: 'ej-krav',
-      }
+      })
     }
     const balancing = inBalancingSeat(prior)
     const bal = balancing ? ' i balansering' : ''
@@ -2452,10 +2601,13 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
     // Deras konstgjorda sangsvar är ingen visad färg: 1NT–2♥–2♠–X = kort i spader.
     const äkta = oppS.filter((x) => prior.some((c) => SIDE[c.seat] !== SIDE[seat] && parseBid(c.bid)?.strain === x && !konstgjorda.includes(c)))
     const kort = äkta.length >= 2 ? `kort i deras ${äkta.map((s) => NAME[s]).join(' och ')}` : `kort i ${doubledName} (högst tre)`
+    const balEn = balancing ? ' in the balancing seat' : ''
+    const extraEn = balancing ? ' (lighter strength, reopens the bidding)' : ''
+    const kortEn = äkta.length >= 2 ? `short in their ${äkta.map((s) => NAME_EN[s]).join(' and ')}` : `short in ${doubledNameEn} (at most three)`
     // Både den direkta/balanserande upplysningsdubblingen och den responsiva (mot
     // motståndarnas höjning efter partnerns dubbling) är krav 1 rond + alert —
     // registrets 'upplysningsdubbling' bär den kravnivån och alerten.
-    return R('upplysningsdubbling', `Upplysningsdubbling${bal} — ber partnern välja färg: ${kort}, stöd i de övriga${extra}.`)
+    return R('upplysningsdubbling', { sv: `Upplysningsdubbling${bal} — ber partnern välja färg: ${kort}, stöd i de övriga${extra}.`, en: `Takeout double${balEn} — asks partner to choose a suit: ${kortEn}, support for the others${extraEn}.` })
   }
 
   // (5) DUBBLING AV 1 SANG. Deras 1NT-ÖPPNING dubblas som DONT (enfärgshand,
@@ -2464,14 +2616,14 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
   if (last.cb.strain === 'NT' && last.cb.level === 1 && doubledIsOpp) {
     const doubledIsOpening = open?.seat === last.seat && open.cb.strain === 'NT'
     if (doubledIsOpening && !ownHasBid) {
-      return R('DONT X (enfärg)', 'Dubbling av deras 1 sang-öppning (DONT) — en enfärgshand: partnern bjuder 2♣ som relä, du visar din färg (INTE straff).')
+      return R('DONT X (enfärg)', { sv: 'Dubbling av deras 1 sang-öppning (DONT) — en enfärgshand: partnern bjuder 2♣ som relä, du visar din färg (INTE straff).', en: 'Double of their 1NT opening (DONT) — a one-suiter: partner bids 2♣ as a relay, you show your suit (NOT penalty).' })
     }
-    return R('straffdubbling', 'Straffdubbling av 1 sang — visar styrka (~15+, ofta en bättre hand än 1NT-budgivaren); ni tar poäng på att straffa.')
+    return R('straffdubbling', { sv: 'Straffdubbling av 1 sang — visar styrka (~15+, ofta en bättre hand än 1NT-budgivaren); ni tar poäng på att straffa.', en: 'Penalty double of 1NT — shows strength (~15+, often a better hand than the 1NT bidder); you score by defending doubled.' })
   }
 
   // (6) STRAFF mot utgång/slam — motståndarna når spel eller offrar.
   if (isGameLevel(last.cb)) {
-    return R('straffdubbling', `Straffdubbling — du tror motståndarnas ${last.cb.level}${SYMBOL[last.cb.strain]} går bet.`)
+    return R('straffdubbling', { sv: `Straffdubbling — du tror motståndarnas ${last.cb.level}${SYMBOL[last.cb.strain]} går bet.`, en: `Penalty double — you expect the opponents' ${last.cb.level}${SYMBOL[last.cb.strain]} to go down.` })
   }
 
   // (7) UTGÅNGSFÖRSÖK (maximal) — ni har en högfärgsfit och motståndarna trängde
@@ -2482,14 +2634,14 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
   if (agreed && (agreed === 'H' || agreed === 'S') && doubledIsOpp && bidRank(last.cb) < bidRank({ level: 3, strain: agreed })) {
     return R(
       'maximal dubbling (game try)',
-      `Utgångsförsök via dubbling (maximal) — ni har en ${NAME[agreed]}fit och motståndarna trängde upp budgivningen. Dubblingen ber partnern bjuda utgången i ${NAME[agreed]} med det övre av sin styrka, annars passa.`,
+      { sv: `Utgångsförsök via dubbling (maximal) — ni har en ${NAME[agreed]}fit och motståndarna trängde upp budgivningen. Dubblingen ber partnern bjuda utgången i ${NAME[agreed]} med det övre av sin styrka, annars passa.`, en: `Game try by double (maximal) — you have a ${NAME1_EN[agreed]} fit and the opponents pushed up the bidding. The double asks partner to bid game in ${NAME_EN[agreed]} with the upper range of strength, otherwise pass.` },
     )
   }
 
   // (8) KOOPERATIV/STRAFF DUBBLING — låg dubbling där vår sida redan bjudit men
   //     ingen maximal-sits: värden + kort i färgen, ej krav (partnern väljer
   //     straff, bud eller pass). Registrets 'straffdubbling' bär ej krav.
-  return R('straffdubbling', `Kooperativ dubbling — visar värden och längd eller honnörer i ${doubledName}. Ingen ren straffdubbling: partnern väljer att straffa, bjuda vidare eller passa.`)
+  return R('straffdubbling', { sv: `Kooperativ dubbling — visar värden och längd eller honnörer i ${doubledName}. Ingen ren straffdubbling: partnern väljer att straffa, bjuda vidare eller passa.`, en: `Cooperative double — shows values and length or honors in ${doubledNameEn}. Not a pure penalty double: partner chooses to defend, bid on or pass.` })
 }
 
 function interpretRedouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation {
@@ -2497,11 +2649,11 @@ function interpretRedouble(seat: Seat, prior: ResolvedCall[]): CallInterpretatio
   // eller högre = styrka, "vi spelar här" — partnern passar.
   const last = lastContract(prior)
   if (last && SIDE[last.seat] === SIDE[seat] && last.cb.level >= 3) {
-    return {
-      text: `Redubbling — styrka: vi spelar ${last.cb.level}${SYMBOL[last.cb.strain]} redubblat. Partnern passar.`,
+    return T({
+      text: { sv: `Redubbling — styrka: vi spelar ${last.cb.level}${SYMBOL[last.cb.strain]} redubblat. Partnern passar.`, en: `Redouble — strength: we play ${last.cb.level}${SYMBOL[last.cb.strain]} redoubled. Partner passes.` },
       confidence: 'trolig',
       forcing: 'avslut',
-    }
+    })
   }
   // Redubblingen på 1-läget (ägarstruktur 2026-11-16, redubbling.ts) — läst ur
   // auktionen: 1M–(X)–XX = exakt tre stöd, 8+; 1m–(X)–XX = 8+ utan fyrkorts
@@ -2516,19 +2668,19 @@ function interpretRedouble(seat: Seat, prior: ResolvedCall[]): CallInterpretatio
     const märken = aktiva.filter((c) => c.bid === 'X' || c.bid === 'XX').length
     if (märken === 1 && aktiva.length === 2) {
       if (isMajor(underCb.strain)) {
-        return R('redubbling (tre stöd)', `Redubbling — exakt tre kort i ${NAME[underCb.strain]} och 8+ hp. Öppnaren visar sin styrka: 2${SYMBOL[underCb.strain]} svag, 3${SYMBOL[underCb.strain]} med 14–15, 4${SYMBOL[underCb.strain]} med 16+.`)
+        return R('redubbling (tre stöd)', { sv: `Redubbling — exakt tre kort i ${NAME[underCb.strain]} och 8+ hp. Öppnaren visar sin styrka: 2${SYMBOL[underCb.strain]} svag, 3${SYMBOL[underCb.strain]} med 14–15, 4${SYMBOL[underCb.strain]} med 16+.`, en: `Redouble — exactly three ${NAME_EN[underCb.strain]} and 8+ HCP. Opener shows strength: 2${SYMBOL[underCb.strain]} weak, 3${SYMBOL[underCb.strain]} with 14–15, 4${SYMBOL[underCb.strain]} with 16+.` })
       }
-      return R('redubbling', `Redubbling — 8+ hp utan fyrkorts högfärg. Vi passar inte ut deras flykt; en dubbling av flykten är straff.`)
+      return R('redubbling', { sv: `Redubbling — 8+ hp utan fyrkorts högfärg. Vi passar inte ut deras flykt; en dubbling av flykten är straff.`, en: `Redouble — 8+ HCP without a four-card major. We don't let their escape go; a double of the escape is penalty.` })
     }
     if (märken === 1 && våra.length === 2 && våra[0].seat === seat && våra[1] === under && isMajor(underCb.strain) && parseBid(våra[0].bid)!.level === 1 && parseBid(våra[0].bid)!.strain !== 'NT') {
-      return R('stödredubbling', `Stödredubbling — exakt tre kort i partnerns ${NAME[underCb.strain]} (samma löfte som stöddubblingen). Säger inget om styrkan.`)
+      return R('stödredubbling', { sv: `Stödredubbling — exakt tre kort i partnerns ${NAME[underCb.strain]} (samma löfte som stöddubblingen). Säger inget om styrkan.`, en: `Support redouble — exactly three cards in partner's ${NAME_EN[underCb.strain]} (the same promise as the support double). Says nothing about strength.` })
     }
   }
-  return {
-    text: 'Redubbelt — visar styrka (oftast 10+ hp), ofta efter motståndarnas upplysningsdubbling.',
+  return T({
+    text: { sv: 'Redubbelt — visar styrka (oftast 10+ hp), ofta efter motståndarnas upplysningsdubbling.', en: 'Redoubled — shows strength (usually 10+ HCP), often after the opponents\' takeout double.' },
     confidence: 'trolig',
     forcing: 'krav-1-rond',
-  }
+  })
 }
 
 // ==== Den ostörda auktionen (motorbytet etapp 1) =============================
@@ -2589,18 +2741,24 @@ const otherMajor = (s: string) => (s === 'H' ? 'S' : 'H')
 const same = (a: ParsedBid, level: number, strain: string) => a.level === level && a.strain === strain
 /** "3♥" / "2 sang" */
 const B = (cb: ParsedBid) => (cb.strain === 'NT' ? `${cb.level} sang` : `${cb.level}${SYMBOL[cb.strain]}`)
+/** "3♥" / "2NT" (engelska texterna). */
+const BE = (cb: ParsedBid) => (cb.strain === 'NT' ? `${cb.level}NT` : `${cb.level}${SYMBOL[cb.strain]}`)
 /** Lägsta nivån `strain` kan bjudas på över `over`. */
 const minLevelOver = (over: ParsedBid, strain: string) => over.level + (rankAbove(strain, over.strain) ? 0 : 1)
 const isJumpOver = (over: ParsedBid, cb: ParsedBid) => cb.level > minLevelOver(over, cb.strain)
 const gameIn = (strain: string): ParsedBid => ({ level: strain === 'NT' ? 3 : isMajor(strain) ? 4 : 5, strain })
 
 /** Ett bud med regelnamn ur registret — kravnivå + alert kommer därifrån. */
-function R(rule: string, text: string, forcing: Forcing | undefined = forcingOf(rule)): CallInterpretation {
-  return { text, confidence: 'trolig', rule, forcing }
+function R(rule: string, text: Flersprak, forcing: Forcing | undefined = forcingOf(rule)): CallInterpretation {
+  return märk({ text: tx(text), confidence: 'trolig', rule, forcing }, text)
 }
 /** Ett naturligt bud utan namngiven regel. */
-function N(text: string, forcing?: Forcing): CallInterpretation {
-  return { text, confidence: 'trolig', forcing }
+function N(text: Flersprak, forcing?: Forcing): CallInterpretation {
+  return märk({ text: tx(text), confidence: 'trolig', forcing }, text)
+}
+/** En tolkning skriven som objekt, med texten på alla språk. */
+function T(u: Omit<CallInterpretation, 'text'> & { text: Flersprak }): CallInterpretation {
+  return märk({ ...u, text: tx(u.text) }, u.text)
 }
 /** Utgång eller högre = till spel; annars den angivna kravnivån. */
 const below = (cb: ParsedBid, forcing: Forcing): Forcing => (isGameLevel(cb) ? 'avslut' : forcing)
@@ -2787,21 +2945,21 @@ function afterFourthSuitSupport(seat: Seat, cb: ParsedBid, u: Undisturbed): Call
   if (!(five.level === 2 && five.strain === resp.strain && b[4].seat === u.opener)) return null
   const sym = SYMBOL[resp.strain]
   if (n === 5 && seat === u.responder) {
-    if (same(cb, 2, 'NT')) return R('fjärde färg: 2NT (krav)', `2 sang — partnerns stöd lovar tre ${NAME[resp.strain]}, jag har bara fyra: ingen fit. 18+ hp, krav med slamintresse — partnern bjuder 3 sang med minimum (12–14), 4 sang med maximum (15–17).`, 'utgangskrav')
-    if (same(cb, 3, 'NT')) return R('fjärde färg: placerar utgång', `3 sang — partnerns stöd lovar tre ${NAME[resp.strain]}, jag har bara fyra: ingen 8-kortsfit. Till spel.`, 'avslut')
-    if (same(cb, 4, resp.strain)) return R('fjärde färg: utgång i fit', `4${sym} — 5+ ${NAME[resp.strain]} mot partnerns tre: utgång i fiten.`, 'avslut')
+    if (same(cb, 2, 'NT')) return R('fjärde färg: 2NT (krav)', { sv: `2 sang — partnerns stöd lovar tre ${NAME[resp.strain]}, jag har bara fyra: ingen fit. 18+ hp, krav med slamintresse — partnern bjuder 3 sang med minimum (12–14), 4 sang med maximum (15–17).`, en: `2NT — partner's support promises three ${NAME_EN[resp.strain]}, I have only four: no fit. 18+ HCP, forcing with slam interest — partner bids 3NT with a minimum (12–14), 4NT with a maximum (15–17).` }, 'utgangskrav')
+    if (same(cb, 3, 'NT')) return R('fjärde färg: placerar utgång', { sv: `3 sang — partnerns stöd lovar tre ${NAME[resp.strain]}, jag har bara fyra: ingen 8-kortsfit. Till spel.`, en: `3NT — partner's support promises three ${NAME_EN[resp.strain]}, I have only four: no 8-card fit. To play.` }, 'avslut')
+    if (same(cb, 4, resp.strain)) return R('fjärde färg: utgång i fit', { sv: `4${sym} — 5+ ${NAME[resp.strain]} mot partnerns tre: utgång i fiten.`, en: `4${sym} — 5+ ${NAME_EN[resp.strain]} opposite partner's three: game in the fit.` }, 'avslut')
     return null
   }
   if (n === 6 && seat === u.opener && same(b[5].cb, 2, 'NT')) {
-    if (same(cb, 3, 'NT')) return R('fjärde färg: 3NT (minimum)', `3 sang — minimum (12–14) på partnerns 2 sang-krav. Till spel.`, 'avslut')
-    if (same(cb, 4, 'NT')) return R('fjärde färg: 4NT (maximum)', `4 sang — maximum (15–17) på partnerns 2 sang-krav (18+): partnern placerar 6 sang.`, 'slamintresse')
+    if (same(cb, 3, 'NT')) return R('fjärde färg: 3NT (minimum)', { sv: `3 sang — minimum (12–14) på partnerns 2 sang-krav. Till spel.`, en: `3NT — minimum (12–14) over partner's forcing 2NT. To play.` }, 'avslut')
+    if (same(cb, 4, 'NT')) return R('fjärde färg: 4NT (maximum)', { sv: `4 sang — maximum (15–17) på partnerns 2 sang-krav (18+): partnern placerar 6 sang.`, en: `4NT — maximum (15–17) over partner's forcing 2NT (18+): partner places 6NT.` }, 'slamintresse')
     return null
   }
   if (n === 7 && seat === u.responder && same(b[5].cb, 2, 'NT') && same(b[6].cb, 4, 'NT') && same(cb, 6, 'NT')) {
-    return R('slamavslut', `6 sang — partnern visade maximum (15–17) mot mina 18+: 33+ ihop.`, 'avslut')
+    return R('slamavslut', { sv: `6 sang — partnern visade maximum (15–17) mot mina 18+: 33+ ihop.`, en: `6NT — partner showed a maximum (15–17) opposite my 18+: 33+ combined.` }, 'avslut')
   }
   if (n === 7 && seat === u.responder && same(b[5].cb, 2, 'NT') && same(b[6].cb, 3, 'NT') && same(cb, 6, 'NT')) {
-    return R('slamhöjning av 3NT', `6 sang — partnern visade minimum (3 sang, 12–14), men 21+ mot visade 12 är 33: kaptensregeln driver.`, 'avslut')
+    return R('slamhöjning av 3NT', { sv: `6 sang — partnern visade minimum (3 sang, 12–14), men 21+ mot visade 12 är 33: kaptensregeln driver.`, en: `6NT — partner showed a minimum (3NT, 12–14), but 21+ opposite the 12 shown is 33: captaincy decides.` }, 'avslut')
   }
   return null
 }
@@ -2811,19 +2969,20 @@ function afterNMFSuitShow(seat: Seat, cb: ParsedBid, u: Undisturbed): CallInterp
   const b = u.bids
   const n = b.length
   const name = NAME[cb.strain]
+  const nameEn = NAME_EN[cb.strain]
   if (n === 5 && seat === u.responder && isNMF(u, b[3].cb) && cb.level === 3) {
     const open = b[0].cb
     const resp = b[1].cb
-    if (cb.strain === resp.strain && b[4].cb.strain !== resp.strain) return R('NMF: rebjuder egen högfärg', `${B(cb)} — rebjuder ${name} efter NMF: 6+ kort, slamintresse. Utgångskrav — partnern sätter trumfen (4 i färgen).`, 'utgangskrav')
-    if (cb.strain === open.strain && isMinor(open.strain)) return R('NMF: höjer öppnarens lågfärg', `${B(cb)} — höjer partnerns ${name} efter NMF: 5+ stöd, slamintresse. Utgångskrav — partnern föreslår 3 sang med håll runtom, annars 4 i färgen.`, 'utgangskrav')
+    if (cb.strain === resp.strain && b[4].cb.strain !== resp.strain) return R('NMF: rebjuder egen högfärg', { sv: `${B(cb)} — rebjuder ${name} efter NMF: 6+ kort, slamintresse. Utgångskrav — partnern sätter trumfen (4 i färgen).`, en: `${BE(cb)} — rebids ${nameEn} after NMF: 6+ cards, slam interest. Game forcing — partner sets trumps (four of the suit).` }, 'utgangskrav')
+    if (cb.strain === open.strain && isMinor(open.strain)) return R('NMF: höjer öppnarens lågfärg', { sv: `${B(cb)} — höjer partnerns ${name} efter NMF: 5+ stöd, slamintresse. Utgångskrav — partnern föreslår 3 sang med håll runtom, annars 4 i färgen.`, en: `${BE(cb)} — raises partner's ${nameEn} after NMF: 5+ support, slam interest. Game forcing — partner suggests 3NT with all suits stopped, otherwise four of the suit.` }, 'utgangskrav')
     return null
   }
   if (n === 6 && seat === u.opener) {
     const shown = nmfSuitShown(u)
     if (!shown) return null
-    if (isMajor(shown) && same(cb, 4, shown)) return R('NMF: trumfen satt', `${B(cb)} — sätter ${name} som trumf (2+ kort mot partnerns 6+); partnern frågar vidare.`)
-    if (isMinor(shown) && same(cb, 3, 'NT')) return R('NMF: sangförslag', `3 sang — alla sidofärger täckta; ${NAME[shown]} är trumf om partnern går vidare (kontrollbud över 3 sang).`)
-    if (isMinor(shown) && same(cb, 4, shown)) return R('NMF: höjning (GF)', `${B(cb)} — 3 sang otäckt: trumfen bekräftad, utgångskravet står.`, 'utgangskrav')
+    if (isMajor(shown) && same(cb, 4, shown)) return R('NMF: trumfen satt', { sv: `${B(cb)} — sätter ${name} som trumf (2+ kort mot partnerns 6+); partnern frågar vidare.`, en: `${BE(cb)} — sets ${nameEn} as trumps (2+ cards opposite partner's 6+); partner asks further.` })
+    if (isMinor(shown) && same(cb, 3, 'NT')) return R('NMF: sangförslag', { sv: `3 sang — alla sidofärger täckta; ${NAME[shown]} är trumf om partnern går vidare (kontrollbud över 3 sang).`, en: `3NT — all side suits covered; ${NAME_EN[shown]} are trumps if partner goes on (control bids over 3NT).` })
+    if (isMinor(shown) && same(cb, 4, shown)) return R('NMF: höjning (GF)', { sv: `${B(cb)} — 3 sang otäckt: trumfen bekräftad, utgångskravet står.`, en: `${BE(cb)} — 3NT not covered: trumps confirmed, the game force stands.` }, 'utgangskrav')
   }
   return null
 }
@@ -2910,6 +3069,7 @@ function slamZone(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: ResolvedCall
   const trump = nat.trump
   const sym = SYMBOL[cb.strain]
   const name = NAME[cb.strain]
+  const nameEn = NAME_EN[cb.strain]
   const lastWasCue = partnerLast && nat.cues.has(n - 1)
 
   // Puppet Stayman (2026-09-15): kaptenens trumfsättning efter öppnarens 5-korts
@@ -2923,11 +3083,11 @@ function slamZone(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: ResolvedCall
       const r = u.bids[k + 1].cb
       const c = u.bids[k + 2].cb
       if ((same(r, 3, 'D') && same(c, 3, 'H')) || (same(r, 3, 'H') && same(c, 3, 'S'))) {
-        if (same(cb, 4, 'NT')) return R('4NT kvantitativ', `4 sang — kvantitativ slaminbjudan efter transfern: exakt 5-korts ${NAME[c.strain]}, jämn hand. Partnern bjuder 6 ${NAME[c.strain]} med maximum och 3-korts stöd, 6 sang med maximum, passar annars.`)
-        if (same(cb, 6, 'NT')) return R('6NT till spel', `6 sang — lillslam i sang efter transfern (exakt 5-korts, jämn hand i slamzonen).`)
+        if (same(cb, 4, 'NT')) return R('4NT kvantitativ', { sv: `4 sang — kvantitativ slaminbjudan efter transfern: exakt 5-korts ${NAME[c.strain]}, jämn hand. Partnern bjuder 6 ${NAME[c.strain]} med maximum och 3-korts stöd, 6 sang med maximum, passar annars.`, en: `4NT — quantitative slam invitation after the transfer: exactly five ${NAME_EN[c.strain]}, balanced hand. Partner bids 6${SYMBOL[c.strain]} with a maximum and 3-card support, 6NT with a maximum, otherwise passes.` })
+        if (same(cb, 6, 'NT')) return R('6NT till spel', { sv: `6 sang — lillslam i sang efter transfern (exakt 5-korts, jämn hand i slamzonen).`, en: `6NT — small slam in notrump after the transfer (exactly five cards, balanced hand in the slam zone).` })
       }
       if ((same(r, 4, 'D') && same(c, 4, 'H')) || (same(r, 4, 'H') && same(c, 4, 'S'))) {
-        if (same(cb, 4, 'NT')) return R('1430 RKC', `4 sang — essfråga (1430 RKC) med ${NAME[c.strain]} som trumf (Texas visade 6+). Partnern svarar i steg: 5♣ = 1/4 nyckelkort, 5♦ = 0/3, 5♥ = 2 utan trumfdam, 5♠ = 2 med.`)
+        if (same(cb, 4, 'NT')) return R('1430 RKC', { sv: `4 sang — essfråga (1430 RKC) med ${NAME[c.strain]} som trumf (Texas visade 6+). Partnern svarar i steg: 5♣ = 1/4 nyckelkort, 5♦ = 0/3, 5♥ = 2 utan trumfdam, 5♠ = 2 med.`, en: `4NT — ace ask (1430 RKC) with ${NAME_EN[c.strain]} as trumps (Texas showed 6+). Partner answers in steps: 5♣ = 1/4 keycards, 5♦ = 0/3, 5♥ = 2 without the trump queen, 5♠ = 2 with.` })
       }
     }
     // Öppnarens accept av den kvantitativa 4NT efter transfern: 6 i högfärgen (max + 3-korts stöd) eller 6 sang.
@@ -2935,39 +3095,39 @@ function slamZone(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: ResolvedCall
       const r = u.bids[k + 1].cb
       const c = u.bids[k + 2].cb
       if ((same(r, 3, 'D') && same(c, 3, 'H')) || (same(r, 3, 'H') && same(c, 3, 'S'))) {
-        return R('accepterar slaminbjudan', `${B(cb)} — accepterar den kvantitativa slaminbjudan (maximum${cb.strain !== 'NT' ? ', med 3-korts stöd i partnerns 5-korts' : ''}).`)
+        return R('accepterar slaminbjudan', { sv: `${B(cb)} — accepterar den kvantitativa slaminbjudan (maximum${cb.strain !== 'NT' ? ', med 3-korts stöd i partnerns 5-korts' : ''}).`, en: `${BE(cb)} — accepts the quantitative slam invitation (maximum${cb.strain !== 'NT' ? ', with 3-card support for partner\'s five-card suit' : ''}).` })
       }
     }
     // Öppnarens 3 sang på svararens högfärgsvisning (Puppet 3♥/3♠/4♦/4♣, transfer + 3♠/4♥) → 4NT är kvantitativt.
     if (k >= 0 && u.bids[k].cb.level === 2 && seat === u.responder && same(last, 3, 'NT') && partnerLast && n === k + 5 && same(cb, 4, 'NT')) {
-      return R('4NT kvantitativ', `4 sang — kvantitativ slaminbjudan: partnern valde 3 sang på min högfärgsvisning (ingen fit). Bjud 6 sang med maximum, passa med minimum.`)
+      return R('4NT kvantitativ', { sv: `4 sang — kvantitativ slaminbjudan: partnern valde 3 sang på min högfärgsvisning (ingen fit). Bjud 6 sang med maximum, passa med minimum.`, en: `4NT — quantitative slam invitation: partner chose 3NT over my major-suit showing (no fit). Bid 6NT with a maximum, pass with a minimum.` })
     }
   }
   if (puppetAsked(u) && n === naturalNTBase(u) + 3 && seat === u.responder) {
     const a = u.bids[n - 1].cb
-    if (same(a, 3, 'H') && same(cb, 3, 'S')) return R(PUPPET.agree, `3♠ — hjärter är trumf (partnerns 5-korts), slamintresse. Säger inget om spader. Partnern visar en kontroll under 4♥ eller stannar i 4♥.`)
-    if (same(a, 3, 'S') && same(cb, 4, 'H')) return R(PUPPET.agree, `4♥ — spader är trumf (partnerns 5-korts), slamintresse. Säger inget om hjärter. Partnern visar en kontroll under 4♠ eller stannar i 4♠.`)
-    if (same(cb, 4, 'NT')) return R('4NT kvantitativ', `4 sang — kvantitativ slaminbjudan utan högfärgsfit efter Puppet Stayman: bjud 6 sang med maximum, passa med minimum.`)
-    if (same(cb, 6, 'NT')) return R('6NT till spel', `6 sang — lillslam i sang, ingen högfärgsfit.`)
+    if (same(a, 3, 'H') && same(cb, 3, 'S')) return R(PUPPET.agree, { sv: `3♠ — hjärter är trumf (partnerns 5-korts), slamintresse. Säger inget om spader. Partnern visar en kontroll under 4♥ eller stannar i 4♥.`, en: `3♠ — hearts are trumps (partner's five-card suit), slam interest. Says nothing about spades. Partner shows a control below 4♥ or stops in 4♥.` })
+    if (same(a, 3, 'S') && same(cb, 4, 'H')) return R(PUPPET.agree, { sv: `4♥ — spader är trumf (partnerns 5-korts), slamintresse. Säger inget om hjärter. Partnern visar en kontroll under 4♠ eller stannar i 4♠.`, en: `4♥ — spades are trumps (partner's five-card suit), slam interest. Says nothing about hearts. Partner shows a control below 4♠ or stops in 4♠.` })
+    if (same(cb, 4, 'NT')) return R('4NT kvantitativ', { sv: `4 sang — kvantitativ slaminbjudan utan högfärgsfit efter Puppet Stayman: bjud 6 sang med maximum, passa med minimum.`, en: `4NT — quantitative slam invitation without a major fit after Puppet Stayman: bid 6NT with a maximum, pass with a minimum.` })
+    if (same(cb, 6, 'NT')) return R('6NT till spel', { sv: `6 sang — lillslam i sang, ingen högfärgsfit.`, en: `6NT — small slam in notrump, no major fit.` })
   }
 
   // Sjöbergs 5NT (§6.3): frågaren bjuder 5NT efter nyckelkortssvaret.
   const rkc = rkcSequence(seat, prior)
   if (rkc && rkc.answer && seat === rkc.asker && same(cb, 5, 'NT')) {
-    return R('Sjöberg 5NT', `5 sang — kungfråga (Sjöberg): alla fem nyckelkort är på plats (storslam med tre av fyra kungar i paret); partnern visar VILKEN kung (6 i färgen, 6 i trumf = ingen).`)
+    return R('Sjöberg 5NT', { sv: `5 sang — kungfråga (Sjöberg): alla fem nyckelkort är på plats (storslam med tre av fyra kungar i paret); partnern visar VILKEN kung (6 i färgen, 6 i trumf = ingen).`, en: `5NT — king ask: all five keycards are present (grand slam with three of the four kings in the partnership); partner shows WHICH king (six of the suit; six of trumps = none).` })
   }
   if (rkc && rkc.answer && cb.level >= 6 && same(last, 5, 'NT') && seat === PARTNER[rkc.asker]) {
     const tsym = SYMBOL[rkc.trump]
-    if (cb.strain === rkc.trump && cb.level === 6) return R('Sjöberg 5NT', `6${tsym} — svar på kungfrågan: ingen sidokung.`)
-    if (cb.strain === rkc.trump && cb.level === 7) return R('Sjöberg 5NT', `7${tsym} — svar på kungfrågan: två eller alla tre användbara kungar.`)
-    return R('Sjöberg 5NT', `${B(cb)} — svar på kungfrågan: kungen i ${name}.`)
+    if (cb.strain === rkc.trump && cb.level === 6) return R('Sjöberg 5NT', { sv: `6${tsym} — svar på kungfrågan: ingen sidokung.`, en: `6${tsym} — answer to the king ask: no side king.` })
+    if (cb.strain === rkc.trump && cb.level === 7) return R('Sjöberg 5NT', { sv: `7${tsym} — svar på kungfrågan: två eller alla tre användbara kungar.`, en: `7${tsym} — answer to the king ask: two or all three useful kings.` })
+    return R('Sjöberg 5NT', { sv: `${B(cb)} — svar på kungfrågan: kungen i ${name}.`, en: `${BE(cb)} — answer to the king ask: the king of ${nameEn}.` })
   }
   // Slam i överenskommen trumf = avslut.
   if (cb.level >= 6 && cb.strain !== 'NT' && (trump === cb.strain || (rkc && rkc.trump === cb.strain))) {
-    return R('slamavslut', `${B(cb)} — ${cb.level === 7 ? 'storslam' : 'lillslam'} i ${name}, till spel.`)
+    return R('slamavslut', { sv: `${B(cb)} — ${cb.level === 7 ? 'storslam' : 'lillslam'} i ${name}, till spel.`, en: `${BE(cb)} — ${cb.level === 7 ? 'grand slam' : 'small slam'} in ${nameEn}, to play.` })
   }
-  if (same(cb, 6, 'NT')) return R('6NT till spel', `6 sang — lillslam i sang, till spel.`)
-  if (same(cb, 7, 'NT')) return R('slamavslut', `7 sang — storslam i sang, till spel.`)
+  if (same(cb, 6, 'NT')) return R('6NT till spel', { sv: `6 sang — lillslam i sang, till spel.`, en: `6NT — small slam in notrump, to play.` })
+  if (same(cb, 7, 'NT')) return R('slamavslut', { sv: `7 sang — storslam i sang, till spel.`, en: `7NT — grand slam in notrump, to play.` })
 
   // Gerber (§6.4): hopp till 4♣ direkt över partnerns naturliga 1NT/2NT (öppning eller
   // återbud) — men inte när en färg redan är trumf (1♣–2♣–2NT–4♣ är en klöverhöjning).
@@ -2979,25 +3139,27 @@ function slamZone(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: ResolvedCall
   // Naturligt bara när budgivaren själv redan bjudit klöver två gånger.
   const ownClubsTwice = (k: number) => klöverkrav(u) || u.bids.slice(0, k).filter((x) => x.seat === u.bids[k]?.seat && x.cb.strain === 'C').length >= 2
   if (partnerNT && !trump && last.level <= 3 && same(cb, 4, 'C') && !jumpRaise2over1(n) && !klöverkrav(u) && u.bids.slice(0, n).filter((x) => x.seat === seat && x.cb.strain === 'C').length < 2) {
-    return R('Gerber', `4♣ — Gerber: essfråga över partnerns sang. Partnern svarar 4♦ = 0/4 ess, 4♥ = 1, 4♠ = 2, 4NT = 3. Säger inget om klöver.`)
+    return R('Gerber', { sv: `4♣ — Gerber: essfråga över partnerns sang. Partnern svarar 4♦ = 0/4 ess, 4♥ = 1, 4♠ = 2, 4NT = 3. Säger inget om klöver.`, en: `4♣ — Gerber: ace ask over partner's notrump. Partner answers 4♦ = 0/4 aces, 4♥ = 1, 4♠ = 2, 4NT = 3. Says nothing about clubs.` })
   }
   if (n >= 2 && same(last, 4, 'C') && partnerLast && !trump && !jumpRaise2over1(n - 1) && !ownClubsTwice(n - 1) && u.bids[n - 2].seat === seat && u.bids[n - 2].cb.strain === 'NT' && u.bids[n - 2].cb.level <= 3 && isNaturalNT(u, n - 2) && cb.level === 4) {
     const ess: Record<string, string> = { D: '0 eller 4 ess', H: '1 ess', S: '2 ess', NT: '3 ess' }
-    if (ess[cb.strain]) return R('Gerber', `${B(cb)} — svar på Gerber: ${ess[cb.strain]}. Säger inget om ${cb.strain === 'NT' ? 'sang' : name}.`)
+    const essEn: Record<string, string> = { D: '0 or 4 aces', H: '1 ace', S: '2 aces', NT: '3 aces' }
+    if (ess[cb.strain]) return R('Gerber', { sv: `${B(cb)} — svar på Gerber: ${ess[cb.strain]}. Säger inget om ${cb.strain === 'NT' ? 'sang' : name}.`, en: `${BE(cb)} — answer to Gerber: ${essEn[cb.strain]}. Says nothing about ${cb.strain === 'NT' ? 'notrump' : nameEn}.` })
   }
   // Gerbers kungfråga 5♣ efter ess-svaret, och svaren på den (§6.4) —
   // #95-granskningen: 5♣ lästes som "stannar i utgång efter kontrollbuden".
   const gerberAt = (k: number) =>
     k >= 1 && same(u.bids[k].cb, 4, 'C') && !trump && !jumpRaise2over1(k) && !ownClubsTwice(k) && u.bids[k - 1].seat !== u.bids[k].seat && u.bids[k - 1].cb.strain === 'NT' && u.bids[k - 1].cb.level <= 3 && isNaturalNT(u, k - 1)
   if (gerberAt(n - 2) && u.bids[n - 2].seat === seat && partnerLast && last.level === 4 && last.strain !== 'NT' && same(cb, 4, 'NT')) {
-    return R('Gerber: stannar', `4 sang — stannar efter Gerber-svaret: två ess saknas. Till spel, ingen essfråga.`)
+    return R('Gerber: stannar', { sv: `4 sang — stannar efter Gerber-svaret: två ess saknas. Till spel, ingen essfråga.`, en: `4NT — stops after the Gerber answer: two aces are missing. To play, not an ace ask.` })
   }
   if (gerberAt(n - 2) && u.bids[n - 2].seat === seat && partnerLast && last.level === 4 && same(cb, 5, 'C')) {
-    return R('Gerber kungfråga', `5♣ — kungfråga (Gerber) efter ess-svaret. Partnern svarar 5♦ = 0/4 kungar, 5♥ = 1, 5♠ = 2, 5 sang = 3. Säger inget om klöver.`)
+    return R('Gerber kungfråga', { sv: `5♣ — kungfråga (Gerber) efter ess-svaret. Partnern svarar 5♦ = 0/4 kungar, 5♥ = 1, 5♠ = 2, 5 sang = 3. Säger inget om klöver.`, en: `5♣ — king ask (Gerber) after the ace answer. Partner answers 5♦ = 0/4 kings, 5♥ = 1, 5♠ = 2, 5NT = 3. Says nothing about clubs.` })
   }
   if (gerberAt(n - 3) && partnerLast && same(last, 5, 'C') && cb.level === 5) {
     const kungar: Record<string, string> = { D: '0 eller 4 kungar', H: '1 kung', S: '2 kungar', NT: '3 kungar' }
-    if (kungar[cb.strain]) return R('Gerber kungfråga', `${B(cb)} — svar på Gerbers kungfråga: ${kungar[cb.strain]}. Säger inget om ${cb.strain === 'NT' ? 'sang' : name}.`)
+    const kungarEn: Record<string, string> = { D: '0 or 4 kings', H: '1 king', S: '2 kings', NT: '3 kings' }
+    if (kungar[cb.strain]) return R('Gerber kungfråga', { sv: `${B(cb)} — svar på Gerbers kungfråga: ${kungar[cb.strain]}. Säger inget om ${cb.strain === 'NT' ? 'sang' : name}.`, en: `${BE(cb)} — answer to Gerber's king ask: ${kungarEn[cb.strain]}. Says nothing about ${cb.strain === 'NT' ? 'notrump' : nameEn}.` })
   }
 
   // 4NT: kvantitativt över partnerns sangöppning/3NT utan trumf — annars essfråga
@@ -3006,45 +3168,45 @@ function slamZone(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: ResolvedCall
     const ntBase = naturalNTBase(u)
     if (partnerNT && !trump && (ntBase === n - 1 || last.level === 3)) {
       return last.level === 3 && ntBase < 0
-        ? R('slamtrevare efter 3NT', `4 sang — slamtrevare över partnerns 3 sang: kvantitativ inbjudan, bjud 6 sang med maximum, passa annars.`)
-        : R('4NT kvantitativ', `4 sang — kvantitativ slaminbjudan över partnerns sang: bjud 6 sang med maximum, passa med minimum.`)
+        ? R('slamtrevare efter 3NT', { sv: `4 sang — slamtrevare över partnerns 3 sang: kvantitativ inbjudan, bjud 6 sang med maximum, passa annars.`, en: `4NT — slam try over partner's 3NT: quantitative invitation, bid 6NT with a maximum, otherwise pass.` })
+        : R('4NT kvantitativ', { sv: `4 sang — kvantitativ slaminbjudan över partnerns sang: bjud 6 sang med maximum, passa med minimum.`, en: `4NT — quantitative slam invitation over partner's notrump: bid 6NT with a maximum, pass with a minimum.` })
     }
     // 4NT direkt över partnerns sang-ÅTERBUD (1x–1M–1NT/2NT–4NT) är kvantitativt
     // (§5.7; motorbytet familj 6, 2026-09-05): essfrågan för en egen färg går
     // via Gerber 4♣ där, så partnern aldrig behöver gissa vad 4NT menar.
     if (partnerLast && !trump && last.strain === 'NT' && last.level <= 2 && u.bids.slice(0, n - 1).some((b) => b.seat === PARTNER[seat] && b.cb.strain !== 'NT')) {
-      return R('4NT kvantitativ', `4 sang — kvantitativ slaminbjudan över partnerns sang-återbud: bjud 6 sang med maximum, passa med minimum.`)
+      return R('4NT kvantitativ', { sv: `4 sang — kvantitativ slaminbjudan över partnerns sang-återbud: bjud 6 sang med maximum, passa med minimum.`, en: `4NT — quantitative slam invitation over partner's notrump rebid: bid 6NT with a maximum, pass with a minimum.` })
     }
     // Naket 4NT utan satt trumf = essfrågan i sidans SENAST naturligt bjudna
     // färg (§5b beslut 14, 2026-09-06: 1♦–1♠–2♥–4NT = hjärter) — inte frågarens
     // egen färg.
     const t = trump ?? askTrumpFallback(seat, prior)
     if (t) {
-      return R('1430 RKC', `4 sang — essfråga (1430 RKC) med ${NAME[t]} som trumf. Partnern svarar i steg: 5♣ = 1/4 nyckelkort, 5♦ = 0/3, 5♥ = 2 utan trumfdam, 5♠ = 2 med.`)
+      return R('1430 RKC', { sv: `4 sang — essfråga (1430 RKC) med ${NAME[t]} som trumf. Partnern svarar i steg: 5♣ = 1/4 nyckelkort, 5♦ = 0/3, 5♥ = 2 utan trumfdam, 5♠ = 2 med.`, en: `4NT — ace ask (1430 RKC) with ${NAME_EN[t]} as trumps. Partner answers in steps: 5♣ = 1/4 keycards, 5♦ = 0/3, 5♥ = 2 without the trump queen, 5♠ = 2 with.` })
     }
-    return R('4NT kvantitativ', `4 sang — kvantitativ slaminbjudan: bjud 6 sang med maximum, passa annars.`)
+    return R('4NT kvantitativ', { sv: `4 sang — kvantitativ slaminbjudan: bjud 6 sang med maximum, passa annars.`, en: `4NT — quantitative slam invitation: bid 6NT with a maximum, otherwise pass.` })
   }
   if (n >= 2 && same(last, 4, 'NT') && partnerLast && !trump && u.bids[n - 2].cb.strain === 'NT' && u.bids[n - 2].seat === seat) {
-    if (same(cb, 6, 'NT')) return R('accepterar slaminbjudan', `6 sang — accepterar den kvantitativa slaminbjudan (maximum).`)
+    if (same(cb, 6, 'NT')) return R('accepterar slaminbjudan', { sv: `6 sang — accepterar den kvantitativa slaminbjudan (maximum).`, en: `6NT — accepts the quantitative slam invitation (maximum).` })
   }
 
   // 5M direkt över partnerns 1NT-återbud (1x–1M–1NT–5M) är ingen slaminbjudan
   // sedan §5b beslut 1 (2026-09-05): inbjudan/essfrågan går via New Minor
   // Forcing (§5.7). Budet läses som utgång-plus i egen färg, till spel.
   if (!rkc && cb.level === 5 && isMajor(cb.strain) && n === 3 && partnerLast && same(last, 1, 'NT') && u.bids[1].cb.level === 1 && seat === u.responder) {
-    return N(`5${sym} — 6+ ${name}, till spel. Slaminbjudan över 1 sang-återbudet går via New Minor Forcing (§5.7), inte 5${sym}.`, 'avslut')
+    return N({ sv: `5${sym} — 6+ ${name}, till spel. Slaminbjudan över 1 sang-återbudet går via New Minor Forcing (§5.7), inte 5${sym}.`, en: `5${sym} — 6+ ${nameEn}, to play. A slam invitation over the 1NT rebid goes through New Minor Forcing (§5.7), not 5${sym}.` }, 'avslut')
   }
   // Slaminbjudan 5M (kaptensregeln 31–32) och accepten 6M.
   if (!rkc && cb.level === 5 && isMajor(cb.strain)) {
-    return R('slaminbjudan', `5${sym} — slaminbjudan i ${name}: bjud 6${sym} med mer än blott minimum, passa annars.`)
+    return R('slaminbjudan', { sv: `5${sym} — slaminbjudan i ${name}: bjud 6${sym} med mer än blott minimum, passa annars.`, en: `5${sym} — slam invitation in ${nameEn}: bid 6${sym} with more than a bare minimum, otherwise pass.` })
   }
   if (trump && isMajor(trump) && same(cb, 6, trump) && partnerLast && same(last, 5, trump)) {
-    return R('slaminbjudan: accept', `6${sym} — accepterar slaminbjudan.`)
+    return R('slaminbjudan: accept', { sv: `6${sym} — accepterar slaminbjudan.`, en: `6${sym} — accepts the slam invitation.` })
   }
 
   // Avslut i trumf efter partnerns kontrollbud.
   if (trump && lastWasCue && cb.strain === trump && isGameLevel(cb)) {
-    return R('cue: avslut', `${B(cb)} — stannar i utgång efter kontrollbuden: inget mer att visa.`)
+    return R('cue: avslut', { sv: `${B(cb)} — stannar i utgång efter kontrollbuden: inget mer att visa.`, en: `${BE(cb)} — stops in game after the control bids: nothing more to show.` })
   }
 
   // Kontrollbud som SÄTTER trumfen (utgångskrav utan satt trumf): svararens
@@ -3054,7 +3216,7 @@ function slamZone(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: ResolvedCall
     const balanced = (u.bids.length > 1 && same(u.bids[0].cb, 2, 'C') && same(u.bids[1].cb, 2, 'NT')) || puppetFiveCardShown(u)
     const t = impliedCueTrump(cb, ps, partnerS, own, balanced)
     if (t) {
-      return R('cue-bid', `Kontrollbud ${B(cb)} — sätter partnerns ${NAME[t]} som trumf och visar kontroll (ess, kung-dam, singel eller renons — motståndarna kan inte ta två raka stick) i ${name}, slamintresse. Partnern cue:ar en egen kontroll eller stannar i ${gameIn(t).level}${SYMBOL[t]}.`)
+      return R('cue-bid', { sv: `Kontrollbud ${B(cb)} — sätter partnerns ${NAME[t]} som trumf och visar kontroll (ess, kung-dam, singel eller renons — motståndarna kan inte ta två raka stick) i ${name}, slamintresse. Partnern cue:ar en egen kontroll eller stannar i ${gameIn(t).level}${SYMBOL[t]}.`, en: `Control bid ${BE(cb)} — sets partner's ${NAME_EN[t]} as trumps and shows a control (ace, king-queen, singleton or void — the opponents can't take two quick tricks) in ${nameEn}, slam interest. Partner cuebids an own control or stops in ${gameIn(t).level}${SYMBOL[t]}.` })
     }
   }
 
@@ -3086,7 +3248,7 @@ function slamZone(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: ResolvedCall
     const placering = inPartnerSuit && isMajor(cb.strain) && cb.level === 4 && !lastWasCue && !minorTrumpSetAt4(u)
     if (ok && !jacobyReply && !splinterReply && !placering && (!inPartnerSuit || agreed)) {
       const tsym = SYMBOL[trump]
-      return R('cue-bid', `Kontrollbud ${B(cb)} — ${NAME[trump]} är trumf, så budet visar kontroll (ess, kung-dam, singel eller renons — motståndarna kan inte ta två raka stick) i ${name} och slamintresse. Partnern cue:ar en egen kontroll eller stannar i ${game.level}${tsym}.`)
+      return R('cue-bid', { sv: `Kontrollbud ${B(cb)} — ${NAME[trump]} är trumf, så budet visar kontroll (ess, kung-dam, singel eller renons — motståndarna kan inte ta två raka stick) i ${name} och slamintresse. Partnern cue:ar en egen kontroll eller stannar i ${game.level}${tsym}.`, en: `Control bid ${BE(cb)} — ${NAME_EN[trump]} are trumps, so the bid shows a control (ace, king-queen, singleton or void — the opponents can't take two quick tricks) in ${nameEn} and slam interest. Partner cuebids an own control or stops in ${game.level}${tsym}.` })
     }
   }
   return null
@@ -3280,40 +3442,43 @@ function overNaturalNT(seat: Seat, cb: ParsedBid, u: Undisturbed, k: number): Ca
   const meOpener = seat === ntOpener
   const sym = SYMBOL[cb.strain]
   const name = NAME[cb.strain]
+  const nameEn = NAME_EN[cb.strain]
   const mot = L === 1 ? '15–17' : L === 2 && k === 0 ? '20–21' : L === 2 ? '22–24' : '25–27'
 
   if (m === 1 && !meOpener) {
     // Svararens första bud över sangen.
     if (cb.level === L + 1) {
       if (cb.strain === 'C') {
-        if (L === 1) return R('Stayman', `2♣ — Stayman: frågar efter partnerns 4-korts högfärg (svar 2♦ = ingen, 2♥/2♠ = den högfärgen). Säger inget om klöver.`)
-        return R(PUPPET.ask, `3♣ — Puppet Stayman: frågar efter partnerns 5-korts högfärg (svar 3♥/3♠), i andra hand en 4-korts (3♦ = minst en, 3NT = ingen). Lovar utgångsvärden och minst en 3-korts högfärg. Säger inget om klöver.`)
+        if (L === 1) return R('Stayman', { sv: `2♣ — Stayman: frågar efter partnerns 4-korts högfärg (svar 2♦ = ingen, 2♥/2♠ = den högfärgen). Säger inget om klöver.`, en: `2♣ — Stayman: asks for partner's 4-card major (answers 2♦ = none, 2♥/2♠ = that major). Says nothing about clubs.` })
+        return R(PUPPET.ask, { sv: `3♣ — Puppet Stayman: frågar efter partnerns 5-korts högfärg (svar 3♥/3♠), i andra hand en 4-korts (3♦ = minst en, 3NT = ingen). Lovar utgångsvärden och minst en 3-korts högfärg. Säger inget om klöver.`, en: `3♣ — Puppet Stayman: asks for partner's 5-card major (answers 3♥/3♠), secondly a 4-card one (3♦ = at least one, 3NT = none). Promises game values and at least one 3-card major. Says nothing about clubs.` })
       }
       if (cb.strain === 'D' || cb.strain === 'H') {
         const target = cb.strain === 'D' ? 'hjärter' : 'spader'
-        return R(L === 1 ? 'Jacoby-transfer' : 'transfer (2NT)', `${B(cb)} — Jacoby-transfer: visar 5+ ${target}, partnern bjuder ${target} (säger inget om ${name}).`)
+        const targetEn = cb.strain === 'D' ? 'hearts' : 'spades'
+        return R(L === 1 ? 'Jacoby-transfer' : 'transfer (2NT)', { sv: `${B(cb)} — Jacoby-transfer: visar 5+ ${target}, partnern bjuder ${target} (säger inget om ${name}).`, en: `${BE(cb)} — Jacoby transfer: shows 5+ ${targetEn}, partner bids ${targetEn} (says nothing about ${nameEn}).` })
       }
       if (cb.strain === 'S') {
         return L === 1
-          ? R('Minor Suit Stayman', `2♠ — Minor Suit Stayman: 5-4+ i lågfärgerna utan högfärg, utgångs-/slamintresse (säger inget om spader).`)
-          : R('minorfråga (2NT)', `3♠ — minorfråga: 5-4+ i lågfärgerna, slamintresse. Säger inget om spader.`)
+          ? R('Minor Suit Stayman', { sv: `2♠ — Minor Suit Stayman: 5-4+ i lågfärgerna utan högfärg, utgångs-/slamintresse (säger inget om spader).`, en: `2♠ — Minor Suit Stayman: 5-4+ in the minors without a major, game/slam interest (says nothing about spades).` })
+          : R('minorfråga (2NT)', { sv: `3♠ — minorfråga: 5-4+ i lågfärgerna, slamintresse. Säger inget om spader.`, en: `3♠ — minor ask: 5-4+ in the minors, slam interest. Says nothing about spades.` })
       }
-      if (cb.strain === 'NT' && L === 1) return R('inbjudan', `2 sang — inbjudan till 3 sang: 8–9 hp balanserad, ingen 4-korts högfärg.`)
-      if (cb.strain === 'NT' && L === 2) return R('3NT till spel', `3 sang — till spel mittemot ${mot} balanserad.`)
+      if (cb.strain === 'NT' && L === 1) return R('inbjudan', { sv: `2 sang — inbjudan till 3 sang: 8–9 hp balanserad, ingen 4-korts högfärg.`, en: `2NT — invitation to 3NT: 8–9 HCP balanced, no 4-card major.` })
+      if (cb.strain === 'NT' && L === 2) return R('3NT till spel', { sv: `3 sang — till spel mittemot ${mot} balanserad.`, en: `3NT — to play opposite ${mot} balanced.` })
     }
     if (cb.level === 3 && isMinor(cb.strain) && L === 1) {
-      return R(LÅGFÄRGSKRAV, `3${sym} — naturligt: 6+ ${name}, utgångskrav med slamintresse. Partnern visar högfärgsstopp: 3 sang = båda, 3♥/3♠ = bara den, 4${sym} = ingen.`)
+      return R(LÅGFÄRGSKRAV, { sv: `3${sym} — naturligt: 6+ ${name}, utgångskrav med slamintresse. Partnern visar högfärgsstopp: 3 sang = båda, 3♥/3♠ = bara den, 4${sym} = ingen.`, en: `3${sym} — natural: 6+ ${nameEn}, game forcing with slam interest. Partner shows major stoppers: 3NT = both, 3♥/3♠ = only that one, 4${sym} = none.` })
     }
     if (cb.level === L + 2 && cb.strain !== 'NT' && L === 1) {
-      return N(`3${sym} — naturligt: 6+ ${name} med utgångsstyrka och slamintresse. Utgångskrav.`, 'utgangskrav')
+      return N({ sv: `3${sym} — naturligt: 6+ ${name} med utgångsstyrka och slamintresse. Utgångskrav.`, en: `3${sym} — natural: 6+ ${nameEn} with game strength and slam interest. Game forcing.` }, 'utgangskrav')
     }
-    if (same(cb, 3, 'NT')) return R('3NT till spel', `3 sang — till spel: balanserad utgångshand mittemot ${mot}, ingen 4-korts högfärg att leta.`)
+    if (same(cb, 3, 'NT')) return R('3NT till spel', { sv: `3 sang — till spel: balanserad utgångshand mittemot ${mot}, ingen 4-korts högfärg att leta.`, en: `3NT — to play: balanced game hand opposite ${mot}, no 4-card major to look for.` })
     if (cb.level === 4 && (cb.strain === 'D' || cb.strain === 'H')) {
       const target = cb.strain === 'D' ? 'hjärter' : 'spader'
-      return R(L === 1 ? 'Texas' : 'Texas (2NT)', `${B(cb)} — Texas-transfer: 6+ ${target} med utgångsstyrka; partnern bjuder 4 ${target}${L === 2 ? ' (med slamvärden följer 4 sang som essfråga)' : ' — utan slamintresse'}. Säger inget om ${name}.`)
+      const targetEn = cb.strain === 'D' ? 'hearts' : 'spades'
+      return R(L === 1 ? 'Texas' : 'Texas (2NT)', { sv: `${B(cb)} — Texas-transfer: 6+ ${target} med utgångsstyrka; partnern bjuder 4 ${target}${L === 2 ? ' (med slamvärden följer 4 sang som essfråga)' : ' — utan slamintresse'}. Säger inget om ${name}.`, en: `${BE(cb)} — Texas transfer: 6+ ${targetEn} with game strength; partner bids 4 ${targetEn}${L === 2 ? ' (with slam values 4NT follows as an ace ask)' : ' — without slam interest'}. Says nothing about ${nameEn}.` })
     }
-    if (same(cb, 4, 'S') || same(cb, 4, 'H')) return N(`${B(cb)} — till spel: lång ${name}, utgång utan slamintresse.`, 'avslut')
-    if (cb.level === 5 && isMinor(cb.strain)) return N(`${B(cb)} — till spel i ${name}.`, 'avslut')
+    if (same(cb, 4, 'S') || same(cb, 4, 'H')) return N({ sv: `${B(cb)} — till spel: lång ${name}, utgång utan slamintresse.`, en: `${BE(cb)} — to play: long ${nameEn}, game without slam interest.` }, 'avslut')
+    if (cb.level === 5 && isMinor(cb.strain)) return N({ sv: `${B(cb)} — till spel i ${name}.`, en: `${BE(cb)} — to play in ${nameEn}.` }, 'avslut')
     return null
   }
 
@@ -3322,9 +3487,9 @@ function overNaturalNT(seat: Seat, cb: ParsedBid, u: Undisturbed, k: number): Ca
     const r = rel[1].cb
     if (same(r, L + 1, 'C')) {
       if (L === 1) {
-        if (cb.level === 2 && cb.strain === 'D') return R('Stayman-svar', `2♦ — svar på Stayman: ingen 4-korts högfärg. Säger inget om ruter.`)
-        if (cb.level === 2 && cb.strain === 'H') return R('Stayman-svar', `2♥ — svar på Stayman: 4 hjärter (kan ha 4 spader också).`)
-        if (cb.level === 2 && cb.strain === 'S') return R('Stayman-svar', `2♠ — svar på Stayman: 4 spader, förnekar 4 hjärter.`)
+        if (cb.level === 2 && cb.strain === 'D') return R('Stayman-svar', { sv: `2♦ — svar på Stayman: ingen 4-korts högfärg. Säger inget om ruter.`, en: `2♦ — answer to Stayman: no 4-card major. Says nothing about diamonds.` })
+        if (cb.level === 2 && cb.strain === 'H') return R('Stayman-svar', { sv: `2♥ — svar på Stayman: 4 hjärter (kan ha 4 spader också).`, en: `2♥ — answer to Stayman: 4 hearts (may also have 4 spades).` })
+        if (cb.level === 2 && cb.strain === 'S') return R('Stayman-svar', { sv: `2♠ — svar på Stayman: 4 spader, förnekar 4 hjärter.`, en: `2♠ — answer to Stayman: 4 spades, denies 4 hearts.` })
       } else {
         const a = puppetAnswerMeaning(cb)
         if (a) return a
@@ -3332,8 +3497,8 @@ function overNaturalNT(seat: Seat, cb: ParsedBid, u: Undisturbed, k: number): Ca
     }
     if (same(r, L + 1, 'D') || same(r, L + 1, 'H')) {
       const target = r.strain === 'D' ? 'H' : 'S'
-      if (cb.strain === target && cb.level === L + 1) return R('fullföljd transfer', `${B(cb)} — fullföljer partnerns Jacoby-transfer (partnern visade 5+ ${name}). Säger inget om egen längd i ${name}.`)
-      if (cb.strain === target && cb.level === L + 2) return R('superaccept', `${B(cb)} — superaccept av transfern: 4-korts ${name} och maximum, inbjuder utgång.`)
+      if (cb.strain === target && cb.level === L + 1) return R('fullföljd transfer', { sv: `${B(cb)} — fullföljer partnerns Jacoby-transfer (partnern visade 5+ ${name}). Säger inget om egen längd i ${name}.`, en: `${BE(cb)} — completes partner's Jacoby transfer (partner showed 5+ ${nameEn}). Says nothing about own length in ${nameEn}.` })
+      if (cb.strain === target && cb.level === L + 2) return R('superaccept', { sv: `${B(cb)} — superaccept av transfern: 4-korts ${name} och maximum, inbjuder utgång.`, en: `${BE(cb)} — super-accept of the transfer: 4-card ${nameEn} support and a maximum, invites game.` })
     }
     if (same(r, 2, 'S') && L === 1) {
       const svar: Record<string, string> = {
@@ -3346,26 +3511,36 @@ function overNaturalNT(seat: Seat, cb: ParsedBid, u: Undisturbed, k: number): Ca
         '4C': '4+ klöver, maximum',
         '4D': '4+ ruter, maximum',
       }
+      const svarEn: Record<string, string> = {
+        '2NT': 'no 4-card minor, both majors stopped',
+        '3C': '4+ clubs',
+        '3D': '4+ diamonds, denies 4 clubs',
+        '3H': 'stopper in hearts (looking for 3NT)',
+        '3S': 'stopper in spades (looking for 3NT)',
+        '3NT': 'no 4-card minor, maximum, both majors stopped',
+        '4C': '4+ clubs, maximum',
+        '4D': '4+ diamonds, maximum',
+      }
       const key = `${cb.level}${cb.strain}`
-      if (svar[key]) return R('MSS-svar', `${B(cb)} — svar på Minor Suit Stayman: ${svar[key]}.`)
+      if (svar[key]) return R('MSS-svar', { sv: `${B(cb)} — svar på Minor Suit Stayman: ${svar[key]}.`, en: `${BE(cb)} — answer to Minor Suit Stayman: ${svarEn[key]}.` })
     }
     if (same(r, 3, 'S') && L === 2) {
-      return R('minorsvar', `${B(cb)} — svar på minorfrågan: ${cb.strain === 'NT' ? 'ingen 4-korts lågfärg' : `4+ ${name}`}.`)
+      return R('minorsvar', { sv: `${B(cb)} — svar på minorfrågan: ${cb.strain === 'NT' ? 'ingen 4-korts lågfärg' : `4+ ${name}`}.`, en: `${BE(cb)} — answer to the minor ask: ${cb.strain === 'NT' ? 'no 4-card minor' : `4+ ${nameEn}`}.` })
     }
     if (r.level === 4 && (r.strain === 'D' || r.strain === 'H') && cb.level === 4 && cb.strain === (r.strain === 'D' ? 'H' : 'S')) {
-      return R('fullföljd Texas', `${B(cb)} — fullföljer Texas-transfern; partnern visade 6+ ${name}, till spel.`)
+      return R('fullföljd Texas', { sv: `${B(cb)} — fullföljer Texas-transfern; partnern visade 6+ ${name}, till spel.`, en: `${BE(cb)} — completes the Texas transfer; partner showed 6+ ${nameEn}, to play.` })
     }
     if (same(r, L + 1, 'NT') && L === 1) {
-      if (same(cb, 3, 'NT')) return R('accepterar inbjudan', `3 sang — accepterar inbjudan (16–17 hp).`)
+      if (same(cb, 3, 'NT')) return R('accepterar inbjudan', { sv: `3 sang — accepterar inbjudan (16–17 hp).`, en: `3NT — accepts the invitation (16–17 HCP).` })
     }
     if (r.level === 3 && isMinor(r.strain) && L === 1) {
-      if (same(cb, 3, 'NT')) return R(LÅGFÄRGSKRAV_SVAR, `3 sang — stopp i båda högfärgerna.`, 'ej-krav')
-      if (cb.level === 3 && isMajor(cb.strain)) return R(LÅGFÄRGSKRAV_SVAR, `${B(cb)} — stopp i ${name} men inte i ${NAME[otherMajor(cb.strain)]}. Krav. Säger inget om längd.`)
-      if (same(cb, 4, r.strain)) return R(LÅGFÄRGSKRAV_SVAR, `${B(cb)} — inget högfärgsstopp; ${name} blir trumf. Krav till 5${sym}.`)
+      if (same(cb, 3, 'NT')) return R(LÅGFÄRGSKRAV_SVAR, { sv: `3 sang — stopp i båda högfärgerna.`, en: `3NT — stoppers in both majors.` }, 'ej-krav')
+      if (cb.level === 3 && isMajor(cb.strain)) return R(LÅGFÄRGSKRAV_SVAR, { sv: `${B(cb)} — stopp i ${name} men inte i ${NAME[otherMajor(cb.strain)]}. Krav. Säger inget om längd.`, en: `${BE(cb)} — stopper in ${nameEn} but not in ${NAME_EN[otherMajor(cb.strain)]}. Forcing. Says nothing about length.` })
+      if (same(cb, 4, r.strain)) return R(LÅGFÄRGSKRAV_SVAR, { sv: `${B(cb)} — inget högfärgsstopp; ${name} blir trumf. Krav till 5${sym}.`, en: `${BE(cb)} — no major stopper; ${nameEn} become trumps. Forcing to 5${sym}.` })
     }
     if (r.level === 3 && r.strain !== 'NT' && L === 1) {
-      if (same(cb, 3, 'NT')) return N(`3 sang — inget stöd för partnerns ${NAME[r.strain]}; till spel i sang.`, 'avslut')
-      if (cb.strain === r.strain) return N(`${B(cb)} — höjer partnerns 6-korts ${name}${isGameLevel(cb) ? ', till spel' : ' — stöd, slamintresse'}.`, below(cb, 'utgangskrav'))
+      if (same(cb, 3, 'NT')) return N({ sv: `3 sang — inget stöd för partnerns ${NAME[r.strain]}; till spel i sang.`, en: `3NT — no support for partner's ${NAME_EN[r.strain]}; to play in notrump.` }, 'avslut')
+      if (cb.strain === r.strain) return N({ sv: `${B(cb)} — höjer partnerns 6-korts ${name}${isGameLevel(cb) ? ', till spel' : ' — stöd, slamintresse'}.`, en: `${BE(cb)} — raises partner's 6-card ${nameEn}${isGameLevel(cb) ? ', to play' : ' — support, slam interest'}.` }, below(cb, 'utgangskrav'))
     }
     return null
   }
@@ -3381,53 +3556,53 @@ function overNaturalNT(seat: Seat, cb: ParsedBid, u: Undisturbed, k: number): Ca
         if (c) return c
       }
       if (ans.strain === 'D') {
-        if (cb.level === L + 1 && isMajor(cb.strain) && L === 1) return R('inbjudan', `${B(cb)} — 5-korts ${name} (5-4 i högfärgerna), inbjudan (8–9 hp).`)
-        if (cb.level === L + 2 && isMajor(cb.strain) && L === 1) return R('Smolen', `${B(cb)} — Smolen: 4 ${name} och 5 ${NAME[otherMajor(cb.strain)]}, utgångskrav. Partnern bjuder 4 ${NAME[otherMajor(cb.strain)]} med 3-korts stöd, annars 3 sang.`)
+        if (cb.level === L + 1 && isMajor(cb.strain) && L === 1) return R('inbjudan', { sv: `${B(cb)} — 5-korts ${name} (5-4 i högfärgerna), inbjudan (8–9 hp).`, en: `${BE(cb)} — 5-card ${nameEn} suit (5-4 in the majors), invitational (8–9 HCP).` })
+        if (cb.level === L + 2 && isMajor(cb.strain) && L === 1) return R('Smolen', { sv: `${B(cb)} — Smolen: 4 ${name} och 5 ${NAME[otherMajor(cb.strain)]}, utgångskrav. Partnern bjuder 4 ${NAME[otherMajor(cb.strain)]} med 3-korts stöd, annars 3 sang.`, en: `${BE(cb)} — Smolen: 4 ${nameEn} and 5 ${NAME_EN[otherMajor(cb.strain)]}, game forcing. Partner bids 4${SYMBOL[otherMajor(cb.strain)]} with 3-card support, otherwise 3NT.` })
       }
       if (isMajor(ans.strain) && cb.strain === ans.strain) {
-        if (isGameLevel(cb)) return R('till spel', `${B(cb)} — utgång i den hittade ${name}fiten.`)
-        return R('inbjudan', `${B(cb)} — höjer partnerns ${name} till 3: inbjudan (4 stöd, 8–9 hp).`)
+        if (isGameLevel(cb)) return R('till spel', { sv: `${B(cb)} — utgång i den hittade ${name}fiten.`, en: `${BE(cb)} — game in the ${NAME1_EN[cb.strain]} fit that was found.` })
+        return R('inbjudan', { sv: `${B(cb)} — höjer partnerns ${name} till 3: inbjudan (4 stöd, 8–9 hp).`, en: `${BE(cb)} — raises partner's ${nameEn} to three: invitational (4-card support, 8–9 HCP).` })
       }
       // 3 sang är alltid till spel — även över 2 sang, där L + 1 = 3 (annars lästes den som inbjudan).
-      if (same(cb, 3, 'NT')) return R('3NT till spel', `3 sang — till spel: ingen högfärgsfit hittad.`)
-      if (same(cb, L + 1, 'NT')) return R('inbjudan', `${B(cb)} — inbjudan utan högfärgsfit (8–9 hp).`)
-      if (isMajor(cb.strain) && isGameLevel(cb)) return R('till spel', `${B(cb)} — utgång i ${name}.`)
+      if (same(cb, 3, 'NT')) return R('3NT till spel', { sv: `3 sang — till spel: ingen högfärgsfit hittad.`, en: `3NT — to play: no major fit found.` })
+      if (same(cb, L + 1, 'NT')) return R('inbjudan', { sv: `${B(cb)} — inbjudan utan högfärgsfit (8–9 hp).`, en: `${BE(cb)} — invitational without a major fit (8–9 HCP).` })
+      if (isMajor(cb.strain) && isGameLevel(cb)) return R('till spel', { sv: `${B(cb)} — utgång i ${name}.`, en: `${BE(cb)} — game in ${nameEn}.` })
     }
     if (same(mine, L + 1, 'D') || same(mine, L + 1, 'H')) {
       // Efter transfer + fullföljd (eller superaccept).
       const target = mine.strain === 'D' ? 'H' : 'S'
       if (cb.strain === target) {
-        if (isGameLevel(cb)) return R('till spel', `${B(cb)} — 6+ ${name}, utgång till spel.`)
-        return R('inbjudan', `${B(cb)} — 6+ ${name}, inbjudan till utgång.`)
+        if (isGameLevel(cb)) return R('till spel', { sv: `${B(cb)} — 6+ ${name}, utgång till spel.`, en: `${BE(cb)} — 6+ ${nameEn}, game to play.` })
+        return R('inbjudan', { sv: `${B(cb)} — 6+ ${name}, inbjudan till utgång.`, en: `${BE(cb)} — 6+ ${nameEn}, invitation to game.` })
       }
       // Över 2 sang (Puppet-strukturen, 2026-09-15): 5♥4♠ visar spadern med 3♠
       // under 3 sang; 5-5 visar hjärtern med 4♥ (öppnaren väljer högfärg).
-      if (L === 2 && target === 'H' && same(cb, 3, 'S')) return R(PUPPET.transferFourSpades, `3♠ — 5 hjärter och 4 spader, utgångskrav: partnern bjuder 4♠ med 4 spader, 4♥ med 3 hjärter, annars 3 sang.`)
-      if (L === 2 && target === 'S' && same(cb, 4, 'H')) return R(PUPPET.transferFiveHearts, `4♥ — 5 spader och 5 hjärter: partnern väljer 4♥ eller 4♠.`)
+      if (L === 2 && target === 'H' && same(cb, 3, 'S')) return R(PUPPET.transferFourSpades, { sv: `3♠ — 5 hjärter och 4 spader, utgångskrav: partnern bjuder 4♠ med 4 spader, 4♥ med 3 hjärter, annars 3 sang.`, en: `3♠ — 5 hearts and 4 spades, game forcing: partner bids 4♠ with 4 spades, 4♥ with 3 hearts, otherwise 3NT.` })
+      if (L === 2 && target === 'S' && same(cb, 4, 'H')) return R(PUPPET.transferFiveHearts, { sv: `4♥ — 5 spader och 5 hjärter: partnern väljer 4♥ eller 4♠.`, en: `4♥ — 5 spades and 5 hearts: partner chooses 4♥ or 4♠.` })
       // 3 sang före inbjudan: över 2 sang är L + 1 = 3, och 3 sang är till spel.
-      if (same(cb, 3, 'NT')) return R('till spel', `3 sang — 5 ${NAME[target]}, balanserad utgångshand; partnern väljer 3 sang eller 4 ${NAME[target]}.`)
-      if (same(cb, L + 1, 'NT')) return R('inbjudan', `${B(cb)} — 5 ${NAME[target]}, balanserad, inbjudan (8–9 hp). Partnern väljer sang eller ${NAME[target]}.`)
-      if (same(cb, 2, 'S') && target === 'H' && L === 1) return R('inbjudan', `2♠ — 5 hjärter och 5 spader, inbjudan (8–9 hp).`)
-      if (same(cb, 3, 'H') && target === 'S' && L === 1) return R('ny färg (GF)', `3♥ — 5 spader och 5 hjärter, utgångskrav: partnern väljer högfärg.`)
-      if (cb.level === L + 2 && cb.strain !== 'NT' && cb.strain !== target) return R('ny färg (GF)', `${B(cb)} — 5+ ${NAME[target]} och 4+ ${name}, utgångskrav.`)
+      if (same(cb, 3, 'NT')) return R('till spel', { sv: `3 sang — 5 ${NAME[target]}, balanserad utgångshand; partnern väljer 3 sang eller 4 ${NAME[target]}.`, en: `3NT — 5 ${NAME_EN[target]}, balanced game hand; partner chooses 3NT or 4${SYMBOL[target]}.` })
+      if (same(cb, L + 1, 'NT')) return R('inbjudan', { sv: `${B(cb)} — 5 ${NAME[target]}, balanserad, inbjudan (8–9 hp). Partnern väljer sang eller ${NAME[target]}.`, en: `${BE(cb)} — 5 ${NAME_EN[target]}, balanced, invitational (8–9 HCP). Partner chooses notrump or ${NAME_EN[target]}.` })
+      if (same(cb, 2, 'S') && target === 'H' && L === 1) return R('inbjudan', { sv: `2♠ — 5 hjärter och 5 spader, inbjudan (8–9 hp).`, en: `2♠ — 5 hearts and 5 spades, invitational (8–9 HCP).` })
+      if (same(cb, 3, 'H') && target === 'S' && L === 1) return R('ny färg (GF)', { sv: `3♥ — 5 spader och 5 hjärter, utgångskrav: partnern väljer högfärg.`, en: `3♥ — 5 spades and 5 hearts, game forcing: partner chooses the major.` })
+      if (cb.level === L + 2 && cb.strain !== 'NT' && cb.strain !== target) return R('ny färg (GF)', { sv: `${B(cb)} — 5+ ${NAME[target]} och 4+ ${name}, utgångskrav.`, en: `${BE(cb)} — 5+ ${NAME_EN[target]} and 4+ ${nameEn}, game forcing.` })
     }
     if (same(mine, 2, 'S') && L === 1) {
-      if (same(cb, 3, 'NT')) return R('till spel', `3 sang — till spel efter Minor Suit Stayman.`)
+      if (same(cb, 3, 'NT')) return R('till spel', { sv: `3 sang — till spel efter Minor Suit Stayman.`, en: `3NT — to play after Minor Suit Stayman.` })
       // Efter Minor Suit Stayman + öppnarens 3m: 4m sätter trumfen (krav) — steg 5 budväg 2a (2026-10-09).
       if (cb.level === 4 && isMinor(cb.strain) && rel.length === 4 && same(rel[1].cb, 2, 'S') && rel[2].cb.strain === cb.strain) {
-        return R('sätter trumfen (krav)', `${B(cb)} — sätter ${name} som trumf efter Minor Suit Stayman: utgångskrav, slamintresse. Partnern visar sin billigaste kontroll, sedan essfråga eller 5${SYMBOL[cb.strain]}.`, 'utgangskrav')
+        return R('sätter trumfen (krav)', { sv: `${B(cb)} — sätter ${name} som trumf efter Minor Suit Stayman: utgångskrav, slamintresse. Partnern visar sin billigaste kontroll, sedan essfråga eller 5${SYMBOL[cb.strain]}.`, en: `${BE(cb)} — sets ${nameEn} as trumps after Minor Suit Stayman: game forcing, slam interest. Partner shows the cheapest control, then an ace ask or 5${SYMBOL[cb.strain]}.` }, 'utgangskrav')
       }
-      if (isMinor(cb.strain)) return N(`${B(cb)} — ${isGameLevel(cb) ? 'utgång i' : 'naturligt, sätter'} ${name} som trumf${isGameLevel(cb) ? '' : ' — utgångskrav'}.`, below(cb, 'utgangskrav'))
+      if (isMinor(cb.strain)) return N({ sv: `${B(cb)} — ${isGameLevel(cb) ? 'utgång i' : 'naturligt, sätter'} ${name} som trumf${isGameLevel(cb) ? '' : ' — utgångskrav'}.`, en: `${BE(cb)} — ${isGameLevel(cb) ? 'game in' : 'natural, sets'} ${nameEn}${isGameLevel(cb) ? '' : ' as trumps — game forcing'}.` }, below(cb, 'utgangskrav'))
     }
     if (same(mine, 3, 'S') && L === 2) {
-      if (same(cb, 3, 'NT')) return R('till spel', `3 sang — till spel efter minorfrågan.`)
-      if (isMinor(cb.strain)) return N(`${B(cb)} — sätter ${name} som trumf, slamintresse.`, below(cb, 'slamintresse'))
+      if (same(cb, 3, 'NT')) return R('till spel', { sv: `3 sang — till spel efter minorfrågan.`, en: `3NT — to play after the minor ask.` })
+      if (isMinor(cb.strain)) return N({ sv: `${B(cb)} — sätter ${name} som trumf, slamintresse.`, en: `${BE(cb)} — sets ${nameEn} as trumps, slam interest.` }, below(cb, 'slamintresse'))
     }
     if (mine.level === 3 && isMinor(mine.strain) && L === 1 && same(cb, 4, mine.strain)) {
-      return R('sätter trumfen (krav)', `${B(cb)} — sätter ${name} som trumf: utgångskrav, slamintresse. Partnern visar sin billigaste kontroll, sedan essfråga eller 5${sym}.`, 'utgangskrav')
+      return R('sätter trumfen (krav)', { sv: `${B(cb)} — sätter ${name} som trumf: utgångskrav, slamintresse. Partnern visar sin billigaste kontroll, sedan essfråga eller 5${sym}.`, en: `${BE(cb)} — sets ${nameEn} as trumps: game forcing, slam interest. Partner shows the cheapest control, then an ace ask or 5${sym}.` }, 'utgangskrav')
     }
     if (mine.level === 3 && mine.strain !== 'NT' && L === 1 && (cb.strain === mine.strain || cb.strain === 'NT') && isGameLevel(cb)) {
-      return R('till spel', `${B(cb)} — utgång till spel.`)
+      return R('till spel', { sv: `${B(cb)} — utgång till spel.`, en: `${BE(cb)} — game, to play.` })
     }
     return null
   }
@@ -3439,22 +3614,22 @@ function overNaturalNT(seat: Seat, cb: ParsedBid, u: Undisturbed, k: number): Ca
       const c = puppetChoiceMeaning(cb, rel[1].cb, rel[2].cb, inv)
       if (c) return c
       // Svararens kvantitativa 4NT efter transfern: 6 i högfärgen / 6 sang = accept, pass = avböjer.
-      if (same(inv, 4, 'NT') && cb.level === 6) return R('accepterar slaminbjudan', `${B(cb)} — accepterar den kvantitativa slaminbjudan (maximum${cb.strain !== 'NT' ? ', med 3-korts stöd' : ''}).`)
+      if (same(inv, 4, 'NT') && cb.level === 6) return R('accepterar slaminbjudan', { sv: `${B(cb)} — accepterar den kvantitativa slaminbjudan (maximum${cb.strain !== 'NT' ? ', med 3-korts stöd' : ''}).`, en: `${BE(cb)} — accepts the quantitative slam invitation (maximum${cb.strain !== 'NT' ? ', with 3-card support' : ''}).` })
     }
     // Ny färg på 3-läget efter överföringen = utgångskrav, ingen inbjudan (#138/#139).
     const mål = L === 1 && same(rel[1].cb, 2, 'D') ? 'H' : L === 1 && same(rel[1].cb, 2, 'H') ? 'S' : null
     if (mål && inv.level === 3 && inv.strain !== 'NT' && inv.strain !== mål) {
-      if (same(cb, 3, mål)) return R('stöd efter transfer (krav)', `${B(cb)} — tre kort i partnerns ${name}: trumfen är satt, utgångskravet står.`)
-      if (same(cb, 3, 'NT')) return R('till spel', `3 sang — högst två kort i partnerns ${NAME[mål]}, till spel.`)
-      if (cb.level === 4 && isMajor(cb.strain)) return R('väljer högfärgsutgång', `${B(cb)} — väljer utgång i ${name}.`)
+      if (same(cb, 3, mål)) return R('stöd efter transfer (krav)', { sv: `${B(cb)} — tre kort i partnerns ${name}: trumfen är satt, utgångskravet står.`, en: `${BE(cb)} — three cards in partner's ${nameEn}: trumps are set, the game force stands.` })
+      if (same(cb, 3, 'NT')) return R('till spel', { sv: `3 sang — högst två kort i partnerns ${NAME[mål]}, till spel.`, en: `3NT — at most two cards in partner's ${NAME_EN[mål]}, to play.` })
+      if (cb.level === 4 && isMajor(cb.strain)) return R('väljer högfärgsutgång', { sv: `${B(cb)} — väljer utgång i ${name}.`, en: `${BE(cb)} — chooses game in ${nameEn}.` })
     }
-    if (isGameLevel(cb)) return R('accepterar inbjudan', `${B(cb)} — accepterar partnerns inbjudan (mer än minimum).`)
-    if (cb.strain === inv.strain || (isMajor(cb.strain) && cb.level === 3)) return R('avböjer inbjudan: rättelse', `${B(cb)} — minimum: avböjer inbjudan och rättar till ${name} som slutkontrakt (3-korts stöd). Partnern passar.`)
+    if (isGameLevel(cb)) return R('accepterar inbjudan', { sv: `${B(cb)} — accepterar partnerns inbjudan (mer än minimum).`, en: `${BE(cb)} — accepts partner's invitation (more than a minimum).` })
+    if (cb.strain === inv.strain || (isMajor(cb.strain) && cb.level === 3)) return R('avböjer inbjudan: rättelse', { sv: `${B(cb)} — minimum: avböjer inbjudan och rättar till ${name} som slutkontrakt (3-korts stöd). Partnern passar.`, en: `${BE(cb)} — minimum: declines the invitation and corrects to ${nameEn} as the final contract (3-card support). Partner passes.` })
     return null
   }
 
   if (m >= 5) {
-    if (isGameLevel(cb)) return R('till spel', `${B(cb)} — placerar utgången.`)
+    if (isGameLevel(cb)) return R('till spel', { sv: `${B(cb)} — placerar utgången.`, en: `${BE(cb)} — places the game.` })
   }
   return null
 }
@@ -3465,35 +3640,35 @@ function overNaturalNT(seat: Seat, cb: ParsedBid, u: Undisturbed, k: number): Ca
 
 /** Öppnarens svar på 3♣ (Puppet Stayman). */
 function puppetAnswerMeaning(cb: ParsedBid): CallInterpretation | null {
-  if (same(cb, 3, 'D')) return R(PUPPET.answer, `3♦ — svar på Puppet Stayman: minst en 4-korts högfärg, ingen 5-korts. Partnern bjuder den högfärg hen INTE har (3♥ = 4 spader, 3♠ = 4 hjärter, 4♦ = båda). Säger inget om ruter.`)
-  if (same(cb, 3, 'H')) return R(PUPPET.answer, `3♥ — svar på Puppet Stayman: 5 hjärter.`)
-  if (same(cb, 3, 'S')) return R(PUPPET.answer, `3♠ — svar på Puppet Stayman: 5 spader.`)
-  if (same(cb, 3, 'NT')) return R(PUPPET.answerNone, `3 sang — svar på Puppet Stayman: varken 4- eller 5-korts högfärg. Till spel (partnern kan gå vidare med slamvärden).`)
+  if (same(cb, 3, 'D')) return R(PUPPET.answer, { sv: `3♦ — svar på Puppet Stayman: minst en 4-korts högfärg, ingen 5-korts. Partnern bjuder den högfärg hen INTE har (3♥ = 4 spader, 3♠ = 4 hjärter, 4♦ = båda). Säger inget om ruter.`, en: `3♦ — answer to Puppet Stayman: at least one 4-card major, no 5-card major. Partner bids the major NOT held (3♥ = 4 spades, 3♠ = 4 hearts, 4♦ = both). Says nothing about diamonds.` })
+  if (same(cb, 3, 'H')) return R(PUPPET.answer, { sv: `3♥ — svar på Puppet Stayman: 5 hjärter.`, en: `3♥ — answer to Puppet Stayman: 5 hearts.` })
+  if (same(cb, 3, 'S')) return R(PUPPET.answer, { sv: `3♠ — svar på Puppet Stayman: 5 spader.`, en: `3♠ — answer to Puppet Stayman: 5 spades.` })
+  if (same(cb, 3, 'NT')) return R(PUPPET.answerNone, { sv: `3 sang — svar på Puppet Stayman: varken 4- eller 5-korts högfärg. Till spel (partnern kan gå vidare med slamvärden).`, en: `3NT — answer to Puppet Stayman: neither a 4- nor a 5-card major. To play (partner can go on with slam values).` })
   return null
 }
 
 /** Svararens fortsättning efter öppnarens Puppet-svar (`ans`). */
 function puppetContinuationMeaning(cb: ParsedBid, ans: ParsedBid, mot: string): CallInterpretation | null {
   if (same(ans, 3, 'D')) {
-    if (same(cb, 3, 'H')) return R(PUPPET.fourSpades, `3♥ — Puppet: 4 spader, inte 4 hjärter (bjuder högfärgen jag inte har, så partnern blir spelförare). Partnern bjuder 4♠ med 4 spader, annars 3 sang.`)
-    if (same(cb, 3, 'S')) return R(PUPPET.fourHearts, `3♠ — Puppet: 4 hjärter, inte 4 spader (bjuder högfärgen jag inte har). Partnern bjuder 4♥ med 4 hjärter, annars 3 sang.`)
-    if (same(cb, 4, 'D')) return R(PUPPET.both, `4♦ — Puppet: båda högfärgerna, ingen slamambition. Partnern bjuder sin 4-korts högfärg (fiten är garanterad).`)
-    if (same(cb, 4, 'C')) return R(PUPPET.bothSlam, `4♣ — Puppet: båda högfärgerna med slamintresse. Partnern bjuder sin 4-korts högfärg på 4-läget; sedan essfråga eller inbjudan. Säger inget om klöver.`)
-    if (same(cb, 3, 'NT')) return R('3NT till spel', `3 sang — ingen 4-korts högfärg (letade en 5-3-fit): till spel mittemot ${mot}.`)
-    if (same(cb, 4, 'NT')) return R('4NT kvantitativ', `4 sang — kvantitativ slaminbjudan utan högfärgsfit: bjud 6 sang med maximum, passa med minimum.`)
-    if (same(cb, 6, 'NT')) return R('6NT till spel', `6 sang — lillslam i sang, ingen högfärgsfit.`)
+    if (same(cb, 3, 'H')) return R(PUPPET.fourSpades, { sv: `3♥ — Puppet: 4 spader, inte 4 hjärter (bjuder högfärgen jag inte har, så partnern blir spelförare). Partnern bjuder 4♠ med 4 spader, annars 3 sang.`, en: `3♥ — Puppet: 4 spades, not 4 hearts (bids the major I don't have, so partner becomes declarer). Partner bids 4♠ with 4 spades, otherwise 3NT.` })
+    if (same(cb, 3, 'S')) return R(PUPPET.fourHearts, { sv: `3♠ — Puppet: 4 hjärter, inte 4 spader (bjuder högfärgen jag inte har). Partnern bjuder 4♥ med 4 hjärter, annars 3 sang.`, en: `3♠ — Puppet: 4 hearts, not 4 spades (bids the major I don't have). Partner bids 4♥ with 4 hearts, otherwise 3NT.` })
+    if (same(cb, 4, 'D')) return R(PUPPET.both, { sv: `4♦ — Puppet: båda högfärgerna, ingen slamambition. Partnern bjuder sin 4-korts högfärg (fiten är garanterad).`, en: `4♦ — Puppet: both majors, no slam ambitions. Partner bids the 4-card major (the fit is guaranteed).` })
+    if (same(cb, 4, 'C')) return R(PUPPET.bothSlam, { sv: `4♣ — Puppet: båda högfärgerna med slamintresse. Partnern bjuder sin 4-korts högfärg på 4-läget; sedan essfråga eller inbjudan. Säger inget om klöver.`, en: `4♣ — Puppet: both majors with slam interest. Partner bids the 4-card major at the four level; then an ace ask or an invitation. Says nothing about clubs.` })
+    if (same(cb, 3, 'NT')) return R('3NT till spel', { sv: `3 sang — ingen 4-korts högfärg (letade en 5-3-fit): till spel mittemot ${mot}.`, en: `3NT — no 4-card major (was looking for a 5-3 fit): to play opposite ${mot}.` })
+    if (same(cb, 4, 'NT')) return R('4NT kvantitativ', { sv: `4 sang — kvantitativ slaminbjudan utan högfärgsfit: bjud 6 sang med maximum, passa med minimum.`, en: `4NT — quantitative slam invitation without a major fit: bid 6NT with a maximum, pass with a minimum.` })
+    if (same(cb, 6, 'NT')) return R('6NT till spel', { sv: `6 sang — lillslam i sang, ingen högfärgsfit.`, en: `6NT — small slam in notrump, no major fit.` })
     return null
   }
   if (same(ans, 3, 'H') || same(ans, 3, 'S')) {
-    if (cb.strain === ans.strain && cb.level === 4) return R('till spel', `${B(cb)} — utgång i partnerns 5-korts ${NAME[ans.strain]} (3+ stöd).`)
-    if (same(cb, 3, 'NT')) return R('3NT till spel', `3 sang — ingen fit i partnerns 5-korts ${NAME[ans.strain]}: till spel.`)
-    if (same(cb, 4, 'NT')) return R('4NT kvantitativ', `4 sang — kvantitativ slaminbjudan utan fit i partnerns ${NAME[ans.strain]}: bjud 6 sang med maximum.`)
-    if (same(cb, 6, 'NT')) return R('6NT till spel', `6 sang — lillslam i sang.`)
+    if (cb.strain === ans.strain && cb.level === 4) return R('till spel', { sv: `${B(cb)} — utgång i partnerns 5-korts ${NAME[ans.strain]} (3+ stöd).`, en: `${BE(cb)} — game in partner's 5-card ${NAME_EN[ans.strain]} (3+ support).` })
+    if (same(cb, 3, 'NT')) return R('3NT till spel', { sv: `3 sang — ingen fit i partnerns 5-korts ${NAME[ans.strain]}: till spel.`, en: `3NT — no fit in partner's 5-card ${NAME_EN[ans.strain]}: to play.` })
+    if (same(cb, 4, 'NT')) return R('4NT kvantitativ', { sv: `4 sang — kvantitativ slaminbjudan utan fit i partnerns ${NAME[ans.strain]}: bjud 6 sang med maximum.`, en: `4NT — quantitative slam invitation without a fit in partner's ${NAME_EN[ans.strain]}: bid 6NT with a maximum.` })
+    if (same(cb, 6, 'NT')) return R('6NT till spel', { sv: `6 sang — lillslam i sang.`, en: `6NT — small slam in notrump.` })
     return null
   }
   if (same(ans, 3, 'NT')) {
-    if (same(cb, 4, 'NT')) return R('4NT kvantitativ', `4 sang — kvantitativ slaminbjudan över partnerns 3 sang: bjud 6 sang med maximum.`)
-    if (same(cb, 6, 'NT')) return R('6NT till spel', `6 sang — lillslam i sang.`)
+    if (same(cb, 4, 'NT')) return R('4NT kvantitativ', { sv: `4 sang — kvantitativ slaminbjudan över partnerns 3 sang: bjud 6 sang med maximum.`, en: `4NT — quantitative slam invitation over partner's 3NT: bid 6NT with a maximum.` })
+    if (same(cb, 6, 'NT')) return R('6NT till spel', { sv: `6 sang — lillslam i sang.`, en: `6NT — small slam in notrump.` })
   }
   return null
 }
@@ -3502,26 +3677,26 @@ function puppetContinuationMeaning(cb: ParsedBid, ans: ParsedBid, mot: string): 
 function puppetChoiceMeaning(cb: ParsedBid, resp: ParsedBid, ans: ParsedBid, place: ParsedBid): CallInterpretation | null {
   if (same(resp, 3, 'C') && same(ans, 3, 'D')) {
     if (same(place, 3, 'H')) {
-      if (same(cb, 4, 'S')) return R(PUPPET.choose, `4♠ — partnern visade 4 spader och jag har 4: utgång i 4-4-fiten.`)
-      if (same(cb, 3, 'NT')) return R(PUPPET.choose, `3 sang — partnern visade 4 spader, jag har inte 4: till spel i sang.`)
+      if (same(cb, 4, 'S')) return R(PUPPET.choose, { sv: `4♠ — partnern visade 4 spader och jag har 4: utgång i 4-4-fiten.`, en: `4♠ — partner showed 4 spades and I have 4: game in the 4-4 fit.` })
+      if (same(cb, 3, 'NT')) return R(PUPPET.choose, { sv: `3 sang — partnern visade 4 spader, jag har inte 4: till spel i sang.`, en: `3NT — partner showed 4 spades, I don't have 4: to play in notrump.` })
     }
     if (same(place, 3, 'S')) {
-      if (same(cb, 4, 'H')) return R(PUPPET.choose, `4♥ — partnern visade 4 hjärter och jag har 4: utgång i 4-4-fiten.`)
-      if (same(cb, 3, 'NT')) return R(PUPPET.choose, `3 sang — partnern visade 4 hjärter, jag har inte 4: till spel i sang.`)
+      if (same(cb, 4, 'H')) return R(PUPPET.choose, { sv: `4♥ — partnern visade 4 hjärter och jag har 4: utgång i 4-4-fiten.`, en: `4♥ — partner showed 4 hearts and I have 4: game in the 4-4 fit.` })
+      if (same(cb, 3, 'NT')) return R(PUPPET.choose, { sv: `3 sang — partnern visade 4 hjärter, jag har inte 4: till spel i sang.`, en: `3NT — partner showed 4 hearts, I don't have 4: to play in notrump.` })
     }
     if ((same(place, 4, 'D') || same(place, 4, 'C')) && cb.level === 4 && isMajor(cb.strain)) {
-      return R(PUPPET.choose, `${B(cb)} — partnern visade båda högfärgerna${same(place, 4, 'C') ? ' med slamintresse' : ''}: min 4-korts ${NAME[cb.strain]} blir trumf${same(place, 4, 'C') ? ' (partnern går vidare)' : ', till spel'}.`)
+      return R(PUPPET.choose, { sv: `${B(cb)} — partnern visade båda högfärgerna${same(place, 4, 'C') ? ' med slamintresse' : ''}: min 4-korts ${NAME[cb.strain]} blir trumf${same(place, 4, 'C') ? ' (partnern går vidare)' : ', till spel'}.`, en: `${BE(cb)} — partner showed both majors${same(place, 4, 'C') ? ' with slam interest' : ''}: my 4-card ${NAME_EN[cb.strain]} become trumps${same(place, 4, 'C') ? ' (partner goes on)' : ', to play'}.` })
     }
     return null
   }
   if (same(resp, 3, 'D') && same(ans, 3, 'H') && same(place, 3, 'S')) {
-    if (same(cb, 4, 'S')) return R('väljer högfärgsutgång', `4♠ — partnern visade 5 hjärter och 4 spader; 4-korts spader → 4-4-fiten.`)
-    if (same(cb, 4, 'H')) return R('väljer högfärgsutgång', `4♥ — partnern visade 5 hjärter och 4 spader; 3-korts hjärter → 5-3-fiten.`)
-    if (same(cb, 3, 'NT')) return R('till spel', `3 sang — partnern visade 5 hjärter och 4 spader; varken 3 hjärter eller 4 spader.`)
+    if (same(cb, 4, 'S')) return R('väljer högfärgsutgång', { sv: `4♠ — partnern visade 5 hjärter och 4 spader; 4-korts spader → 4-4-fiten.`, en: `4♠ — partner showed 5 hearts and 4 spades; 4-card spades → the 4-4 fit.` })
+    if (same(cb, 4, 'H')) return R('väljer högfärgsutgång', { sv: `4♥ — partnern visade 5 hjärter och 4 spader; 3-korts hjärter → 5-3-fiten.`, en: `4♥ — partner showed 5 hearts and 4 spades; 3-card hearts → the 5-3 fit.` })
+    if (same(cb, 3, 'NT')) return R('till spel', { sv: `3 sang — partnern visade 5 hjärter och 4 spader; varken 3 hjärter eller 4 spader.`, en: `3NT — partner showed 5 hearts and 4 spades; neither 3 hearts nor 4 spades.` })
     return null
   }
   if (same(resp, 3, 'H') && same(ans, 3, 'S') && same(place, 4, 'H')) {
-    if (same(cb, 4, 'S')) return R('väljer högfärgsutgång', `4♠ — partnern visade 5 spader och 5 hjärter; fler spader än hjärter.`)
+    if (same(cb, 4, 'S')) return R('väljer högfärgsutgång', { sv: `4♠ — partnern visade 5 spader och 5 hjärter; fler spader än hjärter.`, en: `4♠ — partner showed 5 spades and 5 hearts; more spades than hearts.` })
     return null
   }
   return null
@@ -3533,62 +3708,63 @@ function afterStrongTwoClubs(seat: Seat, cb: ParsedBid, u: Undisturbed): CallInt
   const n = b.length
   const isOpener = seat === u.opener
   const name = NAME[cb.strain]
+  const nameEn = NAME_EN[cb.strain]
 
   if (n === 1 && !isOpener) {
-    if (same(cb, 2, 'D')) return R('2♦ väntebud', `2♦ — väntebud på stark 2♣: 0–7 hp, konstgjort. Säger inget om ruter.`)
-    if ((cb.level === 2 && isMajor(cb.strain)) || (cb.level === 3 && isMinor(cb.strain))) return R('2♣-positivt', `${B(cb)} — positivt svar på 2♣: 8+ hp med 5+ ${name}. Utgångskrav.`)
-    if (same(cb, 2, 'NT')) return R('2♣-positivt', `2 sang — positivt svar på 2♣: 8+ hp, balanserad. Utgångskrav.`)
+    if (same(cb, 2, 'D')) return R('2♦ väntebud', { sv: `2♦ — väntebud på stark 2♣: 0–7 hp, konstgjort. Säger inget om ruter.`, en: `2♦ — waiting bid over strong 2♣: 0–7 HCP, artificial. Says nothing about diamonds.` })
+    if ((cb.level === 2 && isMajor(cb.strain)) || (cb.level === 3 && isMinor(cb.strain))) return R('2♣-positivt', { sv: `${B(cb)} — positivt svar på 2♣: 8+ hp med 5+ ${name}. Utgångskrav.`, en: `${BE(cb)} — positive response to 2♣: 8+ HCP with 5+ ${nameEn}. Game forcing.` })
+    if (same(cb, 2, 'NT')) return R('2♣-positivt', { sv: `2 sang — positivt svar på 2♣: 8+ hp, balanserad. Utgångskrav.`, en: `2NT — positive response to 2♣: 8+ HCP, balanced. Game forcing.` })
     return null
   }
   const waiting = same(b[1].cb, 2, 'D')
   if (n === 2 && isOpener) {
     if (waiting) {
-      if (same(cb, 2, 'NT')) return R('rebid: 2NT (22–24)', `Återbud 2 sang efter 2♣–2♦: 22–24 hp balanserad. Ej krav — partnern passar med 0–2 hp, annars sangsystemet (Stayman/transfer).`)
-      if (same(cb, 3, 'NT')) return R('rebid: 3NT (25–27)', `Återbud 3 sang efter 2♣–2♦: 25–27 hp balanserad. Ej krav — partnern passar under slamzonen, 6 sang med 8+.`)
-      if (same(cb, 4, 'NT')) return R('rebid: 4NT (28–30)', `Återbud 4 sang efter 2♣–2♦: 28–30 hp balanserad. Ej krav — partnern passar med 0–4, 6 sang med 5+.`)
-      if (cb.strain !== 'NT') return R('rebid: krav-färg', `${B(cb)} — naturlig färg (5+) efter 2♣: krav 1 rond. Partnern letar utgång.`)
+      if (same(cb, 2, 'NT')) return R('rebid: 2NT (22–24)', { sv: `Återbud 2 sang efter 2♣–2♦: 22–24 hp balanserad. Ej krav — partnern passar med 0–2 hp, annars sangsystemet (Stayman/transfer).`, en: `2NT rebid after 2♣–2♦: 22–24 HCP balanced. Non-forcing — partner passes with 0–2 HCP, otherwise the notrump system (Stayman/transfer).` })
+      if (same(cb, 3, 'NT')) return R('rebid: 3NT (25–27)', { sv: `Återbud 3 sang efter 2♣–2♦: 25–27 hp balanserad. Ej krav — partnern passar under slamzonen, 6 sang med 8+.`, en: `3NT rebid after 2♣–2♦: 25–27 HCP balanced. Non-forcing — partner passes below the slam zone, bids 6NT with 8+.` })
+      if (same(cb, 4, 'NT')) return R('rebid: 4NT (28–30)', { sv: `Återbud 4 sang efter 2♣–2♦: 28–30 hp balanserad. Ej krav — partnern passar med 0–4, 6 sang med 5+.`, en: `4NT rebid after 2♣–2♦: 28–30 HCP balanced. Non-forcing — partner passes with 0–4, bids 6NT with 5+.` })
+      if (cb.strain !== 'NT') return R('rebid: krav-färg', { sv: `${B(cb)} — naturlig färg (5+) efter 2♣: krav 1 rond. Partnern letar utgång.`, en: `${BE(cb)} — natural suit (5+) after 2♣: forcing one round. Partner looks for game.` })
       return null
     }
     // Positivt svar → utgångskrav.
     const resp = b[1].cb
-    if (resp.strain !== 'NT' && cb.strain === resp.strain) return R('rebid: stöd (GF)', `${B(cb)} — stöd i partnerns ${name}${isGameLevel(cb) ? ', minimum (snabb utgång)' : ' — trumfen satt, slamutredning kan följa'}.`, below(cb, 'utgangskrav'))
-    if (same(cb, 3, 'NT')) return R('rebid: 3NT (GF)', `3 sang — balanserad efter positivt svar, ingen egen 5-färg. Utgångskravet står; partnern går vidare med slamintresse.`, below(cb, 'utgangskrav'))
-    if (cb.strain === 'NT') return R('rebid: 2NT (GF)', `${B(cb)} — balanserad efter positivt svar. Utgångskravet står.`, below(cb, 'utgangskrav'))
-    return R('rebid: ny färg (GF)', `${B(cb)} — naturlig färg (5+) efter positivt svar. Utgångskravet står.`, below(cb, 'utgangskrav'))
+    if (resp.strain !== 'NT' && cb.strain === resp.strain) return R('rebid: stöd (GF)', { sv: `${B(cb)} — stöd i partnerns ${name}${isGameLevel(cb) ? ', minimum (snabb utgång)' : ' — trumfen satt, slamutredning kan följa'}.`, en: `${BE(cb)} — support for partner's ${nameEn}${isGameLevel(cb) ? ', minimum (fast arrival)' : ' — trumps set, slam investigation may follow'}.` }, below(cb, 'utgangskrav'))
+    if (same(cb, 3, 'NT')) return R('rebid: 3NT (GF)', { sv: `3 sang — balanserad efter positivt svar, ingen egen 5-färg. Utgångskravet står; partnern går vidare med slamintresse.`, en: `3NT — balanced after a positive response, no five-card suit of my own. The game force stands; partner goes on with slam interest.` }, below(cb, 'utgangskrav'))
+    if (cb.strain === 'NT') return R('rebid: 2NT (GF)', { sv: `${B(cb)} — balanserad efter positivt svar. Utgångskravet står.`, en: `${BE(cb)} — balanced after a positive response. The game force stands.` }, below(cb, 'utgangskrav'))
+    return R('rebid: ny färg (GF)', { sv: `${B(cb)} — naturlig färg (5+) efter positivt svar. Utgångskravet står.`, en: `${BE(cb)} — natural suit (5+) after a positive response. The game force stands.` }, below(cb, 'utgangskrav'))
   }
   const secondNeg = secondNegativeIndex(u)
   if (n === 3 && !isOpener && waiting) {
     const reb = b[2].cb
-    if (reb.strain !== 'NT' && isSecondNegative(reb, cb)) return R('andra negativa', `2 sang — andra negativa: 0–3 hp, riktig bottenhand utan fit och utan 5-kortsfärg. Säger inget om sang. Öppnaren får stanna lågt.`)
-    if (cb.strain === reb.strain) return R('höjning (GF)', `${B(cb)} — stöd i partnerns ${name}${isGameLevel(cb) ? ', minimum (snabb utgång)' : ', utgångskravet står'}.`, below(cb, 'utgangskrav'))
-    if (cb.strain === 'NT') return isGameLevel(cb) ? R('3NT till spel', `3 sang — till spel, ingen fit.`) : R('ny färg (GF)', `${B(cb)} — naturlig sang efter kravfärgen, utgångskravet står.`, 'utgangskrav')
-    if (isMajor(reb.strain) && cb.level === 3 && isMinor(cb.strain)) return R('ny färg (GF)', `${B(cb)} — naturligt: 5+ ${name}, 0–7 hp (bjuder sin riktiga färg så 2♣-öppnaren får beskriva igen). Utgångskravet står.`, below(cb, 'utgangskrav'))
-    return R('ny färg (GF)', `${B(cb)} — ny färg (5+, eller 4-korts högfärg under 3 sang) efter kravfärgen. Utgångskravet står.`, below(cb, 'utgangskrav'))
+    if (reb.strain !== 'NT' && isSecondNegative(reb, cb)) return R('andra negativa', { sv: `2 sang — andra negativa: 0–3 hp, riktig bottenhand utan fit och utan 5-kortsfärg. Säger inget om sang. Öppnaren får stanna lågt.`, en: `2NT — second negative: 0–3 HCP, a real bust without a fit and without a 5-card suit. Says nothing about notrump. Opener may stop low.` })
+    if (cb.strain === reb.strain) return R('höjning (GF)', { sv: `${B(cb)} — stöd i partnerns ${name}${isGameLevel(cb) ? ', minimum (snabb utgång)' : ', utgångskravet står'}.`, en: `${BE(cb)} — support for partner's ${nameEn}${isGameLevel(cb) ? ', minimum (fast arrival)' : ', the game force stands'}.` }, below(cb, 'utgangskrav'))
+    if (cb.strain === 'NT') return isGameLevel(cb) ? R('3NT till spel', { sv: `3 sang — till spel, ingen fit.`, en: `3NT — to play, no fit.` }) : R('ny färg (GF)', { sv: `${B(cb)} — naturlig sang efter kravfärgen, utgångskravet står.`, en: `${BE(cb)} — natural notrump after the forcing suit, the game force stands.` }, 'utgangskrav')
+    if (isMajor(reb.strain) && cb.level === 3 && isMinor(cb.strain)) return R('ny färg (GF)', { sv: `${B(cb)} — naturligt: 5+ ${name}, 0–7 hp (bjuder sin riktiga färg så 2♣-öppnaren får beskriva igen). Utgångskravet står.`, en: `${BE(cb)} — natural: 5+ ${nameEn}, 0–7 HCP (bids the real suit so the 2♣ opener can describe again). The game force stands.` }, below(cb, 'utgangskrav'))
+    return R('ny färg (GF)', { sv: `${B(cb)} — ny färg (5+, eller 4-korts högfärg under 3 sang) efter kravfärgen. Utgångskravet står.`, en: `${BE(cb)} — new suit (5+, or a 4-card major below 3NT) after the forcing suit. The game force stands.` }, below(cb, 'utgangskrav'))
   }
   if (n >= 3) {
     if (secondNeg >= 0) {
       // Efter andra negativa (2NT): öppnaren får stanna lågt.
       const own = b[2].cb
-      if (isOpener && cb.strain === own.strain && !isGameLevel(cb)) return R('rebid: egen färg', `${B(cb)} — rebjuder färgen lågt efter andra negativa: ej krav, partnern får passa.`)
-      if (isGameLevel(cb)) return R('utgång', `${B(cb)} — utgång på egen hand.`)
-      if (isOpener && n === 4 && cb.strain !== 'NT') return R('rebid: ny färg', `${B(cb)} — andra färgen (4+) efter andra negativa: naturligt, ej krav — partnern väljer.`)
-      if (!isOpener && cb.strain === own.strain) return isGameLevel(cb) ? R('höjning', `${B(cb)} — höjer med 3 trumf och något av värde.`) : R('preferens', `${B(cb)} — preferens till öppnarens första färg. Ej krav.`)
-      return N(`${B(cb)} — naturligt efter andra negativa.`, 'ej-krav')
+      if (isOpener && cb.strain === own.strain && !isGameLevel(cb)) return R('rebid: egen färg', { sv: `${B(cb)} — rebjuder färgen lågt efter andra negativa: ej krav, partnern får passa.`, en: `${BE(cb)} — rebids the suit low after the second negative: non-forcing, partner may pass.` })
+      if (isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — utgång på egen hand.`, en: `${BE(cb)} — game on my own.` })
+      if (isOpener && n === 4 && cb.strain !== 'NT') return R('rebid: ny färg', { sv: `${B(cb)} — andra färgen (4+) efter andra negativa: naturligt, ej krav — partnern väljer.`, en: `${BE(cb)} — second suit (4+) after the second negative: natural, non-forcing — partner chooses.` })
+      if (!isOpener && cb.strain === own.strain) return isGameLevel(cb) ? R('höjning', { sv: `${B(cb)} — höjer med 3 trumf och något av värde.`, en: `${BE(cb)} — raises with 3 trumps and something of value.` }) : R('preferens', { sv: `${B(cb)} — preferens till öppnarens första färg. Ej krav.`, en: `${BE(cb)} — preference to opener's first suit. Non-forcing.` })
+      return N({ sv: `${B(cb)} — naturligt efter andra negativa.`, en: `${BE(cb)} — natural after the second negative.` }, 'ej-krav')
     }
     // Utgångskravet står tills utgång.
-    if (isGameLevel(cb)) return R('utgång', `${B(cb)} — utgång${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`)
+    if (isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — utgång${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`, en: `${BE(cb)} — game${cb.strain === 'NT' ? ' in notrump' : ` in ${nameEn}`}.` })
     // 2♣ är ingen klöverfärg och 2♦ ingen ruterfärg (§4.4) — bara äkta färger räknas.
     const äkta = b.filter((_, k) => !(k === 0) && !(k === 1 && waiting))
     const partnerSuits = new Set(äkta.filter((x) => x.seat === PARTNER[seat]).map((x) => x.cb.strain))
     const ownSuits = new Set(äkta.filter((x) => x.seat === seat).map((x) => x.cb.strain))
-    if (cb.strain !== 'NT' && partnerSuits.has(cb.strain)) return R('höjning (GF)', `${B(cb)} — stöd i partnerns ${name}, utgångskravet står.`, 'utgangskrav')
+    if (cb.strain !== 'NT' && partnerSuits.has(cb.strain)) return R('höjning (GF)', { sv: `${B(cb)} — stöd i partnerns ${name}, utgångskravet står.`, en: `${BE(cb)} — support for partner's ${nameEn}, the game force stands.` }, 'utgangskrav')
     if (cb.strain !== 'NT' && ownSuits.has(cb.strain)) {
       // Svararens rebud efter öppnarens egen färg (§5b beslut 7): 6+ eller bra 5, förnekar 3-stöd.
-      if (!isOpener && b[1].cb.strain !== 'NT' && b[2].cb.strain !== 'NT') return R('2♣: rebud egen färg (GF)', `${B(cb)} — rebjuder egen ${name}: 6+ kort, eller 5 i en obalanserad hand (bra färg eller sidokorthet); förnekar 3-korts stöd i partnerns färg. Utgångskravet står.`, 'utgangskrav')
-      return R('rebid: egen färg (GF)', `${B(cb)} — rebjuder egen ${name} (6+), utgångskravet står.`, 'utgangskrav')
+      if (!isOpener && b[1].cb.strain !== 'NT' && b[2].cb.strain !== 'NT') return R('2♣: rebud egen färg (GF)', { sv: `${B(cb)} — rebjuder egen ${name}: 6+ kort, eller 5 i en obalanserad hand (bra färg eller sidokorthet); förnekar 3-korts stöd i partnerns färg. Utgångskravet står.`, en: `${BE(cb)} — rebids own ${nameEn}: 6+ cards, or 5 in an unbalanced hand (good suit or side shortness); denies 3-card support for partner's suit. The game force stands.` }, 'utgangskrav')
+      return R('rebid: egen färg (GF)', { sv: `${B(cb)} — rebjuder egen ${name} (6+), utgångskravet står.`, en: `${BE(cb)} — rebids own ${nameEn} (6+), the game force stands.` }, 'utgangskrav')
     }
-    if (cb.strain === 'NT') return R('rebid: 2NT (GF)', `${B(cb)} — naturlig sang, utgångskravet står.`, 'utgangskrav')
-    return R('ny färg (GF)', `${B(cb)} — ny färg, naturligt. Utgångskravet står.`, 'utgangskrav')
+    if (cb.strain === 'NT') return R('rebid: 2NT (GF)', { sv: `${B(cb)} — naturlig sang, utgångskravet står.`, en: `${BE(cb)} — natural notrump, the game force stands.` }, 'utgangskrav')
+    return R('ny färg (GF)', { sv: `${B(cb)} — ny färg, naturligt. Utgångskravet står.`, en: `${BE(cb)} — new suit, natural. The game force stands.` }, 'utgangskrav')
   }
   return null
 }
@@ -3601,43 +3777,45 @@ function afterOneMajor(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: Resolve
   const M = b[0].cb.strain
   const msym = SYMBOL[M]
   const mname = NAME[M]
+  const mnameEn = NAME_EN[M]
   const isOpener = seat === u.opener
   const name = NAME[cb.strain]
+  const nameEn = NAME_EN[cb.strain]
 
   if (n === 1 && !isOpener) {
-    if (same(cb, 1, 'S') && M === 'H') return R('ny färg (1-läget)', `1♠ — 4+ spader, 6+ hp. Krav 1 rond.`)
+    if (same(cb, 1, 'S') && M === 'H') return R('ny färg (1-läget)', { sv: `1♠ — 4+ spader, 6+ hp. Krav 1 rond.`, en: `1♠ — 4+ spades, 6+ HCP. Forcing one round.` })
     if (same(cb, 1, 'NT')) {
       // Passad hand (§5b beslut 5): samma bud, samma kravnivå — men limithöjningen
       // gick via Drury, så 1NT döljer ingen 3-korts limithöjning.
-      if (u.responderPassed) return R('semi-forcing 1NT', `1 sang — semi-forcing, passad hand: 6–11 hp utan Drury-höjning (limithöjningen hade gått via 2♣/2♦). Naturligt, ej krav — öppnaren får passa med minimum balanserad hand.`)
-      return R('semi-forcing 1NT', `1 sang — semi-forcing: 6–11 hp, ingen 2-över-1 (kan dölja en 3-korts limithöjning). Öppnaren får passa bara med minimum balanserad hand.`)
+      if (u.responderPassed) return R('semi-forcing 1NT', { sv: `1 sang — semi-forcing, passad hand: 6–11 hp utan Drury-höjning (limithöjningen hade gått via 2♣/2♦). Naturligt, ej krav — öppnaren får passa med minimum balanserad hand.`, en: `1NT — semi-forcing, passed hand: 6–11 HCP without a Drury raise (the limit raise would have gone through 2♣/2♦). Natural, non-forcing — opener may pass with a minimum balanced hand.` })
+      return R('semi-forcing 1NT', { sv: `1 sang — semi-forcing: 6–11 hp, ingen 2-över-1 (kan dölja en 3-korts limithöjning). Öppnaren får passa bara med minimum balanserad hand.`, en: `1NT — semi-forcing: 6–11 HCP, no 2/1 (may hide a 3-card limit raise). Opener may pass only with a minimum balanced hand.` })
     }
     // Svagt hoppskift 1♥–2♠ (ägarens struktur 2026-09-28; §4.1): spärr, till spel.
     if (same(cb, 2, 'S') && M === 'H' && !u.responderPassed) {
-      return R('svagt hoppskift', `2♠ — svagt hoppskift: 6+ spader, 5–8 hp och högst två hjärter. Spärr, ej krav — öppnaren går vidare bara med 18+ startpoäng (två spader) eller 16+ med tre.`)
+      return R('svagt hoppskift', { sv: `2♠ — svagt hoppskift: 6+ spader, 5–8 hp och högst två hjärter. Spärr, ej krav — öppnaren går vidare bara med 18+ startpoäng (två spader) eller 16+ med tre.`, en: `2♠ — weak jump shift: 6+ spades, 5–8 HCP and at most two hearts. Preemptive, non-forcing — opener goes on only with 18+ starting points (two spades) or 16+ with three.` })
     }
     if (cb.level === 2 && cb.strain !== 'NT' && cb.strain !== M && !rankAbove(cb.strain, M)) {
       if (u.responderPassed) {
-        if (isMinor(cb.strain)) return R('Drury', `${B(cb)} — Drury (passad hand): limithöjning av ${mname} (~10–12 hp) med ${cb.strain === 'C' ? 'exakt 3' : '4+'} trumf. Säger inget om ${name}.`)
-        return N(`${B(cb)} — naturligt, 5+ ${name}, passad hand: ej krav.`, 'ej-krav')
+        if (isMinor(cb.strain)) return R('Drury', { sv: `${B(cb)} — Drury (passad hand): limithöjning av ${mname} (~10–12 hp) med ${cb.strain === 'C' ? 'exakt 3' : '4+'} trumf. Säger inget om ${name}.`, en: `${BE(cb)} — Drury (passed hand): limit raise of ${mnameEn} (~10–12 HCP) with ${cb.strain === 'C' ? 'exactly 3' : '4+'} trumps. Says nothing about ${nameEn}.` })
+        return N({ sv: `${B(cb)} — naturligt, 5+ ${name}, passad hand: ej krav.`, en: `${BE(cb)} — natural, 5+ ${nameEn}, passed hand: non-forcing.` }, 'ej-krav')
       }
-      return R('2-över-1 GF', `${B(cb)} — 2-över-1: naturligt, 4+ (oftast 5+) ${name} och 12+ hp. Utgångskrav — ingen av er får passa under utgång.`)
+      return R('2-över-1 GF', { sv: `${B(cb)} — 2-över-1: naturligt, 4+ (oftast 5+) ${name} och 12+ hp. Utgångskrav — ingen av er får passa under utgång.`, en: `${BE(cb)} — 2/1: natural, 4+ (usually 5+) ${nameEn} and 12+ HCP. Game forcing — neither of you may pass below game.` })
     }
-    if (same(cb, 2, M)) return R('enkel höjning', `${B(cb)} — enkel höjning av ${mname}: 3 stöd, 6–9 hp. Ej krav.`)
+    if (same(cb, 2, M)) return R('enkel höjning', { sv: `${B(cb)} — enkel höjning av ${mname}: 3 stöd, 6–9 hp. Ej krav.`, en: `${BE(cb)} — simple raise of ${mnameEn}: 3-card support, 6–9 HCP. Non-forcing.` })
     if (same(cb, 2, 'NT')) {
       return u.responderPassed
-        ? R('inbjudan', `2 sang — 11–12 hp balanserad, passad hand: inbjudan.`)
-        : R('Jacoby 2NT', `2 sang — Jacoby 2NT: 3+ ${mname} (oftast 4+), 12+ hp, ingen splintervärdig kortfärg. Utgångskrav med slamintresse. Säger inget om sang.`)
+        ? R('inbjudan', { sv: `2 sang — 11–12 hp balanserad, passad hand: inbjudan.`, en: `2NT — 11–12 HCP balanced, passed hand: invitational.` })
+        : R('Jacoby 2NT', { sv: `2 sang — Jacoby 2NT: 3+ ${mname} (oftast 4+), 12+ hp, ingen splintervärdig kortfärg. Utgångskrav med slamintresse. Säger inget om sang.`, en: `2NT — Jacoby 2NT: 3+ ${mnameEn} (usually 4+), 12+ HCP, no shortness worth a splinter. Game forcing with slam interest. Says nothing about notrump.` })
     }
     // Passad hand (§6.7, §5b beslut 9): Bergen är AV — 3♣/3♦ naturliga, 3M spärr.
-    if (u.responderPassed && (same(cb, 3, 'C') || same(cb, 3, 'D'))) return R('ny färg', `${B(cb)} — naturligt, passad hand: 6+ ${name}, svag (6–9). Ej krav.`)
-    if (u.responderPassed && same(cb, 3, M)) return R('spärrhöjning', `${B(cb)} — spärrhöjning, passad hand: 4+ trumf, under 6 hp. Avslut.`)
-    if (same(cb, 3, 'C')) return R('Bergen konstruktiv', `3♣ — Bergen: 4 ${mname}, 7–9 hp (konstruktiv höjning). Säger inget om klöver. Inbjudan.`)
-    if (same(cb, 3, 'D')) return R('Bergen limit', `3♦ — Bergen: 4 ${mname}, 10–12 hp (limithöjning). Säger inget om ruter. Inbjudan.`)
-    if (same(cb, 3, M)) return R('Bergen spärr', `${B(cb)} — spärrhöjning: 4 trumf, 0–6 hp. Avslut.`)
-    if (same(cb, 3, otherMajor(M))) return R('tvetydig splinter', `${B(cb)} — tvetydig splinter: 4+ ${mname}, 12+ hp och en kort färg (singel, ej A/K, eller renons) som partnern frågar efter med ett relä. Utgångskrav, slamintresse. Säger inget om ${name}.`)
-    if (same(cb, 3, 'NT')) return R('3NT till spel', `3 sang — 13–15 hp balanserad med exakt 2 ${mname}, till spel.`)
-    if (same(cb, 4, M)) return R('spärr till utgång', `${B(cb)} — spärr till utgång: 4+ stöd, högst ~10 hp. Avslut.`)
+    if (u.responderPassed && (same(cb, 3, 'C') || same(cb, 3, 'D'))) return R('ny färg', { sv: `${B(cb)} — naturligt, passad hand: 6+ ${name}, svag (6–9). Ej krav.`, en: `${BE(cb)} — natural, passed hand: 6+ ${nameEn}, weak (6–9). Non-forcing.` })
+    if (u.responderPassed && same(cb, 3, M)) return R('spärrhöjning', { sv: `${B(cb)} — spärrhöjning, passad hand: 4+ trumf, under 6 hp. Avslut.`, en: `${BE(cb)} — preemptive raise, passed hand: 4+ trumps, under 6 HCP. Sign-off.` })
+    if (same(cb, 3, 'C')) return R('Bergen konstruktiv', { sv: `3♣ — Bergen: 4 ${mname}, 7–9 hp (konstruktiv höjning). Säger inget om klöver. Inbjudan.`, en: `3♣ — Bergen: 4 ${mnameEn}, 7–9 HCP (constructive raise). Says nothing about clubs. Invitational.` })
+    if (same(cb, 3, 'D')) return R('Bergen limit', { sv: `3♦ — Bergen: 4 ${mname}, 10–12 hp (limithöjning). Säger inget om ruter. Inbjudan.`, en: `3♦ — Bergen: 4 ${mnameEn}, 10–12 HCP (limit raise). Says nothing about diamonds. Invitational.` })
+    if (same(cb, 3, M)) return R('Bergen spärr', { sv: `${B(cb)} — spärrhöjning: 4 trumf, 0–6 hp. Avslut.`, en: `${BE(cb)} — preemptive raise: 4 trumps, 0–6 HCP. Sign-off.` })
+    if (same(cb, 3, otherMajor(M))) return R('tvetydig splinter', { sv: `${B(cb)} — tvetydig splinter: 4+ ${mname}, 12+ hp och en kort färg (singel, ej A/K, eller renons) som partnern frågar efter med ett relä. Utgångskrav, slamintresse. Säger inget om ${name}.`, en: `${BE(cb)} — ambiguous splinter: 4+ ${mnameEn}, 12+ HCP and a short suit (singleton, not A/K, or void) that partner asks for with a relay. Game forcing, slam interest. Says nothing about ${nameEn}.` })
+    if (same(cb, 3, 'NT')) return R('3NT till spel', { sv: `3 sang — 13–15 hp balanserad med exakt 2 ${mname}, till spel.`, en: `3NT — 13–15 HCP balanced with exactly 2 ${mnameEn}, to play.` })
+    if (same(cb, 4, M)) return R('spärr till utgång', { sv: `${B(cb)} — spärr till utgång: 4+ stöd, högst ~10 hp. Avslut.`, en: `${BE(cb)} — preempt to game: 4+ support, at most ~10 HCP. Sign-off.` })
     return null
   }
 
@@ -3646,72 +3824,72 @@ function afterOneMajor(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: Resolve
     if (same(resp, 1, 'S') || same(resp, 1, 'NT') && u.responderPassed) return openerRebidAfterOneLevel(seat, cb, u)
     if (same(resp, 1, 'NT')) {
       // Efter semi-forcing 1NT (§5.1).
-      if (same(cb, 2, M)) return R('rebid: egen färg', `${B(cb)} — 6+ ${mname}, minimum (12–15 hp). Ej krav.`)
-      if (cb.level === 2 && cb.strain !== 'NT' && rankAbove(cb.strain, M)) return R('reverse', `${B(cb)} — reverse: 16+ hp, 5 ${mname} och 4 ${name}. Krav 1 rond.`)
-      if (same(cb, 2, 'NT')) return R('rebid: 2NT (18–19)', `Återbud 2 sang — 18–19 hp balanserad, inbjuder 3 sang.`)
-      if (cb.level === 3 && cb.strain !== 'NT' && cb.strain !== M) return R('rebid: hoppskift', `${B(cb)} — hoppskift: 16+ hp, 5 ${mname} och 4+ ${name}. Utgångskrav.`)
-      if (same(cb, 3, M)) return R('hopp i egen färg (inbjudan)', `${B(cb)} — 6+ ${mname}, 16–18 hp. Inbjudan.`)
-      if (same(cb, 4, M)) return R('rebid: utgång', `${B(cb)} — 6+ ${mname}, ~19+ hp. Till spel.`)
-      if (same(cb, 3, 'NT')) return N(`3 sang — till spel.`, 'avslut')
+      if (same(cb, 2, M)) return R('rebid: egen färg', { sv: `${B(cb)} — 6+ ${mname}, minimum (12–15 hp). Ej krav.`, en: `${BE(cb)} — 6+ ${mnameEn}, minimum (12–15 HCP). Non-forcing.` })
+      if (cb.level === 2 && cb.strain !== 'NT' && rankAbove(cb.strain, M)) return R('reverse', { sv: `${B(cb)} — reverse: 16+ hp, 5 ${mname} och 4 ${name}. Krav 1 rond.`, en: `${BE(cb)} — reverse: 16+ HCP, 5 ${mnameEn} and 4 ${nameEn}. Forcing one round.` })
+      if (same(cb, 2, 'NT')) return R('rebid: 2NT (18–19)', { sv: `Återbud 2 sang — 18–19 hp balanserad, inbjuder 3 sang.`, en: `2NT rebid — 18–19 HCP balanced, invites 3NT.` })
+      if (cb.level === 3 && cb.strain !== 'NT' && cb.strain !== M) return R('rebid: hoppskift', { sv: `${B(cb)} — hoppskift: 16+ hp, 5 ${mname} och 4+ ${name}. Utgångskrav.`, en: `${BE(cb)} — jump shift: 16+ HCP, 5 ${mnameEn} and 4+ ${nameEn}. Game forcing.` })
+      if (same(cb, 3, M)) return R('hopp i egen färg (inbjudan)', { sv: `${B(cb)} — 6+ ${mname}, 16–18 hp. Inbjudan.`, en: `${BE(cb)} — 6+ ${mnameEn}, 16–18 HCP. Invitational.` })
+      if (same(cb, 4, M)) return R('rebid: utgång', { sv: `${B(cb)} — 6+ ${mname}, ~19+ hp. Till spel.`, en: `${BE(cb)} — 6+ ${mnameEn}, ~19+ HCP. To play.` })
+      if (same(cb, 3, 'NT')) return N({ sv: `3 sang — till spel.`, en: `3NT — to play.` }, 'avslut')
       return null
     }
     if (resp.level === 2 && resp.strain !== 'NT' && resp.strain !== M && !rankAbove(resp.strain, M) && !u.responderPassed) return openerRebidAfter2over1(seat, cb, u)
     if (same(resp, 2, M)) {
-      if (same(cb, 2, 'NT')) return R('Bergen game try', `2 sang — Bergen game try: konstgjort utgångsförsök (~15–17 hp), ber partnern beskriva handen. Krav. Säger inget om sang.`)
-      if (same(cb, 3, M)) return N(`${B(cb)} — inbjudan till utgång i ${mname}.`, 'inbjudan')
-      if (same(cb, 4, M)) return R('rebid: utgång', `${B(cb)} — utgång i ${mname}.`)
-      if (cb.level === 3 && cb.strain !== 'NT') return N(`${B(cb)} — utgångsförsök: hjälpfärg/kortfärg i ${name}, inbjudan.`, 'inbjudan')
-      if (same(cb, 3, 'NT')) return N(`3 sang — till spel.`, 'avslut')
+      if (same(cb, 2, 'NT')) return R('Bergen game try', { sv: `2 sang — Bergen game try: konstgjort utgångsförsök (~15–17 hp), ber partnern beskriva handen. Krav. Säger inget om sang.`, en: `2NT — Bergen game try: artificial game try (~15–17 HCP), asks partner to describe the hand. Forcing. Says nothing about notrump.` })
+      if (same(cb, 3, M)) return N({ sv: `${B(cb)} — inbjudan till utgång i ${mname}.`, en: `${BE(cb)} — invitation to game in ${mnameEn}.` }, 'inbjudan')
+      if (same(cb, 4, M)) return R('rebid: utgång', { sv: `${B(cb)} — utgång i ${mname}.`, en: `${BE(cb)} — game in ${mnameEn}.` })
+      if (cb.level === 3 && cb.strain !== 'NT') return N({ sv: `${B(cb)} — utgångsförsök: hjälpfärg/kortfärg i ${name}, inbjudan.`, en: `${BE(cb)} — game try: help suit/short suit in ${nameEn}, invitational.` }, 'inbjudan')
+      if (same(cb, 3, 'NT')) return N({ sv: `3 sang — till spel.`, en: `3NT — to play.` }, 'avslut')
       return null
     }
     if (same(resp, 2, 'NT') && !u.responderPassed) {
       // Öppnarens svar på Jacoby 2NT.
-      if (cb.level === 3 && cb.strain !== 'NT' && cb.strain !== M) return R('Jacoby: kortfärg', `${B(cb)} — kort färg (singel/renons) i ${name} efter Jacoby 2NT. Utgångskravet står.`)
-      if (same(cb, 3, M)) return R('Jacoby: slamintresse', `${B(cb)} — 16+ hp, slamintresse: frågar partnern vidare.`)
-      if (same(cb, 3, 'NT')) return R('Jacoby: 3NT', `3 sang — 14–15 hp balanserad efter Jacoby 2NT. Partnern placerar utgången i ${mname}.`)
-      if (cb.level === 4 && cb.strain !== 'NT' && cb.strain !== M) return R('Jacoby: sidofärg', `${B(cb)} — 5+ kort i ${name} (sidofärg med topphonnör) efter Jacoby 2NT.`)
-      if (same(cb, 4, M)) return R('Jacoby: minimum', `${B(cb)} — minimum 12–14 balanserad, signoff i utgång.`)
+      if (cb.level === 3 && cb.strain !== 'NT' && cb.strain !== M) return R('Jacoby: kortfärg', { sv: `${B(cb)} — kort färg (singel/renons) i ${name} efter Jacoby 2NT. Utgångskravet står.`, en: `${BE(cb)} — short suit (singleton/void) in ${nameEn} after Jacoby 2NT. The game force stands.` })
+      if (same(cb, 3, M)) return R('Jacoby: slamintresse', { sv: `${B(cb)} — 16+ hp, slamintresse: frågar partnern vidare.`, en: `${BE(cb)} — 16+ HCP, slam interest: asks partner further.` })
+      if (same(cb, 3, 'NT')) return R('Jacoby: 3NT', { sv: `3 sang — 14–15 hp balanserad efter Jacoby 2NT. Partnern placerar utgången i ${mname}.`, en: `3NT — 14–15 HCP balanced after Jacoby 2NT. Partner places the game in ${mnameEn}.` })
+      if (cb.level === 4 && cb.strain !== 'NT' && cb.strain !== M) return R('Jacoby: sidofärg', { sv: `${B(cb)} — 5+ kort i ${name} (sidofärg med topphonnör) efter Jacoby 2NT.`, en: `${BE(cb)} — 5+ cards in ${nameEn} (side suit with a top honor) after Jacoby 2NT.` })
+      if (same(cb, 4, M)) return R('Jacoby: minimum', { sv: `${B(cb)} — minimum 12–14 balanserad, signoff i utgång.`, en: `${BE(cb)} — minimum 12–14 balanced, sign-off in game.` })
       return null
     }
     if (same(resp, 2, 'NT') && u.responderPassed) {
-      if (isGameLevel(cb)) return R('accepterar inbjudan', `${B(cb)} — accepterar inbjudan (14+).`)
-      if (same(cb, 3, M)) return R('rebid: stanna', `${B(cb)} — avböjer inbjudan: minimum med 6+ ${mname}. Partnern passar.`)
+      if (isGameLevel(cb)) return R('accepterar inbjudan', { sv: `${B(cb)} — accepterar inbjudan (14+).`, en: `${BE(cb)} — accepts the invitation (14+).` })
+      if (same(cb, 3, M)) return R('rebid: stanna', { sv: `${B(cb)} — avböjer inbjudan: minimum med 6+ ${mname}. Partnern passar.`, en: `${BE(cb)} — declines the invitation: minimum with 6+ ${mnameEn}. Partner passes.` })
       return null
     }
     if (u.responderPassed && resp.level === 3 && (resp.strain === 'C' || resp.strain === 'D')) {
       // Efter passad hands naturliga 3♣/3♦ (6+ färg, svag).
-      if (same(cb, 4, M)) return R('rebid: utgång', `${B(cb)} — 16+ med 6+ ${mname}, utgång.`)
-      if (same(cb, 3, 'NT')) return R('rebid: 3NT', `3 sang — 16+ balanserad mittemot partnerns långa ${name}, till spel.`)
-      if (same(cb, 3, M)) return R('rebid: egen färg', `${B(cb)} — egen färg igen (6+, eller 5+ med renons i ${name}): kort i partnerns färg. Ej krav.`)
+      if (same(cb, 4, M)) return R('rebid: utgång', { sv: `${B(cb)} — 16+ med 6+ ${mname}, utgång.`, en: `${BE(cb)} — 16+ with 6+ ${mnameEn}, game.` })
+      if (same(cb, 3, 'NT')) return R('rebid: 3NT', { sv: `3 sang — 16+ balanserad mittemot partnerns långa ${name}, till spel.`, en: `3NT — 16+ balanced opposite partner's long ${nameEn}, to play.` })
+      if (same(cb, 3, M)) return R('rebid: egen färg', { sv: `${B(cb)} — egen färg igen (6+, eller 5+ med renons i ${name}): kort i partnerns färg. Ej krav.`, en: `${BE(cb)} — own suit again (6+, or 5+ with a void in ${nameEn}): short in partner's suit. Non-forcing.` })
       return null
     }
     if (resp.level === 3 && (resp.strain === 'C' || resp.strain === 'D')) {
       // Efter Bergen 3♣/3♦.
-      if (same(cb, 3, M)) return R('rebid: stanna', `${B(cb)} — minimum, stannar i ${mname}. Partnern passar.`)
-      if (same(cb, 4, M)) return R('rebid: utgång', `${B(cb)} — utgång i ${mname}.`)
-      if (cb.level === 3 && cb.strain !== 'NT' && cb.strain !== M) return N(`${B(cb)} — utgångsförsök via ${name} efter Bergen-höjningen. Inbjudan.`, 'inbjudan')
-      if (same(cb, 3, 'NT')) return N(`3 sang — till spel.`, 'avslut')
+      if (same(cb, 3, M)) return R('rebid: stanna', { sv: `${B(cb)} — minimum, stannar i ${mname}. Partnern passar.`, en: `${BE(cb)} — minimum, stops in ${mnameEn}. Partner passes.` })
+      if (same(cb, 4, M)) return R('rebid: utgång', { sv: `${B(cb)} — utgång i ${mname}.`, en: `${BE(cb)} — game in ${mnameEn}.` })
+      if (cb.level === 3 && cb.strain !== 'NT' && cb.strain !== M) return N({ sv: `${B(cb)} — utgångsförsök via ${name} efter Bergen-höjningen. Inbjudan.`, en: `${BE(cb)} — game try via ${nameEn} after the Bergen raise. Invitational.` }, 'inbjudan')
+      if (same(cb, 3, 'NT')) return N({ sv: `3 sang — till spel.`, en: `3NT — to play.` }, 'avslut')
       return null
     }
     if (same(resp, 3, M)) {
-      if (same(cb, 4, M)) return R('rebid: utgång', `${B(cb)} — utgång trots spärrhöjningen (~18+ hp).`)
+      if (same(cb, 4, M)) return R('rebid: utgång', { sv: `${B(cb)} — utgång trots spärrhöjningen (~18+ hp).`, en: `${BE(cb)} — game despite the preemptive raise (~18+ HCP).` })
       return null
     }
     if (same(resp, 3, otherMajor(M))) {
       // Öppnarens svar på tvetydig splinter: relä eller signoff.
-      if ((M === 'H' && same(cb, 3, 'NT')) || (M === 'S' && same(cb, 3, 'S'))) return R('splinter-relä', `${B(cb)} — relä: frågar vilken färg partnern är kort i (splintern). Säger inget om ${cb.strain === 'NT' ? 'sang' : name}.`)
-      if (same(cb, 4, M)) return R('rebid: signoff', `${B(cb)} — signoff i utgång: handen passar inte för slam.`)
+      if ((M === 'H' && same(cb, 3, 'NT')) || (M === 'S' && same(cb, 3, 'S'))) return R('splinter-relä', { sv: `${B(cb)} — relä: frågar vilken färg partnern är kort i (splintern). Säger inget om ${cb.strain === 'NT' ? 'sang' : name}.`, en: `${BE(cb)} — relay: asks which suit partner is short in (the splinter). Says nothing about ${cb.strain === 'NT' ? 'notrump' : nameEn}.` })
+      if (same(cb, 4, M)) return R('rebid: signoff', { sv: `${B(cb)} — signoff i utgång: handen passar inte för slam.`, en: `${BE(cb)} — sign-off in game: the hand isn't suited for slam.` })
       return null
     }
     if (same(resp, 3, 'NT')) {
-      if (same(cb, 4, M)) return R('till spel', `${B(cb)} — väljer högfärgsutgången (5-korts ${mname} mot partnerns dubbelton).`)
+      if (same(cb, 4, M)) return R('till spel', { sv: `${B(cb)} — väljer högfärgsutgången (5-korts ${mname} mot partnerns dubbelton).`, en: `${BE(cb)} — chooses the major-suit game (5-card ${mnameEn} opposite partner's doubleton).` })
       return null
     }
     if (u.responderPassed && resp.level === 2 && isMinor(resp.strain)) {
       // Öppnarens svar på Drury.
-      if (same(cb, 2, M)) return R('Drury: lätt öppning', `${B(cb)} — lätt öppning, signoff. Partnern passar.`)
-      if (same(cb, 4, M)) return R('Drury: riktig öppning', `${B(cb)} — riktig öppning, accepterar utgång.`)
-      if (cb.level < 4) return R('Drury: utgångsförsök', `${B(cb)} — riktig öppning, visar värden/utgångsförsök.`)
+      if (same(cb, 2, M)) return R('Drury: lätt öppning', { sv: `${B(cb)} — lätt öppning, signoff. Partnern passar.`, en: `${BE(cb)} — light opening, sign-off. Partner passes.` })
+      if (same(cb, 4, M)) return R('Drury: riktig öppning', { sv: `${B(cb)} — riktig öppning, accepterar utgång.`, en: `${BE(cb)} — full opening, accepts game.` })
+      if (cb.level < 4) return R('Drury: utgångsförsök', { sv: `${B(cb)} — riktig öppning, visar värden/utgångsförsök.`, en: `${BE(cb)} — full opening, shows values/game try.` })
       return null
     }
     return null
@@ -3725,74 +3903,74 @@ function afterOneMajor(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: Resolve
       // Svararens andra bud efter semi-forcing 1NT (§5.1).
       if (reb.level === 3 && reb.strain !== 'NT' && reb.strain !== M) {
         // Hoppskiftet: svararen placerar (GF).
-        if (isGameLevel(cb)) return R('utgång', `${B(cb)} — placerar utgången efter hoppskiftet.`)
+        if (isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — placerar utgången efter hoppskiftet.`, en: `${BE(cb)} — places the game after the jump shift.` })
         // Felrapport #108 (2026-11-01): 4m i hoppskiftets lågfärg sätter trumfen
         // (krav) — samma steg 5-mönster som efter ett färgsvar (16+ visat här).
         if (cb.level === 4 && cb.strain === reb.strain && isMinor(cb.strain)) {
-          return R('sätter trumfen (krav)', `${B(cb)} — stöd i partnerns ${NAME[cb.strain]} efter hoppskiftet (16+) och slamintresse. Sätter trumfen, utgångskrav: partnern visar sin billigaste kontroll (ess, kung-dam, singel eller renons) — även i egen hjärter — sedan essfråga eller 5${SYMBOL[cb.strain]}.`, 'utgangskrav')
+          return R('sätter trumfen (krav)', { sv: `${B(cb)} — stöd i partnerns ${NAME[cb.strain]} efter hoppskiftet (16+) och slamintresse. Sätter trumfen, utgångskrav: partnern visar sin billigaste kontroll (ess, kung-dam, singel eller renons) — även i egen hjärter — sedan essfråga eller 5${SYMBOL[cb.strain]}.`, en: `${BE(cb)} — support for partner's ${NAME_EN[cb.strain]} after the jump shift (16+) and slam interest. Sets trumps, game forcing: partner shows the cheapest control (ace, king-queen, singleton or void) — even in own hearts — then an ace ask or 5${SYMBOL[cb.strain]}.` }, 'utgangskrav')
         }
-        return N(`${B(cb)} — naturligt efter hoppskiftet; utgångskravet står.`, 'utgangskrav')
+        return N({ sv: `${B(cb)} — naturligt efter hoppskiftet; utgångskravet står.`, en: `${BE(cb)} — natural after the jump shift; the game force stands.` }, 'utgangskrav')
       }
       if (same(reb, 2, 'NT')) {
-        if (same(cb, 3, 'NT')) return R('3NT till spel', `3 sang — till spel mittemot 18–19.`)
-        if (same(cb, 3, M)) return N(`${B(cb)} — 3-korts stöd, utgångskrav: partnern väljer 3 sang eller 4${msym}.`, 'utgangskrav')
-        if (same(cb, 4, M)) return R('utgång', `${B(cb)} — utgång i ${mname} (3-korts stöd).`)
+        if (same(cb, 3, 'NT')) return R('3NT till spel', { sv: `3 sang — till spel mittemot 18–19.`, en: `3NT — to play opposite 18–19.` })
+        if (same(cb, 3, M)) return N({ sv: `${B(cb)} — 3-korts stöd, utgångskrav: partnern väljer 3 sang eller 4${msym}.`, en: `${BE(cb)} — 3-card support, game forcing: partner chooses 3NT or 4${msym}.` }, 'utgangskrav')
+        if (same(cb, 4, M)) return R('utgång', { sv: `${B(cb)} — utgång i ${mname} (3-korts stöd).`, en: `${BE(cb)} — game in ${mnameEn} (3-card support).` })
         return null
       }
       if (reb.level === 2 && reb.strain !== 'NT' && reb.strain !== M && rankAbove(reb.strain, M)) {
         // Efter öppnarens reverse (krav) svarar svararen i krav.
-        if (isGameLevel(cb)) return R('utgång', `${B(cb)} — placerar utgången efter reversen.`)
-        return R('krav-svar', `${B(cb)} — svar på partnerns reverse (16+): ${cb.strain === 'NT' ? 'balanserat, inget stöd' : cb.strain === M ? `preferens till ${mname}` : `${name}`}. Krav 1 rond.`)
+        if (isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — placerar utgången efter reversen.`, en: `${BE(cb)} — places the game after the reverse.` })
+        return R('krav-svar', { sv: `${B(cb)} — svar på partnerns reverse (16+): ${cb.strain === 'NT' ? 'balanserat, inget stöd' : cb.strain === M ? `preferens till ${mname}` : `${name}`}. Krav 1 rond.`, en: `${BE(cb)} — answer to partner's reverse (16+): ${cb.strain === 'NT' ? 'balanced, no support' : cb.strain === M ? `preference to ${mnameEn}` : `${nameEn}`}. Forcing one round.` })
       }
       // Läge 3 (ägarbeslut 2026-09-28): 2M efter öppnarens nya färg = exakt 10–11
       // med tre trumf (den svaga handen passar i stället); 4 i öppnarens andra
       // LÅGFÄRG = dubbelanpassning (3 trumf + 4+ där med äkta kontroll), utgångskrav.
       if (same(cb, 2, M)) {
-        if (reb.strain !== M && reb.strain !== 'NT') return R('inbjudan (limithöjning)', `${B(cb)} — 3-korts stöd i ${mname}, exakt 10–11 hp (svagare passar, 12+ bjöd Jacoby). Ej krav — öppnaren går till utgång med 15+ med fördelning (hp plus längd och korthet), annars pass.`)
-        return R('preferens', `${B(cb)} — preferens till ${mname} (2–3 kort), svag hand. Ej krav.`)
+        if (reb.strain !== M && reb.strain !== 'NT') return R('inbjudan (limithöjning)', { sv: `${B(cb)} — 3-korts stöd i ${mname}, exakt 10–11 hp (svagare passar, 12+ bjöd Jacoby). Ej krav — öppnaren går till utgång med 15+ med fördelning (hp plus längd och korthet), annars pass.`, en: `${BE(cb)} — 3-card support for ${mnameEn}, exactly 10–11 HCP (weaker hands pass, 12+ bid Jacoby). Non-forcing — opener bids game with 15+ with distribution (HCP plus length and shortness), otherwise passes.` })
+        return R('preferens', { sv: `${B(cb)} — preferens till ${mname} (2–3 kort), svag hand. Ej krav.`, en: `${BE(cb)} — preference to ${mnameEn} (2–3 cards), weak hand. Non-forcing.` })
       }
-      if (same(cb, 3, M)) return R('inbjudan (limithöjning)', `${B(cb)} — 3-korts stöd, 10–11 hp, inbjudan mot partnerns 6+ ${mname}.`)
-      if (same(cb, 4, M)) return R('utgång', `${B(cb)} — utgång i ${mname}.`)
-      if (cb.level === 4 && isMinor(cb.strain) && cb.strain === reb.strain) return R('dubbelanpassning', `${B(cb)} — dubbelanpassning: 3 ${mname} och 4+ ${name} med äkta kontroll (ess, singel, renons eller KQ). Utgångskrav med ${mname} som trumf — öppnaren bjuder 4${msym} eller ett kontrollbud.`)
-      if (same(cb, 2, 'NT')) return R('inbjudan', `2 sang — 11–12 hp balanserad, inbjudan.`)
-      if (same(cb, 3, 'NT')) return R('3NT till spel', `3 sang — till spel.`)
-      if (cb.strain === reb.strain && !isGameLevel(cb)) return R('inbjudan', `${B(cb)} — höjer partnerns ${name}: 11–12 hp med stöd, inbjudan.`)
-      if (cb.strain === reb.strain) return R('utgång', `${B(cb)} — utgång i ${name}.`)
+      if (same(cb, 3, M)) return R('inbjudan (limithöjning)', { sv: `${B(cb)} — 3-korts stöd, 10–11 hp, inbjudan mot partnerns 6+ ${mname}.`, en: `${BE(cb)} — 3-card support, 10–11 HCP, invitational opposite partner's 6+ ${mnameEn}.` })
+      if (same(cb, 4, M)) return R('utgång', { sv: `${B(cb)} — utgång i ${mname}.`, en: `${BE(cb)} — game in ${mnameEn}.` })
+      if (cb.level === 4 && isMinor(cb.strain) && cb.strain === reb.strain) return R('dubbelanpassning', { sv: `${B(cb)} — dubbelanpassning: 3 ${mname} och 4+ ${name} med äkta kontroll (ess, singel, renons eller KQ). Utgångskrav med ${mname} som trumf — öppnaren bjuder 4${msym} eller ett kontrollbud.`, en: `${BE(cb)} — fit-showing: 3 ${mnameEn} and 4+ ${nameEn} with a real control (ace, singleton, void or KQ). Game forcing with ${mnameEn} as trumps — opener bids 4${msym} or a control bid.` })
+      if (same(cb, 2, 'NT')) return R('inbjudan', { sv: `2 sang — 11–12 hp balanserad, inbjudan.`, en: `2NT — 11–12 HCP balanced, invitational.` })
+      if (same(cb, 3, 'NT')) return R('3NT till spel', { sv: `3 sang — till spel.`, en: `3NT — to play.` })
+      if (cb.strain === reb.strain && !isGameLevel(cb)) return R('inbjudan', { sv: `${B(cb)} — höjer partnerns ${name}: 11–12 hp med stöd, inbjudan.`, en: `${BE(cb)} — raises partner's ${nameEn}: 11–12 HCP with support, invitational.` })
+      if (cb.strain === reb.strain) return R('utgång', { sv: `${B(cb)} — utgång i ${name}.`, en: `${BE(cb)} — game in ${nameEn}.` })
       // Svararens egen färg på 2-LÄGET läses av `responderNewSuitAfter1NT`
       // (före den här läsaren). Ny färg på 3-LÄGET (§5b beslut 11, 2026-09-07):
       // 6+ kort, 10–11 hp, inbjudan, ej krav, förnekar 3-korts stöd.
       if (cb.level === 3 && cb.strain !== 'NT' && cb.strain !== M && cb.strain !== reb.strain && reb.level === 2) {
-        return R('inbjudan (ny färg)', `${B(cb)} — naturligt: 6+ ${name}, 10–11 hp, inbjudan. Förnekar 3-korts stöd i ${mname}. Ej krav — öppnaren passar med minimum och tolerans, rättar till 3${msym} med 6+ utan tolerans, går till utgång med maximum.`)
+        return R('inbjudan (ny färg)', { sv: `${B(cb)} — naturligt: 6+ ${name}, 10–11 hp, inbjudan. Förnekar 3-korts stöd i ${mname}. Ej krav — öppnaren passar med minimum och tolerans, rättar till 3${msym} med 6+ utan tolerans, går till utgång med maximum.`, en: `${BE(cb)} — natural: 6+ ${nameEn}, 10–11 HCP, invitational. Denies 3-card support for ${mnameEn}. Non-forcing — opener passes with a minimum and tolerance, corrects to 3${msym} with 6+ and no tolerance, bids game with a maximum.` })
       }
       return null
     }
     if (same(resp, 2, M)) {
       if (same(reb, 2, 'NT')) {
         // Svar på Bergen game try (§4.1): beskriver handen, öppnaren placerar.
-        if (same(cb, 3, M)) return N(`${B(cb)} — jämn hand, minimum (6–7 hp). Partnern placerar.`, 'ej-krav')
-        if (same(cb, 3, 'NT')) return N(`3 sang — jämn hand, maximum (8–9 hp). Partnern placerar.`, 'avslut')
-        if (same(cb, 4, M)) return N(`${B(cb)} — maximum (8–9 hp), ojämn hand.`, 'avslut')
-        if (cb.level === 3 && cb.strain !== 'NT') return N(`${B(cb)} — singel/renons i ${name}, minimum (6–7 hp). Partnern placerar.`, 'ej-krav')
+        if (same(cb, 3, M)) return N({ sv: `${B(cb)} — jämn hand, minimum (6–7 hp). Partnern placerar.`, en: `${BE(cb)} — balanced hand, minimum (6–7 HCP). Partner places the contract.` }, 'ej-krav')
+        if (same(cb, 3, 'NT')) return N({ sv: `3 sang — jämn hand, maximum (8–9 hp). Partnern placerar.`, en: `3NT — balanced hand, maximum (8–9 HCP). Partner places the contract.` }, 'avslut')
+        if (same(cb, 4, M)) return N({ sv: `${B(cb)} — maximum (8–9 hp), ojämn hand.`, en: `${BE(cb)} — maximum (8–9 HCP), unbalanced hand.` }, 'avslut')
+        if (cb.level === 3 && cb.strain !== 'NT') return N({ sv: `${B(cb)} — singel/renons i ${name}, minimum (6–7 hp). Partnern placerar.`, en: `${BE(cb)} — singleton/void in ${nameEn}, minimum (6–7 HCP). Partner places the contract.` }, 'ej-krav')
         return null
       }
       if (reb.level === 3 && reb.strain !== 'NT') {
-        if (same(cb, 4, M)) return R('accepterar inbjudan', `${B(cb)} — accepterar utgångsförsöket.`)
-        if (same(cb, 3, M)) return N(`${B(cb)} — avböjer utgångsförsöket.`, 'avslut')
+        if (same(cb, 4, M)) return R('accepterar inbjudan', { sv: `${B(cb)} — accepterar utgångsförsöket.`, en: `${BE(cb)} — accepts the game try.` })
+        if (same(cb, 3, M)) return N({ sv: `${B(cb)} — avböjer utgångsförsöket.`, en: `${BE(cb)} — declines the game try.` }, 'avslut')
         return null
       }
       return null
     }
     if (same(resp, 2, 'NT') && !u.responderPassed) {
       // Svararens fortsättning efter Jacoby 2NT + öppnarens beskrivning.
-      if (same(cb, 4, M)) return R('utgång', `${B(cb)} — placerar utgången i ${mname}, inget slamintresse.`)
-      if (cb.strain !== 'NT' && cb.strain !== M) return R('cue-bid', `Kontrollbud ${B(cb)} — kontroll (ess, kung-dam, singel eller renons — motståndarna kan inte ta två raka stick) i ${name}, slamintresse mot ${mname}trumfen.`)
-      if (same(cb, 3, M)) return N(`${B(cb)} — minimum för Jacoby 2NT, inget slamintresse; partnern placerar.`, 'utgangskrav')
-      if (same(cb, 3, 'NT')) return N(`3 sang — förslag till spel i sang trots fiten.`, 'avslut')
+      if (same(cb, 4, M)) return R('utgång', { sv: `${B(cb)} — placerar utgången i ${mname}, inget slamintresse.`, en: `${BE(cb)} — places the game in ${mnameEn}, no slam interest.` })
+      if (cb.strain !== 'NT' && cb.strain !== M) return R('cue-bid', { sv: `Kontrollbud ${B(cb)} — kontroll (ess, kung-dam, singel eller renons — motståndarna kan inte ta två raka stick) i ${name}, slamintresse mot ${mname}trumfen.`, en: `Control bid ${BE(cb)} — control (ace, king-queen, singleton or void — the opponents can't take two quick tricks) in ${nameEn}, slam interest with ${mnameEn} as trumps.` })
+      if (same(cb, 3, M)) return N({ sv: `${B(cb)} — minimum för Jacoby 2NT, inget slamintresse; partnern placerar.`, en: `${BE(cb)} — minimum for Jacoby 2NT, no slam interest; partner places the contract.` }, 'utgangskrav')
+      if (same(cb, 3, 'NT')) return N({ sv: `3 sang — förslag till spel i sang trots fiten.`, en: `3NT — suggests playing in notrump despite the fit.` }, 'avslut')
       return null
     }
     if (resp.level === 3 && (resp.strain === 'C' || resp.strain === 'D')) {
-      if (same(cb, 4, M)) return R('accepterar inbjudan', `${B(cb)} — accepterar utgångsförsöket efter Bergen.`)
-      if (same(cb, 3, M)) return N(`${B(cb)} — avböjer utgångsförsöket, stannar.`, 'avslut')
+      if (same(cb, 4, M)) return R('accepterar inbjudan', { sv: `${B(cb)} — accepterar utgångsförsöket efter Bergen.`, en: `${BE(cb)} — accepts the game try after Bergen.` })
+      if (same(cb, 3, M)) return N({ sv: `${B(cb)} — avböjer utgångsförsöket, stannar.`, en: `${BE(cb)} — declines the game try, stops.` }, 'avslut')
       return null
     }
     if (same(resp, 3, otherMajor(M))) {
@@ -3800,13 +3978,14 @@ function afterOneMajor(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: Resolve
       // icke-trumffärgerna i rangordning på de tre lägsta buden över reläet —
       // efter 1♥–3♠–3NT 4♣/4♦/4♥, efter 1♠–3♥–3♠ 3NT/4♣/4♦ (responder-rebids.ts).
       const short: Record<string, string> = M === 'H' ? { '4C': 'klöver', '4D': 'ruter', '4H': 'spader' } : { '3NT': 'klöver', '4C': 'ruter', '4D': 'hjärter' }
+      const shortEn: Record<string, string> = M === 'H' ? { '4C': 'clubs', '4D': 'diamonds', '4H': 'spades' } : { '3NT': 'clubs', '4C': 'diamonds', '4D': 'hearts' }
       const key = `${cb.level}${cb.strain}`
-      if (short[key]) return R('splinter: kortfärg', `${B(cb)} — svar på reläet: den korta färgen är ${short[key]}. Säger inget om ${cb.strain === 'NT' ? 'sang' : name}.`)
+      if (short[key]) return R('splinter: kortfärg', { sv: `${B(cb)} — svar på reläet: den korta färgen är ${short[key]}. Säger inget om ${cb.strain === 'NT' ? 'sang' : name}.`, en: `${BE(cb)} — answer to the relay: the short suit is ${shortEn[key]}. Says nothing about ${cb.strain === 'NT' ? 'notrump' : nameEn}.` })
       return null
     }
     if (u.responderPassed && resp.level === 2 && isMinor(resp.strain)) {
-      if (same(cb, 4, M)) return R('Drury: accepterar utgångsförsök', `${B(cb)} — accepterar utgångsförsöket.`, 'avslut')
-      if (same(cb, 3, M)) return N(`${B(cb)} — avböjer, stannar under utgång.`, 'avslut')
+      if (same(cb, 4, M)) return R('Drury: accepterar utgångsförsök', { sv: `${B(cb)} — accepterar utgångsförsöket.`, en: `${BE(cb)} — accepts the game try.` }, 'avslut')
+      if (same(cb, 3, M)) return N({ sv: `${B(cb)} — avböjer, stannar under utgång.`, en: `${BE(cb)} — declines, stops below game.` }, 'avslut')
       return null
     }
     return null
@@ -3817,16 +3996,16 @@ function afterOneMajor(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: Resolve
     // Öppnarens svar på dubbelanpassningen (läge 3, 2026-09-28): 4M = utgång
     // (minimum / inget kontrollbud under utgång), 4♥ under 4♠ = kontrollbud.
     if (inv.level === 4 && isMinor(inv.strain) && inv.strain === b[2].cb.strain) {
-      if (same(cb, 4, M)) return R('utgång', `${B(cb)} — utgång i ${mname} på partnerns dubbelanpassning: minimum, eller inget kontrollbud att visa under utgång.`)
-      if (M === 'S' && same(cb, 4, 'H')) return R('kontrollbud', `4♥ — kontrollbud (ess, singel, renons eller KQ i hjärter) med extra (15+) på partnerns dubbelanpassning; ${mname} är trumf.`)
+      if (same(cb, 4, M)) return R('utgång', { sv: `${B(cb)} — utgång i ${mname} på partnerns dubbelanpassning: minimum, eller inget kontrollbud att visa under utgång.`, en: `${BE(cb)} — game in ${mnameEn} over partner's fit-showing bid: minimum, or no control bid to show below game.` })
+      if (M === 'S' && same(cb, 4, 'H')) return R('kontrollbud', { sv: `4♥ — kontrollbud (ess, singel, renons eller KQ i hjärter) med extra (15+) på partnerns dubbelanpassning; ${mname} är trumf.`, en: `4♥ — control bid (ace, singleton, void or KQ in hearts) with extras (15+) over partner's fit-showing bid; ${mnameEn} are trumps.` })
       return null
     }
     // Öppnarens svar på svararens inbjudan i ny färg på 3-läget (§5b beslut 11).
     if (inv.level === 3 && inv.strain !== 'NT' && inv.strain !== M && inv.strain !== b[2].cb.strain) {
-      if (same(cb, 3, M)) return R('rebid: egen färg', `${B(cb)} — rättelse: 6+ ${mname} utan tolerans för partnerns ${NAME[inv.strain]}. Ej krav.`)
-      if (cb.strain === inv.strain && isGameLevel(cb)) return R('accepterar inbjudan', `${B(cb)} — accepterar inbjudan: maximum (14–15) med stöd eller bra dubbelton i ${NAME[inv.strain]}.`)
-      if (same(cb, 3, 'NT')) return R('accepterar inbjudan', `3 sang — accepterar inbjudan: maximum (14–15) med håll runtom.`)
-      if (cb.strain === inv.strain && cb.level === 4) return N(`${B(cb)} — höjer partnerns ${NAME[inv.strain]}, maximum med stöd.`, 'inbjudan')
+      if (same(cb, 3, M)) return R('rebid: egen färg', { sv: `${B(cb)} — rättelse: 6+ ${mname} utan tolerans för partnerns ${NAME[inv.strain]}. Ej krav.`, en: `${BE(cb)} — correction: 6+ ${mnameEn} without tolerance for partner's ${NAME_EN[inv.strain]}. Non-forcing.` })
+      if (cb.strain === inv.strain && isGameLevel(cb)) return R('accepterar inbjudan', { sv: `${B(cb)} — accepterar inbjudan: maximum (14–15) med stöd eller bra dubbelton i ${NAME[inv.strain]}.`, en: `${BE(cb)} — accepts the invitation: maximum (14–15) with support or a good doubleton in ${NAME_EN[inv.strain]}.` })
+      if (same(cb, 3, 'NT')) return R('accepterar inbjudan', { sv: `3 sang — accepterar inbjudan: maximum (14–15) med håll runtom.`, en: `3NT — accepts the invitation: maximum (14–15) with all suits stopped.` })
+      if (cb.strain === inv.strain && cb.level === 4) return N({ sv: `${B(cb)} — höjer partnerns ${NAME[inv.strain]}, maximum med stöd.`, en: `${BE(cb)} — raises partner's ${NAME_EN[inv.strain]}, maximum with support.` }, 'inbjudan')
       return null
     }
   }
@@ -3849,28 +4028,30 @@ function afterOneMinor(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: Resolve
   const n = b.length
   const m = b[0].cb.strain
   const mname = NAME[m]
+  const mnameEn = NAME_EN[m]
   const isOpener = seat === u.opener
   const name = NAME[cb.strain]
+  const nameEn = NAME_EN[cb.strain]
 
   if (n === 1 && !isOpener) {
-    if (cb.level === 1 && cb.strain !== 'NT') return R('ny färg (1-läget)', `${B(cb)} — 4+ ${name}, 6+ hp. Krav 1 rond.`)
-    if (same(cb, 1, 'NT')) return R('NT-svar', `1 sang — 6–10 hp balanserad, ingen 4-korts högfärg. Ej krav.`)
+    if (cb.level === 1 && cb.strain !== 'NT') return R('ny färg (1-läget)', { sv: `${B(cb)} — 4+ ${name}, 6+ hp. Krav 1 rond.`, en: `${BE(cb)} — 4+ ${nameEn}, 6+ HCP. Forcing one round.` })
+    if (same(cb, 1, 'NT')) return R('NT-svar', { sv: `1 sang — 6–10 hp balanserad, ingen 4-korts högfärg. Ej krav.`, en: `1NT — 6–10 HCP balanced, no 4-card major. Non-forcing.` })
     // Passad hand (§4.2 "Passad hand", §5b beslut 5): inverterat är AV — 2m är
     // en ENKEL höjning 6–11 (ej krav), 3m svag under 6. Opassad: inverterat.
     if (same(cb, 2, m)) {
-      if (u.responderPassed) return R('enkel höjning', `${B(cb)} — enkel höjning (passad hand): 4+ ${mname}, 6–11 hp, ingen 4-korts högfärg. Ej krav — öppnaren avgör om budgivningen går vidare.`)
-      return R('inverterad minor', `${B(cb)} — inverterad höjning: 4+ ${mname}, 10+ hp, ingen 4-korts högfärg. Krav 1 rond — paret letar 3 sang.`)
+      if (u.responderPassed) return R('enkel höjning', { sv: `${B(cb)} — enkel höjning (passad hand): 4+ ${mname}, 6–11 hp, ingen 4-korts högfärg. Ej krav — öppnaren avgör om budgivningen går vidare.`, en: `${BE(cb)} — simple raise (passed hand): 4+ ${mnameEn}, 6–11 HCP, no 4-card major. Non-forcing — opener decides whether the bidding goes on.` })
+      return R('inverterad minor', { sv: `${B(cb)} — inverterad höjning: 4+ ${mname}, 10+ hp, ingen 4-korts högfärg. Krav 1 rond — paret letar 3 sang.`, en: `${BE(cb)} — inverted raise: 4+ ${mnameEn}, 10+ HCP, no 4-card major. Forcing one round — the partnership looks for 3NT.` })
     }
-    if (same(cb, 3, m)) return R('inverterad minor, svag', `${B(cb)} — svag spärrhöjning: 5+ ${mname}, ${u.responderPassed ? 'under 6 hp (passad hand)' : '0–6 hp'}. Avslut.`)
+    if (same(cb, 3, m)) return R('inverterad minor, svag', { sv: `${B(cb)} — svag spärrhöjning: 5+ ${mname}, ${u.responderPassed ? 'under 6 hp (passad hand)' : '0–6 hp'}. Avslut.`, en: `${BE(cb)} — weak preemptive raise: 5+ ${mnameEn}, ${u.responderPassed ? 'under 6 HCP (passed hand)' : '0–6 HCP'}. Sign-off.` })
     if (cb.level === 2 && isMinor(cb.strain) && cb.strain !== m) {
       return u.responderPassed
-        ? N(`${B(cb)} — naturligt, 5+ ${name}, passad hand: ej krav.`, 'ej-krav')
-        : R('2-över-1 GF', `${B(cb)} — 2-över-1: naturligt, 4+ (oftast 5+) ${name} och 12+ hp. Utgångskrav — ingen av er får passa under utgång.`)
+        ? N({ sv: `${B(cb)} — naturligt, 5+ ${name}, passad hand: ej krav.`, en: `${BE(cb)} — natural, 5+ ${nameEn}, passed hand: non-forcing.` }, 'ej-krav')
+        : R('2-över-1 GF', { sv: `${B(cb)} — 2-över-1: naturligt, 4+ (oftast 5+) ${name} och 12+ hp. Utgångskrav — ingen av er får passa under utgång.`, en: `${BE(cb)} — 2/1: natural, 4+ (usually 5+) ${nameEn} and 12+ HCP. Game forcing — neither of you may pass below game.` })
     }
-    if (same(cb, 2, 'NT')) return R('2NT inbjudan', `2 sang — 11–12 hp balanserad med stopp, ingen 4-korts högfärg. Inbjudan.`)
-    if (same(cb, 3, 'NT')) return R('3NT till spel', `3 sang — 13–15 hp balanserad, till spel.`)
+    if (same(cb, 2, 'NT')) return R('2NT inbjudan', { sv: `2 sang — 11–12 hp balanserad med stopp, ingen 4-korts högfärg. Inbjudan.`, en: `2NT — 11–12 HCP balanced with stoppers, no 4-card major. Invitational.` })
+    if (same(cb, 3, 'NT')) return R('3NT till spel', { sv: `3 sang — 13–15 hp balanserad, till spel.`, en: `3NT — 13–15 HCP balanced, to play.` })
     // 1♦–3♣ (förslag #122, ägarbeslut 2026-11-15): sjukorts klöver under utgångskrav.
-    if (m === 'D' && same(cb, 3, 'C')) return R('svagt hopp: 7+ klöver', `3♣ — sju eller fler klöver, under utgångskrav (högst 11 hp), ingen 4-korts högfärg. Till spel — öppnaren passar normalt.`)
+    if (m === 'D' && same(cb, 3, 'C')) return R('svagt hopp: 7+ klöver', { sv: `3♣ — sju eller fler klöver, under utgångskrav (högst 11 hp), ingen 4-korts högfärg. Till spel — öppnaren passar normalt.`, en: `3♣ — seven or more clubs, below game-forcing strength (at most 11 HCP), no 4-card major. To play — opener normally passes.` })
     return null
   }
 
@@ -3879,30 +4060,30 @@ function afterOneMinor(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: Resolve
     if (resp.level === 1) return openerRebidAfterOneLevel(seat, cb, u)
     if (same(resp, 2, m) && u.responderPassed) {
       // Öppnarens fortsättning efter passad hands ENKLA höjning (§4.2 "Passad hand").
-      if (cb.strain !== 'NT' && cb.strain !== m && !isGameLevel(cb)) return R('passad höjning: stopp-visning', `${B(cb)} — visar äkta stopp i ${name} (15+), letar 3 sang mot höjningen 6–11. Krav 1 rond. Säger inget om längd.`)
-      if (same(cb, 2, 'NT')) return R('passad höjning: 2NT', `2 sang — balanserad 15–17 hp, inbjuder 3 sang (partnern går vidare med 9+). Ej krav.`)
-      if (same(cb, 3, 'NT')) return R('passad höjning: 3NT', `3 sang — 18+ hp med håll i sidofärgerna, till spel.`)
-      if (same(cb, 3, m)) return N(`${B(cb)} — spärrande höjning av ${mname} (öppnaren bjuder annars pass med 12–14). Ej krav.`, 'ej-krav')
-      if (same(cb, 5, m)) return R('utgång', `${B(cb)} — lågfärgsutgång.`)
+      if (cb.strain !== 'NT' && cb.strain !== m && !isGameLevel(cb)) return R('passad höjning: stopp-visning', { sv: `${B(cb)} — visar äkta stopp i ${name} (15+), letar 3 sang mot höjningen 6–11. Krav 1 rond. Säger inget om längd.`, en: `${BE(cb)} — shows a real stopper in ${nameEn} (15+), looking for 3NT opposite the 6–11 raise. Forcing one round. Says nothing about length.` })
+      if (same(cb, 2, 'NT')) return R('passad höjning: 2NT', { sv: `2 sang — balanserad 15–17 hp, inbjuder 3 sang (partnern går vidare med 9+). Ej krav.`, en: `2NT — balanced 15–17 HCP, invites 3NT (partner goes on with 9+). Non-forcing.` })
+      if (same(cb, 3, 'NT')) return R('passad höjning: 3NT', { sv: `3 sang — 18+ hp med håll i sidofärgerna, till spel.`, en: `3NT — 18+ HCP with stoppers in the side suits, to play.` })
+      if (same(cb, 3, m)) return N({ sv: `${B(cb)} — spärrande höjning av ${mname} (öppnaren bjuder annars pass med 12–14). Ej krav.`, en: `${BE(cb)} — preemptive raise of ${mnameEn} (opener would otherwise pass with 12–14). Non-forcing.` }, 'ej-krav')
+      if (same(cb, 5, m)) return R('utgång', { sv: `${B(cb)} — lågfärgsutgång.`, en: `${BE(cb)} — minor-suit game.` })
       return null
     }
     if (same(resp, 2, m)) {
       // Öppnarens fortsättning efter inverterad höjning (§4.2).
-      if (cb.strain !== 'NT' && cb.strain !== m && !isGameLevel(cb)) return R('inverterad: stopp-visning', `${B(cb)} — visar äkta stopp i ${name} (12+), letar 3 sang. Krav 1 rond. Säger inget om längd.`)
-      if (same(cb, 2, 'NT')) return R('inverterad: 2NT', `2 sang — balanserad 12–14 hp, ingen utgångsiver. Ej krav.`)
-      if (same(cb, 3, m)) return R('inverterad: minimum', `${B(cb)} — minimum 12–14 utan stopp att visa. Ej krav.`)
-      if (same(cb, 3, 'NT')) return R('inverterad: 3NT', `3 sang — balanserad 18–19 hp, till spel.`)
+      if (cb.strain !== 'NT' && cb.strain !== m && !isGameLevel(cb)) return R('inverterad: stopp-visning', { sv: `${B(cb)} — visar äkta stopp i ${name} (12+), letar 3 sang. Krav 1 rond. Säger inget om längd.`, en: `${BE(cb)} — shows a real stopper in ${nameEn} (12+), looking for 3NT. Forcing one round. Says nothing about length.` })
+      if (same(cb, 2, 'NT')) return R('inverterad: 2NT', { sv: `2 sang — balanserad 12–14 hp, ingen utgångsiver. Ej krav.`, en: `2NT — balanced 12–14 HCP, no eagerness for game. Non-forcing.` })
+      if (same(cb, 3, m)) return R('inverterad: minimum', { sv: `${B(cb)} — minimum 12–14 utan stopp att visa. Ej krav.`, en: `${BE(cb)} — minimum 12–14 without a stopper to show. Non-forcing.` })
+      if (same(cb, 3, 'NT')) return R('inverterad: 3NT', { sv: `3 sang — balanserad 18–19 hp, till spel.`, en: `3NT — balanced 18–19 HCP, to play.` })
       return null
     }
     if (same(resp, 3, m)) {
-      if (isGameLevel(cb)) return R('utgång', `${B(cb)} — utgång trots den svaga höjningen.`)
+      if (isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — utgång trots den svaga höjningen.`, en: `${BE(cb)} — game despite the weak raise.` })
       return null
     }
     if (resp.level === 2 && isMinor(resp.strain) && resp.strain !== m && !u.responderPassed) return openerRebidAfter2over1(seat, cb, u)
     if (same(resp, 2, 'NT')) {
-      if (same(cb, 3, 'NT')) return R('accepterar inbjudan', `3 sang — accepterar inbjudan.`)
-      if (same(cb, 3, m)) return N(`${B(cb)} — avböjer inbjudan, 6+ ${mname}.`, 'avslut')
-      if (cb.strain !== 'NT' && !isGameLevel(cb)) return N(`${B(cb)} — naturligt, ${name}; letar bästa utgång.`, 'krav-1-rond')
+      if (same(cb, 3, 'NT')) return R('accepterar inbjudan', { sv: `3 sang — accepterar inbjudan.`, en: `3NT — accepts the invitation.` })
+      if (same(cb, 3, m)) return N({ sv: `${B(cb)} — avböjer inbjudan, 6+ ${mname}.`, en: `${BE(cb)} — declines the invitation, 6+ ${mnameEn}.` }, 'avslut')
+      if (cb.strain !== 'NT' && !isGameLevel(cb)) return N({ sv: `${B(cb)} — naturligt, ${name}; letar bästa utgång.`, en: `${BE(cb)} — natural, ${nameEn}; looking for the best game.` }, 'krav-1-rond')
       return null
     }
     return null
@@ -3912,17 +4093,17 @@ function afterOneMinor(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: Resolve
     if (resp.level === 1) return responderSecondAfterOneLevel(seat, cb, u, prior)
     if (same(resp, 2, m) && u.responderPassed) {
       // Svararens (passad hand) andra bud efter öppnarens fortsättning på den enkla höjningen.
-      if (same(cb, 3, m)) return R('passad höjning: broms', `${B(cb)} — broms efter partnerns stopp-visning: under 10 hp, eller utan håll i resten. Ej krav — partnern passar med 15–17, driver med 18+.`)
-      if (same(cb, 3, 'NT')) return R('3NT till spel', `3 sang — ${same(b[2].cb, 2, 'NT') ? 'accepterar inbjudan (9+)' : 'övriga sidofärger täckta (10+)'}, till spel.`)
-      if (same(cb, 5, m)) return R('utgång', `${B(cb)} — lågfärgsutgång: stoppen räcker inte till 3 sang.`)
+      if (same(cb, 3, m)) return R('passad höjning: broms', { sv: `${B(cb)} — broms efter partnerns stopp-visning: under 10 hp, eller utan håll i resten. Ej krav — partnern passar med 15–17, driver med 18+.`, en: `${BE(cb)} — brake after partner's stopper showing: under 10 HCP, or without stoppers in the rest. Non-forcing — partner passes with 15–17, drives on with 18+.` })
+      if (same(cb, 3, 'NT')) return R('3NT till spel', { sv: `3 sang — ${same(b[2].cb, 2, 'NT') ? 'accepterar inbjudan (9+)' : 'övriga sidofärger täckta (10+)'}, till spel.`, en: `3NT — ${same(b[2].cb, 2, 'NT') ? 'accepts the invitation (9+)' : 'other side suits covered (10+)'}, to play.` })
+      if (same(cb, 5, m)) return R('utgång', { sv: `${B(cb)} — lågfärgsutgång: stoppen räcker inte till 3 sang.`, en: `${BE(cb)} — minor-suit game: the stoppers aren't enough for 3NT.` })
       return null
     }
     if (same(resp, 2, m)) {
-      if (same(cb, 3, m)) return R('inverterad: broms', `${B(cb)} — "bara minimum" (10–12) efter partnerns stopp-visning. Ej krav — partnern passar med 12–14, driver med 15+.`)
-      if (same(cb, 3, 'NT')) return R('inverterad: 3NT', `3 sang — övriga sidofärger täckta, till spel.`)
-      if (cb.strain !== 'NT' && cb.strain !== m && !isGameLevel(cb) && bidRank(cb) < bidRank({ level: 3, strain: 'NT' })) return R('inverterad: stopp-visning', `${B(cb)} — visar stopp i ${name}, letar 3 sang. Krav 1 rond.`)
-      if (same(cb, 5, m)) return R('utgång', `${B(cb)} — lågfärgsutgång: stoppen räcker inte till 3 sang.`)
-      if (same(cb, 4, m)) return R('sätter trumfen (krav)', `${B(cb)} — sätter ${mname} som trumf efter den inverterade höjningen: utgångskrav, slamintresse. Partnern visar sin billigaste kontroll, sedan essfråga eller 5${SYMBOL[m]}.`, 'utgangskrav')
+      if (same(cb, 3, m)) return R('inverterad: broms', { sv: `${B(cb)} — "bara minimum" (10–12) efter partnerns stopp-visning. Ej krav — partnern passar med 12–14, driver med 15+.`, en: `${BE(cb)} — "just a minimum" (10–12) after partner's stopper showing. Non-forcing — partner passes with 12–14, drives on with 15+.` })
+      if (same(cb, 3, 'NT')) return R('inverterad: 3NT', { sv: `3 sang — övriga sidofärger täckta, till spel.`, en: `3NT — other side suits covered, to play.` })
+      if (cb.strain !== 'NT' && cb.strain !== m && !isGameLevel(cb) && bidRank(cb) < bidRank({ level: 3, strain: 'NT' })) return R('inverterad: stopp-visning', { sv: `${B(cb)} — visar stopp i ${name}, letar 3 sang. Krav 1 rond.`, en: `${BE(cb)} — shows a stopper in ${nameEn}, looking for 3NT. Forcing one round.` })
+      if (same(cb, 5, m)) return R('utgång', { sv: `${B(cb)} — lågfärgsutgång: stoppen räcker inte till 3 sang.`, en: `${BE(cb)} — minor-suit game: the stoppers aren't enough for 3NT.` })
+      if (same(cb, 4, m)) return R('sätter trumfen (krav)', { sv: `${B(cb)} — sätter ${mname} som trumf efter den inverterade höjningen: utgångskrav, slamintresse. Partnern visar sin billigaste kontroll, sedan essfråga eller 5${SYMBOL[m]}.`, en: `${BE(cb)} — sets ${mnameEn} as trumps after the inverted raise: game forcing, slam interest. Partner shows the cheapest control, then an ace ask or 5${SYMBOL[m]}.` }, 'utgangskrav')
       return null
     }
     if (resp.level === 2 && isMinor(resp.strain) && resp.strain !== m && !u.responderPassed) return responderSecondAfter2over1(seat, cb, u, prior)
@@ -3939,16 +4120,16 @@ function afterOneMinor(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: Resolve
   }
   if (n === 4 && isOpener && same(resp, 2, m) && u.responderPassed) {
     // Öppnarens tredje bud efter passad hands enkla höjning + bromsen (§4.2 "Passad hand").
-    if (same(cb, 3, 'NT')) return R('passad höjning: 3NT', `3 sang — driver (18+): sidofärgerna täckta, till spel.`)
-    if (same(cb, 5, m)) return R('utgång', `${B(cb)} — driver (18+) men 3 sang är otäckt: lågfärgsutgång.`)
-    if (cb.strain !== 'NT' && cb.strain !== m && bidRank(cb) < bidRank({ level: 3, strain: 'NT' })) return R('passad höjning: stopp-visning', `${B(cb)} — andra stopp-visningen (18+): visar stopp i ${name}, letar 3 sang. Krav 1 rond.`)
+    if (same(cb, 3, 'NT')) return R('passad höjning: 3NT', { sv: `3 sang — driver (18+): sidofärgerna täckta, till spel.`, en: `3NT — drives on (18+): side suits covered, to play.` })
+    if (same(cb, 5, m)) return R('utgång', { sv: `${B(cb)} — driver (18+) men 3 sang är otäckt: lågfärgsutgång.`, en: `${BE(cb)} — drives on (18+) but 3NT is not covered: minor-suit game.` })
+    if (cb.strain !== 'NT' && cb.strain !== m && bidRank(cb) < bidRank({ level: 3, strain: 'NT' })) return R('passad höjning: stopp-visning', { sv: `${B(cb)} — andra stopp-visningen (18+): visar stopp i ${name}, letar 3 sang. Krav 1 rond.`, en: `${BE(cb)} — second stopper showing (18+): shows a stopper in ${nameEn}, looking for 3NT. Forcing one round.` })
   }
   if (n === 4 && isOpener && same(resp, 2, m)) {
     // Öppnarens andra bud efter den inverterade höjningen + svararens broms/stopp (§4.2).
-    if (same(cb, 3, 'NT')) return R('inverterad: 3NT', `3 sang — sidofärgerna täckta, till spel.`)
-    if (same(cb, 5, m)) return R('utgång', `${B(cb)} — lågfärgsutgång: stoppen räcker inte till 3 sang.`)
-    if (cb.strain !== 'NT' && cb.strain !== m && bidRank(cb) < bidRank({ level: 3, strain: 'NT' })) return R('inverterad: stopp-visning', `${B(cb)} — andra stopp-visningen (15+): visar stopp i ${name}, letar 3 sang. Krav 1 rond.`)
-    if (same(cb, 4, m)) return R('sätter trumfen (krav)', `${B(cb)} — sätter ${mname} som trumf efter den inverterade höjningen: utgångskrav, slamintresse. Partnern visar sin billigaste kontroll, sedan essfråga eller 5${SYMBOL[m]}.`, 'utgangskrav')
+    if (same(cb, 3, 'NT')) return R('inverterad: 3NT', { sv: `3 sang — sidofärgerna täckta, till spel.`, en: `3NT — side suits covered, to play.` })
+    if (same(cb, 5, m)) return R('utgång', { sv: `${B(cb)} — lågfärgsutgång: stoppen räcker inte till 3 sang.`, en: `${BE(cb)} — minor-suit game: the stoppers aren't enough for 3NT.` })
+    if (cb.strain !== 'NT' && cb.strain !== m && bidRank(cb) < bidRank({ level: 3, strain: 'NT' })) return R('inverterad: stopp-visning', { sv: `${B(cb)} — andra stopp-visningen (15+): visar stopp i ${name}, letar 3 sang. Krav 1 rond.`, en: `${BE(cb)} — second stopper showing (15+): shows a stopper in ${nameEn}, looking for 3NT. Forcing one round.` })
+    if (same(cb, 4, m)) return R('sätter trumfen (krav)', { sv: `${B(cb)} — sätter ${mname} som trumf efter den inverterade höjningen: utgångskrav, slamintresse. Partnern visar sin billigaste kontroll, sedan essfråga eller 5${SYMBOL[m]}.`, en: `${BE(cb)} — sets ${mnameEn} as trumps after the inverted raise: game forcing, slam interest. Partner shows the cheapest control, then an ace ask or 5${SYMBOL[m]}.` }, 'utgangskrav')
   }
   if (n >= 4) return lateUndisturbed(seat, cb, u, prior)
   return null
@@ -3960,31 +4141,33 @@ function openerRebidAfterOneLevel(_seat: Seat, cb: ParsedBid, u: Undisturbed): C
   const open = u.bids[0].cb
   const resp = u.bids[1].cb
   const name = NAME[cb.strain]
+  const nameEn = NAME_EN[cb.strain]
   const oname = NAME[open.strain]
+  const onameEn = NAME_EN[open.strain]
   const respSuit = resp.strain !== 'NT'
 
   if (respSuit && cb.strain === resp.strain) {
-    if (isGameLevel(cb)) return R('rebid: utgång', `${B(cb)} — höjning till utgång: 4-korts stöd, ~19+ hp.`)
-    if (cb.level === minLevelOver(resp, cb.strain)) return R('rebid: stöd', `${B(cb)} — höjning: 4-korts stöd i ${name}, minimum 12–15. Ej krav.`)
-    return R('hopphöjning (inbjudan)', `${B(cb)} — hopphöjning: 4-korts stöd i ${name}, 16–18. Inbjudan.`)
+    if (isGameLevel(cb)) return R('rebid: utgång', { sv: `${B(cb)} — höjning till utgång: 4-korts stöd, ~19+ hp.`, en: `${BE(cb)} — raise to game: 4-card support, ~19+ HCP.` })
+    if (cb.level === minLevelOver(resp, cb.strain)) return R('rebid: stöd', { sv: `${B(cb)} — höjning: 4-korts stöd i ${name}, minimum 12–15. Ej krav.`, en: `${BE(cb)} — raise: 4-card support for ${nameEn}, minimum 12–15. Non-forcing.` })
+    return R('hopphöjning (inbjudan)', { sv: `${B(cb)} — hopphöjning: 4-korts stöd i ${name}, 16–18. Inbjudan.`, en: `${BE(cb)} — jump raise: 4-card support for ${nameEn}, 16–18. Invitational.` })
   }
   if (cb.strain === open.strain) {
-    if (isGameLevel(cb)) return R('rebid: utgång', `${B(cb)} — 6+ ${oname}, 19+ startpoäng. Till spel.`)
-    if (cb.level === minLevelOver(resp, cb.strain)) return R('rebid: egen färg', `${B(cb)} — rebjuder ${oname}: 6+ kort, minimum 12–15. Ej krav.`)
-    return R('hopp i egen färg (inbjudan)', `${B(cb)} — hopp i egen ${oname}: 6+ kort, 16+ startpoäng. Inbjudan.`)
+    if (isGameLevel(cb)) return R('rebid: utgång', { sv: `${B(cb)} — 6+ ${oname}, 19+ startpoäng. Till spel.`, en: `${BE(cb)} — 6+ ${onameEn}, 19+ starting points. To play.` })
+    if (cb.level === minLevelOver(resp, cb.strain)) return R('rebid: egen färg', { sv: `${B(cb)} — rebjuder ${oname}: 6+ kort, minimum 12–15. Ej krav.`, en: `${BE(cb)} — rebids ${onameEn}: 6+ cards, minimum 12–15. Non-forcing.` })
+    return R('hopp i egen färg (inbjudan)', { sv: `${B(cb)} — hopp i egen ${oname}: 6+ kort, 16+ startpoäng. Inbjudan.`, en: `${BE(cb)} — jump in own ${onameEn}: 6+ cards, 16+ starting points. Invitational.` })
   }
   if (cb.strain === 'NT') {
-    if (cb.level === 1) return R('1NT (12–14)', `Återbud 1 sang — balanserad minimihand (12–14 hp; 15–17 hade öppnat 1 sang).`)
-    if (cb.level === 2) return R('rebid: 2NT (18–19)', `Återbud 2 sang — 18–19 hp balanserad, inbjuder utgång.`)
-    return R('rebid: 3NT', `3 sang — till spel (~18+ hp balanserad mot partnerns begränsade svar).`)
+    if (cb.level === 1) return R('1NT (12–14)', { sv: `Återbud 1 sang — balanserad minimihand (12–14 hp; 15–17 hade öppnat 1 sang).`, en: `1NT rebid — balanced minimum hand (12–14 HCP; with 15–17 I would have opened 1NT).` })
+    if (cb.level === 2) return R('rebid: 2NT (18–19)', { sv: `Återbud 2 sang — 18–19 hp balanserad, inbjuder utgång.`, en: `2NT rebid — 18–19 HCP balanced, invites game.` })
+    return R('rebid: 3NT', { sv: `3 sang — till spel (~18+ hp balanserad mot partnerns begränsade svar).`, en: `3NT — to play (~18+ HCP balanced opposite partner's limited response).` })
   }
   // Ny färg.
   const minL = minLevelOver(resp, cb.strain)
-  if (cb.level > minL + 1) return N(`${B(cb)} — splinter: 4-korts stöd i partnerns ${respSuit ? NAME[resp.strain] : 'färg'}, kort ${name} och extra styrka. Utgångskrav.`, 'utgangskrav')
-  if (cb.level > minL) return R('hoppskift', `${B(cb)} — hoppskift i ny färg: 19+ hp, 4+ ${name}. Utgångskrav.`)
-  if (cb.level === 1) return R('ny färg (1-läget)', `${B(cb)} — ny färg billigt: 4+ ${name} (4-korts upp), 12+ hp. Krav 1 rond.`)
-  if (rankAbove(cb.strain, open.strain)) return R('reverse', `${B(cb)} — reverse: 16+ hp, 4+ ${name} och längre ${oname}. Krav 1 rond.`)
-  return R('ny färg (2-läget)', `${B(cb)} — ny lägre färg på 2-läget: 4+ ${name}, 12+ hp. Ej krav.`)
+  if (cb.level > minL + 1) return N({ sv: `${B(cb)} — splinter: 4-korts stöd i partnerns ${respSuit ? NAME[resp.strain] : 'färg'}, kort ${name} och extra styrka. Utgångskrav.`, en: `${BE(cb)} — splinter: 4-card support for partner's ${respSuit ? NAME_EN[resp.strain] : 'suit'}, short ${nameEn} and extra strength. Game forcing.` }, 'utgangskrav')
+  if (cb.level > minL) return R('hoppskift', { sv: `${B(cb)} — hoppskift i ny färg: 19+ hp, 4+ ${name}. Utgångskrav.`, en: `${BE(cb)} — jump shift in a new suit: 19+ HCP, 4+ ${nameEn}. Game forcing.` })
+  if (cb.level === 1) return R('ny färg (1-läget)', { sv: `${B(cb)} — ny färg billigt: 4+ ${name} (4-korts upp), 12+ hp. Krav 1 rond.`, en: `${BE(cb)} — cheap new suit: 4+ ${nameEn} (bidding four-card suits up the line), 12+ HCP. Forcing one round.` })
+  if (rankAbove(cb.strain, open.strain)) return R('reverse', { sv: `${B(cb)} — reverse: 16+ hp, 4+ ${name} och längre ${oname}. Krav 1 rond.`, en: `${BE(cb)} — reverse: 16+ HCP, 4+ ${nameEn} and longer ${onameEn}. Forcing one round.` })
+  return R('ny färg (2-läget)', { sv: `${B(cb)} — ny lägre färg på 2-läget: 4+ ${name}, 12+ hp. Ej krav.`, en: `${BE(cb)} — lower new suit at the two level: 4+ ${nameEn}, 12+ HCP. Non-forcing.` })
 }
 
 /** Öppnarens återbud efter partnerns 2-över-1 (§5.3): allt är utgångskrav. */
@@ -3992,13 +4175,14 @@ function openerRebidAfter2over1(_seat: Seat, cb: ParsedBid, u: Undisturbed): Cal
   const open = u.bids[0].cb
   const resp = u.bids[1].cb
   const name = NAME[cb.strain]
-  if (cb.strain === resp.strain) return R('rebid: stöd (GF)', `${B(cb)} — stöd i partnerns ${name}: fit${isGameLevel(cb) ? ', minimum (snabb utgång)' : ''}. ${isGameLevel(cb) ? '' : 'Utgångskravet står.'}`.trim(), below(cb, 'utgangskrav'))
-  if (cb.strain === open.strain) return R('rebid: egen färg (GF)', `${B(cb)} — rebjuder egen ${name}: 6+ kort. Utgångskravet står.`, below(cb, 'utgangskrav'))
-  if (same(cb, 2, 'NT')) return R('rebid: 2NT (GF)', `Återbud 2 sang efter partnerns 2-över-1 — balanserad hand utan extra form (~12–15 hp). Utgångskravet gäller: partnern får inte passa.`)
-  if (same(cb, 3, 'NT')) return R('rebid: 3NT (GF)', `3 sang — balanserad, sidofärgerna täckta; till spel om partnern inte har slamintresse.`)
+  const nameEn = NAME_EN[cb.strain]
+  if (cb.strain === resp.strain) return R('rebid: stöd (GF)', { sv: `${B(cb)} — stöd i partnerns ${name}: fit${isGameLevel(cb) ? ', minimum (snabb utgång)' : ''}. ${isGameLevel(cb) ? '' : 'Utgångskravet står.'}`.trim(), en: `${BE(cb)} — support for partner's ${nameEn}: fit${isGameLevel(cb) ? ', minimum (fast arrival)' : ''}. ${isGameLevel(cb) ? '' : 'The game force stands.'}`.trim() }, below(cb, 'utgangskrav'))
+  if (cb.strain === open.strain) return R('rebid: egen färg (GF)', { sv: `${B(cb)} — rebjuder egen ${name}: 6+ kort. Utgångskravet står.`, en: `${BE(cb)} — rebids own ${nameEn}: 6+ cards. The game force stands.` }, below(cb, 'utgangskrav'))
+  if (same(cb, 2, 'NT')) return R('rebid: 2NT (GF)', { sv: `Återbud 2 sang efter partnerns 2-över-1 — balanserad hand utan extra form (~12–15 hp). Utgångskravet gäller: partnern får inte passa.`, en: `2NT rebid after partner's 2/1 — balanced hand without extra shape (~12–15 HCP). The game force applies: partner may not pass.` })
+  if (same(cb, 3, 'NT')) return R('rebid: 3NT (GF)', { sv: `3 sang — balanserad, sidofärgerna täckta; till spel om partnern inte har slamintresse.`, en: `3NT — balanced, side suits covered; to play unless partner has slam interest.` })
   if (cb.strain !== 'NT') {
-    if (isJumpOver(resp, cb)) return R('splinter: kortfärg', `${B(cb)} — splinter: 4-korts stöd i partnerns ${NAME[resp.strain]}, kort ${name}, slamintresse.`)
-    return R('rebid: ny färg (GF)', `${B(cb)} — naturlig ny färg (4+ ${name}), form först. Utgångskravet står.`)
+    if (isJumpOver(resp, cb)) return R('splinter: kortfärg', { sv: `${B(cb)} — splinter: 4-korts stöd i partnerns ${NAME[resp.strain]}, kort ${name}, slamintresse.`, en: `${BE(cb)} — splinter: 4-card support for partner's ${NAME_EN[resp.strain]}, short ${nameEn}, slam interest.` })
+    return R('rebid: ny färg (GF)', { sv: `${B(cb)} — naturlig ny färg (4+ ${name}), form först. Utgångskravet står.`, en: `${BE(cb)} — natural new suit (4+ ${nameEn}), shape first. The game force stands.` })
   }
   return null
 }
@@ -4012,17 +4196,19 @@ function openerRebidAfter2over1(_seat: Seat, cb: ParsedBid, u: Undisturbed): Cal
 function openerThirdAfter2over1(_seat: Seat, cb: ParsedBid, u: Undisturbed): CallInterpretation | null {
   const [open, resp, reb, third] = u.bids.map((x) => x.cb)
   const name = NAME[cb.strain]
+  const nameEn = NAME_EN[cb.strain]
   if (reb.strain === 'NT' || third.strain === 'NT') return null
   const shown = new Set([open.strain, resp.strain, reb.strain])
   if (reb.strain === resp.strain || shown.has(third.strain)) return null // öppnaren höjde (då är ny färg cue/håll), eller svararens bud var stöd/rebud
   const tname = NAME[third.strain]
-  if (isGameLevel(cb)) return R('utgång', `${B(cb)} — placerar utgången${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`)
+  const tnameEn = NAME_EN[third.strain]
+  if (isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — placerar utgången${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`, en: `${BE(cb)} — places the game${cb.strain === 'NT' ? ' in notrump' : ` in ${nameEn}`}.` })
   const rule = '2/1: svar på ny färg'
-  if (cb.strain === third.strain) return R(rule, `${B(cb)} — höjning av partnerns naturliga ${tname}: 4+ stöd. Utgångskravet står.`, 'utgangskrav')
-  if (cb.strain === 'NT') return R(rule, `${B(cb)} — naturlig sang efter partnerns nya färg: jämn hand utan fit. Utgångskravet står.`, 'utgangskrav')
-  if (cb.strain === open.strain) return R(rule, `${B(cb)} — rebjuder egen ${name}: 6+ kort. Utgångskravet står.`, 'utgangskrav')
-  if (cb.strain === reb.strain) return R(rule, `${B(cb)} — rebjuder andrafärgen ${name}: 5+ kort. Utgångskravet står.`, 'utgangskrav')
-  if (cb.strain === resp.strain) return R(rule, `${B(cb)} — preferens till partnerns ${name}: 3+ kort. Utgångskravet står.`, 'utgangskrav')
+  if (cb.strain === third.strain) return R(rule, { sv: `${B(cb)} — höjning av partnerns naturliga ${tname}: 4+ stöd. Utgångskravet står.`, en: `${BE(cb)} — raise of partner's natural ${tnameEn}: 4+ support. The game force stands.` }, 'utgangskrav')
+  if (cb.strain === 'NT') return R(rule, { sv: `${B(cb)} — naturlig sang efter partnerns nya färg: jämn hand utan fit. Utgångskravet står.`, en: `${BE(cb)} — natural notrump after partner's new suit: balanced hand without a fit. The game force stands.` }, 'utgangskrav')
+  if (cb.strain === open.strain) return R(rule, { sv: `${B(cb)} — rebjuder egen ${name}: 6+ kort. Utgångskravet står.`, en: `${BE(cb)} — rebids own ${nameEn}: 6+ cards. The game force stands.` }, 'utgangskrav')
+  if (cb.strain === reb.strain) return R(rule, { sv: `${B(cb)} — rebjuder andrafärgen ${name}: 5+ kort. Utgångskravet står.`, en: `${BE(cb)} — rebids the second suit, ${nameEn}: 5+ cards. The game force stands.` }, 'utgangskrav')
+  if (cb.strain === resp.strain) return R(rule, { sv: `${B(cb)} — preferens till partnerns ${name}: 3+ kort. Utgångskravet står.`, en: `${BE(cb)} — preference to partner's ${nameEn}: 3+ cards. The game force stands.` }, 'utgangskrav')
   return null
 }
 
@@ -4031,20 +4217,21 @@ function responderSecondAfter2over1(_seat: Seat, cb: ParsedBid, u: Undisturbed, 
   const open = u.bids[0].cb
   const reb = u.bids[2].cb
   const name = NAME[cb.strain]
-  if (isGameLevel(cb)) return R('utgång', `${B(cb)} — placerar utgången${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`)
+  const nameEn = NAME_EN[cb.strain]
+  if (isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — placerar utgången${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`, en: `${BE(cb)} — places the game${cb.strain === 'NT' ? ' in notrump' : ` in ${nameEn}`}.` })
   if (cb.strain === open.strain) {
     // Försenat stöd är det BILLIGA 3m (felrapport #58). Hoppet till 4m (§5b
     // beslut 12, 2026-09-08) = trumf satt + slamdriv förbi 3NT: 4+ stöd, 33+
     // mot visat minimum, ingen sanghand — öppnaren öppnar cue-ronden.
-    if (same(reb, 2, 'NT') && isMinor(open.strain) && cb.level === 3) return R('2/1: försenat stöd', `${B(cb)} — försenat stöd i ${name} med slamintresse: sätter trumf i utgångskravet.`)
-    if (same(reb, 2, 'NT') && isMinor(open.strain) && cb.level === 4) return R('2/1: hopphöjning (slamdriv)', `${B(cb)} — hopp förbi 3 sang: sätter ${name} som trumf med 4+ stöd och slamdriv (33+ mot partnerns visade 12), ingen sanghand. Partnern visar billigaste kontroll (4♥/4♠) eller bjuder 5${SYMBOL[cb.strain]} utan kontroll att visa; kaptenen frågar 4NT när hon vill.`)
-    return R('2/1: fortsättning', `${B(cb)} — stöd i partnerns ${name}. Utgångskravet står.`, 'utgangskrav')
+    if (same(reb, 2, 'NT') && isMinor(open.strain) && cb.level === 3) return R('2/1: försenat stöd', { sv: `${B(cb)} — försenat stöd i ${name} med slamintresse: sätter trumf i utgångskravet.`, en: `${BE(cb)} — delayed support for ${nameEn} with slam interest: sets trumps within the game force.` })
+    if (same(reb, 2, 'NT') && isMinor(open.strain) && cb.level === 4) return R('2/1: hopphöjning (slamdriv)', { sv: `${B(cb)} — hopp förbi 3 sang: sätter ${name} som trumf med 4+ stöd och slamdriv (33+ mot partnerns visade 12), ingen sanghand. Partnern visar billigaste kontroll (4♥/4♠) eller bjuder 5${SYMBOL[cb.strain]} utan kontroll att visa; kaptenen frågar 4NT när hon vill.`, en: `${BE(cb)} — jump past 3NT: sets ${nameEn} as trumps with 4+ support and slam drive (33+ opposite partner's shown 12), not a notrump hand. Partner shows the cheapest control (4♥/4♠) or bids 5${SYMBOL[cb.strain]} with no control to show; the captain asks with 4NT when ready.` })
+    return R('2/1: fortsättning', { sv: `${B(cb)} — stöd i partnerns ${name}. Utgångskravet står.`, en: `${BE(cb)} — support for partner's ${nameEn}. The game force stands.` }, 'utgangskrav')
   }
-  if (cb.strain === u.bids[1].cb.strain) return R('2/1: fortsättning', `${B(cb)} — rebjuder egen ${name} (6+). Utgångskravet står.`, 'utgangskrav')
-  if (cb.strain === reb.strain && reb.strain !== 'NT') return R('2/1: fortsättning', `${B(cb)} — stöd i partnerns ${name}. Utgångskravet står.`, 'utgangskrav')
-  if (cb.strain === 'NT') return R('2/1: fortsättning', `${B(cb)} — naturlig sang, balanserad. Utgångskravet står.`, 'utgangskrav')
+  if (cb.strain === u.bids[1].cb.strain) return R('2/1: fortsättning', { sv: `${B(cb)} — rebjuder egen ${name} (6+). Utgångskravet står.`, en: `${BE(cb)} — rebids own ${nameEn} (6+). The game force stands.` }, 'utgangskrav')
+  if (cb.strain === reb.strain && reb.strain !== 'NT') return R('2/1: fortsättning', { sv: `${B(cb)} — stöd i partnerns ${name}. Utgångskravet står.`, en: `${BE(cb)} — support for partner's ${nameEn}. The game force stands.` }, 'utgangskrav')
+  if (cb.strain === 'NT') return R('2/1: fortsättning', { sv: `${B(cb)} — naturlig sang, balanserad. Utgångskravet står.`, en: `${BE(cb)} — natural notrump, balanced. The game force stands.` }, 'utgangskrav')
   // Ingen fjärde färg efter 2/1 (§5b beslut 13): den nya färgen är naturlig.
-  return R('2/1: fortsättning', `${B(cb)} — ny färg, naturligt (4+ ${name}). Utgångskravet står.`, 'utgangskrav')
+  return R('2/1: fortsättning', { sv: `${B(cb)} — ny färg, naturligt (4+ ${name}). Utgångskravet står.`, en: `${BE(cb)} — new suit, natural (4+ ${nameEn}). The game force stands.` }, 'utgangskrav')
 }
 
 // ---- Svararens andra bud efter 1x–1y–z (§5.2, §5.7, §6.6) -------------------
@@ -4052,6 +4239,7 @@ function responderSecondAfter2over1(_seat: Seat, cb: ParsedBid, u: Undisturbed, 
 function responderSecondAfterOneLevel(_seat: Seat, cb: ParsedBid, u: Undisturbed, _prior: ResolvedCall[]): CallInterpretation | null {
   const [open, resp, reb] = u.bids.map((x) => x.cb)
   const name = NAME[cb.strain]
+  const nameEn = NAME_EN[cb.strain]
   const raised = resp.strain !== 'NT' && reb.strain === resp.strain
   const reverse = !raised && reb.level === 2 && reb.strain !== 'NT' && reb.strain !== open.strain && rankAbove(reb.strain, open.strain)
   const jumpShift = !raised && reb.strain !== 'NT' && reb.strain !== open.strain && isJumpOver(resp, reb)
@@ -4060,13 +4248,13 @@ function responderSecondAfterOneLevel(_seat: Seat, cb: ParsedBid, u: Undisturbed
   // trumfen (krav) — kontrollbuden kommer efter, sedan essfråga eller 5m.
   // Förr: slaminbjudan med accept rakt till 6m (förbjudet sedan 2026-10-07).
   if (reverse && cb.level === 4 && isMinor(cb.strain) && (cb.strain === reb.strain || cb.strain === open.strain)) {
-    return R('sätter trumfen (krav)', `${B(cb)} — stöd i partnerns ${name} efter reversen (16+) och slamintresse. Sätter trumfen, utgångskrav: partnern visar sin billigaste kontroll (ess, kung-dam, singel eller renons), sedan essfråga eller 5${SYMBOL[cb.strain]}.`, 'utgangskrav')
+    return R('sätter trumfen (krav)', { sv: `${B(cb)} — stöd i partnerns ${name} efter reversen (16+) och slamintresse. Sätter trumfen, utgångskrav: partnern visar sin billigaste kontroll (ess, kung-dam, singel eller renons), sedan essfråga eller 5${SYMBOL[cb.strain]}.`, en: `${BE(cb)} — support for partner's ${nameEn} after the reverse (16+) and slam interest. Sets trumps, game forcing: partner shows the cheapest control (ace, king-queen, singleton or void), then an ace ask or 5${SYMBOL[cb.strain]}.` }, 'utgangskrav')
   }
   // §5b beslut 3 (2026-09-05): fast arrival efter reverse i HÖGFÄRG — billig
   // höjning = stark (utgångskrav, slamintresse), hopp till utgång = svag.
   if (reverse && isMajor(reb.strain) && cb.strain === reb.strain) {
-    if (cb.level === 3) return R('reverse: höjning (stark)', `${B(cb)} — höjer partnerns ${name} billigt efter reversen: 4+ stöd och egna öppningsvärden (12+), slamintresse. Utgångskrav — partnern öppnar 4-läget med kontrollbud.`, 'utgangskrav')
-    if (cb.level === 4) return R('reverse: utgång', `${B(cb)} — hopp till utgång efter reversen (fast arrival): 4+ stöd, den svagare handen, ingen slamambition.`, 'avslut')
+    if (cb.level === 3) return R('reverse: höjning (stark)', { sv: `${B(cb)} — höjer partnerns ${name} billigt efter reversen: 4+ stöd och egna öppningsvärden (12+), slamintresse. Utgångskrav — partnern öppnar 4-läget med kontrollbud.`, en: `${BE(cb)} — cheap raise of partner's ${nameEn} after the reverse: 4+ support and own opening values (12+), slam interest. Game forcing — partner starts the four level with control bids.` }, 'utgangskrav')
+    if (cb.level === 4) return R('reverse: utgång', { sv: `${B(cb)} — hopp till utgång efter reversen (fast arrival): 4+ stöd, den svagare handen, ingen slamambition.`, en: `${BE(cb)} — jump to game after the reverse (fast arrival): 4+ support, the weaker hand, no slam ambitions.` }, 'avslut')
   }
   // Slamport efter hoppskiftet (§5.2): HOPPhöjning till 4m i en av öppnarens
   // färger (3m fanns) = slaminbjudan — samma steg som kaptenens `inviteTurn`
@@ -4075,105 +4263,107 @@ function responderSecondAfterOneLevel(_seat: Seat, cb: ParsedBid, u: Undisturbed
   // Steg 5 (2026-10-09): 4m i en av öppnarens LÅGFÄRGER efter hoppskiftet sätter
   // trumfen (krav) — kontrollbuden kommer efter, sedan essfråga eller 5m.
   if (jumpShift && cb.level === 4 && isMinor(cb.strain) && (cb.strain === open.strain || cb.strain === reb.strain)) {
-    return R('sätter trumfen (krav)', `${B(cb)} — stöd i partnerns ${name} efter hoppskiftet (19+) och slamintresse. Sätter trumfen, utgångskrav: partnern visar sin billigaste kontroll (ess, kung-dam, singel eller renons), sedan essfråga eller 5${SYMBOL[cb.strain]}.`, 'utgangskrav')
+    return R('sätter trumfen (krav)', { sv: `${B(cb)} — stöd i partnerns ${name} efter hoppskiftet (19+) och slamintresse. Sätter trumfen, utgångskrav: partnern visar sin billigaste kontroll (ess, kung-dam, singel eller renons), sedan essfråga eller 5${SYMBOL[cb.strain]}.`, en: `${BE(cb)} — support for partner's ${nameEn} after the jump shift (19+) and slam interest. Sets trumps, game forcing: partner shows the cheapest control (ace, king-queen, singleton or void), then an ace ask or 5${SYMBOL[cb.strain]}.` }, 'utgangskrav')
   }
-  if (isGameLevel(cb)) return R('utgång', `${B(cb)} — placerar utgången${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`)
-  if (jumpShift) return N(`${B(cb)} — naturligt efter hoppskiftet; utgångskravet står.`, 'utgangskrav')
-  if (isNMF(u, cb)) return R('New Minor Forcing', `${B(cb)} — New Minor Forcing: konstgjort, utgångskrav (13+ hp). Frågar efter 3-korts stöd i min högfärg eller en dold 4-korts högfärg. Säger inget om ${name}.`)
-  if (isPassedHandNewMinor(u, cb)) return R('ny lågfärg (passad hand)', `${B(cb)} — naturligt, passad hand: 5+ ${NAME[resp.strain]} och 4+ ${name}, 8+ hp. Ej krav — partnern väljer färg och stannar lågt.`)
-  if (isFourthSuit(u, cb)) return R('fjärde färg krav', `${B(cb)} — fjärde färg: konstgjort, ber partnern beskriva (stopp för 3 sang / gömd fit). Utgångskrav. Säger inget om ${name}.`)
+  if (isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — placerar utgången${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`, en: `${BE(cb)} — places the game${cb.strain === 'NT' ? ' in notrump' : ` in ${nameEn}`}.` })
+  if (jumpShift) return N({ sv: `${B(cb)} — naturligt efter hoppskiftet; utgångskravet står.`, en: `${BE(cb)} — natural after the jump shift; the game force stands.` }, 'utgangskrav')
+  if (isNMF(u, cb)) return R('New Minor Forcing', { sv: `${B(cb)} — New Minor Forcing: konstgjort, utgångskrav (13+ hp). Frågar efter 3-korts stöd i min högfärg eller en dold 4-korts högfärg. Säger inget om ${name}.`, en: `${BE(cb)} — New Minor Forcing: artificial, game forcing (13+ HCP). Asks for 3-card support for my major or a hidden 4-card major. Says nothing about ${nameEn}.` })
+  if (isPassedHandNewMinor(u, cb)) return R('ny lågfärg (passad hand)', { sv: `${B(cb)} — naturligt, passad hand: 5+ ${NAME[resp.strain]} och 4+ ${name}, 8+ hp. Ej krav — partnern väljer färg och stannar lågt.`, en: `${BE(cb)} — natural, passed hand: 5+ ${NAME_EN[resp.strain]} and 4+ ${nameEn}, 8+ HCP. Non-forcing — partner chooses a suit and stops low.` })
+  if (isFourthSuit(u, cb)) return R('fjärde färg krav', { sv: `${B(cb)} — fjärde färg: konstgjort, ber partnern beskriva (stopp för 3 sang / gömd fit). Utgångskrav. Säger inget om ${name}.`, en: `${BE(cb)} — fourth suit forcing: artificial, asks partner to describe (a stopper for 3NT / a hidden fit). Game forcing. Says nothing about ${nameEn}.` })
   if (cb.strain === 'NT') {
-    if (cb.level === 2) return R('inbjudan', same(reb, 1, 'NT') && isMajor(resp.strain) ? `2 sang — 11–12 hp, inbjudan (kan ha femkorts ${NAME[resp.strain]}). Partnern passar med minimum, bjuder 3 sang med maximum.` : `2 sang — 11–12 hp balanserad, inbjudan.`)
+    if (cb.level === 2) return R('inbjudan', { sv: same(reb, 1, 'NT') && isMajor(resp.strain) ? `2 sang — 11–12 hp, inbjudan (kan ha femkorts ${NAME[resp.strain]}). Partnern passar med minimum, bjuder 3 sang med maximum.` : `2 sang — 11–12 hp balanserad, inbjudan.`, en: same(reb, 1, 'NT') && isMajor(resp.strain) ? `2NT — 11–12 HCP, invitational (may have five ${NAME_EN[resp.strain]}). Partner passes with a minimum, bids 3NT with a maximum.` : `2NT — 11–12 HCP balanced, invitational.` })
     return null
   }
   if (raised) {
     // Öppnaren höjde min färg (1x–1y–2y).
-    if (cb.strain === resp.strain) return R('inbjudan', `${B(cb)} — höjer vidare efter partnerns höjning: inbjudan till utgång (10–12 stödpoäng).`)
+    if (cb.strain === resp.strain) return R('inbjudan', { sv: `${B(cb)} — höjer vidare efter partnerns höjning: inbjudan till utgång (10–12 stödpoäng).`, en: `${BE(cb)} — raises again after partner's raise: invitation to game (10–12 support points).` })
     // Hjärter satt på 3-läget (1x–1♥–3♥): 3♠ är ett kontrollbud — det enda på
     // 3-läget (ägarbeslut 2026-09-24), inte ett utgångsförsök.
     if (same(reb, 3, 'H') && same(cb, 3, 'S')) {
-      return R('cue-bid', `Kontrollbud 3♠ — hjärter är trumf, så budet visar kontroll (ess, kung-dam, singel eller renons — motståndarna kan inte ta två raka stick) i spader och slamintresse. Partnern visar en egen kontroll eller stannar i 4♥.`)
+      return R('cue-bid', { sv: `Kontrollbud 3♠ — hjärter är trumf, så budet visar kontroll (ess, kung-dam, singel eller renons — motståndarna kan inte ta två raka stick) i spader och slamintresse. Partnern visar en egen kontroll eller stannar i 4♥.`, en: `Control bid 3♠ — hearts are trumps, so the bid shows a control (ace, king-queen, singleton or void — the opponents can't take two quick tricks) in spades and slam interest. Partner shows an own control or stops in 4♥.` })
     }
-    return N(`${B(cb)} — ny färg efter partnerns höjning: utgångsförsök som visar värden i ${name}. Krav.`, 'krav-1-rond')
+    return N({ sv: `${B(cb)} — ny färg efter partnerns höjning: utgångsförsök som visar värden i ${name}. Krav.`, en: `${BE(cb)} — new suit after partner's raise: a game try showing values in ${nameEn}. Forcing.` }, 'krav-1-rond')
   }
   if (reb.strain !== 'NT' && cb.strain === reb.strain && reb.strain !== open.strain) {
     // Höjning av öppnarens andra färg (§6.6-stegen). Motorn spelar den billigaste
     // höjningen som ej krav även efter en reverse (boken säger krav — noterat 2026-09-04).
-    if (cb.level === minLevelOver(reb, cb.strain)) return R('höjning', `${B(cb)} — höjer partnerns ${name}: 4+ stöd, under 10 stödpoäng. Ej krav.`)
-    return R('hopphöjning (inbjudan)', `${B(cb)} — hopphöjning av partnerns ${name}: 4+ stöd, 10–12 stödpoäng. Inbjudan.`)
+    if (cb.level === minLevelOver(reb, cb.strain)) return R('höjning', { sv: `${B(cb)} — höjer partnerns ${name}: 4+ stöd, under 10 stödpoäng. Ej krav.`, en: `${BE(cb)} — raises partner's ${nameEn}: 4+ support, under 10 support points. Non-forcing.` })
+    return R('hopphöjning (inbjudan)', { sv: `${B(cb)} — hopphöjning av partnerns ${name}: 4+ stöd, 10–12 stödpoäng. Inbjudan.`, en: `${BE(cb)} — jump raise of partner's ${nameEn}: 4+ support, 10–12 support points. Invitational.` })
   }
   // Öppnaren hoppade i egen LÅGFÄRG (1m–1M–3m: 16–18, 6+); svararens 4m
   // (ägarbeslut 2026-10-07): träff i trumf och föredrar färgen före sang —
   // utgångskrav, kontrollbuden kommer efter. Inte preferens, inte inbjudan.
   if (isMinor(open.strain) && reb.strain === open.strain && reb.level === 3 && resp.level === 1 && resp.strain !== 'NT' && cb.strain === open.strain && cb.level === 4) {
-    return R('sätter trumfen (krav)', `${B(cb)} — 3+ stöd i partnerns ${name} och föredrar färgen före sang mot visade 16–18 med sex kort. Sätter trumfen, utgångskrav: partnern visar sin billigaste kontroll (ess, kung-dam, singel eller renons), sedan essfråga eller 5${SYMBOL[cb.strain]}.`, 'utgangskrav')
+    return R('sätter trumfen (krav)', { sv: `${B(cb)} — 3+ stöd i partnerns ${name} och föredrar färgen före sang mot visade 16–18 med sex kort. Sätter trumfen, utgångskrav: partnern visar sin billigaste kontroll (ess, kung-dam, singel eller renons), sedan essfråga eller 5${SYMBOL[cb.strain]}.`, en: `${BE(cb)} — 3+ support for partner's ${nameEn} and prefers the suit to notrump opposite the 16–18 shown with six cards. Sets trumps, game forcing: partner shows the cheapest control (ace, king-queen, singleton or void), then an ace ask or 5${SYMBOL[cb.strain]}.` }, 'utgangskrav')
   }
   if (cb.strain === open.strain) {
-    if (cb.level === minLevelOver(reb, cb.strain)) return R('preferens', `${B(cb)} — preferens till partnerns ${name} (oftast 2–3 kort), svag hand. Ej krav.`)
-    return R('inbjudan (limithöjning)', `${B(cb)} — hopp till ${name}: stöd och inbjudan (10–12).`)
+    if (cb.level === minLevelOver(reb, cb.strain)) return R('preferens', { sv: `${B(cb)} — preferens till partnerns ${name} (oftast 2–3 kort), svag hand. Ej krav.`, en: `${BE(cb)} — preference to partner's ${nameEn} (usually 2–3 cards), weak hand. Non-forcing.` })
+    return R('inbjudan (limithöjning)', { sv: `${B(cb)} — hopp till ${name}: stöd och inbjudan (10–12).`, en: `${BE(cb)} — jump in ${nameEn}: support and invitational (10–12).` })
   }
   if (cb.strain === resp.strain) {
     if (cb.level === minLevelOver(reb, cb.strain)) {
       // 1♥–1♠–2♥–2♠ (ägarens struktur 2026-09-28, §5.2): 5+ spader, 10+ hp,
       // semi-forcing — öppnaren passar bara med 12–13 och högst två spader.
       if (isMajor(open.strain) && reb.strain === open.strain && reb.level === 2 && isMajor(cb.strain)) {
-        return R('rebjuden färg (semi-forcing)', `${B(cb)} — rebjuder ${name}: 5+ kort, 10+ hp. Semi-forcing — öppnaren passar bara med minimum (12–13) och högst två ${name}; med tre stöd 3${SYMBOL[cb.strain]}/4${SYMBOL[cb.strain]}, med 14–15 och två kort 3${SYMBOL[open.strain]}.`)
+        return R('rebjuden färg (semi-forcing)', { sv: `${B(cb)} — rebjuder ${name}: 5+ kort, 10+ hp. Semi-forcing — öppnaren passar bara med minimum (12–13) och högst två ${name}; med tre stöd 3${SYMBOL[cb.strain]}/4${SYMBOL[cb.strain]}, med 14–15 och två kort 3${SYMBOL[open.strain]}.`, en: `${BE(cb)} — rebids ${nameEn}: 5+ cards, 10+ HCP. Semi-forcing — opener passes only with a minimum (12–13) and at most two ${nameEn}; with three-card support 3${SYMBOL[cb.strain]}/4${SYMBOL[cb.strain]}, with 14–15 and two cards 3${SYMBOL[open.strain]}.` })
       }
-      return R('rebjuden färg', `${B(cb)} — rebjuder ${name}: 6+ kort, högst ~10 hp. Öppnaren får passa.`)
+      return R('rebjuden färg', { sv: `${B(cb)} — rebjuder ${name}: 6+ kort, högst ~10 hp. Öppnaren får passa.`, en: `${BE(cb)} — rebids ${nameEn}: 6+ cards, at most ~10 HCP. Opener may pass.` })
     }
-    return R('rebjuden färg (inbjudan)', `${B(cb)} — hoppinvit i egen ${name}: 6+ kort, 11–12 hp. Inbjudan.`)
+    return R('rebjuden färg (inbjudan)', { sv: `${B(cb)} — hoppinvit i egen ${name}: 6+ kort, 11–12 hp. Inbjudan.`, en: `${BE(cb)} — jump invitation in own ${nameEn}: 6+ cards, 11–12 HCP. Invitational.` })
   }
   // Ny färg (ej fjärde färg / NMF).
-  if (isJumpOver(reb, cb)) return R('hoppskift', `${B(cb)} — hoppskift av svararen: 5+ ${name}, utgångskrav.`)
-  return R('ny färg (krav)', `${B(cb)} — ny färg av svararen: naturligt, 4+ ${name}. Krav 1 rond.`)
+  if (isJumpOver(reb, cb)) return R('hoppskift', { sv: `${B(cb)} — hoppskift av svararen: 5+ ${name}, utgångskrav.`, en: `${BE(cb)} — jump shift by responder: 5+ ${nameEn}, game forcing.` })
+  return R('ny färg (krav)', { sv: `${B(cb)} — ny färg av svararen: naturligt, 4+ ${name}. Krav 1 rond.`, en: `${BE(cb)} — new suit by responder: natural, 4+ ${nameEn}. Forcing one round.` })
 }
 
 /** Öppnarens tredje bud efter 1x–1y–z–w. */
 function openerThirdAfterOneLevel(_seat: Seat, cb: ParsedBid, u: Undisturbed, _prior: ResolvedCall[]): CallInterpretation | null {
   const [open, resp, reb, w] = u.bids.map((x) => x.cb)
   const name = NAME[cb.strain]
-  if (isGameLevel(cb)) return R('utgång', `${B(cb)} — placerar utgången${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`)
+  const nameEn = NAME_EN[cb.strain]
+  if (isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — placerar utgången${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`, en: `${BE(cb)} — places the game${cb.strain === 'NT' ? ' in notrump' : ` in ${nameEn}`}.` })
   if (isPassedHandNewMinor(u, w) && cb.level === 2 && cb.strain === resp.strain) {
-    return R('preferens (passad hands lågfärg)', `${B(cb)} — väljer partnerns ${name}: 3+ kort. Partnern (passad hand) visade 5+ ${name} och 4+ ${NAME[w.strain]}; till spel.`)
+    return R('preferens (passad hands lågfärg)', { sv: `${B(cb)} — väljer partnerns ${name}: 3+ kort. Partnern (passad hand) visade 5+ ${name} och 4+ ${NAME[w.strain]}; till spel.`, en: `${BE(cb)} — chooses partner's ${nameEn}: 3+ cards. Partner (passed hand) showed 5+ ${nameEn} and 4+ ${NAME_EN[w.strain]}; to play.` })
   }
   if (isNMF(u, w)) {
-    if (cb.strain === resp.strain) return R('svar på New Minor Forcing', `${B(cb)} — svar på NMF: 3-korts stöd i partnerns ${name}${cb.level === 2 ? ' (minimum)' : ' (maximum)'}. Utgångskravet står.`)
-    if (cb.strain === 'NT') return R('svar på New Minor Forcing', `${B(cb)} — svar på NMF: stopp i den objudna färgen, inget stöd${cb.level === 2 ? ' (minimum)' : ' (maximum)'}. Utgångskravet står.`)
-    if (cb.strain === w.strain) return R('svar på New Minor Forcing', `${B(cb)} — svar på NMF: 4 kort i ${name}. Utgångskravet står.`)
-    if (cb.strain === open.strain) return R('svar på New Minor Forcing', `${B(cb)} — svar på NMF: inget av det efterfrågade, rebjuder egen ${name}. Utgångskravet står.`)
-    return R('svar på New Minor Forcing', `${B(cb)} — svar på NMF: 4-korts ${name} (jagar 4-4). Utgångskravet står.`)
+    if (cb.strain === resp.strain) return R('svar på New Minor Forcing', { sv: `${B(cb)} — svar på NMF: 3-korts stöd i partnerns ${name}${cb.level === 2 ? ' (minimum)' : ' (maximum)'}. Utgångskravet står.`, en: `${BE(cb)} — answer to NMF: 3-card support for partner's ${nameEn}${cb.level === 2 ? ' (minimum)' : ' (maximum)'}. The game force stands.` })
+    if (cb.strain === 'NT') return R('svar på New Minor Forcing', { sv: `${B(cb)} — svar på NMF: stopp i den objudna färgen, inget stöd${cb.level === 2 ? ' (minimum)' : ' (maximum)'}. Utgångskravet står.`, en: `${BE(cb)} — answer to NMF: stopper in the unbid suit, no support${cb.level === 2 ? ' (minimum)' : ' (maximum)'}. The game force stands.` })
+    if (cb.strain === w.strain) return R('svar på New Minor Forcing', { sv: `${B(cb)} — svar på NMF: 4 kort i ${name}. Utgångskravet står.`, en: `${BE(cb)} — answer to NMF: 4 cards in ${nameEn}. The game force stands.` })
+    if (cb.strain === open.strain) return R('svar på New Minor Forcing', { sv: `${B(cb)} — svar på NMF: inget av det efterfrågade, rebjuder egen ${name}. Utgångskravet står.`, en: `${BE(cb)} — answer to NMF: none of what was asked for, rebids own ${nameEn}. The game force stands.` })
+    return R('svar på New Minor Forcing', { sv: `${B(cb)} — svar på NMF: 4-korts ${name} (jagar 4-4). Utgångskravet står.`, en: `${BE(cb)} — answer to NMF: 4-card ${nameEn} (looking for 4-4). The game force stands.` })
   }
   if (isFourthSuit(u, w)) {
-    if (cb.strain === resp.strain) return R('svar på fjärde färg', `${B(cb)} — svar på fjärde färg: 3-korts stöd i partnerns ${name}. Utgångskravet står.`, 'utgangskrav')
-    if (cb.strain === 'NT') return R('svar på fjärde färg', `${B(cb)} — svar på fjärde färg: stopp i ${NAME[w.strain]}.`, below(cb, 'utgangskrav'))
-    return R('svar på fjärde färg', `${B(cb)} — svar på fjärde färg: ${cb.strain === w.strain ? `4 kort i ${name}` : `extra längd i ${name}`}. Utgångskravet står.`, 'utgangskrav')
+    if (cb.strain === resp.strain) return R('svar på fjärde färg', { sv: `${B(cb)} — svar på fjärde färg: 3-korts stöd i partnerns ${name}. Utgångskravet står.`, en: `${BE(cb)} — answer to fourth suit forcing: 3-card support for partner's ${nameEn}. The game force stands.` }, 'utgangskrav')
+    if (cb.strain === 'NT') return R('svar på fjärde färg', { sv: `${B(cb)} — svar på fjärde färg: stopp i ${NAME[w.strain]}.`, en: `${BE(cb)} — answer to fourth suit forcing: stopper in ${NAME_EN[w.strain]}.` }, below(cb, 'utgangskrav'))
+    return R('svar på fjärde färg', { sv: `${B(cb)} — svar på fjärde färg: ${cb.strain === w.strain ? `4 kort i ${name}` : `extra längd i ${name}`}. Utgångskravet står.`, en: `${BE(cb)} — answer to fourth suit forcing: ${cb.strain === w.strain ? `4 cards in ${nameEn}` : `extra length in ${nameEn}`}. The game force stands.` }, 'utgangskrav')
   }
   // Efter partnerns semi-forcing 2♠ (1♥–1♠–2♥–2♠; ägarens struktur 2026-09-28):
   // 3♠ = tre spader med minimum, 3♥ = två spader men 14–15 (6+ hjärter), 4♠ = utgång (ovan).
   if (isMajor(open.strain) && reb.strain === open.strain && reb.level === 2 && w.strain === resp.strain && isMajor(resp.strain) && w.level === 2) {
-    if (cb.strain === resp.strain && cb.level === 3) return R('rebid: stöd', `${B(cb)} — tre ${name} mot partnerns semi-forcing 2${SYMBOL[resp.strain]}, minimum (12–13). Ej krav — partnern bjuder 4${SYMBOL[resp.strain]} med 12.`)
-    if (cb.strain === open.strain && cb.level === 3) return R('rebid: egen färg (inbjudan)', `${B(cb)} — 6+ ${name} och 14–15 mot partnerns semi-forcing 2${SYMBOL[resp.strain]} (högst två ${NAME[resp.strain]}). Inbjudan.`)
+    if (cb.strain === resp.strain && cb.level === 3) return R('rebid: stöd', { sv: `${B(cb)} — tre ${name} mot partnerns semi-forcing 2${SYMBOL[resp.strain]}, minimum (12–13). Ej krav — partnern bjuder 4${SYMBOL[resp.strain]} med 12.`, en: `${BE(cb)} — three ${nameEn} opposite partner's semi-forcing 2${SYMBOL[resp.strain]}, minimum (12–13). Non-forcing — partner bids 4${SYMBOL[resp.strain]} with 12.` })
+    if (cb.strain === open.strain && cb.level === 3) return R('rebid: egen färg (inbjudan)', { sv: `${B(cb)} — 6+ ${name} och 14–15 mot partnerns semi-forcing 2${SYMBOL[resp.strain]} (högst två ${NAME[resp.strain]}). Inbjudan.`, en: `${BE(cb)} — 6+ ${nameEn} and 14–15 opposite partner's semi-forcing 2${SYMBOL[resp.strain]} (at most two ${NAME_EN[resp.strain]}). Invitational.` })
   }
   const invite = same(w, 2, 'NT') || (w.strain !== 'NT' && isJumpOver(reb, w) && (w.strain === reb.strain || w.strain === open.strain || w.strain === resp.strain))
-  if (invite) return R('rebid: stanna', `${B(cb)} — avböjer inbjudan, stannar under utgång.`)
+  if (invite) return R('rebid: stanna', { sv: `${B(cb)} — avböjer inbjudan, stannar under utgång.`, en: `${BE(cb)} — declines the invitation, stops below game.` })
   if (w.strain !== 'NT' && w.strain !== open.strain && w.strain !== resp.strain && w.strain !== reb.strain) {
     // Svararens nya färg (krav 1 rond) — öppnaren beskriver.
-    return N(`${B(cb)} — beskriver handen efter partnerns nya färg${cb.strain === 'NT' ? ' (stopp i den objudna färgen)' : ` (${name})`}.`, 'ej-krav')
+    return N({ sv: `${B(cb)} — beskriver handen efter partnerns nya färg${cb.strain === 'NT' ? ' (stopp i den objudna färgen)' : ` (${name})`}.`, en: `${BE(cb)} — describes the hand after partner's new suit${cb.strain === 'NT' ? ' (stopper in the unbid suit)' : ` (${nameEn})`}.` }, 'ej-krav')
   }
   if (w.strain === open.strain && w.level === minLevelOver(reb, w.strain)) {
-    return N(`${B(cb)} — fortsätter efter partnerns preferens: extra styrka, inbjudan.`, 'inbjudan')
+    return N({ sv: `${B(cb)} — fortsätter efter partnerns preferens: extra styrka, inbjudan.`, en: `${BE(cb)} — continues after partner's preference: extra strength, invitational.` }, 'inbjudan')
   }
-  return N(`${B(cb)} — naturlig fortsättning.`, 'ej-krav')
+  return N({ sv: `${B(cb)} — naturlig fortsättning.`, en: `${BE(cb)} — natural continuation.` }, 'ej-krav')
 }
 
 /** Sena bud (n ≥ 4) i ostörda auktioner utanför de namngivna sekvenserna. */
 function lateUndisturbed(seat: Seat, cb: ParsedBid, u: Undisturbed, prior: ResolvedCall[]): CallInterpretation | null {
   const name = NAME[cb.strain]
-  if (isGameLevel(cb)) return R('utgång', `${B(cb)} — placerar utgången${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`)
-  if (gameForced(u, seat, prior)) return N(`${B(cb)} — naturligt; utgångskravet står.`, 'utgangskrav')
+  const nameEn = NAME_EN[cb.strain]
+  if (isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — placerar utgången${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`, en: `${BE(cb)} — places the game${cb.strain === 'NT' ? ' in notrump' : ` in ${nameEn}`}.` })
+  if (gameForced(u, seat, prior)) return N({ sv: `${B(cb)} — naturligt; utgångskravet står.`, en: `${BE(cb)} — natural; the game force stands.` }, 'utgangskrav')
   const last = u.bids[u.bids.length - 1].cb
   const partnerInvited = same(last, 2, 'NT') || (u.bids.length >= 2 && last.strain !== 'NT' && isJumpOver(u.bids[u.bids.length - 2].cb, last))
-  if (partnerInvited) return R('rebid: stanna', `${B(cb)} — avböjer inbjudan, stannar under utgång.`)
+  if (partnerInvited) return R('rebid: stanna', { sv: `${B(cb)} — avböjer inbjudan, stannar under utgång.`, en: `${BE(cb)} — declines the invitation, stops below game.` })
   return null
 }
 
@@ -4184,15 +4374,17 @@ function afterWeakTwo(seat: Seat, cb: ParsedBid, u: Undisturbed): CallInterpreta
   const n = b.length
   const W = b[0].cb.strain
   const wname = NAME[W]
+  const wnameEn = NAME_EN[W]
   const isOpener = seat === u.opener
   const name = NAME[cb.strain]
+  const nameEn = NAME_EN[cb.strain]
   if (n === 1 && !isOpener) {
-    if (same(cb, 2, 'NT')) return R('Ogust', `2 sang — Ogust: konstgjord fråga om styrka och färgkvalitet (svar 3♣ = min/dålig, 3♦ = min/bra, 3♥ = max/dålig, 3♠ = max/bra, 3NT = max/utmärkt). Krav. Säger inget om sang.`)
-    if (cb.strain === W) return isGameLevel(cb) ? R('spärr till utgång', `${B(cb)} — höjer spärren till utgång: stöd, till spel (tvetydig för motståndarna).`) : R('spärrhöjning', `${B(cb)} — spärrhöjning: stöd, höjer trycket. Ej inbjudan, avslut.`)
-    if (same(cb, 4, 'NT')) return R('1430 RKC', `4 sang — essfråga (1430 RKC) med ${wname} som trumf. Partnern svarar i steg: 5♣ = 1/4 nyckelkort, 5♦ = 0/3, 5♥ = 2 utan trumfdam, 5♠ = 2 med.`)
-    if (same(cb, 3, 'NT')) return R('3NT till spel', `3 sang — till spel, räknar med 9 stick.`)
-    if (cb.strain !== 'NT' && !isGameLevel(cb)) return R('ny färg (krav)', `${B(cb)} — naturligt, 5+ ${name}. Krav 1 rond.`)
-    if (isGameLevel(cb)) return N(`${B(cb)} — till spel i ${name}.`, 'avslut')
+    if (same(cb, 2, 'NT')) return R('Ogust', { sv: `2 sang — Ogust: konstgjord fråga om styrka och färgkvalitet (svar 3♣ = min/dålig, 3♦ = min/bra, 3♥ = max/dålig, 3♠ = max/bra, 3NT = max/utmärkt). Krav. Säger inget om sang.`, en: `2NT — Ogust: artificial ask about strength and suit quality (answers 3♣ = min/poor, 3♦ = min/good, 3♥ = max/poor, 3♠ = max/good, 3NT = max/excellent). Forcing. Says nothing about notrump.` })
+    if (cb.strain === W) return isGameLevel(cb) ? R('spärr till utgång', { sv: `${B(cb)} — höjer spärren till utgång: stöd, till spel (tvetydig för motståndarna).`, en: `${BE(cb)} — raises the preempt to game: support, to play (ambiguous for the opponents).` }) : R('spärrhöjning', { sv: `${B(cb)} — spärrhöjning: stöd, höjer trycket. Ej inbjudan, avslut.`, en: `${BE(cb)} — preemptive raise: support, raises the pressure. Not an invitation, sign-off.` })
+    if (same(cb, 4, 'NT')) return R('1430 RKC', { sv: `4 sang — essfråga (1430 RKC) med ${wname} som trumf. Partnern svarar i steg: 5♣ = 1/4 nyckelkort, 5♦ = 0/3, 5♥ = 2 utan trumfdam, 5♠ = 2 med.`, en: `4NT — ace ask (1430 RKC) with ${wnameEn} as trumps. Partner answers in steps: 5♣ = 1/4 keycards, 5♦ = 0/3, 5♥ = 2 without the trump queen, 5♠ = 2 with.` })
+    if (same(cb, 3, 'NT')) return R('3NT till spel', { sv: `3 sang — till spel, räknar med 9 stick.`, en: `3NT — to play, counting on 9 tricks.` })
+    if (cb.strain !== 'NT' && !isGameLevel(cb)) return R('ny färg (krav)', { sv: `${B(cb)} — naturligt, 5+ ${name}. Krav 1 rond.`, en: `${BE(cb)} — natural, 5+ ${nameEn}. Forcing one round.` })
+    if (isGameLevel(cb)) return N({ sv: `${B(cb)} — till spel i ${name}.`, en: `${BE(cb)} — to play in ${nameEn}.` }, 'avslut')
     return null
   }
   const resp = b[1].cb
@@ -4206,22 +4398,30 @@ function afterWeakTwo(seat: Seat, cb: ParsedBid, u: Undisturbed): CallInterpreta
         '3NT': ['Ogust: max/utmärkt', 'maximum (9–11 hp), utmärkt färg (alla tre topphonnörerna)'],
       }
       const s = svar[`${cb.level}${cb.strain}`]
-      if (s) return R(s[0], `${B(cb)} — svar på Ogust: ${s[1]}. Säger inget om ${cb.strain === 'NT' ? 'sang' : name}.`)
+      const svarEn: Record<string, string> = {
+        '3C': 'minimum (6–8 HCP), poor suit (1 top honor)',
+        '3D': 'minimum (6–8 HCP), good suit (2 top honors)',
+        '3H': 'maximum (9–11 HCP), poor suit (1 top honor)',
+        '3S': 'maximum (9–11 HCP), good suit (2 top honors)',
+        '3NT': 'maximum (9–11 HCP), excellent suit (all three top honors)',
+      }
+      const sEn = svarEn[`${cb.level}${cb.strain}`]
+      if (s) return R(s[0], { sv: `${B(cb)} — svar på Ogust: ${s[1]}. Säger inget om ${cb.strain === 'NT' ? 'sang' : name}.`, en: `${BE(cb)} — answer to Ogust: ${sEn}. Says nothing about ${cb.strain === 'NT' ? 'notrump' : nameEn}.` })
       return null
     }
     if (resp.strain !== 'NT' && resp.strain !== W && !isGameLevel(resp)) {
-      if (cb.strain === resp.strain) return R('rebid: stöd', `${B(cb)} — stöd i partnerns ${name}.`, below(cb, 'ej-krav'))
-      if (cb.strain === W) return R('rebid: egen färg', `${B(cb)} — rebjuder ${wname}: minimum, ingen fit. Ej krav.`)
-      if (cb.strain === 'NT') return N(`${B(cb)} — sang: stopp och maximum.`, below(cb, 'ej-krav'))
-      return R('rebid: feature', `${B(cb)} — feature: sidohonnör i ${name}, maximum. Ej krav.`)
+      if (cb.strain === resp.strain) return R('rebid: stöd', { sv: `${B(cb)} — stöd i partnerns ${name}.`, en: `${BE(cb)} — support for partner's ${nameEn}.` }, below(cb, 'ej-krav'))
+      if (cb.strain === W) return R('rebid: egen färg', { sv: `${B(cb)} — rebjuder ${wname}: minimum, ingen fit. Ej krav.`, en: `${BE(cb)} — rebids ${wnameEn}: minimum, no fit. Non-forcing.` })
+      if (cb.strain === 'NT') return N({ sv: `${B(cb)} — sang: stopp och maximum.`, en: `${BE(cb)} — notrump: stopper and maximum.` }, below(cb, 'ej-krav'))
+      return R('rebid: feature', { sv: `${B(cb)} — feature: sidohonnör i ${name}, maximum. Ej krav.`, en: `${BE(cb)} — feature: side honor in ${nameEn}, maximum. Non-forcing.` })
     }
     return null
   }
   if (n === 3 && !isOpener) {
-    if (isGameLevel(cb)) return R('utgång', `${B(cb)} — placerar utgången${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`)
-    return R('svararens signoff', `${B(cb)} — signoff: ingen utgång, stannar i ${name}.`)
+    if (isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — placerar utgången${cb.strain === 'NT' ? ' i sang' : ` i ${name}`}.`, en: `${BE(cb)} — places the game${cb.strain === 'NT' ? ' in notrump' : ` in ${nameEn}`}.` })
+    return R('svararens signoff', { sv: `${B(cb)} — signoff: ingen utgång, stannar i ${name}.`, en: `${BE(cb)} — sign-off: no game, stops in ${nameEn}.` })
   }
-  if (n >= 4 && isGameLevel(cb)) return R('utgång', `${B(cb)} — placerar utgången.`)
+  if (n >= 4 && isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — placerar utgången.`, en: `${BE(cb)} — places the game.` })
   return null
 }
 
@@ -4231,26 +4431,27 @@ function afterPreempt(seat: Seat, cb: ParsedBid, u: Undisturbed): CallInterpreta
   const P = b[0].cb.strain
   const isOpener = seat === u.opener
   const name = NAME[cb.strain]
+  const nameEn = NAME_EN[cb.strain]
   if (n === 1 && !isOpener) {
-    if (cb.strain === P) return isGameLevel(cb) ? R('höjning till utgång', `${B(cb)} — höjer spärren till utgång: stöd, till spel.`) : R('spärrhöjning', `${B(cb)} — spärrhöjning: höjer trycket. Avslut.`)
-    if (same(cb, 4, 'NT')) return R('1430 RKC', `4 sang — essfråga (1430 RKC) med ${NAME[P]} som trumf: stor fit-hand mot spärren. Partnern svarar i steg: 5♣ = 1/4 nyckelkort, 5♦ = 0/3, 5♥ = 2 utan trumfdam, 5♠ = 2 med.`)
-    if (same(cb, 3, 'NT')) return N(`3 sang — till spel: stopp i sidofärgerna, räknar med 9 stick.`, 'avslut')
-    if (cb.strain !== 'NT' && !isGameLevel(cb)) return R('ny färg (krav)', `${B(cb)} — naturligt, 5+ ${name}. Krav 1 rond.`)
-    if (isGameLevel(cb)) return N(`${B(cb)} — till spel i ${name}.`, 'avslut')
+    if (cb.strain === P) return isGameLevel(cb) ? R('höjning till utgång', { sv: `${B(cb)} — höjer spärren till utgång: stöd, till spel.`, en: `${BE(cb)} — raises the preempt to game: support, to play.` }) : R('spärrhöjning', { sv: `${B(cb)} — spärrhöjning: höjer trycket. Avslut.`, en: `${BE(cb)} — preemptive raise: raises the pressure. Sign-off.` })
+    if (same(cb, 4, 'NT')) return R('1430 RKC', { sv: `4 sang — essfråga (1430 RKC) med ${NAME[P]} som trumf: stor fit-hand mot spärren. Partnern svarar i steg: 5♣ = 1/4 nyckelkort, 5♦ = 0/3, 5♥ = 2 utan trumfdam, 5♠ = 2 med.`, en: `4NT — ace ask (1430 RKC) with ${NAME_EN[P]} as trumps: big fit hand opposite the preempt. Partner answers in steps: 5♣ = 1/4 keycards, 5♦ = 0/3, 5♥ = 2 without the trump queen, 5♠ = 2 with.` })
+    if (same(cb, 3, 'NT')) return N({ sv: `3 sang — till spel: stopp i sidofärgerna, räknar med 9 stick.`, en: `3NT — to play: stoppers in the side suits, counting on 9 tricks.` }, 'avslut')
+    if (cb.strain !== 'NT' && !isGameLevel(cb)) return R('ny färg (krav)', { sv: `${B(cb)} — naturligt, 5+ ${name}. Krav 1 rond.`, en: `${BE(cb)} — natural, 5+ ${nameEn}. Forcing one round.` })
+    if (isGameLevel(cb)) return N({ sv: `${B(cb)} — till spel i ${name}.`, en: `${BE(cb)} — to play in ${nameEn}.` }, 'avslut')
     return null
   }
   const resp = b[1].cb
   if (n === 2 && isOpener && resp.strain !== 'NT' && resp.strain !== P) {
-    if (cb.strain === resp.strain) return R('rebid: stöd', `${B(cb)} — stöd i partnerns ${name}.`, below(cb, 'ej-krav'))
-    if (cb.strain === P) return R('rebid: egen färg', `${B(cb)} — rebjuder spärrfärgen: minimum, ingen fit. Ej krav.`)
-    if (cb.strain === 'NT') return N(`${B(cb)} — sang: maximum med stopp.`, below(cb, 'ej-krav'))
-    return R('rebid: feature', `${B(cb)} — feature: sidohonnör i ${name}, maximum. Ej krav.`)
+    if (cb.strain === resp.strain) return R('rebid: stöd', { sv: `${B(cb)} — stöd i partnerns ${name}.`, en: `${BE(cb)} — support for partner's ${nameEn}.` }, below(cb, 'ej-krav'))
+    if (cb.strain === P) return R('rebid: egen färg', { sv: `${B(cb)} — rebjuder spärrfärgen: minimum, ingen fit. Ej krav.`, en: `${BE(cb)} — rebids the preempt suit: minimum, no fit. Non-forcing.` })
+    if (cb.strain === 'NT') return N({ sv: `${B(cb)} — sang: maximum med stopp.`, en: `${BE(cb)} — notrump: maximum with a stopper.` }, below(cb, 'ej-krav'))
+    return R('rebid: feature', { sv: `${B(cb)} — feature: sidohonnör i ${name}, maximum. Ej krav.`, en: `${BE(cb)} — feature: side honor in ${nameEn}, maximum. Non-forcing.` })
   }
   if (n >= 3 && !isOpener) {
-    if (isGameLevel(cb)) return R('utgång', `${B(cb)} — placerar utgången.`)
-    return R('svararens signoff', `${B(cb)} — signoff under utgång.`)
+    if (isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — placerar utgången.`, en: `${BE(cb)} — places the game.` })
+    return R('svararens signoff', { sv: `${B(cb)} — signoff under utgång.`, en: `${BE(cb)} — sign-off below game.` })
   }
-  if (n >= 3 && isGameLevel(cb)) return R('utgång', `${B(cb)} — placerar utgången.`)
+  if (n >= 3 && isGameLevel(cb)) return R('utgång', { sv: `${B(cb)} — placerar utgången.`, en: `${BE(cb)} — places the game.` })
   return null
 }
 
@@ -4263,16 +4464,16 @@ function afterGambling3NT(seat: Seat, cb: ParsedBid, u: Undisturbed): CallInterp
   const n = b.length
   const isOpener = seat === u.opener
   if (n === 1 && !isOpener) {
-    if (same(cb, 4, 'C')) return R('Gambling: 4♣ pass eller rätta', `4♣ — pass eller rätta: saknar håll för 3 sang. Öppnaren passar med klöver, rättar till 4♦ med ruter. Säger inget om klöver.`)
-    if (same(cb, 5, 'C')) return R('Gambling: 5♣ pass eller rätta', `5♣ — pass eller rätta på utgångsnivå: utgångsvärden och stöd i båda lågfärgerna men hål för 3 sang. Öppnaren passar med klöver, rättar till 5♦ med ruter.`)
-    if (cb.level === 4 && isMajor(cb.strain)) return R('Gambling: 4M till spel', `${B(cb)} — naturligt: bra 6+ ${NAME[cb.strain]}, till spel.`)
-    if (same(cb, 4, 'NT')) return R('4NT kvantitativ', `4 sang — kvantitativ slaminbjudan över Gambling 3 sang (öppnarens svarsschema byggs senare).`)
-    if (same(cb, 4, 'D')) return N(`4♦ — inte definierat över Gambling 3 sang i systemet ännu (slamfrågan byggs senare).`)
+    if (same(cb, 4, 'C')) return R('Gambling: 4♣ pass eller rätta', { sv: `4♣ — pass eller rätta: saknar håll för 3 sang. Öppnaren passar med klöver, rättar till 4♦ med ruter. Säger inget om klöver.`, en: `4♣ — pass or correct: lacks stoppers for 3NT. Opener passes with clubs, corrects to 4♦ with diamonds. Says nothing about clubs.` })
+    if (same(cb, 5, 'C')) return R('Gambling: 5♣ pass eller rätta', { sv: `5♣ — pass eller rätta på utgångsnivå: utgångsvärden och stöd i båda lågfärgerna men hål för 3 sang. Öppnaren passar med klöver, rättar till 5♦ med ruter.`, en: `5♣ — pass or correct at game level: game values and support for both minors but a hole for 3NT. Opener passes with clubs, corrects to 5♦ with diamonds.` })
+    if (cb.level === 4 && isMajor(cb.strain)) return R('Gambling: 4M till spel', { sv: `${B(cb)} — naturligt: bra 6+ ${NAME[cb.strain]}, till spel.`, en: `${BE(cb)} — natural: good 6+ ${NAME_EN[cb.strain]}, to play.` })
+    if (same(cb, 4, 'NT')) return R('4NT kvantitativ', { sv: `4 sang — kvantitativ slaminbjudan över Gambling 3 sang (öppnarens svarsschema byggs senare).`, en: `4NT — quantitative slam invitation over Gambling 3NT (opener's answer scheme will be built later).` })
+    if (same(cb, 4, 'D')) return N({ sv: `4♦ — inte definierat över Gambling 3 sang i systemet ännu (slamfrågan byggs senare).`, en: `4♦ — not yet defined over Gambling 3NT in the system (the slam ask will be built later).` })
     return null
   }
   if (n === 2 && isOpener) {
     const resp = b[1].cb
-    if (resp.strain === 'C' && cb.strain === 'D' && cb.level === resp.level) return R('Gambling: rättelse', `${B(cb)} — rättelse: lågfärgen är ruter, till spel.`)
+    if (resp.strain === 'C' && cb.strain === 'D' && cb.level === resp.level) return R('Gambling: rättelse', { sv: `${B(cb)} — rättelse: lågfärgen är ruter, till spel.`, en: `${BE(cb)} — correction: the minor is diamonds, to play.` })
     return null
   }
   return null
@@ -4280,5 +4481,7 @@ function afterGambling3NT(seat: Seat, cb: ParsedBid, u: Undisturbed): CallInterp
 
 /** Sista utväg: gör regelnamnet läsbart om budet saknar egen förklaringstext. */
 function describeRule(rule: string): string {
-  return `${rule.charAt(0).toUpperCase()}${rule.slice(1)}.`
+  // Rubriken på det aktiva språket (svenska = regelnamnet självt).
+  const rubrik = regelRubrik(rule)
+  return `${rubrik.charAt(0).toUpperCase()}${rubrik.slice(1)}.`
 }
