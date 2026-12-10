@@ -182,6 +182,13 @@ export function plural(n: number, former: { one: string; other: string } & Parti
 
 // --- Bara för tester ------------------------------------------------------------
 
+/** Sätt språket i en webworker (språkplanen etapp 4): workern har sin egen
+ *  kopia av modulen och vet inget om webbläsarens val, så sidan skickar med
+ *  `sprak: aktivtSprak()` i varje meddelande. Sparar ingenting. */
+export function sattSprakIWorker(kod: AktivKod | undefined): void {
+  if (kod && kod !== aktiv) sattAktiv(kod)
+}
+
 /** Nollställ språket (testerna delar modulvariabeln). */
 export function _sattSprakForTest(kod: AktivKod): void {
   sattAktiv(kod)

@@ -11,6 +11,7 @@
 import type { Hand, Rank, Suit } from '../../types/bridge'
 import { hcp, isBalanced, lengths } from './hand'
 import type { ResponseResult } from './responses'
+import { tx } from '../../i18n/tx'
 
 const BID: Record<Suit, string> = { clubs: 'C', diamonds: 'D', hearts: 'H', spades: 'S' }
 const SYM: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
@@ -66,7 +67,7 @@ export function respondToPreempt(hand: Hand, opened: Suit, level: number): Respo
   const support = len[opened]
   const sym = SYM[opened]
   const bid = BID[opened]
-  const pass: ResponseResult = { call: 'P', rule: 'spärr-pass', explanation: `Ingen utgång → pass (spärren är redan högt).` }
+  const pass: ResponseResult = { call: 'P', rule: 'spärr-pass', explanation: tx({ sv: `Ingen utgång → pass (spärren är redan högt).`, en: `No game → Pass (the preempt is already high).` }) }
 
   // 4-läget: nästan ingen plats. Slam via 4NT/cue tas i §6 → tills dess pass.
   if (level >= 4) return pass
@@ -75,7 +76,7 @@ export function respondToPreempt(hand: Hand, opened: Suit, level: number): Respo
   if (p < 16) {
     // Utgång ändå med stark fit i högfärg (lång trumf täcker svaghet).
     if (isMajor(opened) && support >= 4 && p >= 13) {
-      return { call: `4${bid}`, rule: 'höjning till utgång', explanation: `13+ hp med lång fit → 4${sym} (utgång).` }
+      return { call: `4${bid}`, rule: 'höjning till utgång', explanation: tx({ sv: `13+ hp med lång fit → 4${sym} (utgång).`, en: `13+ HCP with a long fit → 4${sym} (game).` }) }
     }
     return pass
   }
@@ -83,18 +84,18 @@ export function respondToPreempt(hand: Hand, opened: Suit, level: number): Respo
   // 16+ : kaptenen letar utgång.
   // Fit i öppnarens högfärg → utgång.
   if (isMajor(opened) && support >= 2) {
-    return { call: `4${bid}`, rule: 'höjning till utgång', explanation: `16+ hp med fit → 4${sym} (utgång).` }
+    return { call: `4${bid}`, rule: 'höjning till utgång', explanation: tx({ sv: `16+ hp med fit → 4${sym} (utgång).`, en: `16+ HCP with a fit → 4${sym} (game).` }) }
   }
   // Egen stark 5+ sidofärg → ny färg, krav 1 rond.
   const side = longestSide(len, opened, 5)
   if (side) {
     const lvl = levelAbove(side, opened, 3)
-    return { call: `${lvl}${BID[side]}`, rule: 'ny färg (krav)', explanation: `16+ hp med 5+ ${SYM[side]} → ${lvl}${SYM[side]} (naturlig, krav 1 rond).` }
+    return { call: `${lvl}${BID[side]}`, rule: 'ny färg (krav)', explanation: tx({ sv: `16+ hp med 5+ ${SYM[side]} → ${lvl}${SYM[side]} (naturlig, krav 1 rond).`, en: `16+ HCP with 5+ ${SYM[side]} → ${lvl}${SYM[side]} (natural, forcing one round).` }) }
   }
   // 3NT till spel: stopp i sidofärgerna, räknar med öppnarens långa färg.
   const sideSuits = RANK.filter((s) => s !== opened)
   if (isBalanced(hand) || sideSuits.every((s) => hasStopper(hand, s) || len[s] <= 2)) {
-    return { call: '3NT', rule: '3NT till spel', explanation: `16+ hp med stopp i sidofärgerna → 3NT (öppnarens långfärg ger stick).` }
+    return { call: '3NT', rule: '3NT till spel', explanation: tx({ sv: `16+ hp med stopp i sidofärgerna → 3NT (öppnarens långfärg ger stick).`, en: `16+ HCP with side-suit stoppers → 3NT (opener's long suit provides tricks).` }) }
   }
   return pass
 }
@@ -109,13 +110,13 @@ export function respondToPreempt(hand: Hand, opened: Suit, level: number): Respo
 export function openerRebidAfterPreemptNewSuit(hand: Hand, opened: Suit, newSuit: Suit, responderLevel = levelAbove(newSuit, opened, 3)): ResponseResult {
   const p = hcp(hand)
   const len = lengths(hand)
-  const pass = (why: string): ResponseResult => ({ call: 'P', rule: 'rebid: pass', explanation: `${why} → pass.` })
+  const pass = (why: string): ResponseResult => ({ call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `${why} → pass.`, en: `${why} → Pass.` }) })
 
   // Stöd (3+) i svararens färg → sätt utgång (eller passa om den redan är nådd).
   if (len[newSuit] >= 3) {
     const gameLevel = isMajor(newSuit) ? 4 : 5
-    if (responderLevel >= gameLevel) return pass(`stöd i ${SYM[newSuit]}, utgång redan nådd`)
-    return { call: `${gameLevel}${BID[newSuit]}`, rule: 'rebid: stöd', explanation: `3+ stöd i ${SYM[newSuit]} → ${gameLevel}${SYM[newSuit]} (utgång).` }
+    if (responderLevel >= gameLevel) return pass(tx({ sv: `stöd i ${SYM[newSuit]}, utgång redan nådd`, en: `support in ${SYM[newSuit]}, game already reached` }))
+    return { call: `${gameLevel}${BID[newSuit]}`, rule: 'rebid: stöd', explanation: tx({ sv: `3+ stöd i ${SYM[newSuit]} → ${gameLevel}${SYM[newSuit]} (utgång).`, en: `3+ support in ${SYM[newSuit]} → ${gameLevel}${SYM[newSuit]} (game).` }) }
   }
 
   // Maximum spärr (~9–11) UTAN stöd → visa en "feature" (yttre A/K) i en sidofärg
@@ -128,7 +129,7 @@ export function openerRebidAfterPreemptNewSuit(hand: Hand, opened: Suit, newSuit
       if (s === opened || s === newSuit) continue
       if (rankOf(s) <= rankOf(newSuit)) continue // bara samma nivå (ingen dyr hopp-feature)
       if (topHonor(hand, s)) {
-        return { call: `${responderLevel}${BID[s]}`, rule: 'rebid: feature', explanation: `Maximum spärr, yttre honnör i ${SYM[s]} → ${responderLevel}${SYM[s]} (feature, visar sidohonnör).` }
+        return { call: `${responderLevel}${BID[s]}`, rule: 'rebid: feature', explanation: tx({ sv: `Maximum spärr, yttre honnör i ${SYM[s]} → ${responderLevel}${SYM[s]} (feature, visar sidohonnör).`, en: `Maximum preempt, outside honor in ${SYM[s]} → ${responderLevel}${SYM[s]} (feature, shows a side honor).` }) }
       }
     }
   }
@@ -137,7 +138,7 @@ export function openerRebidAfterPreemptNewSuit(hand: Hand, opened: Suit, newSuit
   const ownLevel = rankOf(opened) > rankOf(newSuit) ? responderLevel : responderLevel + 1
   const ownGame = isMajor(opened) ? 4 : 5
   if (ownLevel <= ownGame) {
-    return { call: `${ownLevel}${BID[opened]}`, rule: 'rebid: egen färg', explanation: `Minimum, ingen passning → ${ownLevel}${SYM[opened]} (rebjuden färg).` }
+    return { call: `${ownLevel}${BID[opened]}`, rule: 'rebid: egen färg', explanation: tx({ sv: `Minimum, ingen passning → ${ownLevel}${SYM[opened]} (rebjuden färg).`, en: `Minimum, no fit → ${ownLevel}${SYM[opened]} (rebids own suit).` }) }
   }
-  return pass('minimum, inget bättre')
+  return pass(tx({ sv: 'minimum, inget bättre', en: 'minimum, nothing better' }))
 }

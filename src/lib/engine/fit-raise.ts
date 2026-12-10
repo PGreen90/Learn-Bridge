@@ -16,6 +16,7 @@ import { hcp, isBalanced, lengths } from './hand'
 import { hasStopper } from './overcalls'
 import { side } from './play'
 import { isAlertRule } from './rules'
+import { tx } from '../../i18n/tx'
 
 /**
  * Var partnerns färg ett HOPP-inkliv över motståndarnas öppning? Ett svagt
@@ -213,6 +214,14 @@ export function minimumAfterNegativeDouble(f: AuctionFacts, partnerSuit: { strai
   return cheapestBidIn(before, f.partner, acb.strain) === answer.bid
 }
 
+/** Höjningar som är ett INBJUDANDE hopp (språkplanen etapp 4: logiken får inte
+ *  läsa förklaringstexten, som byter språk — förr /inbjudande/.test(explanation)
+ *  i contested-opening.ts). */
+const INBJUDANDE_HOPP = new WeakSet<ResolvedCall>()
+export function arInbjudandeHopp(call: ResolvedCall): boolean {
+  return INBJUDANDE_HOPP.has(call)
+}
+
 export function raiseWithFit(
   hand: Hand,
   f: AuctionFacts,
@@ -302,7 +311,10 @@ export function raiseWithFit(
     if (threeCardOvercallFit && cb.level > 2) return null // 8 trumf tävlar inte till 3-läget
     return {
       seat, bid,
-      explanation: `Fit i partnerns ${SWE_SYM[partnerSuit.strain]}, men partnern har passat (minimum) → ${prettyBid(bid)} (tävlande höjning, ej invit).`,
+      explanation: tx({
+        sv: `Fit i partnerns ${SWE_SYM[partnerSuit.strain]}, men partnern har passat (minimum) → ${prettyBid(bid)} (tävlande höjning, ej invit).`,
+        en: `Fit in partner's ${SWE_SYM[partnerSuit.strain]}, but partner has passed (minimum) → ${prettyBid(bid)} (competitive raise, not invitational).`,
+      }),
     }
   }
 
@@ -314,7 +326,10 @@ export function raiseWithFit(
       return {
         seat,
         bid,
-        explanation: `Höjer partnerns spärr – 3+ stöd mot ett hoppinkliv (6+ kort) gör det svårare för motståndarna.`,
+        explanation: tx({
+          sv: `Höjer partnerns spärr – 3+ stöd mot ett hoppinkliv (6+ kort) gör det svårare för motståndarna.`,
+          en: `Raises partner's preempt – 3+ support for a jump overcall (6+ cards) makes life harder for the opponents.`,
+        }),
       }
     }
     return null
@@ -349,7 +364,10 @@ export function raiseWithFit(
     if (ntTry && isBalanced(hand) && stoppAlla && legal.includes('3NT' as Bid)) {
       return {
         seat, bid: '3NT' as Bid,
-        explanation: `Fit i partnerns ${SWE_SYM[partnerSuit.strain]} + utgångsvärden, balanserad med stopp i deras färg → 3NT.`,
+        explanation: tx({
+          sv: `Fit i partnerns ${SWE_SYM[partnerSuit.strain]} + utgångsvärden, balanserad med stopp i deras färg → 3NT.`,
+          en: `Fit in partner's ${SWE_SYM[partnerSuit.strain]} + game values, balanced with a stopper in their suit → 3NT.`,
+        }),
       }
     }
     // Frågan ställs EN gång: har jag redan cue-bjudit och partnern nekat stopp
@@ -361,7 +379,10 @@ export function raiseWithFit(
       if (cue && legal.includes(cue) && bidValue(parseContractBid(cue)!.level, theirStrain) < bidValue(3, 'NT')) {
         return {
           seat, bid: cue,
-          explanation: `Fit i partnerns ${SWE_SYM[partnerSuit.strain]} + utgångsvärden men inget stopp i deras ${SWE_SYM[theirStrain]} → cue ${prettyBid(cue)} (partnern bjuder 3NT med stopp, annars färg).`,
+          explanation: tx({
+            sv: `Fit i partnerns ${SWE_SYM[partnerSuit.strain]} + utgångsvärden men inget stopp i deras ${SWE_SYM[theirStrain]} → cue ${prettyBid(cue)} (partnern bjuder 3NT med stopp, annars färg).`,
+            en: `Fit in partner's ${SWE_SYM[partnerSuit.strain]} + game values but no stopper in their ${SWE_SYM[theirStrain]} → cuebid ${prettyBid(cue)} (partner bids 3NT with a stopper, otherwise a suit).`,
+          }),
         }
       }
     }
@@ -369,14 +390,23 @@ export function raiseWithFit(
     // gick att ställa) → pass, 5m är utom räckhåll (ägarbeslut 2026-10-31).
     if (minimum && hcp(hand) < 16) {
       return passa(alreadyCued
-        ? `Partnern nekade stopp i deras färg (rebjöd ${SWE_SYM[partnerSuit.strain]}) och räkningen når inte 29 mot ett minimum → pass på ${prettyBid(f.lastContract!.bid as Bid)} (tävla så lågt som möjligt).`
-        : `Fit i partnerns ${SWE_SYM[partnerSuit.strain]}, men partnern visade minimum (12–14) och varken 3NT-fråga eller 5${SWE_SYM[partnerSuit.strain]} är inom räckhåll → pass.`)
+        ? tx({
+            sv: `Partnern nekade stopp i deras färg (rebjöd ${SWE_SYM[partnerSuit.strain]}) och räkningen når inte 29 mot ett minimum → pass på ${prettyBid(f.lastContract!.bid as Bid)} (tävla så lågt som möjligt).`,
+            en: `Partner denied a stopper in their suit (rebid ${SWE_SYM[partnerSuit.strain]}) and the count doesn't reach 29 opposite a minimum → Pass, playing ${prettyBid(f.lastContract!.bid as Bid)} (compete as low as possible).`,
+          })
+        : tx({
+            sv: `Fit i partnerns ${SWE_SYM[partnerSuit.strain]}, men partnern visade minimum (12–14) och varken 3NT-fråga eller 5${SWE_SYM[partnerSuit.strain]} är inom räckhåll → pass.`,
+            en: `Fit in partner's ${SWE_SYM[partnerSuit.strain]}, but partner showed a minimum (12–14) and neither a 3NT ask nor 5${SWE_SYM[partnerSuit.strain]} is within reach → Pass.`,
+          }))
     }
     const gameBid = `5${partnerSuit.strain}` as Bid
     if (legal.includes(gameBid)) {
       return {
         seat, bid: gameBid,
-        explanation: `Fit i partnerns ${SWE_SYM[partnerSuit.strain]} + utgångsvärden → minorutgång ${gameBid}.`,
+        explanation: tx({
+          sv: `Fit i partnerns ${SWE_SYM[partnerSuit.strain]} + utgångsvärden → minorutgång ${gameBid}.`,
+          en: `Fit in partner's ${SWE_SYM[partnerSuit.strain]} + game values → minor-suit game ${gameBid}.`,
+        }),
       }
     }
     // Varken 3NT eller 5m lagligt (konkurrensen tryckte upp budet) → fall vidare.
@@ -387,30 +417,41 @@ export function raiseWithFit(
   // 29), 11–14 → 3m (enkel, tävlande), annars pass. Förr: "inbjudande hopp"
   // = partnerns nivå + två steg, dvs 5♣ över 3♣ och 4♣ på 11 sp över 2♣.
   if (!isMajor && minimum) {
-    if (partnerSuit.level >= 3) return passa(`Fit i partnerns ${SWE_SYM[partnerSuit.strain]}, men partnern visade minimum (12–14) och 5${SWE_SYM[partnerSuit.strain]} är utom räckhåll → pass (tävla så lågt som möjligt; ingen inbjudan på 3-läget).`)
+    if (partnerSuit.level >= 3) return passa(tx({
+      sv: `Fit i partnerns ${SWE_SYM[partnerSuit.strain]}, men partnern visade minimum (12–14) och 5${SWE_SYM[partnerSuit.strain]} är utom räckhåll → pass (tävla så lågt som möjligt; ingen inbjudan på 3-läget).`,
+      en: `Fit in partner's ${SWE_SYM[partnerSuit.strain]}, but partner showed a minimum (12–14) and 5${SWE_SYM[partnerSuit.strain]} is out of reach → Pass (compete as low as possible; no invitation at the three level).`,
+    }))
     const legal = legalCalls(history, seat)
     const bid = (sp >= 15 ? `4${partnerSuit.strain}` : sp >= 11 ? `3${partnerSuit.strain}` : null) as Bid | null
     if (!bid || !legal.includes(bid)) return null
     return {
       seat, bid,
       explanation: sp >= 15
-        ? `Stöd för partnerns ${SWE_SYM[partnerSuit.strain]} – inbjudan till 5${SWE_SYM[partnerSuit.strain]} (15+ stödpoäng mot ett minimum; partnern går vidare bara med maximum).`
-        : `Stöd för partnerns ${SWE_SYM[partnerSuit.strain]} – enkel höjning (tävlande, 11–14 stödpoäng mot ett minimum; ingen inbjudan).`,
+        ? tx({
+            sv: `Stöd för partnerns ${SWE_SYM[partnerSuit.strain]} – inbjudan till 5${SWE_SYM[partnerSuit.strain]} (15+ stödpoäng mot ett minimum; partnern går vidare bara med maximum).`,
+            en: `Support for partner's ${SWE_SYM[partnerSuit.strain]} – invitation to 5${SWE_SYM[partnerSuit.strain]} (15+ support points opposite a minimum; partner bids on only with a maximum).`,
+          })
+        : tx({
+            sv: `Stöd för partnerns ${SWE_SYM[partnerSuit.strain]} – enkel höjning (tävlande, 11–14 stödpoäng mot ett minimum; ingen inbjudan).`,
+            en: `Support for partner's ${SWE_SYM[partnerSuit.strain]} – simple raise (competitive, 11–14 support points opposite a minimum; no invitation).`,
+          }),
     }
   }
 
   // Önskad nivå efter styrka. Högfärgsutgång = 4-läget; minorutgång sköts ovan.
   let wantLevel: number
   let label: string
+  let inbjudandeHopp = false
   if (sp >= 13 && isMajor) {
     wantLevel = 4
-    label = `utgång`
+    label = tx({ sv: `utgång`, en: `game` })
   } else if (sp >= 11) {
     wantLevel = partnerSuit.level + 2
-    label = `inbjudande hopp`
+    label = tx({ sv: `inbjudande hopp`, en: `invitational jump` })
+    inbjudandeHopp = true
   } else {
     wantLevel = partnerSuit.level + 1
-    label = `enkel höjning`
+    label = tx({ sv: `enkel höjning`, en: `simple raise` })
   }
   // Mot en balansering kapas dessutom vid 3-LÄGET utan äkta utgångsvärden
   // efter rabatten (fix 5a): ett inbjudande hopp över ett 2-läges balansinkliv
@@ -421,7 +462,11 @@ export function raiseWithFit(
   if (balanced && sp < 13) wantLevel = Math.min(wantLevel, Math.max(3, partnerSuit.level + 1))
   if (threeCardOvercallFit) {
     wantLevel = 2
-    label = `enkel höjning (3-korts stöd mot 1-lägesinkliv, 8 trumf – tävlar bara till 2-läget)`
+    inbjudandeHopp = false
+    label = tx({
+      sv: `enkel höjning (3-korts stöd mot 1-lägesinkliv, 8 trumf – tävlar bara till 2-läget)`,
+      en: `simple raise (3-card support for a one-level overcall, 8 trumps – competes only to the two level)`,
+    })
   }
   // En inbjudande/enkel höjning får ALDRIG gå förbi utgång (felrapport #33: en
   // "inbjudande hopp" = level+2 blåste 7♦ över partnerns 5♦). Kapa vid utgångs-
@@ -437,11 +482,16 @@ export function raiseWithFit(
   for (let level = wantLevel; level >= partnerSuit.level + 1; level--) {
     const bid = `${level}${partnerSuit.strain}` as Bid
     if (legal.includes(bid)) {
-      return {
+      const höjning: ResolvedCall = {
         seat,
         bid,
-        explanation: `Stöd för partnerns ${SWE_SYM[partnerSuit.strain]} – ${label} med fit.`,
+        explanation: tx({
+          sv: `Stöd för partnerns ${SWE_SYM[partnerSuit.strain]} – ${label} med fit.`,
+          en: `Support for partner's ${SWE_SYM[partnerSuit.strain]} – ${label} with a fit.`,
+        }),
       }
+      if (inbjudandeHopp) INBJUDANDE_HOPP.add(höjning)
+      return höjning
     }
   }
   return null

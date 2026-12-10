@@ -5,6 +5,7 @@ import type { Bid, Hand, Seat, Suit, Vulnerability } from '../../types/bridge'
 import { hcp, isBalanced, lengths } from './hand'
 import { playingTricks, quickTricks, startingPoints } from './evaluation'
 import { gambling3NTOpening } from './gambling-3nt'
+import { tx } from '../../i18n/tx'
 
 /** Är positionen `seat` sårbar i den här givens sårbarhet? */
 export function isVulnerable(seat: Seat, vul: Vulnerability): boolean {
@@ -45,8 +46,8 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
 
   // Balanserade händer: NT-stegen + stark 2♣.
   if (bal) {
-    if (p >= 15 && p <= 17) return { call: '1NT', rule: '1NT', explanation: `Balanserad (15–17 hp) → 1NT.` }
-    if (p >= 20 && p <= 21) return { call: '2NT', rule: '2NT', explanation: `Balanserad (20–21 hp) → 2NT.` }
+    if (p >= 15 && p <= 17) return { call: '1NT', rule: '1NT', explanation: tx({ sv: `Balanserad (15–17 hp) → 1NT.`, en: `Balanced (15–17 HCP) → 1NT.` }) }
+    if (p >= 20 && p <= 21) return { call: '2NT', rule: '2NT', explanation: tx({ sv: `Balanserad (20–21 hp) → 2NT.`, en: `Balanced (20–21 HCP) → 2NT.` }) }
     // Uppgradering "bra 19" (ägarbeslut 2026-07-06, felrapport #30): en jämn
     // 19-hand med hög kvalitet/kontroller (startpoäng ≥ 20 – många ess/kvalitets-
     // färger) spelar som 20–21 och öppnar 2NT i stället för att öppna 1 i färg och
@@ -56,12 +57,16 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
     {
       const noFive = (['spades', 'hearts', 'diamonds', 'clubs'] as Suit[]).every((s) => len[s] < 5)
       if (p === 19 && tp >= 20 && noFive) {
-        return { call: '2NT', rule: '2NT', explanation: `Balanserad med extra kvalitet (ess och starka färger) → 2NT (spelar som 20–21).` }
+        return { call: '2NT', rule: '2NT', explanation: tx({
+          sv: `Balanserad med extra kvalitet (ess och starka färger) → 2NT (spelar som 20–21).`,
+          en: `Balanced with extra quality (aces and strong suits) → 2NT (plays as 20–21).`,
+        }),
+      }
       }
     }
     // 25–27 balanserad öppnar 2♣ och rebjuder 3NT (§4.4) sedan 3NT-öppningen
     // blev Gambling (ägarbeslut 2026-09-14) — faller in i 22+-raden nedan.
-    if (p >= 22) return { call: '2C', rule: 'stark 2♣', explanation: `Balanserad (22+ hp) → 2♣ (konstgjort kravbud).` }
+    if (p >= 22) return { call: '2C', rule: 'stark 2♣', explanation: tx({ sv: `Balanserad (22+ hp) → 2♣ (konstgjort kravbud).`, en: `Balanced (22+ HCP) → 2♣ (artificial and forcing).` }) }
 
     // TP-steg D (FAS 4, ägarbeslut 2026-07-01, steg b – sårbarhets-oberoende):
     // en "bra 14" (14 hp MEN startpoäng ≥ 15 – bra ess/tior/kvalitetsfärg som
@@ -75,7 +80,11 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
     const noFiveCardSuit = (['spades', 'hearts', 'diamonds', 'clubs'] as Suit[]).every((s) => len[s] < 5)
     const nudgeFloor = vulnerable ? 16 : 15
     if (p === 14 && tp >= nudgeFloor && noFiveCardSuit) {
-      return { call: '1NT', rule: '1NT', explanation: `Balanserad med extra kvalitet (ess och tior) → 1NT (spelar som 15–17).` }
+      return { call: '1NT', rule: '1NT', explanation: tx({
+          sv: `Balanserad med extra kvalitet (ess och tior) → 1NT (spelar som 15–17).`,
+          en: `Balanced with extra quality (aces and tens) → 1NT (plays as 15–17).`,
+        }),
+      }
     }
     // 12–14 och 18–19 balanserade öppnar i färg → faller vidare nedan.
   }
@@ -89,7 +98,7 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
   if (gambling) return gambling
 
   // Stark 2♣ (obalanserad 22+).
-  if (p >= 22) return { call: '2C', rule: 'stark 2♣', explanation: `22+ hp, för stark för en 1-öppning → 2♣ (konstgjort kravbud).` }
+  if (p >= 22) return { call: '2C', rule: 'stark 2♣', explanation: tx({ sv: `22+ hp, för stark för en 1-öppning → 2♣ (konstgjort kravbud).`, en: `22+ HCP, too strong for a one-level opening → 2♣ (artificial and forcing).` }) }
 
   // Distributionellt stark 2♣ — substanskraven (ägarbeslut 2026-08-31 "Regel B",
   // ersätter den platta 8½-gränsen från 2026-07-01; källor: K. Walker/bridgebum/
@@ -113,9 +122,14 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
     return {
       call: '2C',
       rule: 'stark 2♣',
-      explanation:
-        `Minst ${majorLong ? '9' : '9½'} spelstick med spelfasta toppkort (ess och kungar) — ` +
-        `nära utgång på egen hand → 2♣ (starkt kravbud).`,
+      explanation: tx({
+        sv:
+          `Minst ${majorLong ? '9' : '9½'} spelstick med spelfasta toppkort (ess och kungar) — ` +
+          `nära utgång på egen hand → 2♣ (starkt kravbud).`,
+        en:
+          `At least ${majorLong ? '9' : '9½'} playing tricks with solid top cards (aces and kings) — ` +
+          `close to game on its own → 2♣ (strong and forcing).`,
+      }),
     }
   }
 
@@ -134,7 +148,7 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
     // Vad ett 1-lägesöppningsbud LOVAR (öppningsstyrka), inte den här handens
     // faktiska poäng: en bra 11:a med fördelning eller 12+ hp, öppet uppåt.
     // Högfärgsöppningen lovar 11+ (#121), lågfärgsöppningen 12+.
-    const pts = `12+ hp`
+    const pts = tx({ sv: `12+ hp`, en: `12+ HCP` })
     // Möjligt missat distributionellt 2♣ (stark obalanserad med lång färg) – flaggas.
     const uncertain = p >= 19 && !bal && Object.values(len).some((l) => l >= 6)
     // 6-5 (6-korts LÅGfärg + 5-korts HÖGfärg), ägarregel 2026-07-07 (felrapport
@@ -153,7 +167,7 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
       return {
         call: `1${BID[sixMinor]}`,
         rule: 'minor-regeln',
-        explanation: `${pts} → 1${SYM[sixMinor]} (öppnar lågfärgen).`,
+        explanation: tx({ sv: `${pts} → 1${SYM[sixMinor]} (öppnar lågfärgen).`, en: `${pts} → 1${SYM[sixMinor]} (opens the minor).` }),
         uncertain,
       }
     }
@@ -162,7 +176,7 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
       return {
         call: `1${BID[suit]}`,
         rule: '5-korts högfärg',
-        explanation: `11+ hp med 5+ ${SYM[suit]} → 1${SYM[suit]}.`,
+        explanation: tx({ sv: `11+ hp med 5+ ${SYM[suit]} → 1${SYM[suit]}.`, en: `11+ HCP with 5+ ${SYM[suit]} → 1${SYM[suit]}.` }),
         uncertain,
       }
     }
@@ -170,7 +184,7 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
     return {
       call: `1${BID[m]}`,
       rule: 'minor-regeln',
-      explanation: `${pts}, ingen 5+ högfärg → 1${SYM[m]} (bästa lågfärg).`,
+      explanation: tx({ sv: `${pts}, ingen 5+ högfärg → 1${SYM[m]} (bästa lågfärg).`, en: `${pts}, no 5-card major → 1${SYM[m]} (better minor).` }),
       uncertain,
     }
   }
@@ -190,7 +204,10 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
       return {
         call: `1${BID[light]}`,
         rule: 'lättöppning',
-        explanation: `10+ hp, 5+ ${SYM[light]} i tredje hand → 1${SYM[light]} (lätt öppning sedan partnern passat).`,
+        explanation: tx({
+          sv: `10+ hp, 5+ ${SYM[light]} i tredje hand → 1${SYM[light]} (lätt öppning sedan partnern passat).`,
+          en: `10+ HCP, 5+ ${SYM[light]} in third seat → 1${SYM[light]} (light opening after partner passed).`,
+        }),
       }
     }
   }
@@ -204,12 +221,12 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
     if (p >= 9 && pearson >= 15) {
       if (len.spades >= 5 || len.hearts >= 5) {
         const suit: Suit = len.spades >= len.hearts ? 'spades' : 'hearts'
-        return { call: `1${BID[suit]}`, rule: 'regeln om 15', explanation: `Regeln om 15 i fjärde hand (hp + spaderlängd ≥ 15) → 1${SYM[suit]}.` }
+        return { call: `1${BID[suit]}`, rule: 'regeln om 15', explanation: tx({ sv: `Regeln om 15 i fjärde hand (hp + spaderlängd ≥ 15) → 1${SYM[suit]}.`, en: `Rule of 15 in fourth seat (HCP + spade length ≥ 15) → 1${SYM[suit]}.` }) }
       }
       const m = openMinor(len)
-      return { call: `1${BID[m]}`, rule: 'regeln om 15', explanation: `Regeln om 15 i fjärde hand (hp + spaderlängd ≥ 15) → 1${SYM[m]} (bästa lågfärg).` }
+      return { call: `1${BID[m]}`, rule: 'regeln om 15', explanation: tx({ sv: `Regeln om 15 i fjärde hand (hp + spaderlängd ≥ 15) → 1${SYM[m]} (bästa lågfärg).`, en: `Rule of 15 in fourth seat (HCP + spade length ≥ 15) → 1${SYM[m]} (better minor).` }) }
     }
-    return { call: 'P', rule: 'pass', explanation: `Under regeln om 15 i fjärde hand (hp + spaderlängd < 15) → pass.` }
+    return { call: 'P', rule: 'pass', explanation: tx({ sv: `Under regeln om 15 i fjärde hand (hp + spaderlängd < 15) → pass.`, en: `Below the Rule of 15 in fourth seat (HCP + spade length < 15) → Pass.` }) }
   }
 
   // Spärröppning (7+ korts färg, svag) – kollas före svag tvåa.
@@ -231,7 +248,7 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
       return {
         call: `${level}${BID[suit]}`,
         rule: 'spärr',
-        explanation: `Svag hand med ${lenPromise} ${SYM[suit]} → ${level}${SYM[suit]} (spärröppning).`,
+        explanation: tx({ sv: `Svag hand med ${lenPromise} ${SYM[suit]} → ${level}${SYM[suit]} (spärröppning).`, en: `Weak hand with ${lenPromise} ${SYM[suit]} → ${level}${SYM[suit]} (preempt).` }),
       }
     }
   }
@@ -243,14 +260,14 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
         return {
           call: `2${BID[suit]}`,
           rule: 'svag tvåa',
-          explanation: `6–11 hp med 6 ${SYM[suit]} → 2${SYM[suit]} (svag tvåöppning).`,
+          explanation: tx({ sv: `6–11 hp med 6 ${SYM[suit]} → 2${SYM[suit]} (svag tvåöppning).`, en: `6–11 HCP with 6 ${SYM[suit]} → 2${SYM[suit]} (weak two).` }),
         }
       }
     }
   }
 
   // Annars pass.
-  return { call: 'P', rule: 'pass', explanation: `Under öppningsstyrka → pass.` }
+  return { call: 'P', rule: 'pass', explanation: tx({ sv: `Under öppningsstyrka → pass.`, en: `Below opening strength → Pass.` }) }
 }
 
 /** Antal topphonnörer (A/K/Q) i en färg – grund för Regel 2-3-4-grinden. */

@@ -21,6 +21,7 @@ import { dailyDeal, dailyDealByNumber } from '../../lib/engine/daily'
 import { matchesTarget, type ContractTarget } from '../../lib/engine/contract-target'
 import { loadBidHelp, loadPlayTarget, savePlayTarget, saveBidHelp } from '../../lib/backend'
 import type { Contract } from '../../lib/engine/play'
+import { aktivtSprak } from '../../i18n/sprak'
 
 // En giv går genom två faser: först budgivningen (du klickar Syds bud i budlådan,
 // datorn budar V/N/Ö ett i taget runt bordet), sedan kortspelet ur de verkliga
@@ -193,7 +194,7 @@ export function useGame(daily = false, initial?: Game | null, dailyNr?: number, 
         done(e.data.call ?? traced.call)
       }
       timeout = setTimeout(() => done(traced.call), RESONEMANG_NODSTOPP_MS) // worker svarar inte → pass
-      worker.postMessage({ reqId, deal: g.deal, history: g.history, seat })
+      worker.postMessage({ reqId, deal: g.deal, history: g.history, seat, sprak: aktivtSprak() })
     }, 700)
     return () => { clearTimeout(id); clearTimeout(timeout); if (reqId) { resonemangReq.current++; setTanker(null) } }
   }, [game, complete])
@@ -229,7 +230,7 @@ export function useGame(daily = false, initial?: Game | null, dailyNr?: number, 
       done(e.data.call ?? traced.call)
     }
     timeout = setTimeout(() => done(traced.call), RESONEMANG_NODSTOPP_MS)
-    worker.postMessage({ reqId, deal: g.deal, history: g.history, seat: 'S' })
+    worker.postMessage({ reqId, deal: g.deal, history: g.history, seat: 'S', sprak: aktivtSprak() })
     return () => { clearTimeout(timeout); resonemangReq.current++; setTanker(null) }
   }, [game, complete, bidHelp])
 

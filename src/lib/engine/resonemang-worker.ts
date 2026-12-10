@@ -10,11 +10,14 @@
 
 import type { Deal, Seat } from '../../types/bridge'
 import type { ResolvedCall } from '../bidding'
+import { sattSprakIWorker, type AktivKod } from '../../i18n/sprak'
 import { resoneraBot } from './resonemang'
 import { computeOracle, getDds } from './revisor-dds'
 
 interface Req {
   reqId: number
+  /** Sidans språk (motorns texter skapas på det). */
+  sprak?: AktivKod
   deal: Deal
   history: ResolvedCall[]
   seat: Seat
@@ -22,6 +25,7 @@ interface Req {
 
 self.onmessage = async (e: MessageEvent<Req>) => {
   const { reqId, deal, history, seat } = e.data
+  sattSprakIWorker(e.data.sprak) // språkplanen etapp 4: förklaringar på sidans språk
   try {
     const dds = await getDds()
     const r = resoneraBot(deal, history, seat, (d) => computeOracle(dds, d).solve)

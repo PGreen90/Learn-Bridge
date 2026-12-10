@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import type { Deal } from '../../types/bridge'
 import type { Contract, Trick } from '../../lib/engine/play'
 import { analyzeDd, type DdAnalys } from '../../lib/engine/rond-dd'
+import { aktivtSprak } from '../../i18n/sprak'
 
 /** Watchdog: svarar workern inte inom detta räknar vi inline i stället. */
 const WORKER_TIMEOUT = 15_000
@@ -74,7 +75,7 @@ export function useDdAnalys(
         if (watchdog) clearTimeout(watchdog)
         inline()
       }
-      worker.postMessage({ reqId, deal, contract, tricks })
+      worker.postMessage({ reqId, deal, contract, tricks, sprak: aktivtSprak() })
     } else {
       inline()
     }

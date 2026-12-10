@@ -12,6 +12,7 @@ import type { Hand, Suit } from '../../types/bridge'
 import { hcp, isBalanced, lengths } from './hand'
 import { playingTricks } from './evaluation'
 import type { ResponseResult } from './responses'
+import { tx } from '../../i18n/tx'
 
 const BID: Record<Suit, string> = { clubs: 'C', diamonds: 'D', hearts: 'H', spades: 'S' }
 const SYM: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
@@ -57,17 +58,20 @@ export function respondTo2C(hand: Hand): ResponseResult {
       return {
         call: `${level}${BID[s5]}`,
         rule: '2♣-positivt',
-        explanation: `8+ hp med 5+ ${SYM[s5]} → ${level}${SYM[s5]} (positivt, utgångskrav).`,
+        explanation: tx({
+          sv: `8+ hp med 5+ ${SYM[s5]} → ${level}${SYM[s5]} (positivt, utgångskrav).`,
+          en: `8+ HCP with 5+ ${SYM[s5]} → ${level}${SYM[s5]} (positive, game forcing).`,
+        }),
       }
     }
     // Balanserad 8+ utan 5-korts färg → 2NT (positivt, GF).
     if (isBalanced(hand)) {
-      return { call: '2NT', rule: '2♣-positivt', explanation: `8+ balanserad → 2NT (positivt, utgångskrav).` }
+      return { call: '2NT', rule: '2♣-positivt', explanation: tx({ sv: `8+ balanserad → 2NT (positivt, utgångskrav).`, en: `8+ balanced → 2NT (positive, game forcing).` }) }
     }
   }
 
   // 0–7 hp (eller 8+ obalanserad utan biudbar 5-färg): 2♦ konstgjort väntebud.
-  return { call: '2D', rule: '2♦ väntebud', explanation: `Väntebud → 2♦ (konstgjort, säger inget om handen).` }
+  return { call: '2D', rule: '2♦ väntebud', explanation: tx({ sv: `Väntebud → 2♦ (konstgjort, säger inget om handen).`, en: `Waiting bid → 2♦ (artificial, says nothing about the hand).` }) }
 }
 
 // === 2. Öppnarens återbud efter svararens svar =============================
@@ -80,19 +84,19 @@ export function openerRebidAfter2C(hand: Hand, response: ResponseResult): Respon
 
   // --- Efter 2♦ väntebud: visa jättehandens form ---
   if (response.call === '2D') {
-    if (bal && p <= 24) return { call: '2NT', rule: 'rebid: 2NT (22–24)', explanation: `Balanserad (22–24) → 2NT (ej krav).` }
+    if (bal && p <= 24) return { call: '2NT', rule: 'rebid: 2NT (22–24)', explanation: tx({ sv: `Balanserad (22–24) → 2NT (ej krav).`, en: `Balanced (22–24) → 2NT (non-forcing).` }) }
     // 25–27 rebjuder 3NT och 28–30 4NT sedan 3NT-öppningen blev Gambling (2026-09-14).
-    if (bal && p <= 27) return { call: '3NT', rule: 'rebid: 3NT (25–27)', explanation: `Balanserad (25–27) → 3NT (ej krav).` }
-    if (bal) return { call: '4NT', rule: 'rebid: 4NT (28–30)', explanation: `Balanserad (28–30) → 4NT (ej krav).` }
+    if (bal && p <= 27) return { call: '3NT', rule: 'rebid: 3NT (25–27)', explanation: tx({ sv: `Balanserad (25–27) → 3NT (ej krav).`, en: `Balanced (25–27) → 3NT (non-forcing).` }) }
+    if (bal) return { call: '4NT', rule: 'rebid: 4NT (28–30)', explanation: tx({ sv: `Balanserad (28–30) → 4NT (ej krav).`, en: `Balanced (28–30) → 4NT (non-forcing).` }) }
     // Obalanserad jätte: naturlig 5+ färg, krav 1 rond. Ett 2♣-återbud i färg
     // LOVAR 5+ (live-prov 2026-09-12); den treifärgade jätten (4-4-4-1) utan
     // 5-korts färg får inte bjuda en 4-korts "krav-färg" — den bjuder 2NT.
     const s = longestSuit(len, 5)
     if (s) {
       const level = isMajor(s) ? 2 : 3
-      return { call: `${level}${BID[s]}`, rule: 'rebid: krav-färg', explanation: `Jättehand med 5+ ${SYM[s]} → ${level}${SYM[s]} (naturlig, krav 1 rond).` }
+      return { call: `${level}${BID[s]}`, rule: 'rebid: krav-färg', explanation: tx({ sv: `Jättehand med 5+ ${SYM[s]} → ${level}${SYM[s]} (naturlig, krav 1 rond).`, en: `Very strong hand with 5+ ${SYM[s]} → ${level}${SYM[s]} (natural, forcing one round).` }) }
     }
-    return { call: '2NT', rule: 'rebid: 2NT (22–24)', explanation: `Stark treifärgshand utan 5-korts färg → 2NT.`, uncertain: true }
+    return { call: '2NT', rule: 'rebid: 2NT (22–24)', explanation: tx({ sv: `Stark treifärgshand utan 5-korts färg → 2NT.`, en: `Strong three-suiter without a 5-card suit → 2NT.` }), uncertain: true }
   }
 
   // --- Efter ett positivt svar: paret är i GF, sikta mot slam ---
@@ -100,12 +104,12 @@ export function openerRebidAfter2C(hand: Hand, response: ResponseResult): Respon
   if (rs) {
     if (len[rs] >= 3) {
       const lvl = parseInt(response.call[0], 10) + 1
-      return { call: `${lvl}${BID[rs]}`, rule: 'rebid: stöd (GF)', explanation: `3+ stöd i ${SYM[rs]} → ${lvl}${SYM[rs]} (sätter trumf, utgångskrav/slamintresse).` }
+      return { call: `${lvl}${BID[rs]}`, rule: 'rebid: stöd (GF)', explanation: tx({ sv: `3+ stöd i ${SYM[rs]} → ${lvl}${SYM[rs]} (sätter trumf, utgångskrav/slamintresse).`, en: `3+ support in ${SYM[rs]} → ${lvl}${SYM[rs]} (sets trumps, game forcing/slam interest).` }) }
     }
     const own = longestSuit(len, 5)
     if (own && own !== rs) {
       const lvl = levelAbove(own, response.call)
-      return { call: `${lvl}${BID[own]}`, rule: 'rebid: egen färg (GF)', explanation: `5+ ${SYM[own]} → ${lvl}${SYM[own]} (naturlig, utgångskrav).` }
+      return { call: `${lvl}${BID[own]}`, rule: 'rebid: egen färg (GF)', explanation: tx({ sv: `5+ ${SYM[own]} → ${lvl}${SYM[own]} (naturlig, utgångskrav).`, en: `5+ ${SYM[own]} → ${lvl}${SYM[own]} (natural, game forcing).` }) }
     }
   }
   // Efter 2NT-positivt (färglöst svar): jättehandens egen 5+ färg får aldrig
@@ -115,23 +119,23 @@ export function openerRebidAfter2C(hand: Hand, response: ResponseResult): Respon
   const ownSuit = longestSuit(len, 5)
   if (ownSuit) {
     const lvl = levelAbove(ownSuit, response.call)
-    return { call: `${lvl}${BID[ownSuit]}`, rule: 'rebid: egen färg (GF)', explanation: `5+ ${SYM[ownSuit]} → ${lvl}${SYM[ownSuit]} (naturlig, utgångskrav – visar färgen före 3NT).` }
+    return { call: `${lvl}${BID[ownSuit]}`, rule: 'rebid: egen färg (GF)', explanation: tx({ sv: `5+ ${SYM[ownSuit]} → ${lvl}${SYM[ownSuit]} (naturlig, utgångskrav – visar färgen före 3NT).`, en: `5+ ${SYM[ownSuit]} → ${lvl}${SYM[ownSuit]} (natural, game forcing – shows the suit before 3NT).` }) }
   }
   // Balanserat positivt 2NT (8+) mittemot 25+ balanserad: öppnaren VET slammen
   // (25 + 8 = 33; 29 + 8 = 37) och bjuder den direkt — sedan 25–27 öppnar 2♣
   // (Gambling 3NT, 2026-09-14). Kaptenen på andra sidan räknar bara mot visade 22.
   if (response.call === '2NT' && bal && p >= 25) {
     return p >= 29
-      ? { call: '7NT', rule: 'slamavslut', explanation: `Balanserad 29+ mittemot partnerns positiva 2NT (8+) → 37+ ihop → 7NT.` }
-      : { call: '6NT', rule: 'slamavslut', explanation: `Balanserad 25+ mittemot partnerns positiva 2NT (8+) → 33+ ihop → 6NT.` }
+      ? { call: '7NT', rule: 'slamavslut', explanation: tx({ sv: `Balanserad 29+ mittemot partnerns positiva 2NT (8+) → 37+ ihop → 7NT.`, en: `Balanced 29+ opposite partner's positive 2NT (8+) → 37+ combined → 7NT.` }) }
+      : { call: '6NT', rule: 'slamavslut', explanation: tx({ sv: `Balanserad 25+ mittemot partnerns positiva 2NT (8+) → 33+ ihop → 6NT.`, en: `Balanced 25+ opposite partner's positive 2NT (8+) → 33+ combined → 6NT.` }) }
   }
   // Balanserat positivt (2NT) utan 5-färg → 3NT — om svaret ligger under 3NT.
   // Svarade partnern 3NT eller högre (människobud) är utgången redan satt → pass.
   const responseLevel = parseInt(response.call[0], 10)
   if (response.call === '3NT' || responseLevel >= 4) {
-    return { call: 'P', rule: 'rebid: pass', explanation: `Utgången är redan bjuden och ingen egen 5-färg att visa → pass.` }
+    return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `Utgången är redan bjuden och ingen egen 5-färg att visa → pass.`, en: `Game is already bid and no 5-card suit of your own to show → Pass.` }) }
   }
-  return { call: '3NT', rule: 'rebid: 3NT (GF)', explanation: `Ingen egen 5-färg → 3NT.`, uncertain: !bal }
+  return { call: '3NT', rule: 'rebid: 3NT (GF)', explanation: tx({ sv: `Ingen egen 5-färg → 3NT.`, en: `No 5-card suit of your own → 3NT.` }), uncertain: !bal }
 }
 
 // === 3. Svararens andra bud (andra negativa) ===============================
@@ -151,15 +155,15 @@ export function responderSecondBidAfter2C(hand: Hand, response: ResponseResult, 
   // UTAN fit och UTAN 5-kortsfärg, efter en högfärg. 3♣/3♦ är naturliga (0–7,
   // 5+ kort) — bjud din riktiga färg så 2♣-öppnaren får beskriva en gång till.
   if (p <= 3 && isMajor(rs) && len[rs] < 3 && !longestSuit(len, 5)) {
-    return { call: '2NT', rule: 'andra negativa', explanation: `Riktig bottenhand (0–3) utan fit och utan 5-kortsfärg → 2NT (andra negativa, säger inget om sang).` }
+    return { call: '2NT', rule: 'andra negativa', explanation: tx({ sv: `Riktig bottenhand (0–3) utan fit och utan 5-kortsfärg → 2NT (andra negativa, säger inget om sang).`, en: `A true bust (0–3) with no fit and no 5-card suit → 2NT (second negative, says nothing about notrump).` }) }
   }
 
   // Stöd i öppnarens färg → höj till utgång (GF, slamintresse i minor).
   if (isMajor(rs) && len[rs] >= 3) {
-    return { call: `4${BID[rs]}`, rule: 'höjning (GF)', explanation: `3+ stöd → 4${SYM[rs]} (utgång).` }
+    return { call: `4${BID[rs]}`, rule: 'höjning (GF)', explanation: tx({ sv: `3+ stöd → 4${SYM[rs]} (utgång).`, en: `3+ support → 4${SYM[rs]} (game).` }) }
   }
   if (!isMajor(rs) && len[rs] >= 4) {
-    return { call: `4${BID[rs]}`, rule: 'höjning (GF)', explanation: `4+ stöd i ${SYM[rs]} → 4${SYM[rs]} (utgångskrav, slamintresse).` }
+    return { call: `4${BID[rs]}`, rule: 'höjning (GF)', explanation: tx({ sv: `4+ stöd i ${SYM[rs]} → 4${SYM[rs]} (utgångskrav, slamintresse).`, en: `4+ support in ${SYM[rs]} → 4${SYM[rs]} (game forcing, slam interest).` }) }
   }
 
   // Egen 5+ färg, naturlig (krav i GF). F5/E2 "finaste färg" (frö 20261040):
@@ -171,13 +175,13 @@ export function responderSecondBidAfter2C(hand: Hand, response: ResponseResult, 
   if (ownMinorPast3NT && !isMajor(rs)) {
     for (const m of ['hearts', 'spades'] as Suit[]) {
       if (len[m] >= 4 && levelAbove(m, rebid.call) === 3) {
-        return { call: `3${BID[m]}`, rule: 'ny färg (GF)', explanation: `4+ ${SYM[m]} → 3${SYM[m]} (4-korts högfärg under 3NT går före egen minor förbi 3NT, utgångskrav).` }
+        return { call: `3${BID[m]}`, rule: 'ny färg (GF)', explanation: tx({ sv: `4+ ${SYM[m]} → 3${SYM[m]} (4-korts högfärg under 3NT går före egen minor förbi 3NT, utgångskrav).`, en: `4+ ${SYM[m]} → 3${SYM[m]} (a 4-card major below 3NT comes before your own minor past 3NT, game forcing).` }) }
       }
     }
   }
   if (own && own !== rs) {
     const lvl = levelAbove(own, rebid.call)
-    return { call: `${lvl}${BID[own]}`, rule: 'ny färg (GF)', explanation: `5+ ${SYM[own]} → ${lvl}${SYM[own]} (naturlig, utgångskrav).` }
+    return { call: `${lvl}${BID[own]}`, rule: 'ny färg (GF)', explanation: tx({ sv: `5+ ${SYM[own]} → ${lvl}${SYM[own]} (naturlig, utgångskrav).`, en: `5+ ${SYM[own]} → ${lvl}${SYM[own]} (natural, game forcing).` }) }
   }
 
   // Efter öppnarens MINOR-rebud: visa en 4-korts högfärg under 3NT (fel färg-
@@ -188,13 +192,13 @@ export function responderSecondBidAfter2C(hand: Hand, response: ResponseResult, 
   if (!isMajor(rs)) {
     for (const m of ['hearts', 'spades'] as Suit[]) {
       if (len[m] >= 4 && levelAbove(m, rebid.call) === 3) {
-        return { call: `3${BID[m]}`, rule: 'ny färg (GF)', explanation: `4+ ${SYM[m]} → 3${SYM[m]} (4-korts högfärg under 3NT, utgångskrav – hittar 4-4-fiten).` }
+        return { call: `3${BID[m]}`, rule: 'ny färg (GF)', explanation: tx({ sv: `4+ ${SYM[m]} → 3${SYM[m]} (4-korts högfärg under 3NT, utgångskrav – hittar 4-4-fiten).`, en: `4+ ${SYM[m]} → 3${SYM[m]} (4-card major below 3NT, game forcing – finds the 4-4 fit).` }) }
       }
     }
   }
 
   // Inget bättre → 3NT till spel.
-  return { call: '3NT', rule: 'till spel', explanation: `Ingen fit → 3NT.` }
+  return { call: '3NT', rule: 'till spel', explanation: tx({ sv: `Ingen fit → 3NT.`, en: `No fit → 3NT.` }) }
 }
 
 // === 4. Efter andra negativa (2♣–2♦–2M–2NT), §4.4 "Vid miss" ==============
@@ -208,36 +212,36 @@ export function openerThirdAfterSecondNegative(hand: Hand, M: Suit): ResponseRes
   // Utgången på egen hand: 6+ trumf och 24+, eller 9½+ spelstick (solid lång
   // färg; 2♣ öppnas på 8½) — partnern lovade bara 0–3 utan fit.
   if (len[M] >= 6 && (p >= 24 || playingTricks(hand) >= 9.5)) {
-    return { call: `4${BID[M]}`, rule: 'utgång', explanation: `6+ ${SYM[M]} och ${p >= 24 ? '24+' : '9½+ spelstick'} → 4${SYM[M]} (utgång på egen hand trots bottenhanden).` }
+    return { call: `4${BID[M]}`, rule: 'utgång', explanation: tx({ sv: `6+ ${SYM[M]} och ${p >= 24 ? '24+' : '9½+ spelstick'} → 4${SYM[M]} (utgång på egen hand trots bottenhanden).`, en: `6+ ${SYM[M]} and ${p >= 24 ? '24+' : '9½+ playing tricks'} → 4${SYM[M]} (game on your own despite partner's bust).` }) }
   }
   if (len[M] >= 6) {
-    return { call: `3${BID[M]}`, rule: 'rebid: egen färg', explanation: `6+ ${SYM[M]} mittemot bottenhanden → 3${SYM[M]} (ej krav, partnern får passa).` }
+    return { call: `3${BID[M]}`, rule: 'rebid: egen färg', explanation: tx({ sv: `6+ ${SYM[M]} mittemot bottenhanden → 3${SYM[M]} (ej krav, partnern får passa).`, en: `6+ ${SYM[M]} opposite a bust → 3${SYM[M]} (non-forcing, partner may pass).` }) }
   }
   const second = (['hearts', 'spades', 'diamonds', 'clubs'] as Suit[]).filter((s) => s !== M && len[s] >= 4).sort((a, b) => len[b] - len[a])[0]
   if (second) {
-    return { call: `3${BID[second]}`, rule: 'rebid: ny färg', explanation: `Andra färgen, 4+ ${SYM[second]} → 3${SYM[second]} (naturligt, ej krav — partnern väljer).` }
+    return { call: `3${BID[second]}`, rule: 'rebid: ny färg', explanation: tx({ sv: `Andra färgen, 4+ ${SYM[second]} → 3${SYM[second]} (naturligt, ej krav — partnern väljer).`, en: `Second suit, 4+ ${SYM[second]} → 3${SYM[second]} (natural, non-forcing — partner chooses).` }) }
   }
-  return { call: `3${BID[M]}`, rule: 'rebid: egen färg', explanation: `Inget bättre mittemot bottenhanden → 3${SYM[M]} (ej krav).` }
+  return { call: `3${BID[M]}`, rule: 'rebid: egen färg', explanation: tx({ sv: `Inget bättre mittemot bottenhanden → 3${SYM[M]} (ej krav).`, en: `Nothing better opposite a bust → 3${SYM[M]} (non-forcing).` }) }
 }
 
 /** Svararens placering efter öppnarens fortsättning på andra negativa. `M` = öppnarens kravfärg. */
 export function responderAfterSecondNegative(hand: Hand, M: Suit, third: ResponseResult): ResponseResult {
   const p = hcp(hand)
   const len = lengths(hand)
-  const pass = (why: string): ResponseResult => ({ call: 'P', rule: 'svararens pass', explanation: `${why} → pass.` })
+  const pass = (why: { sv: string; en: string }): ResponseResult => ({ call: 'P', rule: 'svararens pass', explanation: tx({ sv: `${why.sv} → pass.`, en: `${why.en} → Pass.` }) })
   const level = parseInt(third.call[0], 10)
-  if (level >= 4 || third.call.endsWith('NT')) return pass('öppnaren placerade kontraktet')
+  if (level >= 4 || third.call.endsWith('NT')) return pass({ sv: 'öppnaren placerade kontraktet', en: 'opener has placed the contract' })
   const shown = suitOfCall(third.call)
   if (shown === M) {
     // 3M (ej krav): höj till utgång bara med 3 trumf och något av värde (2+ hp).
-    if (len[M] >= 3 && p >= 2) return { call: `4${BID[M]}`, rule: 'höjning', explanation: `3 trumf och ${p} hp mittemot jättehanden → 4${SYM[M]} (höjer bottenhandens max).` }
-    return pass('bottenhand utan trumfstöd – 3' + SYM[M] + ' räcker')
+    if (len[M] >= 3 && p >= 2) return { call: `4${BID[M]}`, rule: 'höjning', explanation: tx({ sv: `3 trumf och ${p} hp mittemot jättehanden → 4${SYM[M]} (höjer bottenhandens max).`, en: `3 trumps and ${p} HCP opposite the very strong hand → 4${SYM[M]} (raises with the top of a bust).` }) }
+    return pass({ sv: 'bottenhand utan trumfstöd – 3' + SYM[M] + ' räcker', en: 'bust without trump support – 3' + SYM[M] + ' is enough' })
   }
   if (shown) {
     // Öppnarens andra färg (ej krav): stanna med 4+, annars preferens till kravfärgen om den ryms på 3-läget.
-    if (len[shown] >= 4) return pass(`4+ ${SYM[shown]} – öppnarens andra färg står`)
-    if (rankOf(M) > rankOf(shown)) return { call: `3${BID[M]}`, rule: 'preferens', explanation: `Preferens till öppnarens första färg → 3${SYM[M]} (ej krav).` }
-    return pass('ingen bättre plats')
+    if (len[shown] >= 4) return pass({ sv: `4+ ${SYM[shown]} – öppnarens andra färg står`, en: `4+ ${SYM[shown]} – opener's second suit stands` })
+    if (rankOf(M) > rankOf(shown)) return { call: `3${BID[M]}`, rule: 'preferens', explanation: tx({ sv: `Preferens till öppnarens första färg → 3${SYM[M]} (ej krav).`, en: `Preference to opener's first suit → 3${SYM[M]} (non-forcing).` }) }
+    return pass({ sv: 'ingen bättre plats', en: 'no better spot' })
   }
-  return pass('öppnaren placerade kontraktet')
+  return pass({ sv: 'öppnaren placerade kontraktet', en: 'opener has placed the contract' })
 }

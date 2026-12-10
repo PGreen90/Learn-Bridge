@@ -26,6 +26,7 @@ import { hcp, lengths } from './hand'
 import type { OpeningResult } from './openings'
 import type { ResponseResult } from './responses'
 import { side } from './play'
+import { tx } from '../../i18n/tx'
 
 const SUITS: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs']
 const SYM: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
@@ -76,7 +77,10 @@ export function gambling3NTOpening(hand: Hand): OpeningResult | null {
     call: '3NT',
     rule: 'Gambling 3NT',
     // LÖFTET, inte handen: vilken lågfärg det är avslöjas inte.
-    explanation: `Solid 7+ lågfärg (AKQ i topp), inget ess eller kung vid sidan om, ingen renons → 3NT (Gambling). Partnern passar med håll i sidofärgerna, annars 4♣ = pass eller rätta.`,
+    explanation: tx({
+      sv: `Solid 7+ lågfärg (AKQ i topp), inget ess eller kung vid sidan om, ingen renons → 3NT (Gambling). Partnern passar med håll i sidofärgerna, annars 4♣ = pass eller rätta.`,
+      en: `Solid 7+ minor (AKQ on top), no side ace or king, no void → 3NT (Gambling). Partner passes with stoppers in the side suits, otherwise 4♣ = pass or correct.`,
+    }),
   }
 }
 
@@ -107,17 +111,29 @@ export function respondToGambling3NT(hand: Hand): ResponseResult {
   const clubsOk = stop('clubs') || (len.clubs <= 3 && stop('diamonds'))
   const diamondsOk = stop('diamonds') || (len.diamonds <= 3 && stop('clubs'))
   if (majorsStopped && clubsOk && diamondsOk) {
-    return { call: 'P', rule: 'pass', explanation: `Håll i sidofärgerna → pass, 3NT står (partnerns 7+ stick i lågfärgen + våra håll).` }
+    return { call: 'P', rule: 'pass', explanation: tx({
+      sv: `Håll i sidofärgerna → pass, 3NT står (partnerns 7+ stick i lågfärgen + våra håll).`,
+      en: `Stoppers in the side suits → Pass, 3NT stands (partner's 7+ tricks in the minor + our stoppers).`,
+    }) }
   }
   for (const major of ['spades', 'hearts'] as Suit[]) {
     if (len[major] >= 6 && goodSuit(hand, major)) {
-      return { call: `4${LETTER[major]}` as Bid, rule: 'Gambling: 4M till spel', explanation: `Bra 6+ ${SYM[major]} utan håll för 3NT → 4${SYM[major]} (naturligt, till spel).` }
+      return { call: `4${LETTER[major]}` as Bid, rule: 'Gambling: 4M till spel', explanation: tx({
+        sv: `Bra 6+ ${SYM[major]} utan håll för 3NT → 4${SYM[major]} (naturligt, till spel).`,
+        en: `Good 6+ ${SYM[major]} without stoppers for 3NT → 4${SYM[major]} (natural, to play).`,
+      }) }
     }
   }
   if (len.clubs >= 3 && len.diamonds >= 3 && quickTricks(hand) >= 3) {
-    return { call: '5C', rule: 'Gambling: 5♣ pass eller rätta', explanation: `Utgångsvärden men hål för 3NT, 3+ kort i båda lågfärgerna → 5♣: pass eller rätta till 5♦.` }
+    return { call: '5C', rule: 'Gambling: 5♣ pass eller rätta', explanation: tx({
+      sv: `Utgångsvärden men hål för 3NT, 3+ kort i båda lågfärgerna → 5♣: pass eller rätta till 5♦.`,
+      en: `Game values but gaps for 3NT, 3+ cards in both minors → 5♣: pass or correct to 5♦.`,
+    }) }
   }
-  return { call: '4C', rule: 'Gambling: 4♣ pass eller rätta', explanation: `Saknar håll för 3NT → 4♣: pass eller rätta till 4♦ (spelar partnerns lågfärg).` }
+  return { call: '4C', rule: 'Gambling: 4♣ pass eller rätta', explanation: tx({
+    sv: `Saknar håll för 3NT → 4♣: pass eller rätta till 4♦ (spelar partnerns lågfärg).`,
+    en: `Missing stoppers for 3NT → 4♣: pass or correct to 4♦ (plays partner's minor).`,
+  }) }
 }
 
 /**
@@ -132,16 +148,25 @@ export function openerRebidAfterGambling3NT(response: ResponseResult, hand: Hand
     case 'Gambling: 5♣ pass eller rätta': {
       const level = response.call[0]
       if (minor === 'diamonds') {
-        return { call: `${level}D` as Bid, rule: 'Gambling: rättelse', explanation: `Partnerns ${level}♣ (pass eller rätta) — lågfärgen är ruter → ${level}♦.` }
+        return { call: `${level}D` as Bid, rule: 'Gambling: rättelse', explanation: tx({
+          sv: `Partnerns ${level}♣ (pass eller rätta) — lågfärgen är ruter → ${level}♦.`,
+          en: `Partner's ${level}♣ (pass or correct) — the minor is diamonds → ${level}♦.`,
+        }) }
       }
-      return { call: 'P', rule: 'rebid: pass', explanation: `Partnerns ${level}♣ (pass eller rätta) — lågfärgen är klöver → pass.` }
+      return { call: 'P', rule: 'rebid: pass', explanation: tx({
+        sv: `Partnerns ${level}♣ (pass eller rätta) — lågfärgen är klöver → pass.`,
+        en: `Partner's ${level}♣ (pass or correct) — the minor is clubs → Pass.`,
+      }) }
     }
     case 'Gambling: 4M till spel':
-      return { call: 'P', rule: 'rebid: pass', explanation: `Partnerns 4 i högfärg är till spel → pass.` }
+      return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `Partnerns 4 i högfärg är till spel → pass.`, en: `Partner's four of a major is to play → Pass.` }) }
     case '4NT kvantitativ':
       // Svaret på kvantitativ 4NT över Gambling 3NT byggs senare (docs/senare.md) —
       // tills dess passar öppnaren.
-      return { call: 'P', rule: 'rebid: pass', explanation: `Kvantitativ 4NT över Gambling 3NT — öppnaren passar (svarsschemat byggs senare).` }
+      return { call: 'P', rule: 'rebid: pass', explanation: tx({
+        sv: `Kvantitativ 4NT över Gambling 3NT — öppnaren passar (svarsschemat byggs senare).`,
+        en: `Quantitative 4NT over Gambling 3NT — opener passes (the response scheme comes later).`,
+      }) }
     default:
       return null
   }
@@ -178,8 +203,14 @@ export function defendTheirGambling3NT(hand: Hand, f: AuctionFacts): ResolvedCal
   if (hcp(hand) >= 12) {
     const major = (['spades', 'hearts'] as Suit[]).find((m) => len[m] >= 6 && goodSuit(hand, m))
     if (major) {
-      return { seat, bid: `4${LETTER[major]}` as Bid, rule: 'inkliv över Gambling 3NT', explanation: `Öppningsstyrka med bra 6+ ${SYM[major]} mot deras Gambling 3NT → 4${SYM[major]} (naturligt, till spel).` }
+      return { seat, bid: `4${LETTER[major]}` as Bid, rule: 'inkliv över Gambling 3NT', explanation: tx({
+        sv: `Öppningsstyrka med bra 6+ ${SYM[major]} mot deras Gambling 3NT → 4${SYM[major]} (naturligt, till spel).`,
+        en: `Opening strength with a good 6+ ${SYM[major]} against their Gambling 3NT → 4${SYM[major]} (natural, to play).`,
+      }) }
     }
   }
-  return { seat, bid: 'P', rule: 'pass', explanation: `Ingen bra 6+ högfärg med öppningsstyrka mot deras Gambling 3NT → pass.` }
+  return { seat, bid: 'P', rule: 'pass', explanation: tx({
+    sv: `Ingen bra 6+ högfärg med öppningsstyrka mot deras Gambling 3NT → pass.`,
+    en: `No good 6+ major with opening strength against their Gambling 3NT → Pass.`,
+  }) }
 }

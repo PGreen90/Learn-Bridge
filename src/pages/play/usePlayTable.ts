@@ -35,7 +35,7 @@ import { botDecisionSeed, playIndexOf } from '../../lib/engine/play-seed'
 import { controls, sameCard, svepStartFas } from './common'
 import { botPausMs, ms, sweepHoldMs, type PlaySpeed } from './tempo'
 import { useCardFlight } from './useCardFlight'
-import { t as katalog } from '../../i18n/sprak'
+import { aktivtSprak, t as katalog } from '../../i18n/sprak'
 import { isSoundEnabled, playSound, setSoundEnabled, vibrera } from '../../lib/sound'
 
 // Nodbudget för facit-lösaren: ~2 milj. noder (≈ 1–2 s i värsta fall) så
@@ -385,7 +385,7 @@ export function usePlayTable(
       apply(botCardReasoned(play, seat))
     }, 15000)
     worker.addEventListener('message', onMessage)
-    worker.postMessage({ reqId, state: play, seat, calls, seed: botSeed })
+    worker.postMessage({ reqId, state: play, seat, calls, seed: botSeed, sprak: aktivtSprak() })
 
     return () => {
       cancelled = true

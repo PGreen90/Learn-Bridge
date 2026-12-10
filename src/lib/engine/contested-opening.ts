@@ -33,7 +33,7 @@ import { parseContractBid, PARTNER, SUIT_OF_LETTER, SUIT_STRAINS, type AuctionFa
 import { bidValue, cheapestBidIn, legalCalls, prettyBid, SWE_SYM } from './auction-rules'
 import { answerSupportDouble, negativeDouble, openerAnswerNegativeDouble, supportDouble, supportDoublerRebid } from './doubles'
 import { pointsWithFloor } from './evaluation'
-import { raiseWithFit } from './fit-raise'
+import { arInbjudandeHopp, raiseWithFit } from './fit-raise'
 import { hcp, isBalanced, lengths, shape, suitHcp } from './hand'
 import { hasStopper } from './overcalls'
 import type { Kunskap } from './overcall-continuations'
@@ -885,7 +885,7 @@ export function negativeDoublerContinues(hand: Hand, f: AuctionFacts, vulnerable
     if (parseContractBid(raise.bid)!.strain === theirCb.strain) {
       return { call: raise.bid, rule: 'negativ-dubblarens cue (utgångskrav)', explanation: raise.explanation ?? '' }
     }
-    const grad = lvl >= gameLvl || raise.bid === '3NT' ? 'utgång' : /inbjudande/.test(raise.explanation ?? '') ? 'inbjudan' : 'enkel'
+    const grad = lvl >= gameLvl || raise.bid === '3NT' ? 'utgång' : arInbjudandeHopp(raise) ? 'inbjudan' : 'enkel'
     return { call: raise.bid, rule: `höjning efter negativ dubbling (${grad})`, explanation: raise.explanation ?? '' }
   }
 

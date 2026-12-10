@@ -38,6 +38,7 @@ import { motspelLogg } from './Motspel'
 import { useT } from '../i18n/hooks'
 import { Rik } from '../i18n/Rik'
 import type { Katalog } from '../i18n/sv'
+import { aktivtSprak } from '../i18n/sprak'
 
 export function MotspelTema() {
   const { themeId = '' } = useParams()
@@ -101,7 +102,7 @@ function useGivkalla(temaId: string) {
       const reqId = ++nasta.current
       return new Promise((ok) => {
         vantar.current.set(reqId, ok)
-        worker.current!.postMessage({ reqId, temaId })
+        worker.current!.postMessage({ reqId, temaId, sprak: aktivtSprak() })
       })
     } catch {
       return inline()

@@ -100,6 +100,17 @@ meddelandet). Logiken, regelnamnen och alla beslut rörs inte.
   givar och larmar om en förklaring innehåller å/ä/ö, `undefined` eller en tom
   platshållare.
 
+**Ägarbeslut 2026-12-09 (väg B, "låg risk för fel är den bästa vägen"):** motorns
+meningar flyttas INTE till katalogen. Där en mening byggs står båda språken på
+plats: `tx({ sv: `…`, en: `…` })` (`src/i18n/tx.ts`), med samma variabler —
+logiken rörs inte, TypeScript kräver engelskan, ett framtida språk faller
+tillbaka på engelska. Regelnamnen (`rule`) förblir svenska nycklar; rubriken på
+andra språk slås upp i `src/lib/engine/regelnamn/` (en fil per familj).
+Webworkerna får språket i varje meddelande (`sattSprakIWorker`). Spärrhaken för
+motorn är `engelska-svep.test.ts` (300 givar på engelska: inga trasiga texter,
+buden identiska på båda språken, och taken i `engelska-svep-tak.json` — svenska
+texter och regelnamn utan rubrik — får bara sjunka). Mönsterfil: `openings.ts`.
+
 ### 3.3 Servern skickar koder, inte meningar
 `api-src/` slutar skicka svenska felmeningar. Den skickar en kod
 (`'redan-vid-bord'`) och klienten översätter. Vid vänner-bordet kan då en
@@ -165,7 +176,7 @@ förrän etapp 7. Ingen långlivad gren.
   samma sak alltid heter samma sak.
 - **Grind:** ägaren godkänner ordlistan och produktnamnen.
 
-### Etapp 1 — Ramverket — BYGGD 2026-12-09 (väntar på grinden)
+### Etapp 1 — Ramverket — KLAR 2026-12-09 (grinden godkänd)
 - Katalogkärnan, språklistan, detekteringen, språkväljaren i Inställningar,
   `<html lang>` som följer språket, `Intl`-hjälparna, pseudospråket,
   spärrhaken.
@@ -198,7 +209,7 @@ förrän etapp 7. Ingen långlivad gren.
   px-2 under 1280 px. Svenska: en rad på alla datorbredder. Engelska: en rad
   från ca 1180 px, två rader under det.
 
-### Etapp 2 — Skalet — BYGGD 2026-12-09 (väntar på grinden)
+### Etapp 2 — Skalet — KLAR 2026-12-09 (grinden godkänd)
 - Allt runt spelet: menyn, startsidan, Om, Inställningar, konto- och
   inloggningssidorna, dialogerna, felsidorna, felrapport/Tyck till, nyheterna
   (nya poster på båda språken; äldre poster visas bara på svenska).
@@ -227,7 +238,7 @@ förrän etapp 7. Ingen långlivad gren.
   sidorna i etapp 3. Rapportmottagarens fel översätts redan i klienten.
 - **Kvar till etapp 6:** Integritet och Villkor (juridisk text).
 
-### Etapp 3 — Spelbordet och tävlingarna — BYGGD 2026-12-09 (väntar på grinden)
+### Etapp 3 — Spelbordet och tävlingarna — KLAR 2026-12-09 (LIVE 12fb7c4; grinden 1–3 godkänd av ägaren samma dag: "Ser bra ut")
 - Spela kort, Budvisning, budlådan, claim, rondrapporten, tävlingarna (dagens,
   IMP, stjärntävlingen), resultat och topplistor, granskningen, "Play with
   friends", Budträning och Motspel (sidorna — inte motorns texter).
@@ -267,6 +278,26 @@ förrän etapp 7. Ingen långlivad gren.
   svenska rester.
 - **Grind:** ägaren läser ett urval engelska budförklaringar bredvid de svenska
   (som granskningsytan i `budforklaring-katalog.md`).
+
+**Läget (2026-12-10):** grunden byggd (`tx`, `regelnamn/`, språket till
+webworkerna, `engelska-svep.test.ts` + taken). **Familj 1 (öppningar och svar)
+BYGGD:** `openings`, `responses`, `responses-nt/-preempt/-2c/-2nt/-weak2/-drury`,
+`fit-raise`, `gambling-3nt`. Granskningsytan genereras ur riktiga givar (svenska
+och engelska ur samma auktion) till `revisor-output/engelska-granskning-familj1.md`.
+Kvar i ordning: återbuden (`rebids`, `responder-rebids`, `nt-systems-on`,
+`strong-2nt-systemson`) → beslutstabellen `auction-decide` → konkurrensen
+(`contested-*`, `overcall*`, `doubles`, `double-continuations`, `redubbling`,
+Michaels/ovanlig 2NT/cue/sen cue/spärrförsvar/balansering) → slam (`slam*`,
+`nt-slam`, `rkc-*`) → betydelselagret `auction-meaning` (största filen, en agent i
+taget) → kortspelet (`play-bot`, `rond-*`, `speltraning`, `traning`).
+
+**Fällan som upptäcktes (lagad):** logik som läser förklaringsTEXTEN byter beteende
+med språket. `contested-opening.ts` läste `/inbjudande/` ur fit-höjningens text →
+regelnamnet hade blivit olika på engelska. Nu en strukturell markering
+(`arInbjudandeHopp`). **Två kvar att laga när deras familj görs:**
+`double-continuations.ts` (`.replace(/^Partnerns cue är krav – /)` på en annan
+förklaring) och `MotspelTema.tsx` (`bedomning.text.startsWith('Samma')`). Svepets
+test "buden är desamma på båda språken" fångar fällan i budgivningen.
 
 ### Etapp 5 — Boken
 - `docs/budsystem.en.md` och den engelska snabbreferensen, kapitel för kapitel.

@@ -8,6 +8,7 @@ import { useState } from 'react'
 import type { Forcing, Seat, Vulnerability } from '../types/bridge'
 import type { ResolvedCall } from '../lib/bidding'
 import { ruleInfo } from '../lib/engine/rules'
+import { regelRubrik } from '../lib/engine/regelnamn'
 import { interpretCall } from '../lib/engine/auction-interpret'
 import { BidChip } from './BidChip'
 import { BidLabel } from './BidLabel'
@@ -42,7 +43,9 @@ const FORCING_BADGE: Record<Forcing, string> = {
 
 /** Kort namn på ett bud i minimal-läget: regelnamnet med stor bokstav. */
 function shortLabel(rule: string | undefined): string | null {
-  return rule ? rule.charAt(0).toUpperCase() + rule.slice(1) : null
+  if (!rule) return null
+  const rubrik = regelRubrik(rule)
+  return rubrik.charAt(0).toUpperCase() + rubrik.slice(1)
 }
 
 /** Budets SYSTEMISKA betydelse (Etapp C, informationsläckan): motorns lagrade

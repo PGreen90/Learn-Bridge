@@ -20,6 +20,7 @@
 import type { Hand, Suit } from '../../types/bridge'
 import { hcp, lengths, suitHcp } from './hand'
 import type { ResponseResult } from './responses'
+import { tx } from '../../i18n/tx'
 
 const BID: Record<Suit, string> = { clubs: 'C', diamonds: 'D', hearts: 'H', spades: 'S' }
 const SYM: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
@@ -68,16 +69,19 @@ export function respondTo2NT(hand: Hand, openerMin = 20): ResponseResult {
   const slamInvite = 31 - openerMin
   const slam = 33 - openerMin
 
-  const puppet = (why: string): ResponseResult => ({
+  const puppet = (why: { sv: string; en: string }): ResponseResult => ({
     call: '3C', rule: PUPPET.ask,
-    explanation: `${why} → 3♣ (Puppet Stayman: frågar efter partnerns 5-korts högfärg, i andra hand en 4-korts).`,
+    explanation: tx({
+      sv: `${why.sv} → 3♣ (Puppet Stayman: frågar efter partnerns 5-korts högfärg, i andra hand en 4-korts).`,
+      en: `${why.en} → 3♣ (Puppet Stayman: asks for partner's 5-card major, otherwise a 4-card one).`,
+    }),
   })
 
   // ---- 5-4 i högfärgerna med utgångsvärden (beslut 2, hybriden) ----------
   if (p >= game && he === 5 && sp === 4) {
-    return { call: '3D', rule: 'transfer (2NT)', explanation: `5 ♥ och 4 ♠ → 3♦ (transfer till hjärter; spadern visas sedan med 3♠).` }
+    return { call: '3D', rule: 'transfer (2NT)', explanation: tx({ sv: `5 ♥ och 4 ♠ → 3♦ (transfer till hjärter; spadern visas sedan med 3♠).`, en: `5 ♥ and 4 ♠ → 3♦ (transfer to hearts; spades shown next with 3♠).` }) }
   }
-  if (p >= game && sp === 5 && he === 4) return puppet('5 ♠ och 4 ♥')
+  if (p >= game && sp === 5 && he === 4) return puppet({ sv: '5 ♠ och 4 ♥', en: '5 ♠ and 4 ♥' })
 
   // ---- 5+ högfärg → transfer eller Texas ----
   const major: Suit | null = sp >= 5 && sp >= he ? 'spades' : he >= 5 ? 'hearts' : null
@@ -89,48 +93,58 @@ export function respondTo2NT(hand: Hand, openerMin = 20): ResponseResult {
     if (L >= 6 && p >= game) {
       const call = major === 'hearts' ? '4D' : '4H'
       const shown = major === 'hearts' ? '4♦' : '4♥'
-      return { call, rule: 'Texas (2NT)', explanation: `6+ ${sym} → ${shown} (Texas — transfer till ${sym}, utgång${p >= slam ? '; sedan 4NT som essfråga' : ' utan slamiver'}).` }
+      return { call, rule: 'Texas (2NT)', explanation: tx({
+        sv: `6+ ${sym} → ${shown} (Texas — transfer till ${sym}, utgång${p >= slam ? '; sedan 4NT som essfråga' : ' utan slamiver'}).`,
+        en: `6+ ${sym} → ${shown} (Texas — transfer to ${sym}, game${p >= slam ? '; then 4NT as keycard ask' : ' with no slam interest'}).`,
+      }) }
     }
     // Transfer på 3-läget: 3♦ → ♥, 3♥ → ♠. Svag = signoff i delkontrakt, slam = 11+.
     const call = major === 'hearts' ? '3D' : '3H'
     const shown = major === 'hearts' ? '3♦' : '3♥'
-    const strength = p < game ? 'signoff i delkontrakt' : p >= slamInvite ? 'slamintresse' : 'utgång'
-    const fiveFive = sp >= 5 && he >= 5 && p >= game ? '; hjärtern visas sedan med 4♥' : ''
-    return { call, rule: 'transfer (2NT)', explanation: `5+ ${sym} → ${shown} (transfer till ${sym}, ${strength}${fiveFive}).` }
+    const strength = p < game
+      ? { sv: 'signoff i delkontrakt', en: 'partscore sign-off' }
+      : p >= slamInvite ? { sv: 'slamintresse', en: 'slam interest' } : { sv: 'utgång', en: 'game' }
+    const fiveFive = sp >= 5 && he >= 5 && p >= game
+      ? { sv: '; hjärtern visas sedan med 4♥', en: '; hearts shown next with 4♥' }
+      : { sv: '', en: '' }
+    return { call, rule: 'transfer (2NT)', explanation: tx({
+      sv: `5+ ${sym} → ${shown} (transfer till ${sym}, ${strength.sv}${fiveFive.sv}).`,
+      en: `5+ ${sym} → ${shown} (transfer to ${sym}, ${strength.en}${fiveFive.en}).`,
+    }) }
   }
 
   // ---- 4-korts högfärg, utgångsvärden → Puppet ----
-  if ((sp >= 4 || he >= 4) && p >= game) return puppet('4-korts högfärg')
+  if ((sp >= 4 || he >= 4) && p >= game) return puppet({ sv: '4-korts högfärg', en: '4-card major' })
 
   // ---- Minorfråga: 5-4+ i minorerna med slamintresse → 3♠ ----
   const minors = (len.clubs >= 5 && len.diamonds >= 4) || (len.diamonds >= 5 && len.clubs >= 4)
   if (minors && p >= slamInvite) {
-    return { call: '3S', rule: 'minorfråga (2NT)', explanation: `5-4+ i minorerna med slamvärden → 3♠ (frågar efter minorfit).` }
+    return { call: '3S', rule: 'minorfråga (2NT)', explanation: tx({ sv: `5-4+ i minorerna med slamvärden → 3♠ (frågar efter minorfit).`, en: `5-4+ in the minors with slam values → 3♠ (asks for a minor fit).` }) }
   }
 
   // ---- 3-korts högfärg, utgångsvärden → Puppet (letar partnerns 5-korts) ----
-  if ((sp >= 3 || he >= 3) && p >= game) return puppet('3-korts högfärg (en 5-3-fit hos partnern spelar bättre än sang)')
+  if ((sp >= 3 || he >= 3) && p >= game) return puppet({ sv: '3-korts högfärg (en 5-3-fit hos partnern spelar bättre än sang)', en: '3-card major (a 5-3 fit with partner plays better than notrump)' })
 
   // ---- NT-stegen ----
   if (p >= slam) {
-    return { call: '6NT', rule: '6NT till spel', explanation: `Balanserad, slamzon → 6NT.` }
+    return { call: '6NT', rule: '6NT till spel', explanation: tx({ sv: `Balanserad, slamzon → 6NT.`, en: `Balanced, slam zone → 6NT.` }) }
   }
   if (p >= slamInvite) {
-    return { call: '4NT', rule: '4NT kvantitativ', explanation: `Balanserad slaminbjudan → 4NT (kvantitativ, inbjuder 6NT).` }
+    return { call: '4NT', rule: '4NT kvantitativ', explanation: tx({ sv: `Balanserad slaminbjudan → 4NT (kvantitativ, inbjuder 6NT).`, en: `Balanced slam invitation → 4NT (quantitative, invites 6NT).` }) }
   }
   if (p >= game) {
-    return { call: '3NT', rule: '3NT till spel', explanation: `Utgångsvärden utan 3-korts högfärg → 3NT (till spel).` }
+    return { call: '3NT', rule: '3NT till spel', explanation: tx({ sv: `Utgångsvärden utan 3-korts högfärg → 3NT (till spel).`, en: `Game values without a 3-card major → 3NT (to play).` }) }
   }
-  return { call: 'P', rule: 'pass', explanation: `För svagt för utgång → pass.` }
+  return { call: 'P', rule: 'pass', explanation: tx({ sv: `För svagt för utgång → pass.`, en: `Too weak for game → Pass.` }) }
 }
 
 /** Öppnarens Puppet-svar ur EGEN hand: 5-korts högfärg först, sedan 4-korts, annars 3NT. */
 export function puppetAnswer(hand: Hand): ResponseResult {
   const len = lengths(hand)
-  if (len.hearts >= 5) return { call: '3H', rule: PUPPET.answer, explanation: '5 ♥ → 3♥ (svar på Puppet Stayman).' }
-  if (len.spades >= 5) return { call: '3S', rule: PUPPET.answer, explanation: '5 ♠ → 3♠ (svar på Puppet Stayman).' }
-  if (len.hearts >= 4 || len.spades >= 4) return { call: '3D', rule: PUPPET.answer, explanation: 'minst en 4-korts högfärg, ingen 5-korts → 3♦ (partnern visar sin högfärg).' }
-  return { call: '3NT', rule: PUPPET.answerNone, explanation: 'varken 4- eller 5-korts högfärg → 3NT.' }
+  if (len.hearts >= 5) return { call: '3H', rule: PUPPET.answer, explanation: tx({ sv: '5 ♥ → 3♥ (svar på Puppet Stayman).', en: '5 ♥ → 3♥ (answer to Puppet Stayman).' }) }
+  if (len.spades >= 5) return { call: '3S', rule: PUPPET.answer, explanation: tx({ sv: '5 ♠ → 3♠ (svar på Puppet Stayman).', en: '5 ♠ → 3♠ (answer to Puppet Stayman).' }) }
+  if (len.hearts >= 4 || len.spades >= 4) return { call: '3D', rule: PUPPET.answer, explanation: tx({ sv: 'minst en 4-korts högfärg, ingen 5-korts → 3♦ (partnern visar sin högfärg).', en: 'at least one 4-card major, no 5-card major → 3♦ (partner shows a major).' }) }
+  return { call: '3NT', rule: PUPPET.answerNone, explanation: tx({ sv: 'varken 4- eller 5-korts högfärg → 3NT.', en: 'neither a 4- nor a 5-card major → 3NT.' }) }
 }
 
 /** Öppnarens BÄTTRE 4-korts högfärg (flest honnörspoäng; lika → hjärter), eller null utan 4-korts. */
@@ -154,22 +168,22 @@ export function openerRebidAfter2NTResponse(response: ResponseResult, hand: Hand
       return puppetAnswer(hand)
     case 'transfer (2NT)': {
       const target: Suit = response.call === '3D' ? 'hearts' : 'spades'
-      return { call: `3${BID[target]}`, rule: 'fullföljd transfer', explanation: `fullföljer transfern → 3${SYM[target]}.` }
+      return { call: `3${BID[target]}`, rule: 'fullföljd transfer', explanation: tx({ sv: `fullföljer transfern → 3${SYM[target]}.`, en: `completes the transfer → 3${SYM[target]}.` }) }
     }
     case 'Texas (2NT)': {
       const target: Suit = response.call === '4D' ? 'hearts' : 'spades'
-      return { call: `4${BID[target]}`, rule: 'fullföljd Texas', explanation: `fullföljer Texas → 4${SYM[target]}.` }
+      return { call: `4${BID[target]}`, rule: 'fullföljd Texas', explanation: tx({ sv: `fullföljer Texas → 4${SYM[target]}.`, en: `completes Texas → 4${SYM[target]}.` }) }
     }
     case 'minorfråga (2NT)':
-      if (len.clubs >= 4) return { call: '4C', rule: 'minorsvar', explanation: '4+ ♣ → 4♣.' }
-      if (len.diamonds >= 4) return { call: '4D', rule: 'minorsvar', explanation: '4+ ♦ (förnekar 4 ♣) → 4♦.' }
-      return { call: '3NT', rule: 'minorsvar', explanation: 'ingen 4+ minor → 3NT.' }
+      if (len.clubs >= 4) return { call: '4C', rule: 'minorsvar', explanation: tx({ sv: '4+ ♣ → 4♣.', en: '4+ ♣ → 4♣.' }) }
+      if (len.diamonds >= 4) return { call: '4D', rule: 'minorsvar', explanation: tx({ sv: '4+ ♦ (förnekar 4 ♣) → 4♦.', en: '4+ ♦ (denies 4 ♣) → 4♦.' }) }
+      return { call: '3NT', rule: 'minorsvar', explanation: tx({ sv: 'ingen 4+ minor → 3NT.', en: 'no 4+ minor → 3NT.' }) }
     case '3NT till spel':
-      return { call: 'P', rule: 'rebid: pass', explanation: 'till spel → pass.' }
+      return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: 'till spel → pass.', en: 'to play → Pass.' }) }
     case '4NT kvantitativ':
-      return p >= openerMax ? { call: '6NT', rule: 'accepterar slaminbjudan', explanation: `Maximum → 6NT.` } : { call: 'P', rule: 'rebid: pass', explanation: `Minimum → pass.` }
+      return p >= openerMax ? { call: '6NT', rule: 'accepterar slaminbjudan', explanation: tx({ sv: `Maximum → 6NT.`, en: `Maximum → 6NT.` }) } : { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `Minimum → pass.`, en: `Minimum → Pass.` }) }
     case '6NT till spel':
-      return { call: 'P', rule: 'rebid: pass', explanation: 'slam satt → pass.' }
+      return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: 'slam satt → pass.', en: 'slam bid → Pass.' }) }
     default:
       return null
   }

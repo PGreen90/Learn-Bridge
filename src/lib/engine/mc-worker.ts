@@ -16,11 +16,14 @@ import type { ResolvedCall } from '../bidding'
 import type { Seat } from '../../types/bridge'
 import type { PlayState } from './play'
 import { botCardSmartReasoned } from './play-bot'
+import { sattSprakIWorker, type AktivKod } from '../../i18n/sprak'
 import { mulberry32 } from './deal'
 import { laddaSnabbLosare } from './mc-losare'
 
 interface Req {
   reqId: number
+  /** Sidans språk (motorns texter skapas på det). */
+  sprak?: AktivKod
   state: PlayState
   seat: Seat
   calls: ResolvedCall[]
@@ -35,6 +38,7 @@ const losareKlar = laddaSnabbLosare()
 
 self.onmessage = async (e: MessageEvent<Req>) => {
   const { reqId, state, seat, calls, seed } = e.data
+  sattSprakIWorker(e.data.sprak) // språkplanen etapp 4: förklaringar på sidans språk
   try {
     await losareKlar
     const opts = seed !== undefined ? { rng: mulberry32(seed) } : undefined

@@ -8,14 +8,18 @@
 // huvudtråden räknar då inline i stället. Uppgiften är rena objekt.
 
 import { speltraningsgiv } from './speltraning'
+import { sattSprakIWorker, type AktivKod } from '../../i18n/sprak'
 
 interface Req {
   reqId: number
+  /** Sidans språk (motorns texter skapas på det). */
+  sprak?: AktivKod
   temaId: string
 }
 
 self.onmessage = (e: MessageEvent<Req>) => {
   const { reqId, temaId } = e.data
+  sattSprakIWorker(e.data.sprak) // språkplanen etapp 4: förklaringar på sidans språk
   try {
     const uppgift = speltraningsgiv(temaId)
     ;(self as unknown as Worker).postMessage({ reqId, uppgift })
