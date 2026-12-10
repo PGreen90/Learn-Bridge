@@ -10,6 +10,7 @@ import type { Hand, Suit } from '../../types/bridge'
 import { hcp, lengths } from './hand'
 import { hasStopper } from './overcalls'
 import type { ResponseResult } from './responses'
+import { tx } from '../../i18n/tx'
 
 const BID: Record<Suit, string> = { clubs: 'C', diamonds: 'D', hearts: 'H', spades: 'S' }
 const SYM: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
@@ -38,7 +39,7 @@ export function answerPreemptInterference(
     return {
       call: 'XX',
       rule: 'redubbling (värden)',
-      explanation: `10+ hp – värden/straffintresse mot deras upplysningsdubbling → XX.`,
+      explanation: tx({ sv: `10+ hp – värden/straffintresse mot deras upplysningsdubbling → XX.`, en: `10+ HCP – values/penalty interest against their takeout double → XX.` }),
     }
   }
 
@@ -54,7 +55,7 @@ export function answerPreemptInterference(
     return {
       call: `${lvl}${ov[2]}`,
       rule: 'cue (limithöjning+)',
-      explanation: `3+ stöd och 13+ hp mot deras inkliv → ${lvl}${SYM_L[ov[2]]} (cue = stark höjning av vår ${SYM[ourSuit]}, krav).`,
+      explanation: tx({ sv: `3+ stöd och 13+ hp mot deras inkliv → ${lvl}${SYM_L[ov[2]]} (cue = stark höjning av vår ${SYM[ourSuit]}, krav).`, en: `3+ support and 13+ HCP against their overcall → ${lvl}${SYM_L[ov[2]]} (cuebid = strong raise of our ${SYM[ourSuit]}, forcing).` }),
     }
   }
 
@@ -73,7 +74,7 @@ export function answerPreemptInterference(
 
   // Fit 11–12 (13+ cue:ade ovan) → Ogust när 2NT ryms, annars spärrhöjningen.
   if (ogustLegal && support >= 3 && p >= 11) {
-    return { call: '2NT', rule: 'Ogust', explanation: `11+ med 3+ stöd, utgångsintresse → 2NT (Ogust, systems on över deras inkliv; frågar min/max + kvalitet).` }
+    return { call: '2NT', rule: 'Ogust', explanation: tx({ sv: `11+ med 3+ stöd, utgångsintresse → 2NT (Ogust, systems on över deras inkliv; frågar min/max + kvalitet).`, en: `11+ with 3+ support, game interest → 2NT (Ogust, systems on over their overcall; asks min/max + suit quality).` }) }
   }
 
   // Fortsatt spärr: höj vår färg ett steg med fit (lag om totala stick). En svag
@@ -83,16 +84,16 @@ export function answerPreemptInterference(
     return {
       call: `${ourLevel + 1}${BID[ourSuit]}`,
       rule: 'spärrhöjning',
-      explanation: `Med stöd → ${ourLevel + 1}${SYM[ourSuit]} (fortsatt spärr, lag om totala stick).`,
+      explanation: tx({ sv: `Med stöd → ${ourLevel + 1}${SYM[ourSuit]} (fortsatt spärr, lag om totala stick).`, en: `With support → ${ourLevel + 1}${SYM[ourSuit]} (further preempt, Law of Total Tricks).` }),
     }
   }
 
   // ---- Utan fit (ägarens struktur ovan) ----
   if (!passedBefore && theirSuit && theirLevel <= 3 && p >= 18 && hasStopper(hand, theirSuit)) {
-    return { call: '3NT', rule: '3NT till spel', explanation: `18+ hp med stopp i deras ${SYM[theirSuit]} → 3NT (till spel).` }
+    return { call: '3NT', rule: '3NT till spel', explanation: tx({ sv: `18+ hp med stopp i deras ${SYM[theirSuit]} → 3NT (till spel).`, en: `18+ HCP with a stopper in their ${SYM[theirSuit]} → 3NT (to play).` }) }
   }
   if (theirSuit && theirLevel === 3 && ((len[theirSuit] >= 4 && p >= 12) || (len[theirSuit] >= 3 && p >= 15))) {
-    return { call: 'X', rule: 'straffdubbling', explanation: `Trumfstack i deras ${SYM[theirSuit]} och styrka (12+) → X (straff — dubbling på 3-läget är straff efter vår svaga tvåa).` }
+    return { call: 'X', rule: 'straffdubbling', explanation: tx({ sv: `Trumfstack i deras ${SYM[theirSuit]} och styrka (12+) → X (straff — dubbling på 3-läget är straff efter vår svaga tvåa).`, en: `Trump stack in their ${SYM[theirSuit]} and strength (12+) → X (penalty — a double at the 3-level is for penalty after our weak two).` }) }
   }
   // Upplysningsdubbling av deras 2-lägesinkliv (ägarbeslut 2026-09-25): de två
   // objudna färgerna LIKA långa, minst 4-4; förnekar vår färg helt (0–1 kort);
@@ -100,7 +101,7 @@ export function answerPreemptInterference(
   if (!passedBefore && ourLevel === 2 && theirLevel === 2 && theirSuit && support <= 1 && p >= 10) {
     const unbid = RANK.filter((s) => s !== ourSuit && s !== theirSuit)
     if (unbid.length === 2 && len[unbid[0]] === len[unbid[1]] && len[unbid[0]] >= 4) {
-      return { call: 'X', rule: 'negativ dubbling', explanation: `Upplysning: ${SYM[unbid[1]]}+${SYM[unbid[0]]} lika långa (minst 4-4), högst 1 kort i partnerns ${SYM[ourSuit]}, 10+ hp → X (partnern bjuder sin längsta av dem).` }
+      return { call: 'X', rule: 'negativ dubbling', explanation: tx({ sv: `Upplysning: ${SYM[unbid[1]]}+${SYM[unbid[0]]} lika långa (minst 4-4), högst 1 kort i partnerns ${SYM[ourSuit]}, 10+ hp → X (partnern bjuder sin längsta av dem).`, en: `Takeout: ${SYM[unbid[1]]}+${SYM[unbid[0]]} of equal length (at least 4-4), at most 1 card in partner's ${SYM[ourSuit]}, 10+ HCP → X (partner bids the longer of them).` }) }
     }
   }
   if (!passedBefore && ourLevel === 2 && theirSuit && p >= 12 && support <= 1) {
@@ -112,12 +113,12 @@ export function answerPreemptInterference(
     if (best) {
       const level = RANK.indexOf(best) > RANK.indexOf(theirSuit) ? theirLevel : theirLevel + 1
       if (level <= 3) {
-        return { call: `${level}${BID[best]}`, rule: 'ny färg (krav)', explanation: `Egen 5+ ${SYM[best]}, 12+ hp och högst 1 kort i partnerns ${SYM[ourSuit]} → ${level}${SYM[best]} (naturlig, krav 1 rond).` }
+        return { call: `${level}${BID[best]}`, rule: 'ny färg (krav)', explanation: tx({ sv: `Egen 5+ ${SYM[best]}, 12+ hp och högst 1 kort i partnerns ${SYM[ourSuit]} → ${level}${SYM[best]} (naturlig, krav 1 rond).`, en: `Own 5+ ${SYM[best]}, 12+ HCP and at most 1 card in partner's ${SYM[ourSuit]} → ${level}${SYM[best]} (natural, forcing one round).` }) }
       }
     }
   }
   if (ogustLegal && p >= 15) {
-    return { call: '2NT', rule: 'Ogust', explanation: `Utgångsintresse (15+) utan fit → 2NT (Ogust, systems on över deras inkliv; värderar öppnarens färg).` }
+    return { call: '2NT', rule: 'Ogust', explanation: tx({ sv: `Utgångsintresse (15+) utan fit → 2NT (Ogust, systems on över deras inkliv; värderar öppnarens färg).`, en: `Game interest (15+) without a fit → 2NT (Ogust, systems on over their overcall; evaluates opener's suit).` }) }
   }
   // Exakt TVÅ kort i vår färg med dubblingshanden (ägarbeslut 2026-09-25: "med två
   // ruter på hand bjuder vi tre ruter"): tävlande höjning 3x, ej krav — dubblingen
@@ -125,9 +126,9 @@ export function answerPreemptInterference(
   if (!passedBefore && ourLevel === 2 && theirLevel === 2 && theirSuit && support === 2 && p >= 10) {
     const unbid = RANK.filter((s) => s !== ourSuit && s !== theirSuit)
     if (unbid.length === 2 && len[unbid[0]] === len[unbid[1]] && len[unbid[0]] >= 4) {
-      return { call: `3${BID[ourSuit]}`, rule: 'konkurrenshöjning', explanation: `Två kort i partnerns ${SYM[ourSuit]}, 10+ hp och dubblingsform (${SYM[unbid[1]]}+${SYM[unbid[0]]} lika långa) → 3${SYM[ourSuit]} (tävlande, ej krav; dubblingen hade förnekat stöd helt).` }
+      return { call: `3${BID[ourSuit]}`, rule: 'konkurrenshöjning', explanation: tx({ sv: `Två kort i partnerns ${SYM[ourSuit]}, 10+ hp och dubblingsform (${SYM[unbid[1]]}+${SYM[unbid[0]]} lika långa) → 3${SYM[ourSuit]} (tävlande, ej krav; dubblingen hade förnekat stöd helt).`, en: `Two cards in partner's ${SYM[ourSuit]}, 10+ HCP and double shape (${SYM[unbid[1]]}+${SYM[unbid[0]]} of equal length) → 3${SYM[ourSuit]} (competitive, non-forcing; the double would have denied support entirely).` }) }
     }
   }
 
-  return { call: 'P', rule: 'pass', explanation: 'ingen värden-XX eller fit → pass.' }
+  return { call: 'P', rule: 'pass', explanation: tx({ sv: 'ingen värden-XX eller fit → pass.', en: 'no values for XX and no fit → Pass.' }) }
 }

@@ -41,11 +41,17 @@ import { side } from './play'
 import { openerRebidAfterJordan2NT } from './rebids'
 import { jordanRaiseAfterSignoff } from './responder-rebids'
 import type { Major, ResponseResult } from './responses'
+import { tx } from '../../i18n/tx'
 
 const RANK_ORDER: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades']
 const LETTER: Record<Suit, string> = { clubs: 'C', diamonds: 'D', hearts: 'H', spades: 'S' }
 const SUIT_SYM: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
 const rankIdx = (s: Suit) => RANK_ORDER.indexOf(s)
+
+/** `pointsWithFloor(...).text` på engelska (evaluation.ts bygger bara den svenska texten). */
+function floorTextEn(sp: { hp: number; points: number; lifted: boolean }): string {
+  return sp.lifted ? `${sp.hp} HCP (${sp.points} with distribution)` : `${sp.hp} HCP`
+}
 
 /** Tolkar ett inkliv ("1S"/"2H"/"X"/"2NT") → nivå + ev. färg. */
 function parseBid(call: string): { level: number; suit: Suit | null } {
@@ -429,11 +435,11 @@ export function contestedResponse(hand: Hand, openerSuit: Suit, theirCall: strin
   // 1♥–(1NT)–P på ♥9752 + 7 hp). 10+ hp → X = straff (vi äger balansen mot
   // deras 15–18); 3+ stöd och 6–9 → 2M (konkurrenshöjning); annars pass.
   if (theirCall === '1NT') {
-    if (p >= 10) return { call: 'X', rule: 'straffdubbling', explanation: `10+ hp mot deras 1NT-inkliv → X (straff – vi har balansen).` }
+    if (p >= 10) return { call: 'X', rule: 'straffdubbling', explanation: tx({ sv: `10+ hp mot deras 1NT-inkliv → X (straff – vi har balansen).`, en: `10+ HCP against their 1NT overcall → X (penalty – we have the balance of strength).` }) }
     if (len[openerSuit] >= minStod && p >= 6) {
-      return { call: `2${LETTER[openerSuit]}` as Bid, rule: 'konkurrenshöjning', explanation: `${minStod}+ stöd (6–9) → 2${SUIT_SYM[openerSuit]} (konkurrenshöjning över deras 1NT).` }
+      return { call: `2${LETTER[openerSuit]}` as Bid, rule: 'konkurrenshöjning', explanation: tx({ sv: `${minStod}+ stöd (6–9) → 2${SUIT_SYM[openerSuit]} (konkurrenshöjning över deras 1NT).`, en: `${minStod}+ support (6–9) → 2${SUIT_SYM[openerSuit]} (competitive raise over their 1NT).` }) }
     }
-    return { call: 'P', rule: 'pass', explanation: `Inget lämpligt mot deras 1NT-inkliv → pass.` }
+    return { call: 'P', rule: 'pass', explanation: tx({ sv: `Inget lämpligt mot deras 1NT-inkliv → pass.`, en: `Nothing suitable against their 1NT overcall → Pass.` }) }
   }
 
   // Mot ett TVÅFÄRGSINKLIV (Michaels-cue i vår färg / ovanlig 2NT; K3 c): höjningen
@@ -452,7 +458,7 @@ export function contestedResponse(hand: Hand, openerSuit: Suit, theirCall: strin
     const topp = topHonorCount(hand, otherM)
     const sjalvbarande = (len[otherM] >= 6 && topp === 3) || (len[otherM] >= 7 && topp >= 2)
     if (theirCall === '2NT' && sjalvbarande && p >= 12) {
-      return { call: `4${LETTER[otherM]}` as Bid, rule: 'utgång på självbärande färg', explanation: `Självbärande ${len[otherM]}-korts ${SUIT_SYM[otherM]} och öppningsstyrka mot deras tvåfärgsinkliv → 4${SUIT_SYM[otherM]} (till spel).` }
+      return { call: `4${LETTER[otherM]}` as Bid, rule: 'utgång på självbärande färg', explanation: tx({ sv: `Självbärande ${len[otherM]}-korts ${SUIT_SYM[otherM]} och öppningsstyrka mot deras tvåfärgsinkliv → 4${SUIT_SYM[otherM]} (till spel).`, en: `Self-sufficient ${len[otherM]}-card ${SUIT_SYM[otherM]} and opening strength against their two-suited overcall → 4${SUIT_SYM[otherM]} (to play).` }) }
     }
     const support = len[openerSuit]
     const sp = pointsWithFloor(hand, openerSuit, 'support')
@@ -476,20 +482,26 @@ export function contestedResponse(hand: Hand, openerSuit: Suit, theirCall: strin
         : effPoints > workingHp
           ? `${workingHp} arbetande hp (${effPoints} med fördelning, efter avdrag för honnör i deras färg)`
           : `${workingHp} arbetande hp (efter avdrag för honnör i deras färg)`
+    const effTextEn =
+      deadHcp === 0
+        ? floorTextEn(sp)
+        : effPoints > workingHp
+          ? `${workingHp} working HCP (${effPoints} with distribution, after deducting honors in their suit)`
+          : `${workingHp} working HCP (after deducting honors in their suit)`
     if (support >= 4 && effPoints >= 10) {
-      return { call: `4${LETTER[openerSuit]}` as Bid, rule: 'höjning till utgång', explanation: `4+ stöd och ${effText} mot deras tvåfärgsinkliv → 4${SUIT_SYM[openerSuit]} direkt.` }
+      return { call: `4${LETTER[openerSuit]}` as Bid, rule: 'höjning till utgång', explanation: tx({ sv: `4+ stöd och ${effText} mot deras tvåfärgsinkliv → 4${SUIT_SYM[openerSuit]} direkt.`, en: `4+ support and ${effTextEn} against their two-suited overcall → 4${SUIT_SYM[openerSuit]} directly.` }) }
     }
     // Felrapport #99 (ägarbeslut 2026-10-06, 'enkla vägen'): 3-korts stöd med
     // UTGÅNGSVÄRDEN (13+ stödpoäng) → 4M direkt — öppnaren har 5+. Förr nådde
     // ♠732 ♥KJ3 ♦AQJT ♣A84 (15 hp) bara 3♠ (tävlande, ej krav) efter 1♠–(2NT).
     // Unusual vs unusual (cue som limithöjning+) spelas fortfarande inte.
     if (support === 3 && effPoints >= 13) {
-      return { call: `4${LETTER[openerSuit]}` as Bid, rule: 'höjning till utgång', explanation: `3-korts stöd och ${effText} (utgångsvärden) mot deras tvåfärgsinkliv → 4${SUIT_SYM[openerSuit]} direkt.` }
+      return { call: `4${LETTER[openerSuit]}` as Bid, rule: 'höjning till utgång', explanation: tx({ sv: `3-korts stöd och ${effText} (utgångsvärden) mot deras tvåfärgsinkliv → 4${SUIT_SYM[openerSuit]} direkt.`, en: `3-card support and ${effTextEn} (game values) against their two-suited overcall → 4${SUIT_SYM[openerSuit]} directly.` }) }
     }
     if (support >= 4 || (support === 3 && effPoints >= 10)) {
-      return { call: `3${LETTER[openerSuit]}` as Bid, rule: 'konkurrenshöjning', explanation: `${support >= 4 ? '4+ stöd (9 trumf)' : `3-korts stöd med ${effText}`} mot deras tvåfärgsinkliv → 3${SUIT_SYM[openerSuit]} (tävlande höjning, ej krav).` }
+      return { call: `3${LETTER[openerSuit]}` as Bid, rule: 'konkurrenshöjning', explanation: tx({ sv: `${support >= 4 ? '4+ stöd (9 trumf)' : `3-korts stöd med ${effText}`} mot deras tvåfärgsinkliv → 3${SUIT_SYM[openerSuit]} (tävlande höjning, ej krav).`, en: `${support >= 4 ? '4+ support (9 trumps)' : `3-card support with ${effTextEn}`} against their two-suited overcall → 3${SUIT_SYM[openerSuit]} (competitive raise, non-forcing).` }) }
     }
-    return { call: 'P', rule: 'pass', explanation: `Inget lämpligt mot deras tvåfärgsinkliv → pass.` }
+    return { call: 'P', rule: 'pass', explanation: tx({ sv: `Inget lämpligt mot deras tvåfärgsinkliv → pass.`, en: `Nothing suitable against their two-suited overcall → Pass.` }) }
   }
 
   // Mot ett färginkliv:
@@ -527,7 +539,7 @@ export function contestedResponse(hand: Hand, openerSuit: Suit, theirCall: strin
           return {
             call: `${L}${LETTER[m]}` as Bid,
             rule: 'fritt bud',
-            explanation: `${lovar} ${SUIT_SYM[m]} → ${L}${SUIT_SYM[m]} (fritt bud i konkurrens, ${L === 1 ? '6' : L === 2 ? '10' : '12'}+ hp, rondkrav${lovar === '4+' ? '; dubblingen hade lovat båda högfärgerna' : ''}).`,
+            explanation: tx({ sv: `${lovar} ${SUIT_SYM[m]} → ${L}${SUIT_SYM[m]} (fritt bud i konkurrens, ${L === 1 ? '6' : L === 2 ? '10' : '12'}+ hp, rondkrav${lovar === '4+' ? '; dubblingen hade lovat båda högfärgerna' : ''}).`, en: `${lovar} ${SUIT_SYM[m]} → ${L}${SUIT_SYM[m]} (free bid in competition, ${L === 1 ? '6' : L === 2 ? '10' : '12'}+ HCP, forcing one round${lovar === '4+' ? '; the double would have promised both majors' : ''}).` }),
           }
         }
       }
@@ -537,12 +549,12 @@ export function contestedResponse(hand: Hand, openerSuit: Suit, theirCall: strin
     // en inbjudande+ höjning från den rena konkurrenshöjningen.
     if (len[openerSuit] >= minStod && p >= 10) {
       const L = ovLevel + 1 // billigaste cue av deras färg ligger en nivå över inklivet
-      return { call: `${L}${LETTER[ovSuit]}` as Bid, rule: 'cue (limithöjning+)', explanation: `10+ hp, ${minStod}+ stöd → cue ${SUIT_SYM[ovSuit]} (limithöjning+, krav).` }
+      return { call: `${L}${LETTER[ovSuit]}` as Bid, rule: 'cue (limithöjning+)', explanation: tx({ sv: `10+ hp, ${minStod}+ stöd → cue ${SUIT_SYM[ovSuit]} (limithöjning+, krav).`, en: `10+ HCP, ${minStod}+ support → cuebid ${SUIT_SYM[ovSuit]} (limit raise or better, forcing).` }) }
     }
     // Konkurrenshöjning: 3+ stöd i öppnarens färg, 6–9 (spärr/konkurrens, ej inbjudan).
     if (len[openerSuit] >= minStod && p >= 6) {
       const L = cheapestLevelAbove(openerSuit, ovLevel, ovSuit)
-      return { call: `${L}${LETTER[openerSuit]}` as Bid, rule: 'konkurrenshöjning', explanation: `${minStod}+ stöd (6–9) → ${L}${SUIT_SYM[openerSuit]} (konkurrens).` }
+      return { call: `${L}${LETTER[openerSuit]}` as Bid, rule: 'konkurrenshöjning', explanation: tx({ sv: `${minStod}+ stöd (6–9) → ${L}${SUIT_SYM[openerSuit]} (konkurrens).`, en: `${minStod}+ support (6–9) → ${L}${SUIT_SYM[openerSuit]} (competitive).` }) }
     }
     // NT med stopp i deras färg – bara mot inkliv på 1–2-läget. Mot ett
     // hoppinkliv på 3-läget vore 2NT OLAGLIGT (under deras bud) och 3NT
@@ -556,12 +568,12 @@ export function contestedResponse(hand: Hand, openerSuit: Suit, theirCall: strin
     const sangduglig = isBalanced(hand) || shape(hand).join('') === '5422'
     if (ovLevel <= 2 && sangduglig && hasStopper(hand, ovSuit)) {
       const nt = (L: number, text: string): ResponseResult => ({ call: `${L}NT` as Bid, rule: 'NT med stopp', explanation: text })
-      if (p >= 13) return nt(3, `Jämn hand med stopp i deras ${SUIT_SYM[ovSuit]} och 13+ hp → 3NT (till spel).`)
+      if (p >= 13) return nt(3, tx({ sv: `Jämn hand med stopp i deras ${SUIT_SYM[ovSuit]} och 13+ hp → 3NT (till spel).`, en: `Balanced hand with a stopper in their ${SUIT_SYM[ovSuit]} and 13+ HCP → 3NT (to play).` }))
       if (ovLevel === 1) {
-        if (p >= 11) return nt(2, `Jämn hand med stopp i deras ${SUIT_SYM[ovSuit]}, 11–12 hp → 2NT (inbjudan).`)
-        if (p >= 8) return nt(1, `Jämn hand med stopp i deras ${SUIT_SYM[ovSuit]}, 8–10 hp → 1NT.`)
+        if (p >= 11) return nt(2, tx({ sv: `Jämn hand med stopp i deras ${SUIT_SYM[ovSuit]}, 11–12 hp → 2NT (inbjudan).`, en: `Balanced hand with a stopper in their ${SUIT_SYM[ovSuit]}, 11–12 HCP → 2NT (invitational).` }))
+        if (p >= 8) return nt(1, tx({ sv: `Jämn hand med stopp i deras ${SUIT_SYM[ovSuit]}, 8–10 hp → 1NT.`, en: `Balanced hand with a stopper in their ${SUIT_SYM[ovSuit]}, 8–10 HCP → 1NT.` }))
       } else if (p >= 10) {
-        return nt(2, `Jämn hand med stopp i deras ${SUIT_SYM[ovSuit]}, 10–12 hp → 2NT (inbjudan).`)
+        return nt(2, tx({ sv: `Jämn hand med stopp i deras ${SUIT_SYM[ovSuit]}, 10–12 hp → 2NT (inbjudan).`, en: `Balanced hand with a stopper in their ${SUIT_SYM[ovSuit]}, 10–12 HCP → 2NT (invitational).` }))
       }
     }
     // Fritt bud i en 5+ LÅGFÄRG på 2-läget (§5.5, felrapport #55): 10+ hp,
@@ -575,7 +587,7 @@ export function contestedResponse(hand: Hand, openerSuit: Suit, theirCall: strin
       return {
         call: `${L}${LETTER[m]}` as Bid,
         rule: 'fritt bud',
-        explanation: `5+ ${SUIT_SYM[m]} → ${L}${SUIT_SYM[m]} (fritt bud i konkurrens, ${L === 2 ? '10' : '12'}+ hp, rondkrav).`,
+        explanation: tx({ sv: `5+ ${SUIT_SYM[m]} → ${L}${SUIT_SYM[m]} (fritt bud i konkurrens, ${L === 2 ? '10' : '12'}+ hp, rondkrav).`, en: `5+ ${SUIT_SYM[m]} → ${L}${SUIT_SYM[m]} (free bid in competition, ${L === 2 ? '10' : '12'}+ HCP, forcing one round).` }),
       }
     }
     // Efter vår LÅGFÄRGSöppning utan naturligt bud (ägarbeslut 2026-10-11: "i
@@ -588,13 +600,13 @@ export function contestedResponse(hand: Hand, openerSuit: Suit, theirCall: strin
     if (!isMajorOpening && ovSuit !== openerSuit) {
       if (p >= 12) {
         const L = ovLevel + 1
-        return { call: `${L}${LETTER[ovSuit]}` as Bid, rule: 'cue (utgångskrav)', explanation: `12+ hp utan naturligt bud → cue ${SUIT_SYM[ovSuit]} (utgångskrav; lovar inte stöd — partnern visar stopp i deras färg eller sin handtyp).` }
+        return { call: `${L}${LETTER[ovSuit]}` as Bid, rule: 'cue (utgångskrav)', explanation: tx({ sv: `12+ hp utan naturligt bud → cue ${SUIT_SYM[ovSuit]} (utgångskrav; lovar inte stöd — partnern visar stopp i deras färg eller sin handtyp).`, en: `12+ HCP with no natural bid → cuebid ${SUIT_SYM[ovSuit]} (game forcing; does not promise support — partner shows a stopper in their suit or describes the hand).` }) }
       }
       if (ovLevel === 1 && p >= 10 && len[openerSuit] >= 3) {
-        return { call: '1NT', rule: 'NT utan stopp', explanation: `10–11 hp och tre kort i partnerns ${SUIT_SYM[openerSuit]}, utan stopp i deras ${SUIT_SYM[ovSuit]} och utan annat bud → 1NT (visar poängen; stödet räcker inte till en höjning).` }
+        return { call: '1NT', rule: 'NT utan stopp', explanation: tx({ sv: `10–11 hp och tre kort i partnerns ${SUIT_SYM[openerSuit]}, utan stopp i deras ${SUIT_SYM[ovSuit]} och utan annat bud → 1NT (visar poängen; stödet räcker inte till en höjning).`, en: `10–11 HCP and three cards in partner's ${SUIT_SYM[openerSuit]}, no stopper in their ${SUIT_SYM[ovSuit]} and no other bid → 1NT (shows the values; the support is not enough for a raise).` }) }
       }
     }
-    return { call: 'P', rule: 'pass', explanation: `Inget lämpligt i konkurrens → pass.` }
+    return { call: 'P', rule: 'pass', explanation: tx({ sv: `Inget lämpligt i konkurrens → pass.`, en: `Nothing suitable in competition → Pass.` }) }
   }
 
   // Mot upplysningsdubbling (X) — ägarstruktur 2026-11-16:
@@ -609,36 +621,36 @@ export function contestedResponse(hand: Hand, openerSuit: Suit, theirCall: strin
     if (isMajorOpening) {
       // Jordan 2NT (§7.8 d): 4+ stöd och limitvärden → 2NT, INTE Jacoby.
       if (len[openerSuit] >= 4 && p >= 10) {
-        return { call: '2NT', rule: 'Jordan 2NT', explanation: `10+ hp, 4+ trumf → 2NT (Jordan, limithöjning+ med fit).` }
+        return { call: '2NT', rule: 'Jordan 2NT', explanation: tx({ sv: `10+ hp, 4+ trumf → 2NT (Jordan, limithöjning+ med fit).`, en: `10+ HCP, 4+ trumps → 2NT (Jordan, limit raise or better with a fit).` }) }
       }
       if (len[openerSuit] === 3 && p >= 8) {
-        return { call: 'XX', rule: 'redubbling (tre stöd)', explanation: `Exakt tre ${os} och 8+ hp → XX (visar stödet och styrkan; partnern bjuder 2${os} svag, 3${os} med 14–15, 4${os} med 16+).` }
+        return { call: 'XX', rule: 'redubbling (tre stöd)', explanation: tx({ sv: `Exakt tre ${os} och 8+ hp → XX (visar stödet och styrkan; partnern bjuder 2${os} svag, 3${os} med 14–15, 4${os} med 16+).`, en: `Exactly three ${os} and 8+ HCP → XX (shows the support and the strength; partner bids 2${os} when weak, 3${os} with 14–15, 4${os} with 16+).` }) }
       }
-      if (len[openerSuit] >= minStod) return { call: `2${LETTER[openerSuit]}` as Bid, rule: 'konkurrenshöjning', explanation: `${minStod}+ stöd → 2${os} (konkurrenshöjning).` }
+      if (len[openerSuit] >= minStod) return { call: `2${LETTER[openerSuit]}` as Bid, rule: 'konkurrenshöjning', explanation: tx({ sv: `${minStod}+ stöd → 2${os} (konkurrenshöjning).`, en: `${minStod}+ support → 2${os} (competitive raise).` }) }
       // Utan stöd: naturligt, som om dubblingen inte fanns.
       if (openerSuit === 'hearts' && len.spades >= 4 && p >= 6) {
-        return { call: '1S', rule: 'ny färg över X', explanation: `Inget ${os}-stöd; ${len.spades} ♠ och 6+ hp → 1♠ (naturligt, som utan dubblingen — rondkrav).` }
+        return { call: '1S', rule: 'ny färg över X', explanation: tx({ sv: `Inget ${os}-stöd; ${len.spades} ♠ och 6+ hp → 1♠ (naturligt, som utan dubblingen — rondkrav).`, en: `No ${os} support; ${len.spades} ♠ and 6+ HCP → 1♠ (natural, as without the double — forcing one round).` }) }
       }
       if (p >= 10) {
         const lägre = RANK_ORDER.filter((x) => rankIdx(x) < rankIdx(openerSuit) && len[x] >= 4).sort((x, y) => len[y] - len[x] || rankIdx(x) - rankIdx(y))
         const egen = lägre.find((x) => len[x] >= 5) ?? lägre.find((x) => x === 'clubs' || x === 'diamonds')
-        if (egen) return { call: `2${LETTER[egen]}` as Bid, rule: 'ny färg över X', explanation: `Inget ${os}-stöd; 10+ hp och ${len[egen]} ${SUIT_SYM[egen]} → 2${SUIT_SYM[egen]} (naturligt, rondkrav).` }
+        if (egen) return { call: `2${LETTER[egen]}` as Bid, rule: 'ny färg över X', explanation: tx({ sv: `Inget ${os}-stöd; 10+ hp och ${len[egen]} ${SUIT_SYM[egen]} → 2${SUIT_SYM[egen]} (naturligt, rondkrav).`, en: `No ${os} support; 10+ HCP and ${len[egen]} ${SUIT_SYM[egen]} → 2${SUIT_SYM[egen]} (natural, forcing one round).` }) }
       }
-      if (p >= 8) return { call: '1NT', rule: '1NT över X', explanation: `Inget ${os}-stöd och ingen färg att visa; 8+ hp → 1NT (naturligt).` }
-      return { call: 'P', rule: 'pass', explanation: `Inget lämpligt → pass.` }
+      if (p >= 8) return { call: '1NT', rule: '1NT över X', explanation: tx({ sv: `Inget ${os}-stöd och ingen färg att visa; 8+ hp → 1NT (naturligt).`, en: `No ${os} support and no suit to show; 8+ HCP → 1NT (natural).` }) }
+      return { call: 'P', rule: 'pass', explanation: tx({ sv: `Inget lämpligt → pass.`, en: `Nothing suitable → Pass.` }) }
     }
     // Lågfärgsöppningen: högfärgen först.
     const hf = (['hearts', 'spades'] as Suit[]).filter((x) => len[x] >= 4)
     if (hf.length && p >= 6) {
       const M = hf.length === 2 ? (len.spades > len.hearts || (len.spades === len.hearts && len.spades >= 5) ? 'spades' : 'hearts') : hf[0]
-      return { call: `1${LETTER[M]}` as Bid, rule: 'ny färg över X', explanation: `${len[M]} ${SUIT_SYM[M]} och 6+ hp → 1${SUIT_SYM[M]} (naturligt, som utan dubblingen — rondkrav).` }
+      return { call: `1${LETTER[M]}` as Bid, rule: 'ny färg över X', explanation: tx({ sv: `${len[M]} ${SUIT_SYM[M]} och 6+ hp → 1${SUIT_SYM[M]} (naturligt, som utan dubblingen — rondkrav).`, en: `${len[M]} ${SUIT_SYM[M]} and 6+ HCP → 1${SUIT_SYM[M]} (natural, as without the double — forcing one round).` }) }
     }
-    if (p >= 8) return { call: 'XX', rule: 'redubbling', explanation: `8+ hp utan fyrkorts högfärg → XX (visar styrkan; vi passar inte ut deras flykt).` }
-    if (len[openerSuit] >= minStod) return { call: `2${LETTER[openerSuit]}` as Bid, rule: 'konkurrenshöjning', explanation: `${minStod}+ stöd → 2${os} (konkurrenshöjning).` }
-    return { call: 'P', rule: 'pass', explanation: `Inget lämpligt → pass.` }
+    if (p >= 8) return { call: 'XX', rule: 'redubbling', explanation: tx({ sv: `8+ hp utan fyrkorts högfärg → XX (visar styrkan; vi passar inte ut deras flykt).`, en: `8+ HCP without a four-card major → XX (shows the strength; we will not let their escape go unpunished).` }) }
+    if (len[openerSuit] >= minStod) return { call: `2${LETTER[openerSuit]}` as Bid, rule: 'konkurrenshöjning', explanation: tx({ sv: `${minStod}+ stöd → 2${os} (konkurrenshöjning).`, en: `${minStod}+ support → 2${os} (competitive raise).` }) }
+    return { call: 'P', rule: 'pass', explanation: tx({ sv: `Inget lämpligt → pass.`, en: `Nothing suitable → Pass.` }) }
   }
 
-  return { call: 'P', rule: 'pass', explanation: `Inget lämpligt → pass.` }
+  return { call: 'P', rule: 'pass', explanation: tx({ sv: `Inget lämpligt → pass.`, en: `Nothing suitable → Pass.` }) }
 }
 
 // ============================================================================
@@ -725,25 +737,25 @@ export function answerNegativeDoubleOverTheirBid(hand: Hand, f: AuctionFacts): K
     const bid = cheapestBidIn(history, seat, LETTER[m])
     if (bid && legal.includes(bid) && lowEnough(bid)) return {
       call: bid, rule: 'svar på negativ dubbling',
-      explanation: `Partnerns negativa dubbling ber om svar även efter deras ${prettyBid(n.theirLast)}: 4+ ${SUIT_SYM[m]} → ${prettyBid(bid)} (kan vara minimum).`,
+      explanation: tx({ sv: `Partnerns negativa dubbling ber om svar även efter deras ${prettyBid(n.theirLast)}: 4+ ${SUIT_SYM[m]} → ${prettyBid(bid)} (kan vara minimum).`, en: `Partner's negative double asks for an answer even after their ${prettyBid(n.theirLast)}: 4+ ${SUIT_SYM[m]} → ${prettyBid(bid)} (may be minimum).` }),
     }
   }
   if (len[n.ourOpen] >= 5) {
     const bid = cheapestBidIn(history, seat, LETTER[n.ourOpen])
     if (bid && legal.includes(bid) && lowEnough(bid)) return {
       call: bid, rule: 'svar på negativ dubbling',
-      explanation: `Partnerns negativa dubbling ber om svar även efter deras ${prettyBid(n.theirLast)}: ingen fjärde högfärg men 5+ ${SUIT_SYM[n.ourOpen]} → ${prettyBid(bid)} (kan vara minimum).`,
+      explanation: tx({ sv: `Partnerns negativa dubbling ber om svar även efter deras ${prettyBid(n.theirLast)}: ingen fjärde högfärg men 5+ ${SUIT_SYM[n.ourOpen]} → ${prettyBid(bid)} (kan vara minimum).`, en: `Partner's negative double asks for an answer even after their ${prettyBid(n.theirLast)}: no unbid major but 5+ ${SUIT_SYM[n.ourOpen]} → ${prettyBid(bid)} (may be minimum).` }),
     }
     // SEX kort i öppningsfärgen bjuds om även på 4-läget (felrapport #120:
     // 1♦–(1♥)–X–(3♥)–? med ♦AJT876 → 4♦, inte X) — under utgång, dvs. lågfärg.
     if (len[n.ourOpen] >= 6 && bid && legal.includes(bid) && parseContractBid(bid)!.level === 4 && (n.ourOpen === 'clubs' || n.ourOpen === 'diamonds')) return {
       call: bid, rule: 'svar på negativ dubbling',
-      explanation: `Partnerns negativa dubbling ber om svar även efter deras ${prettyBid(n.theirLast)}: ingen fjärde högfärg men ${len[n.ourOpen]} kort i ${SUIT_SYM[n.ourOpen]} → ${prettyBid(bid)} (lång färg bjuds om även på 4-läget; kan vara minimum).`,
+      explanation: tx({ sv: `Partnerns negativa dubbling ber om svar även efter deras ${prettyBid(n.theirLast)}: ingen fjärde högfärg men ${len[n.ourOpen]} kort i ${SUIT_SYM[n.ourOpen]} → ${prettyBid(bid)} (lång färg bjuds om även på 4-läget; kan vara minimum).`, en: `Partner's negative double asks for an answer even after their ${prettyBid(n.theirLast)}: no unbid major but ${len[n.ourOpen]} cards in ${SUIT_SYM[n.ourOpen]} → ${prettyBid(bid)} (a long suit is rebid even at the 4-level; may be minimum).` }),
     }
   }
   if (legal.includes('X' as Bid)) return {
     call: 'X', rule: 'öppnarens dubbling (visa din hand)',
-    explanation: `Partnerns negativa dubbling ber om svar; jag har ingen färg att visa på den här nivån (ingen objuden 4-korts högfärg och ingen lång öppningsfärg som ryms) → X (visa din hand).`,
+    explanation: tx({ sv: `Partnerns negativa dubbling ber om svar; jag har ingen färg att visa på den här nivån (ingen objuden 4-korts högfärg och ingen lång öppningsfärg som ryms) → X (visa din hand).`, en: `Partner's negative double asks for an answer; I have no suit to show at this level (no unbid 4-card major and no long opening suit that fits) → X (show your hand).` }),
   }
   return null
 }
@@ -799,16 +811,16 @@ export function showHandAfterOpenersDouble(hand: Hand, f: AuctionFacts): Kunskap
     // ♠AT963 ♥Q6432 ♦K87 ♣— = 14 → 4♥, inte 3♥); högfärgsutgång från 13.
     const sp = pointsWithFloor(hand, n.ourOpen, 'support').points
     if (isMajorSuit(n.ourOpen) && sp >= 13 && legal.includes(`4${LETTER[n.ourOpen]}` as Bid)) return {
-      call: `4${LETTER[n.ourOpen]}`, rule, explanation: `Öppnaren bad mig visa handen: 4+ stöd i ${SUIT_SYM[n.ourOpen]} och utgångsvärden (${sp} stödpoäng) → 4${SUIT_SYM[n.ourOpen]}.`,
+      call: `4${LETTER[n.ourOpen]}`, rule, explanation: tx({ sv: `Öppnaren bad mig visa handen: 4+ stöd i ${SUIT_SYM[n.ourOpen]} och utgångsvärden (${sp} stödpoäng) → 4${SUIT_SYM[n.ourOpen]}.`, en: `Opener asked me to show my hand: 4+ support in ${SUIT_SYM[n.ourOpen]} and game values (${sp} support points) → 4${SUIT_SYM[n.ourOpen]}.` }),
     }
     const raise = cheapestBidIn(history, seat, LETTER[n.ourOpen])
-    if (ok(raise)) return { call: raise, rule, explanation: `Öppnaren bad mig visa handen: 4+ stöd i ${SUIT_SYM[n.ourOpen]} → ${prettyBid(raise)} (höjning, ej krav — öppnaren kan vara minimum).` }
+    if (ok(raise)) return { call: raise, rule, explanation: tx({ sv: `Öppnaren bad mig visa handen: 4+ stöd i ${SUIT_SYM[n.ourOpen]} → ${prettyBid(raise)} (höjning, ej krav — öppnaren kan vara minimum).`, en: `Opener asked me to show my hand: 4+ support in ${SUIT_SYM[n.ourOpen]} → ${prettyBid(raise)} (raise, non-forcing — opener may be minimum).` }) }
   }
   const suitBid = (min: number): Kunskap | null => {
     for (const s of [...unbid].reverse()) {
       if (len[s] < min) continue
       const bid = cheapestBidIn(history, seat, LETTER[s])
-      if (ok(bid, min >= 5 && isMajorSuit(s) ? 4 : 3)) return { call: bid, rule, explanation: `Öppnaren bad mig visa handen: ${min}+ ${SUIT_SYM[s]} → ${prettyBid(bid)} (naturligt, ej krav).` }
+      if (ok(bid, min >= 5 && isMajorSuit(s) ? 4 : 3)) return { call: bid, rule, explanation: tx({ sv: `Öppnaren bad mig visa handen: ${min}+ ${SUIT_SYM[s]} → ${prettyBid(bid)} (naturligt, ej krav).`, en: `Opener asked me to show my hand: ${min}+ ${SUIT_SYM[s]} → ${prettyBid(bid)} (natural, non-forcing).` }) }
     }
     return null
   }
@@ -817,11 +829,11 @@ export function showHandAfterOpenersDouble(hand: Hand, f: AuctionFacts): Kunskap
   // Sang med stopp i BÅDA deras färger går före en 4-kortsfärg (mer beskrivande).
   if (n.theirSuits.every((s) => hasStopper(hand, s))) {
     const nt = cheapestBidIn(history, seat, 'NT')
-    if (ok(nt)) return { call: nt, rule, explanation: `Öppnaren bad mig visa handen: stopp i båda deras färger → ${prettyBid(nt)} (naturligt, ej krav).` }
+    if (ok(nt)) return { call: nt, rule, explanation: tx({ sv: `Öppnaren bad mig visa handen: stopp i båda deras färger → ${prettyBid(nt)} (naturligt, ej krav).`, en: `Opener asked me to show my hand: stoppers in both their suits → ${prettyBid(nt)} (natural, non-forcing).` }) }
   }
   const four = suitBid(4)
   if (four) return four
-  return { call: 'P', rule, explanation: `Öppnaren bad mig visa handen: ingen färg att visa och inget stopp → pass (straff).` }
+  return { call: 'P', rule, explanation: tx({ sv: `Öppnaren bad mig visa handen: ingen färg att visa och inget stopp → pass (straff).`, en: `Opener asked me to show my hand: no suit to show and no stopper → Pass (penalty).` }) }
 }
 
 /**
@@ -850,11 +862,11 @@ function negativeDoublerSlam(
   const krav = s.answer.strain === s.open.strain && s.answer.strain !== 'C' ? 3 : 4
   if (lengths(hand)[suit] >= krav && legal.includes('4NT')) return {
     call: '4NT', rule: '1430 RKC',
-    explanation: `Fit i partnerns ${SWE_SYM[s.answer.strain]} och minst 31 ihop mot visade ${min} → 4NT (frågar nyckelkort).`,
+    explanation: tx({ sv: `Fit i partnerns ${SWE_SYM[s.answer.strain]} och minst 31 ihop mot visade ${min} → 4NT (frågar nyckelkort).`, en: `Fit in partner's ${SWE_SYM[s.answer.strain]} and at least 31 combined opposite the ${min} shown → 4NT (asks for keycards).` }),
   }
   if (ihop >= 33 && isBalanced(hand) && hasStopper(hand, SUIT_OF_LETTER[s.their.strain]) && legal.includes('6NT')) return {
     call: '6NT', rule: '6NT till spel',
-    explanation: `Jämn hand, stopp i deras ${SWE_SYM[s.their.strain]} och minst 33 ihop mot visade ${min} → 6NT.`,
+    explanation: tx({ sv: `Jämn hand, stopp i deras ${SWE_SYM[s.their.strain]} och minst 33 ihop mot visade ${min} → 6NT.`, en: `Balanced hand, a stopper in their ${SWE_SYM[s.their.strain]} and at least 33 combined opposite the ${min} shown → 6NT.` }),
   }
   return null
 }
@@ -905,11 +917,11 @@ export function negativeDoublerContinues(hand: Hand, f: AuctionFacts, vulnerable
     const nt = legal.includes('3NT' as Bid)
     if (nt && !suitAnswer) return {
       call: '3NT', rule: 'negativ-dubblarens utgång',
-      explanation: `Utgångsvärden (13+) mot partnerns ${prettyBid(answerCall.bid)} (minimum med stopp i deras ${SWE_SYM[theirCb.strain]}) → 3NT.`,
+      explanation: tx({ sv: `Utgångsvärden (13+) mot partnerns ${prettyBid(answerCall.bid)} (minimum med stopp i deras ${SWE_SYM[theirCb.strain]}) → 3NT.`, en: `Game values (13+) opposite partner's ${prettyBid(answerCall.bid)} (minimum with a stopper in their ${SWE_SYM[theirCb.strain]}) → 3NT.` }),
     }
     if (nt && isBalanced(hand) && hasStopper(hand, theirSuit)) return {
       call: '3NT', rule: 'negativ-dubblarens utgång',
-      explanation: `Utgångsvärden (13+), jämn hand med stopp i deras ${SWE_SYM[theirCb.strain]} och ingen fit för partnerns ${prettyBid(answerCall.bid)} → 3NT.`,
+      explanation: tx({ sv: `Utgångsvärden (13+), jämn hand med stopp i deras ${SWE_SYM[theirCb.strain]} och ingen fit för partnerns ${prettyBid(answerCall.bid)} → 3NT.`, en: `Game values (13+), balanced hand with a stopper in their ${SWE_SYM[theirCb.strain]} and no fit for partner's ${prettyBid(answerCall.bid)} → 3NT.` }),
     }
     return null
   }
@@ -919,7 +931,7 @@ export function negativeDoublerContinues(hand: Hand, f: AuctionFacts, vulnerable
   if (!suitAnswer) {
     if (p >= 10 && legal.includes('2NT' as Bid)) return {
       call: '2NT', rule: 'negativ-dubblarens invit-fortsättning',
-      explanation: `10–12 hp mot partnerns ${prettyBid(answerCall.bid)} (minimum med stopp) → 2NT (inbjudan, ej krav).`,
+      explanation: tx({ sv: `10–12 hp mot partnerns ${prettyBid(answerCall.bid)} (minimum med stopp) → 2NT (inbjudan, ej krav).`, en: `10–12 HCP opposite partner's ${prettyBid(answerCall.bid)} (minimum with a stopper) → 2NT (invitational, non-forcing).` }),
     }
   }
 
@@ -935,7 +947,7 @@ export function negativeDoublerContinues(hand: Hand, f: AuctionFacts, vulnerable
       const pref = cheapestBidIn(history, seat, open.strain)
       if (pref && Number(pref[0]) <= 3 && legal.includes(pref)) return {
         call: pref, rule: 'negativ-dubblarens preferens (visar andra högfärgen)',
-        explanation: `Partnerns ${prettyBid(answerCall.bid)} var inte min högfärg (högst två kort) — preferens ${prettyBid(pref)} till öppningsfärgen visar att dubblingen hade ${SWE_SYM[other === 'spades' ? 'S' : 'H']} (fyra kort). Partnern bjuder den med fyra.`,
+        explanation: tx({ sv: `Partnerns ${prettyBid(answerCall.bid)} var inte min högfärg (högst två kort) — preferens ${prettyBid(pref)} till öppningsfärgen visar att dubblingen hade ${SWE_SYM[other === 'spades' ? 'S' : 'H']} (fyra kort). Partnern bjuder den med fyra.`, en: `Partner's ${prettyBid(answerCall.bid)} was not my major (at most two cards) — preference ${prettyBid(pref)} to the opening suit shows that the double had ${SWE_SYM[other === 'spades' ? 'S' : 'H']} (four cards). Partner bids it with four.` }),
       }
     }
   }
@@ -957,7 +969,7 @@ export function negativeDoublerContinues(hand: Hand, f: AuctionFacts, vulnerable
       const better = lo >= 3 && (costs ? lo >= la + 2 : lo >= la)
       if (better && lvl <= gameLvl && legal.includes(pref)) return {
         call: pref, rule: 'negativ-dubblarens preferens',
-        explanation: `Partnerns ${prettyBid(answerCall.bid)} var ett tvingat svar på min dubbling; bättre stöd i öppningsfärgen ${SWE_SYM[open.strain]} (${lo}–${la}) → ${prettyBid(pref)} (preferens, ej krav).`,
+        explanation: tx({ sv: `Partnerns ${prettyBid(answerCall.bid)} var ett tvingat svar på min dubbling; bättre stöd i öppningsfärgen ${SWE_SYM[open.strain]} (${lo}–${la}) → ${prettyBid(pref)} (preferens, ej krav).`, en: `Partner's ${prettyBid(answerCall.bid)} was a forced answer to my double; better support for the opening suit ${SWE_SYM[open.strain]} (${lo}–${la}) → ${prettyBid(pref)} (preference, non-forcing).` }),
       }
     }
   }
@@ -979,7 +991,7 @@ export function negativeDoublerContinues(hand: Hand, f: AuctionFacts, vulnerable
       const bid = `${lvl}${open.strain}` as Bid
       if (legal.includes(bid)) return {
         call: bid, rule: 'negativ-dubblarens invit-fortsättning',
-        explanation: `3-korts stöd för partnerns öppnade ${SWE_SYM[open.strain]} → ${lvl === Number(cheapest[0]) ? 'preferens' : 'invit-preferens'} ${prettyBid(bid)} (ej krav).`,
+        explanation: tx({ sv: `3-korts stöd för partnerns öppnade ${SWE_SYM[open.strain]} → ${lvl === Number(cheapest[0]) ? 'preferens' : 'invit-preferens'} ${prettyBid(bid)} (ej krav).`, en: `3-card support for partner's opening ${SWE_SYM[open.strain]} → ${lvl === Number(cheapest[0]) ? 'preference' : 'invitational preference'} ${prettyBid(bid)} (non-forcing).` }),
       }
     }
   }
@@ -994,7 +1006,7 @@ export function negativeDoublerContinues(hand: Hand, f: AuctionFacts, vulnerable
     const bid = cheapestBidIn(history, seat, st)
     if (bid && Number(bid[0]) <= 3 && legal.includes(bid)) return {
       call: bid, rule: 'negativ-dubblarens invit-fortsättning',
-      explanation: `6+ ${SWE_SYM[st]} — rebjuder färgen billigast (invit, ej krav) i stället för att passa partnerns tvingade svar.`,
+      explanation: tx({ sv: `6+ ${SWE_SYM[st]} — rebjuder färgen billigast (invit, ej krav) i stället för att passa partnerns tvingade svar.`, en: `6+ ${SWE_SYM[st]} — bids the suit as cheaply as possible (invitational, non-forcing) rather than passing partner's forced answer.` }),
     }
   }
 
@@ -1002,7 +1014,7 @@ export function negativeDoublerContinues(hand: Hand, f: AuctionFacts, vulnerable
   if (isBalanced(hand) && hasStopper(hand, theirSuit) && legal.includes('2NT' as Bid)) {
     return {
       call: '2NT', rule: 'negativ-dubblarens invit-fortsättning',
-      explanation: `Jämn med stopp i deras ${SWE_SYM[theirCb.strain]} → 2NT (invit, ej krav).`,
+      explanation: tx({ sv: `Jämn med stopp i deras ${SWE_SYM[theirCb.strain]} → 2NT (invit, ej krav).`, en: `Balanced with a stopper in their ${SWE_SYM[theirCb.strain]} → 2NT (invitational, non-forcing).` }),
     }
   }
   return null
@@ -1027,9 +1039,9 @@ export function openerAnswersNegativeInvit(hand: Hand, f: AuctionFacts): Kunskap
   const legal = legalCalls(f.history, f.seat)
   if (hcp(hand) >= 14 && legal.includes('3NT' as Bid)) return {
     call: '3NT', rule: 'svar på negativ dubbling',
-    explanation: `Maximum (14–15) mot partnerns 2NT-inbjudan → 3NT (till spel).`,
+    explanation: tx({ sv: `Maximum (14–15) mot partnerns 2NT-inbjudan → 3NT (till spel).`, en: `Maximum (14–15) opposite partner's 2NT invitation → 3NT (to play).` }),
   }
-  return { call: 'P', rule: 'pass', explanation: `Minimum (12–13) mot partnerns 2NT-inbjudan → pass, delkontraktet står.` }
+  return { call: 'P', rule: 'pass', explanation: tx({ sv: `Minimum (12–13) mot partnerns 2NT-inbjudan → pass, delkontraktet står.`, en: `Minimum (12–13) opposite partner's 2NT invitation → Pass, the partscore stands.` }) }
 }
 
 // ============================================================================
@@ -1087,12 +1099,12 @@ export function redoublerContinues(hand: Hand, f: AuctionFacts): Kunskap | null 
     const sp = pointsWithFloor(hand, openerSuit, 'support')
     const bid = (L: number) => `${L}${LETTER[openerSuit]}` as Bid
     if (sp.points >= 13) {
-      return lawful(f, { call: bid(4), rule: 'redubblaren: utgång', explanation: `Efter vår XX är partnerns pass inget minimum; ${len[openerSuit]}-korts stöd och ${sp.text} = utgångsvärden → 4${sym}.` })
+      return lawful(f, { call: bid(4), rule: 'redubblaren: utgång', explanation: tx({ sv: `Efter vår XX är partnerns pass inget minimum; ${len[openerSuit]}-korts stöd och ${sp.text} = utgångsvärden → 4${sym}.`, en: `After our XX, partner's pass does not show a minimum; ${len[openerSuit]}-card support and ${floorTextEn(sp)} = game values → 4${sym}.` }) })
     }
-    return lawful(f, { call: bid(3), rule: 'redubblaren: inbjudan', explanation: `Efter vår XX är partnerns pass inget minimum; ${len[openerSuit]}-korts stöd och ${sp.text} → 3${sym} (inbjudan — 4${sym} med 14+).` })
+    return lawful(f, { call: bid(3), rule: 'redubblaren: inbjudan', explanation: tx({ sv: `Efter vår XX är partnerns pass inget minimum; ${len[openerSuit]}-korts stöd och ${sp.text} → 3${sym} (inbjudan — 4${sym} med 14+).`, en: `After our XX, partner's pass does not show a minimum; ${len[openerSuit]}-card support and ${floorTextEn(sp)} → 3${sym} (invitational — 4${sym} with 14+).` }) })
   }
   if (len[theirSuit] >= 4 && suitHcp(hand, theirSuit) >= 5) {
-    return lawful(f, { call: 'X', rule: 'redubblaren: straffdubbling', explanation: `Vi äger given efter XX; ${len[theirSuit]} kort med honnörer i deras ${SUIT_SYM[theirSuit]} → X (straff på ${prettyBid(escape.bid)}).` })
+    return lawful(f, { call: 'X', rule: 'redubblaren: straffdubbling', explanation: tx({ sv: `Vi äger given efter XX; ${len[theirSuit]} kort med honnörer i deras ${SUIT_SYM[theirSuit]} → X (straff på ${prettyBid(escape.bid)}).`, en: `We own the hand after XX; ${len[theirSuit]} cards with honors in their ${SUIT_SYM[theirSuit]} → X (penalty of ${prettyBid(escape.bid)}).` }) })
   }
   return null
 }
@@ -1131,17 +1143,17 @@ export function openerAfterRedoubler(hand: Hand, f: AuctionFacts): Kunskap | nul
   const { openerSuit, partnerCall } = s
   const sym = SUIT_SYM[openerSuit]
   if (partnerCall.bid === 'X') {
-    return { call: 'P', rule: 'pass', explanation: `Partnerns X efter vår XX är straff — vi äger given → pass.` }
+    return { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnerns X efter vår XX är straff — vi äger given → pass.`, en: `Partner's X after our XX is for penalty — we own the hand → Pass.` }) }
   }
   const cb = parseContractBid(partnerCall.bid)
   if (!cb || SUIT_OF_LETTER[cb.strain] !== openerSuit) return null
-  if (cb.level >= 4) return { call: 'P', rule: 'pass', explanation: `Partnerns ${prettyBid(partnerCall.bid)} efter XX är utgång till spel → pass.` }
+  if (cb.level >= 4) return { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnerns ${prettyBid(partnerCall.bid)} efter XX är utgång till spel → pass.`, en: `Partner's ${prettyBid(partnerCall.bid)} after XX is game, to play → Pass.` }) }
   if (cb.level !== 3) return null
   const sp = pointsWithFloor(hand, openerSuit, 'bergen')
   if (sp.points >= 14) {
-    return lawful(f, { call: `4${LETTER[openerSuit]}` as Bid, rule: 'accepterar inbjudan', explanation: `Partnerns 3${sym} efter XX inbjuder (10–12 stödpoäng); med ${sp.text} → 4${sym}.` })
+    return lawful(f, { call: `4${LETTER[openerSuit]}` as Bid, rule: 'accepterar inbjudan', explanation: tx({ sv: `Partnerns 3${sym} efter XX inbjuder (10–12 stödpoäng); med ${sp.text} → 4${sym}.`, en: `Partner's 3${sym} after XX invites (10–12 support points); with ${floorTextEn(sp)} → 4${sym}.` }) })
   }
-  return { call: 'P', rule: 'pass', explanation: `Partnerns 3${sym} efter XX inbjuder (10–12 stödpoäng); utan 14+ → pass.` }
+  return { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnerns 3${sym} efter XX inbjuder (10–12 stödpoäng); utan 14+ → pass.`, en: `Partner's 3${sym} after XX invites (10–12 support points); without 14+ → Pass.` }) }
 }
 
 // ============================================================================
@@ -1187,9 +1199,10 @@ export function negativeDoublerAnswersJump(hand: Hand, f: AuctionFacts): Kunskap
   const legal = legalCalls(history, seat)
   const sym = SWE_SYM[answer.strain]
   const shown = answer.strain === open.strain ? `egen 6-korts ${sym}` : `4-korts stöd i min ${sym}`
+  const shownEn = answer.strain === open.strain ? `own 6-card ${sym}` : `4-card support for my ${sym}`
   const decline: Kunskap = {
     call: 'P', rule: 'negativ-dubblaren avböjer inbjudan',
-    explanation: `Partnerns hopp ${prettyBid(answerCall.bid)} visar 16–18 med ${shown} och inbjuder utgång; utan 8+ → pass.`,
+    explanation: tx({ sv: `Partnerns hopp ${prettyBid(answerCall.bid)} visar 16–18 med ${shown} och inbjuder utgång; utan 8+ → pass.`, en: `Partner's jump to ${prettyBid(answerCall.bid)} shows 16–18 with ${shownEn} and invites game; without 8+ → Pass.` }),
   }
   if (answer.strain === 'H' || answer.strain === 'S') {
     const game = `4${answer.strain}` as Bid
@@ -1200,23 +1213,23 @@ export function negativeDoublerAnswersJump(hand: Hand, f: AuctionFacts): Kunskap
     const fit = answer.strain === open.strain ? support >= 2 : support >= 4
     if (!fit) return {
       call: 'P', rule: 'negativ-dubblaren avböjer inbjudan',
-      explanation: `Partnerns hopp ${prettyBid(answerCall.bid)} visar 16–18 med ${shown} och inbjuder utgång; utan fit (${support} ${sym}) → pass.`,
+      explanation: tx({ sv: `Partnerns hopp ${prettyBid(answerCall.bid)} visar 16–18 med ${shown} och inbjuder utgång; utan fit (${support} ${sym}) → pass.`, en: `Partner's jump to ${prettyBid(answerCall.bid)} shows 16–18 with ${shownEn} and invites game; no fit (${support} ${sym}) → Pass.` }),
     }
     if (pts >= 8 && legal.includes(game)) return {
       call: game, rule: 'negativ-dubblaren accepterar inbjudan',
-      explanation: `Partnerns hopp ${prettyBid(answerCall.bid)} visar 16–18 med ${shown} och inbjuder utgång; med 8+ → 4${sym}.`,
+      explanation: tx({ sv: `Partnerns hopp ${prettyBid(answerCall.bid)} visar 16–18 med ${shown} och inbjuder utgång; med 8+ → 4${sym}.`, en: `Partner's jump to ${prettyBid(answerCall.bid)} shows 16–18 with ${shownEn} and invites game; with 8+ → 4${sym}.` }),
     }
     return decline
   }
   const theirSuit = SUIT_OF_LETTER[their.strain]
   if (pts >= 8 && hasStopper(hand, theirSuit) && legal.includes('3NT' as Bid)) return {
     call: '3NT', rule: 'negativ-dubblaren accepterar inbjudan',
-    explanation: `Partnerns hopp ${prettyBid(answerCall.bid)} visar 16–18 med ${shown} och inbjuder; med 8+ och stopp i deras ${SWE_SYM[their.strain]} → 3NT.`,
+    explanation: tx({ sv: `Partnerns hopp ${prettyBid(answerCall.bid)} visar 16–18 med ${shown} och inbjuder; med 8+ och stopp i deras ${SWE_SYM[their.strain]} → 3NT.`, en: `Partner's jump to ${prettyBid(answerCall.bid)} shows 16–18 with ${shownEn} and invites; with 8+ and a stopper in their ${SWE_SYM[their.strain]} → 3NT.` }),
   }
   const game = `5${answer.strain}` as Bid
   if (support >= 4 && pts >= 10 && legal.includes(game)) return {
     call: game, rule: 'negativ-dubblaren accepterar inbjudan',
-    explanation: `Partnerns hopp ${prettyBid(answerCall.bid)} visar 16–18 med ${shown} och inbjuder; med 4+ stöd och 10+ → 5${sym}.`,
+    explanation: tx({ sv: `Partnerns hopp ${prettyBid(answerCall.bid)} visar 16–18 med ${shown} och inbjuder; med 4+ stöd och 10+ → 5${sym}.`, en: `Partner's jump to ${prettyBid(answerCall.bid)} shows 16–18 with ${shownEn} and invites; with 4+ support and 10+ → 5${sym}.` }),
   }
   return decline
 }
@@ -1268,16 +1281,16 @@ export function negativeDoublerAnswersCue(hand: Hand, f: AuctionFacts): Kunskap 
   const majors = (['hearts', 'spades'] as Suit[]).filter((m) => m !== n.theirSuit && len[m] >= 4).sort((a, b) => len[b] - len[a])
   if (majors[0]) {
     const bid = cheapestBidIn(history, seat, LETTER[majors[0]])
-    if (ok(bid)) return { call: bid, rule, explanation: `Partnerns cue bad mig visa högfärgen: ${len[majors[0]]} ${SUIT_SYM[majors[0]]} → ${prettyBid(bid)} (krav uppfyllt, partnern placerar).` }
+    if (ok(bid)) return { call: bid, rule, explanation: tx({ sv: `Partnerns cue bad mig visa högfärgen: ${len[majors[0]]} ${SUIT_SYM[majors[0]]} → ${prettyBid(bid)} (krav uppfyllt, partnern placerar).`, en: `Partner's cuebid asked me to show my major: ${len[majors[0]]} ${SUIT_SYM[majors[0]]} → ${prettyBid(bid)} (forcing obligation met, partner places the contract).` }) }
   }
   const five = RANK_ORDER.filter((s) => s !== n.theirSuit && s !== n.ourOpen && len[s] >= 5).sort((a, b) => len[b] - len[a])[0]
   if (five) {
     const bid = cheapestBidIn(history, seat, LETTER[five])
-    if (ok(bid)) return { call: bid, rule, explanation: `Partnerns cue bad mig visa handen: ingen 4-korts högfärg, egen 5+ ${SUIT_SYM[five]} → ${prettyBid(bid)}.` }
+    if (ok(bid)) return { call: bid, rule, explanation: tx({ sv: `Partnerns cue bad mig visa handen: ingen 4-korts högfärg, egen 5+ ${SUIT_SYM[five]} → ${prettyBid(bid)}.`, en: `Partner's cuebid asked me to describe my hand: no 4-card major, own 5+ ${SUIT_SYM[five]} → ${prettyBid(bid)}.` }) }
   }
-  if (hasStopper(hand, n.theirSuit) && ok('3NT')) return { call: '3NT', rule, explanation: `Partnerns cue bad mig visa handen: ingen 4-korts högfärg men stopp i deras ${SUIT_SYM[n.theirSuit]} → 3NT.` }
+  if (hasStopper(hand, n.theirSuit) && ok('3NT')) return { call: '3NT', rule, explanation: tx({ sv: `Partnerns cue bad mig visa handen: ingen 4-korts högfärg men stopp i deras ${SUIT_SYM[n.theirSuit]} → 3NT.`, en: `Partner's cuebid asked me to describe my hand: no 4-card major but a stopper in their ${SUIT_SYM[n.theirSuit]} → 3NT.` }) }
   const back = cheapestBidIn(history, seat, LETTER[n.ourOpen])
-  if (ok(back)) return { call: back, rule, explanation: `Partnerns cue bad mig visa handen: ingen högfärg att visa, inget stopp → tillbaka till ${SUIT_SYM[n.ourOpen]} (${prettyBid(back)}).` }
+  if (ok(back)) return { call: back, rule, explanation: tx({ sv: `Partnerns cue bad mig visa handen: ingen högfärg att visa, inget stopp → tillbaka till ${SUIT_SYM[n.ourOpen]} (${prettyBid(back)}).`, en: `Partner's cuebid asked me to describe my hand: no major to show, no stopper → back to ${SUIT_SYM[n.ourOpen]} (${prettyBid(back)}).` }) }
   return null
 }
 
@@ -1321,8 +1334,8 @@ export function openerShowsOtherMajorAfterPreference(hand: Hand, f: AuctionFacts
     const bid = cheapestBidIn(history, seat, LETTER[n.other])
     if (bid && Number(bid[0]) <= 4 && legal.includes(bid)) return {
       call: bid, rule: 'svar på negativ dubbling (andra högfärgen)',
-      explanation: `Partnerns preferens till ${SUIT_SYM[n.ourOpen]} visade att dubblingen hade ${SUIT_SYM[n.other]}, inte ${SUIT_SYM[n.answered]} — jag har fyra ${SUIT_SYM[n.other]} → ${prettyBid(bid)}.`,
+      explanation: tx({ sv: `Partnerns preferens till ${SUIT_SYM[n.ourOpen]} visade att dubblingen hade ${SUIT_SYM[n.other]}, inte ${SUIT_SYM[n.answered]} — jag har fyra ${SUIT_SYM[n.other]} → ${prettyBid(bid)}.`, en: `Partner's preference to ${SUIT_SYM[n.ourOpen]} showed that the double had ${SUIT_SYM[n.other]}, not ${SUIT_SYM[n.answered]} — I have four ${SUIT_SYM[n.other]} → ${prettyBid(bid)}.` }),
     }
   }
-  return { call: 'P', rule: 'pass', explanation: `Partnerns preferens till ${SUIT_SYM[n.ourOpen]} visade ${SUIT_SYM[n.other]} (fyra kort), men jag har inte fyra där → pass i öppningsfärgen (preferensen var ej krav).` }
+  return { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnerns preferens till ${SUIT_SYM[n.ourOpen]} visade ${SUIT_SYM[n.other]} (fyra kort), men jag har inte fyra där → pass i öppningsfärgen (preferensen var ej krav).`, en: `Partner's preference to ${SUIT_SYM[n.ourOpen]} showed ${SUIT_SYM[n.other]} (four cards), but I do not have four there → Pass in the opening suit (the preference was non-forcing).` }) }
 }

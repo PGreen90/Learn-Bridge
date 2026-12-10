@@ -23,6 +23,7 @@ import { responderRebidIn2NTAuction } from './responder-rebids'
 import { openerChoosesAfterSystemsOn } from './strong-2nt-systemson'
 import type { ResponseResult } from './responses'
 import { side } from './play'
+import { tx } from '../../i18n/tx'
 
 // ============================================================================
 // Vårt försvar mot deras svaga tvåa/spärr (raden *försvar-svag2*)
@@ -106,13 +107,13 @@ export function defendTheirPreempt(hand: Hand, f: AuctionFacts, vulnerable: bool
   if (opening) {
     const def = conventionalDefense(hand, f.history[f.opening!.index].bid, { vulnerable, balancing: opening.balancing })
     if (!def) return null
-    return asCall(def, opening.balancing && def.call !== 'P' ? ' (balansering)' : '')
+    return asCall(def, opening.balancing && def.call !== 'P' ? tx({ sv: ' (balansering)', en: ' (balancing)' }) : '')
   }
 
   const raised = defendRaisedPreemptSeat(f)
   if (raised) {
     const def = defendPreempt(hand, raised.suit, 3, raised.balancing, true)
-    return asCall(def, raised.balancing && def.call !== 'P' ? ' (balansering – "låna en kung")' : '')
+    return asCall(def, raised.balancing && def.call !== 'P' ? tx({ sv: ' (balansering – "låna en kung")', en: ' (balancing – "borrow a king")' }) : '')
   }
   return null
 }
@@ -173,7 +174,7 @@ function answerWeakTwoCue(hand: Hand, f: AuctionFacts, theirStrain: string): Res
   if (bestBid && best) {
     return {
       seat, bid: bestBid, rule: 'svar på tvåfärgs-cue',
-      explanation: `Partnerns cue lovar en stark tvåfärgshand (krav) – jag ger preferens till min längsta sidofärg ${SWE_SYM[best]} (${prettyBid(bestBid)}), passar aldrig cuet.`,
+      explanation: tx({ sv: `Partnerns cue lovar en stark tvåfärgshand (krav) – jag ger preferens till min längsta sidofärg ${SWE_SYM[best]} (${prettyBid(bestBid)}), passar aldrig cuet.`, en: `Partner's cuebid promises a strong two-suiter (forcing) – I give preference to my longest side suit ${SWE_SYM[best]} (${prettyBid(bestBid)}) and never pass the cuebid.` }),
     }
   }
   return null
@@ -250,19 +251,19 @@ function answerOurWeakTwoCue(hand: Hand, f: AuctionFacts, s: { ourSuit: Suit; th
   const pick = (bid: Bid, rule: string, explanation: string): ResolvedCall | null =>
     legal.includes(bid) ? { seat, bid, rule, explanation } : null
   if (s.ourSuit === 'hearts' || s.ourSuit === 'spades') {
-    return pick(`4${strain}` as Bid, 'svar på cue (svag tvåa): utgång', `Partnerns cue i deras ${deras} är en stark höjning (krav) → 4${sym} (utgång; partnern går vidare mot slam med kontrollbud om hen vill).`)
+    return pick(`4${strain}` as Bid, 'svar på cue (svag tvåa): utgång', tx({ sv: `Partnerns cue i deras ${deras} är en stark höjning (krav) → 4${sym} (utgång; partnern går vidare mot slam med kontrollbud om hen vill).`, en: `Partner's cuebid in their ${deras} is a strong raise (forcing) → 4${sym} (game; partner goes on toward slam with control bids if interested).` }))
   }
   if (max && hasStopperIn(hand, SUIT_OF_LETTER[s.theirStrain]!)) {
-    const r = pick('3NT', 'svar på cue (svag tvåa): 3NT', `Partnerns cue i deras ${deras} är en stark höjning (krav): maximum (9–11 hp) med stopp i deras ${deras} → 3NT.`)
+    const r = pick('3NT', 'svar på cue (svag tvåa): 3NT', tx({ sv: `Partnerns cue i deras ${deras} är en stark höjning (krav): maximum (9–11 hp) med stopp i deras ${deras} → 3NT.`, en: `Partner's cuebid in their ${deras} is a strong raise (forcing): maximum (9–11 HCP) with a stopper in their ${deras} → 3NT.` }))
     if (r) return r
   }
   // Maximum UTAN stopp: 4m, inte 5m (ägarbeslut 2026-09-25: "låt partnern höja").
   const cheapest = cheapestBidIn(history, seat, strain)
   if (!cheapest) return null
   if (max) {
-    return pick(cheapest, 'svar på cue (svag tvåa): minimum', `Partnerns cue i deras ${deras} är en stark höjning (krav): inget stopp i deras ${deras} för sang → ${prettyBid(cheapest)}, lägsta bud i egen färg. Partnern höjer med utgångsvärden.`)
+    return pick(cheapest, 'svar på cue (svag tvåa): minimum', tx({ sv: `Partnerns cue i deras ${deras} är en stark höjning (krav): inget stopp i deras ${deras} för sang → ${prettyBid(cheapest)}, lägsta bud i egen färg. Partnern höjer med utgångsvärden.`, en: `Partner's cuebid in their ${deras} is a strong raise (forcing): no stopper in their ${deras} for notrump → ${prettyBid(cheapest)}, the cheapest bid in my own suit. Partner raises with game values.` }))
   }
-  return pick(cheapest, 'svar på cue (svag tvåa): minimum', `Partnerns cue i deras ${deras} är en stark höjning (krav): minimum (6–8 hp) → ${prettyBid(cheapest)}, lägsta bud i egen färg. Partnern får passa.`)
+  return pick(cheapest, 'svar på cue (svag tvåa): minimum', tx({ sv: `Partnerns cue i deras ${deras} är en stark höjning (krav): minimum (6–8 hp) → ${prettyBid(cheapest)}, lägsta bud i egen färg. Partnern får passa.`, en: `Partner's cuebid in their ${deras} is a strong raise (forcing): minimum (6–8 HCP) → ${prettyBid(cheapest)}, the cheapest bid in my own suit. Partner may pass.` }))
 }
 
 /**
@@ -338,10 +339,10 @@ function answerOurWeakTwoSystemsOn(hand: Hand, f: AuctionFacts, s: { kind: 'ogus
     cands.sort((a, b) => b.n - a.n || bidValue(parseContractBid(a.bid)!.level, a.st) - bidValue(parseContractBid(b.bid)!.level, b.st))
     const c = cands[0]
     if (!c) return null
-    return { seat, bid: c.bid, rule: 'svar på negativ dubbling', explanation: `Partnerns upplysningsdubbling bad om min längsta av de objudna färgerna → ${prettyBid(c.bid)} (${c.n} kort i ${SWE_SYM[c.st]}). Ej krav.` }
+    return { seat, bid: c.bid, rule: 'svar på negativ dubbling', explanation: tx({ sv: `Partnerns upplysningsdubbling bad om min längsta av de objudna färgerna → ${prettyBid(c.bid)} (${c.n} kort i ${SWE_SYM[c.st]}). Ej krav.`, en: `Partner's takeout double asked for my longer unbid suit → ${prettyBid(c.bid)} (${c.n} cards in ${SWE_SYM[c.st]}). Non-forcing.` }) }
   }
   if (s.kind === 'x-passa') {
-    return { seat, bid: 'P', rule: 'pass', explanation: 'Partnern svarade på min upplysningsdubbling med sin längsta färg (ej krav) — jag passar.' }
+    return { seat, bid: 'P', rule: 'pass', explanation: tx({ sv: 'Partnern svarade på min upplysningsdubbling med sin längsta färg (ej krav) — jag passar.', en: `Partner answered my takeout double with the longest suit (non-forcing) — I pass.` }) }
   }
   const last = f.ourContractBids[f.ourContractBids.length - 1]
   let r: ResponseResult | null = null
@@ -363,12 +364,12 @@ function answerOurWeakTwoSystemsOn(hand: Hand, f: AuctionFacts, s: { kind: 'ogus
     const stod = lengths(hand)[s.ourSuit]
     const strain = LETTER_OF_SUIT[s.ourSuit]
     const game = `${s.ourSuit === 'hearts' || s.ourSuit === 'spades' ? 4 : 5}${strain}` as Bid
-    if (stod >= 3 && p >= 16 && legal.includes(game)) return { seat, bid: game, rule: 'till spel', explanation: `3+ stöd och utgångsvärden (16+) → ${prettyBid(game)} över deras inkliv.` }
+    if (stod >= 3 && p >= 16 && legal.includes(game)) return { seat, bid: game, rule: 'till spel', explanation: tx({ sv: `3+ stöd och utgångsvärden (16+) → ${prettyBid(game)} över deras inkliv.`, en: `3+ support and game values (16+) → ${prettyBid(game)} over their overcall.` }) }
     const cheapest = cheapestBidIn(history, seat, strain)
-    if (stod >= 3 && p >= 13 && cheapest) return { seat, bid: cheapest, rule: 'konkurrenshöjning', explanation: `Fit (3+) och 13+ hp → ${prettyBid(cheapest)} (tävlande över deras inkliv; placeringen ${prettyBid(r.call as Bid)} rymdes inte).` }
-    return { seat, bid: 'P', rule: 'pass', explanation: `Placeringen ${prettyBid(r.call as Bid)} ryms inte över deras inkliv och handen räcker inte högre → pass.` }
+    if (stod >= 3 && p >= 13 && cheapest) return { seat, bid: cheapest, rule: 'konkurrenshöjning', explanation: tx({ sv: `Fit (3+) och 13+ hp → ${prettyBid(cheapest)} (tävlande över deras inkliv; placeringen ${prettyBid(r.call as Bid)} rymdes inte).`, en: `Fit (3+) and 13+ HCP → ${prettyBid(cheapest)} (competing over their overcall; the placement ${prettyBid(r.call as Bid)} was no longer available).` }) }
+    return { seat, bid: 'P', rule: 'pass', explanation: tx({ sv: `Placeringen ${prettyBid(r.call as Bid)} ryms inte över deras inkliv och handen räcker inte högre → pass.`, en: `The placement ${prettyBid(r.call as Bid)} is not available over their overcall and the hand is not worth more → Pass.` }) }
   }
-  return { seat, bid: r.call as Bid, rule: r.rule, explanation: r.explanation + ' (systems on över deras inkliv)' }
+  return { seat, bid: r.call as Bid, rule: r.rule, explanation: r.explanation + tx({ sv: ' (systems on över deras inkliv)', en: ' (systems on over their overcall)' }) }
 }
 
 /**
@@ -394,11 +395,11 @@ function answerBalancing2NT(hand: Hand, f: AuctionFacts): ResolvedCall {
   const { seat } = f
   const p = hcp(hand)
   const len = lengths(hand)
-  if (p >= 11) return { seat, bid: '3NT', rule: 'till spel', explanation: `11+ hp mot partnerns balanserande 2NT (12–15) → 3NT (till spel).` }
+  if (p >= 11) return { seat, bid: '3NT', rule: 'till spel', explanation: tx({ sv: `11+ hp mot partnerns balanserande 2NT (12–15) → 3NT (till spel).`, en: `11+ HCP opposite partner's balancing 2NT (12–15) → 3NT (to play).` }) }
   for (const m of ['spades', 'hearts'] as Suit[]) {
-    if (len[m] >= 6 && p >= 8) return { seat, bid: `4${m === 'spades' ? 'S' : 'H'}` as Bid, rule: 'till spel', explanation: `6+ ${SWE_SYM[m === 'spades' ? 'S' : 'H']} och 8+ hp mot partnerns balanserande 2NT → utgång i färgen.` }
+    if (len[m] >= 6 && p >= 8) return { seat, bid: `4${m === 'spades' ? 'S' : 'H'}` as Bid, rule: 'till spel', explanation: tx({ sv: `6+ ${SWE_SYM[m === 'spades' ? 'S' : 'H']} och 8+ hp mot partnerns balanserande 2NT → utgång i färgen.`, en: `6+ ${SWE_SYM[m === 'spades' ? 'S' : 'H']} and 8+ HCP opposite partner's balancing 2NT → game in the suit.` }) }
   }
-  return { seat, bid: 'P', rule: 'pass', explanation: `Under 11 hp mot partnerns balanserande 2NT (12–15) → pass.` }
+  return { seat, bid: 'P', rule: 'pass', explanation: tx({ sv: `Under 11 hp mot partnerns balanserande 2NT (12–15) → pass.`, en: `Under 11 HCP opposite partner's balancing 2NT (12–15) → Pass.` }) }
 }
 
 /**
@@ -443,7 +444,7 @@ function advanceOver3LevelOvercall(hand: Hand, f: AuctionFacts, s: { ourSuit: Su
   if (level > 4 || (level === 4 && len[best] < 6)) return null
   return {
     seat, bid, rule: 'advance 3-lägesinkliv: ny färg',
-    explanation: `12+ hp, ${len[best]} ${SWE_SYM[LETTER_OF_SUIT[best]]} och högst 2 kort i partnerns ${SWE_SYM[LETTER_OF_SUIT[s.ourSuit]]} → ${prettyBid(bid)} (naturligt, avslag från partnerns färg; partnern bjuder 3NT med stopp eller utgång med 3-korts stöd).`,
+    explanation: tx({ sv: `12+ hp, ${len[best]} ${SWE_SYM[LETTER_OF_SUIT[best]]} och högst 2 kort i partnerns ${SWE_SYM[LETTER_OF_SUIT[s.ourSuit]]} → ${prettyBid(bid)} (naturligt, avslag från partnerns färg; partnern bjuder 3NT med stopp eller utgång med 3-korts stöd).`, en: `12+ HCP, ${len[best]} ${SWE_SYM[LETTER_OF_SUIT[best]]} and at most 2 cards in partner's ${SWE_SYM[LETTER_OF_SUIT[s.ourSuit]]} → ${prettyBid(bid)} (natural, a move away from partner's suit; partner bids 3NT with a stopper or game with 3-card support).` }),
   }
 }
 
@@ -474,17 +475,17 @@ function overcallerAnswersAdvance(hand: Hand, f: AuctionFacts, s: { ourSuit: Sui
   const advL = LETTER_OF_SUIT[s.advSuit]
   const deras = SWE_SYM[s.theirStrain]
   if (hasStopperIn(hand, SUIT_OF_LETTER[s.theirStrain]!) && legal.includes('3NT' as Bid)) {
-    return { seat, bid: '3NT', rule: 'advance 3-lägesinkliv: svar', explanation: `Stopp i deras ${deras} mot partnerns naturliga färg (12+) → 3NT.` }
+    return { seat, bid: '3NT', rule: 'advance 3-lägesinkliv: svar', explanation: tx({ sv: `Stopp i deras ${deras} mot partnerns naturliga färg (12+) → 3NT.`, en: `Stopper in their ${deras} opposite partner's natural suit (12+) → 3NT.` }) }
   }
   if (len[s.advSuit] >= 3) {
     const game = `${s.advSuit === 'hearts' || s.advSuit === 'spades' ? 4 : 5}${advL}` as Bid
-    if (legal.includes(game)) return { seat, bid: game, rule: 'advance 3-lägesinkliv: svar', explanation: `3+ stöd i partnerns ${SWE_SYM[advL]} (12+) → utgång ${prettyBid(game)}.` }
+    if (legal.includes(game)) return { seat, bid: game, rule: 'advance 3-lägesinkliv: svar', explanation: tx({ sv: `3+ stöd i partnerns ${SWE_SYM[advL]} (12+) → utgång ${prettyBid(game)}.`, en: `3+ support for partner's ${SWE_SYM[advL]} (12+) → game, ${prettyBid(game)}.` }) }
   }
   const rebid = cheapestBidIn(history, seat, LETTER_OF_SUIT[s.ourSuit])
   if (len[s.ourSuit] >= 6 && rebid && legal.includes(rebid) && parseContractBid(rebid)!.level <= 4) {
-    return { seat, bid: rebid, rule: 'advance 3-lägesinkliv: svar', explanation: `Utan stopp i deras ${deras} och utan stöd → rebjuder min ${SWE_SYM[LETTER_OF_SUIT[s.ourSuit]]} (6+).` }
+    return { seat, bid: rebid, rule: 'advance 3-lägesinkliv: svar', explanation: tx({ sv: `Utan stopp i deras ${deras} och utan stöd → rebjuder min ${SWE_SYM[LETTER_OF_SUIT[s.ourSuit]]} (6+).`, en: `No stopper in their ${deras} and no support → rebid my ${SWE_SYM[LETTER_OF_SUIT[s.ourSuit]]} (6+).` }) }
   }
-  return { seat, bid: 'P', rule: 'pass', explanation: `Utan stopp i deras ${deras}, utan stöd och utan rebud → pass på partnerns naturliga färg.` }
+  return { seat, bid: 'P', rule: 'pass', explanation: tx({ sv: `Utan stopp i deras ${deras}, utan stöd och utan rebud → pass på partnerns naturliga färg.`, en: `No stopper in their ${deras}, no support and no rebid → Pass on partner's natural suit.` }) }
 }
 
 /** Vår sidas läge i preempt-konkurrensens fortsättningar (advancerns cue-svar / svararen efter störning / öppnarens svar på partnerns cue / systems on / balanserande 2NT / advancern över 3-lägesinkliv). */
@@ -632,13 +633,13 @@ export function respondToOvercallNTSystemsOn(hand: Hand, f: AuctionFacts): Resol
 
   if (phase === 'advance') {
     if (len.hearts >= 5 && len.hearts >= len.spades)
-      return mk('3D', '2NT-inkliv: transfer', 'Transfer till hjärter (5+ ♥) – systems on över partnerns 2NT-inkliv.')
+      return mk('3D', '2NT-inkliv: transfer', tx({ sv: 'Transfer till hjärter (5+ ♥) – systems on över partnerns 2NT-inkliv.', en: `Transfer to hearts (5+ ♥) – systems on over partner's 2NT overcall.` }))
     if (len.spades >= 5)
-      return mk('3H', '2NT-inkliv: transfer', 'Transfer till spader (5+ ♠) – systems on över partnerns 2NT-inkliv.')
+      return mk('3H', '2NT-inkliv: transfer', tx({ sv: 'Transfer till spader (5+ ♠) – systems on över partnerns 2NT-inkliv.', en: `Transfer to spades (5+ ♠) – systems on over partner's 2NT overcall.` }))
     if (hcp(hand) >= 25 - OVERCALL_NT_MIN && (len.spades >= 3 || len.hearts >= 3))
-      return mk('3C', PUPPET.ask, 'Utgångsvärden mot 15–18 och minst en 3-korts högfärg → 3♣ (Puppet Stayman: frågar efter partnerns 5-korts högfärg, i andra hand en 4-korts).')
+      return mk('3C', PUPPET.ask, tx({ sv: 'Utgångsvärden mot 15–18 och minst en 3-korts högfärg → 3♣ (Puppet Stayman: frågar efter partnerns 5-korts högfärg, i andra hand en 4-korts).', en: `Game values opposite 15–18 and at least one 3-card major → 3♣ (Puppet Stayman: asks for partner's 5-card major, otherwise a 4-card one).` }))
     if (hcp(hand) >= 25 - OVERCALL_NT_MIN)
-      return mk('3NT', '2NT-inkliv: till spel', 'Till spel: 9+ hp balanserad utan 3-korts högfärg mittemot partnerns 15–18.')
+      return mk('3NT', '2NT-inkliv: till spel', tx({ sv: 'Till spel: 9+ hp balanserad utan 3-korts högfärg mittemot partnerns 15–18.', en: `To play: 9+ HCP balanced without a 3-card major opposite partner's 15–18.` }))
     return null // för svag → pass
   }
 
@@ -651,8 +652,8 @@ export function respondToOvercallNTSystemsOn(hand: Hand, f: AuctionFacts): Resol
     const tgt = TRANSFER_TARGET[t.strain]
     if (!tgt) return null
     if (hcp(hand) >= 17 && len[tgt.suit] >= 3)
-      return mk(`4${tgt.letter}`, '2NT-inkliv: super-accept', `Maximum (17–18) med 3-korts stöd i ${SWE_SYM[tgt.letter]} → hopp till utgång (super-accept).`)
-    return mk(`3${tgt.letter}`, '2NT-inkliv: fullföljd transfer', `Fullföljer transfern till ${SWE_SYM[tgt.letter]}.`)
+      return mk(`4${tgt.letter}`, '2NT-inkliv: super-accept', tx({ sv: `Maximum (17–18) med 3-korts stöd i ${SWE_SYM[tgt.letter]} → hopp till utgång (super-accept).`, en: `Maximum (17–18) with 3-card support for ${SWE_SYM[tgt.letter]} → jump to game (super-accept).` }))
+    return mk(`3${tgt.letter}`, '2NT-inkliv: fullföljd transfer', tx({ sv: `Fullföljer transfern till ${SWE_SYM[tgt.letter]}.`, en: `Completes the transfer to ${SWE_SYM[tgt.letter]}.` }))
   }
 
   if (phase === 'rebid' && ours[1].bid === '3C') {
@@ -678,11 +679,11 @@ export function respondToOvercallNTSystemsOn(hand: Hand, f: AuctionFacts): Resol
   const major: Suit = compl.strain === 'H' ? 'hearts' : 'spades'
   const theirSuit = theirPreemptOpening(f)?.suit
   if (len[major] >= 6)
-    return mk(`4${compl.strain}`, '2NT-inkliv: utgång', `6+ ${SWE_SYM[compl.strain]} → utgång 4${SWE_SYM[compl.strain]}.`)
+    return mk(`4${compl.strain}`, '2NT-inkliv: utgång', tx({ sv: `6+ ${SWE_SYM[compl.strain]} → utgång 4${SWE_SYM[compl.strain]}.`, en: `6+ ${SWE_SYM[compl.strain]} → game, 4${SWE_SYM[compl.strain]}.` }))
   if (hcp(hand) >= 9 && theirSuit && hasStopperIn(hand, theirSuit))
-    return mk('3NT', '2NT-inkliv: inbjudan', `Inbjudan med stopp i deras ${SWE_SYM[LETTER_OF_SUIT[theirSuit]]} → 3NT; partnern väljer 3NT eller utgång i högfärgen.`)
+    return mk('3NT', '2NT-inkliv: inbjudan', tx({ sv: `Inbjudan med stopp i deras ${SWE_SYM[LETTER_OF_SUIT[theirSuit]]} → 3NT; partnern väljer 3NT eller utgång i högfärgen.`, en: `Invitation with a stopper in their ${SWE_SYM[LETTER_OF_SUIT[theirSuit]]} → 3NT; partner chooses 3NT or game in the major.` }))
   // Svag → stanna i utgångsfärgen (explicit pass; annars höjer en catch-all fiten).
-  return { seat: f.seat, bid: 'P', rule: '2NT-inkliv: stannar', explanation: `Minimum efter transfern → stannar i 3${SWE_SYM[compl.strain]}.` }
+  return { seat: f.seat, bid: 'P', rule: '2NT-inkliv: stannar', explanation: tx({ sv: `Minimum efter transfern → stannar i 3${SWE_SYM[compl.strain]}.`, en: `Minimum after the transfer → stop in 3${SWE_SYM[compl.strain]}.` }) }
 }
 
 const LETTER_OF_SUIT: Record<Suit, string> = { clubs: 'C', diamonds: 'D', hearts: 'H', spades: 'S' }

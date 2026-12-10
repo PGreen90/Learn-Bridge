@@ -23,13 +23,14 @@ import { hcp, isBalanced, lengths, suitHcp } from './hand'
 import { hasStopper } from './overcalls'
 import type { Kunskap } from './overcall-continuations'
 import { side } from './play'
+import { tx, type Flersprak } from '../../i18n/tx'
 
 const RANK_ORDER: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades']
 const LETTER: Record<Suit, string> = { clubs: 'C', diamonds: 'D', hearts: 'H', spades: 'S' }
 const SYM: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
 const rankIdx = (s: Suit) => RANK_ORDER.indexOf(s)
 const isMajor = (s: Suit) => s === 'hearts' || s === 'spades'
-const PASS = (explanation: string): Kunskap => ({ call: 'P', rule: 'pass', explanation })
+const PASS = (explanation: Flersprak): Kunskap => ({ call: 'P', rule: 'pass', explanation: tx(explanation) })
 
 function lawful(f: AuctionFacts, k: Kunskap | null): Kunskap | null {
   if (!k) return null
@@ -105,22 +106,22 @@ export function openerAfterSupportXX(hand: Hand, f: AuctionFacts): Kunskap | nul
   // Andra turen: jag visade minimum med 2M och partnern inbjöd med 3M.
   if (h.length === i + 8) {
     if (h[i + 4].bid !== bid(2) || h[i + 5].bid !== 'P' || h[i + 6].bid !== bid(3) || h[i + 7].bid !== 'P') return null
-    if (p >= 13) return lawful(f, { call: bid(4), rule: 'accepterar inbjudan', explanation: `Partnerns 3${sym} inbjuder (11–12 med tre stöd); jag är i toppen av min svaga hand (${p} hp) → 4${sym}.` })
-    return PASS(`Partnerns 3${sym} inbjuder; mitt 2${sym} var äkta minimum (${p} hp) → pass.`)
+    if (p >= 13) return lawful(f, { call: bid(4), rule: 'accepterar inbjudan', explanation: tx({ sv: `Partnerns 3${sym} inbjuder (11–12 med tre stöd); jag är i toppen av min svaga hand (${p} hp) → 4${sym}.`, en: `Partner's 3${sym} invites (11–12 with three-card support); I'm at the top of my weak hand (${p} HCP) → 4${sym}.` }) })
+    return PASS({ sv: `Partnerns 3${sym} inbjuder; mitt 2${sym} var äkta minimum (${p} hp) → pass.`, en: `Partner's 3${sym} invites; my 2${sym} was a true minimum (${p} HCP) → Pass.` })
   }
   if (h.length !== i + 4) return null
 
   if (p >= 16 && legal.includes(bid(4))) {
-    return { call: bid(4), rule: 'efter XX: utgång', explanation: `Partnerns XX visar exakt tre ${sym} och 8+ hp; med ${p} hp (16+) → 4${sym}.` }
+    return { call: bid(4), rule: 'efter XX: utgång', explanation: tx({ sv: `Partnerns XX visar exakt tre ${sym} och 8+ hp; med ${p} hp (16+) → 4${sym}.`, en: `Partner's XX shows exactly three ${sym} and 8+ HCP; with ${p} HCP (16+) → 4${sym}.` }) }
   }
   if (p >= 14) {
-    if (legal.includes(bid(3))) return { call: bid(3), rule: 'efter XX: inbjudan', explanation: `Partnerns XX visar exakt tre ${sym} och 8+ hp; med ${p} hp (14–15) → 3${sym} (partnern höjer med 10+).` }
+    if (legal.includes(bid(3))) return { call: bid(3), rule: 'efter XX: inbjudan', explanation: tx({ sv: `Partnerns XX visar exakt tre ${sym} och 8+ hp; med ${p} hp (14–15) → 3${sym} (partnern höjer med 10+).`, en: `Partner's XX shows exactly three ${sym} and 8+ HCP; with ${p} HCP (14–15) → 3${sym} (partner raises with 10+).` }) }
     return null
   }
   if (legal.includes(bid(2))) {
-    return { call: bid(2), rule: 'efter XX: minimum', explanation: `Partnerns XX visar exakt tre ${sym} och 8+ hp; med ${p} hp (svag öppning) → 2${sym}.` }
+    return { call: bid(2), rule: 'efter XX: minimum', explanation: tx({ sv: `Partnerns XX visar exakt tre ${sym} och 8+ hp; med ${p} hp (svag öppning) → 2${sym}.`, en: `Partner's XX shows exactly three ${sym} and 8+ HCP; with ${p} HCP (weak opening) → 2${sym}.` }) }
   }
-  return PASS(`Partnerns XX visar exakt tre ${sym}; svag öppning och 2${sym} går inte längre att bjuda → pass (partnern känner fiten och avgör).`)
+  return PASS({ sv: `Partnerns XX visar exakt tre ${sym}; svag öppning och 2${sym} går inte längre att bjuda → pass (partnern känner fiten och avgör).`, en: `Partner's XX shows exactly three ${sym}; weak opening and 2${sym} is no longer available → Pass (partner knows the fit and decides).` })
 }
 
 /** Redubblarens stol efter öppnarens besked (2M/3M/4M/pass) och ett pass från dem. */
@@ -149,15 +150,15 @@ export function supportRedoublerContinues(hand: Hand, f: AuctionFacts): Kunskap 
   const p = hcp(hand)
   const svar = h[i + 4].bid
 
-  if (svar === bid(4)) return PASS(`Partnerns 4${sym} är utgång till spel → pass.`)
+  if (svar === bid(4)) return PASS({ sv: `Partnerns 4${sym} är utgång till spel → pass.`, en: `Partner's 4${sym} is game, to play → Pass.` })
   if (svar === bid(3)) {
-    if (p >= 10) return lawful(f, { call: bid(4), rule: 'redubblaren: utgång', explanation: `Partnerns 3${sym} visar 14–15; med ${p} hp (10+) räcker det till utgång → 4${sym}.` })
-    return PASS(`Partnerns 3${sym} visar 14–15; med ${p} hp (8–9) → pass.`)
+    if (p >= 10) return lawful(f, { call: bid(4), rule: 'redubblaren: utgång', explanation: tx({ sv: `Partnerns 3${sym} visar 14–15; med ${p} hp (10+) räcker det till utgång → 4${sym}.`, en: `Partner's 3${sym} shows 14–15; with ${p} HCP (10+) there is enough for game → 4${sym}.` }) })
+    return PASS({ sv: `Partnerns 3${sym} visar 14–15; med ${p} hp (8–9) → pass.`, en: `Partner's 3${sym} shows 14–15; with ${p} HCP (8–9) → Pass.` })
   }
   if (svar === bid(2)) {
-    if (p >= 13) return lawful(f, { call: bid(4), rule: 'redubblaren: utgång', explanation: `Partnerns 2${sym} är en svag öppning; med ${p} hp (13+) och tre stöd → 4${sym}.` })
-    if (p >= 11) return lawful(f, { call: bid(3), rule: 'redubblaren: inbjudan', explanation: `Partnerns 2${sym} är en svag öppning; med ${p} hp (11–12) och tre stöd → 3${sym} (inbjudan).` })
-    return PASS(`Partnerns 2${sym} är en svag öppning; med ${p} hp (8–10) → pass.`)
+    if (p >= 13) return lawful(f, { call: bid(4), rule: 'redubblaren: utgång', explanation: tx({ sv: `Partnerns 2${sym} är en svag öppning; med ${p} hp (13+) och tre stöd → 4${sym}.`, en: `Partner's 2${sym} is a weak opening; with ${p} HCP (13+) and three-card support → 4${sym}.` }) })
+    if (p >= 11) return lawful(f, { call: bid(3), rule: 'redubblaren: inbjudan', explanation: tx({ sv: `Partnerns 2${sym} är en svag öppning; med ${p} hp (11–12) och tre stöd → 3${sym} (inbjudan).`, en: `Partner's 2${sym} is a weak opening; with ${p} HCP (11–12) and three-card support → 3${sym} (invitational).` }) })
+    return PASS({ sv: `Partnerns 2${sym} är en svag öppning; med ${p} hp (8–10) → pass.`, en: `Partner's 2${sym} is a weak opening; with ${p} HCP (8–10) → Pass.` })
   }
   if (svar === 'P') {
     // Kunde öppnaren ha bjudit 2M men passade (en människa — boten bjuder
@@ -166,9 +167,9 @@ export function supportRedoublerContinues(hand: Hand, f: AuctionFacts): Kunskap 
     if (!fl || fl.level === 1 || (fl.level === 2 && fl.strain !== 'NT' && rankIdx(SUIT_OF_LETTER[fl.strain]) < rankIdx(M))) return null
     const billigast = cheapestBidIn(h, f.seat, LETTER[M])
     if (p >= 10 && billigast && levelOf(billigast) <= 3) {
-      return { call: billigast, rule: 'redubblaren: stöd', explanation: `Partnern passade deras flykt (svag öppning); med ${p} hp och tre stöd tävlar vi i fiten → ${prettyBid(billigast)}.` }
+      return { call: billigast, rule: 'redubblaren: stöd', explanation: tx({ sv: `Partnern passade deras flykt (svag öppning); med ${p} hp och tre stöd tävlar vi i fiten → ${prettyBid(billigast)}.`, en: `Partner passed their escape (weak opening); with ${p} HCP and three-card support we compete in the fit → ${prettyBid(billigast)}.` }) }
     }
-    return PASS(`Partnern passade deras flykt (svag öppning); med ${p} hp (8–9) → pass.`)
+    return PASS({ sv: `Partnern passade deras flykt (svag öppning); med ${p} hp (8–9) → pass.`, en: `Partner passed their escape (weak opening); with ${p} HCP (8–9) → Pass.` })
   }
   return null
 }
@@ -212,21 +213,21 @@ export function openerAfterMinorXX(hand: Hand, f: AuctionFacts): Kunskap | null 
 
   if (!flykt) {
     if (len[m] >= 6 && p < 14 && omM && levelOf(omM) === 2) {
-      return { call: omM, rule: 'efter XX: egen färg', explanation: `Partnerns XX visar 8+ hp; svag öppning med ${len[m]} ${sym} → ${prettyBid(omM)} (visar handtypen direkt).` }
+      return { call: omM, rule: 'efter XX: egen färg', explanation: tx({ sv: `Partnerns XX visar 8+ hp; svag öppning med ${len[m]} ${sym} → ${prettyBid(omM)} (visar handtypen direkt).`, en: `Partner's XX shows 8+ HCP; weak opening with ${len[m]} ${sym} → ${prettyBid(omM)} (shows the hand type at once).` }) }
     }
-    return PASS(`Partnerns XX visar 8+ hp — vi sitter i 1${sym} redubblat och de måste fly → pass.`)
+    return PASS({ sv: `Partnerns XX visar 8+ hp — vi sitter i 1${sym} redubblat och de måste fly → pass.`, en: `Partner's XX shows 8+ HCP — we are in 1${sym} redoubled and they must escape → Pass.` })
   }
 
   const cb = parseContractBid(flykt.bid)
   const deras = cb && cb.strain !== 'NT' ? SUIT_OF_LETTER[cb.strain] : null
   if (deras && len[deras] >= 4 && suitHcp(hand, deras) >= 5) {
-    return lawful(f, { call: 'X', rule: 'efter XX: straffdubbling', explanation: `Partnerns XX visar 8+ hp, vi äger given; ${len[deras]} kort med honnörer i deras ${SYM[deras]} → X (straff på ${prettyBid(flykt.bid)}).` })
+    return lawful(f, { call: 'X', rule: 'efter XX: straffdubbling', explanation: tx({ sv: `Partnerns XX visar 8+ hp, vi äger given; ${len[deras]} kort med honnörer i deras ${SYM[deras]} → X (straff på ${prettyBid(flykt.bid)}).`, en: `Partner's XX shows 8+ HCP, it's our deal; ${len[deras]} cards with honors in their ${SYM[deras]} → X (penalty of ${prettyBid(flykt.bid)}).` }) })
   }
   const nt = cheapestBidIn(h, f.seat, 'NT')
   if (deras && nt && isBalanced(hand) && hasStopper(hand, deras)) {
-    if (p >= 18) return lawful(f, { call: '3NT', rule: 'efter XX: sang', explanation: `Partnerns XX visar 8+ hp; ${p} hp, jämn hand med stopp i deras ${SYM[deras]} → 3NT.` })
+    if (p >= 18) return lawful(f, { call: '3NT', rule: 'efter XX: sang', explanation: tx({ sv: `Partnerns XX visar 8+ hp; ${p} hp, jämn hand med stopp i deras ${SYM[deras]} → 3NT.`, en: `Partner's XX shows 8+ HCP; ${p} HCP, balanced hand with a stopper in their ${SYM[deras]} → 3NT.` }) })
     if (levelOf(nt) === 1 || (levelOf(nt) === 2 && p >= 14)) {
-      return { call: nt, rule: 'efter XX: sang', explanation: `Partnerns XX visar 8+ hp; jämn hand med stopp i deras ${SYM[deras]} → ${prettyBid(nt)}.` }
+      return { call: nt, rule: 'efter XX: sang', explanation: tx({ sv: `Partnerns XX visar 8+ hp; jämn hand med stopp i deras ${SYM[deras]} → ${prettyBid(nt)}.`, en: `Partner's XX shows 8+ HCP; balanced hand with a stopper in their ${SYM[deras]} → ${prettyBid(nt)}.` }) }
     }
   }
   // Ny färg: den andra lågfärgen (4+) eller en femkorts högfärg (partnern har
@@ -237,18 +238,18 @@ export function openerAfterMinorXX(hand: Hand, f: AuctionFacts): Kunskap | null 
     const L = levelOf(b)
     if (!b || L > 2) continue
     if (L === 2 && rankIdx(x) > rankIdx(m) && p < 16) continue
-    return { call: b, rule: 'efter XX: ny färg', explanation: `Partnerns XX visar 8+ hp; ${len[x]} kort i ${SYM[x]} → ${prettyBid(b)} (naturligt).` }
+    return { call: b, rule: 'efter XX: ny färg', explanation: tx({ sv: `Partnerns XX visar 8+ hp; ${len[x]} kort i ${SYM[x]} → ${prettyBid(b)} (naturligt).`, en: `Partner's XX shows 8+ HCP; ${len[x]} cards in ${SYM[x]} → ${prettyBid(b)} (natural).` }) }
   }
   if (len[m] >= 6 && omM && levelOf(omM) <= 3) {
-    return { call: omM, rule: 'efter XX: egen färg', explanation: `Partnerns XX visar 8+ hp; ${len[m]} kort i ${sym} → ${prettyBid(omM)}.` }
+    return { call: omM, rule: 'efter XX: egen färg', explanation: tx({ sv: `Partnerns XX visar 8+ hp; ${len[m]} kort i ${sym} → ${prettyBid(omM)}.`, en: `Partner's XX shows 8+ HCP; ${len[m]} cards in ${sym} → ${prettyBid(omM)}.` }) }
   }
   if (!f.passOut) {
-    return PASS(`Partnerns XX visar 8+ hp; inget naturligt bud just nu → pass (kravpass — partnern passar inte ut deras flykt).`)
+    return PASS({ sv: `Partnerns XX visar 8+ hp; inget naturligt bud just nu → pass (kravpass — partnern passar inte ut deras flykt).`, en: `Partner's XX shows 8+ HCP; no natural bid right now → Pass (forcing pass — partner won't let their escape be passed out).` })
   }
   // Utpassningssitsen: vi har minst 20 hp ihop och säljer inte ut.
-  if (nt && levelOf(nt) === 1) return { call: nt, rule: 'efter XX: sang', explanation: `Partnerns XX visar 8+ hp och vi säljer inte ut deras flykt → ${prettyBid(nt)}.` }
-  if (omM && levelOf(omM) <= 2) return { call: omM, rule: 'efter XX: egen färg', explanation: `Partnerns XX visar 8+ hp och vi säljer inte ut deras flykt → ${prettyBid(omM)}.` }
-  return PASS(`Partnerns XX visar 8+ hp, men inget bud finns på en rimlig nivå → pass.`)
+  if (nt && levelOf(nt) === 1) return { call: nt, rule: 'efter XX: sang', explanation: tx({ sv: `Partnerns XX visar 8+ hp och vi säljer inte ut deras flykt → ${prettyBid(nt)}.`, en: `Partner's XX shows 8+ HCP and we don't sell out to their escape → ${prettyBid(nt)}.` }) }
+  if (omM && levelOf(omM) <= 2) return { call: omM, rule: 'efter XX: egen färg', explanation: tx({ sv: `Partnerns XX visar 8+ hp och vi säljer inte ut deras flykt → ${prettyBid(omM)}.`, en: `Partner's XX shows 8+ HCP and we don't sell out to their escape → ${prettyBid(omM)}.` }) }
+  return PASS({ sv: `Partnerns XX visar 8+ hp, men inget bud finns på en rimlig nivå → pass.`, en: `Partner's XX shows 8+ HCP, but there is no bid at a reasonable level → Pass.` })
 }
 
 /** Redubblarens stol efter 1m–(X)–XX när de flytt i en färg och vår sida inte bjudit sedan dess. */
@@ -279,32 +280,32 @@ export function minorRedoublerContinues(hand: Hand, f: AuctionFacts): Kunskap | 
   const p = hcp(hand)
 
   if (len[deras] >= 4 && suitHcp(hand, deras) >= 5) {
-    return lawful(f, { call: 'X', rule: 'redubblaren: straffdubbling', explanation: `Vi äger given efter XX; ${len[deras]} kort med honnörer i deras ${SYM[deras]} → X (straff på ${prettyBid(flykt.bid)}).` })
+    return lawful(f, { call: 'X', rule: 'redubblaren: straffdubbling', explanation: tx({ sv: `Vi äger given efter XX; ${len[deras]} kort med honnörer i deras ${SYM[deras]} → X (straff på ${prettyBid(flykt.bid)}).`, en: `It's our deal after XX; ${len[deras]} cards with honors in their ${SYM[deras]} → X (penalty of ${prettyBid(flykt.bid)}).` }) })
   }
   const nt = cheapestBidIn(h, f.seat, 'NT')
   const ntNivå = levelOf(nt)
   if (nt && hasStopper(hand, deras)) {
     const legal = legalCalls(h, f.seat)
-    if (p >= 13 && legal.includes('3NT' as Bid)) return { call: '3NT', rule: 'redubblaren: sang', explanation: `${p} hp (13+) med stopp i deras ${SYM[deras]} mot partnerns öppning → 3NT.` }
-    if (p >= 11 && ntNivå <= 2) return { call: '2NT', rule: 'redubblaren: sang (inbjudan)', explanation: `${p} hp (11–12) med stopp i deras ${SYM[deras]} → 2NT (inbjudan).` }
-    if (ntNivå === 1) return { call: nt, rule: 'redubblaren: sang', explanation: `${p} hp (8–10) med stopp i deras ${SYM[deras]} → 1NT.` }
+    if (p >= 13 && legal.includes('3NT' as Bid)) return { call: '3NT', rule: 'redubblaren: sang', explanation: tx({ sv: `${p} hp (13+) med stopp i deras ${SYM[deras]} mot partnerns öppning → 3NT.`, en: `${p} HCP (13+) with a stopper in their ${SYM[deras]} opposite partner's opening → 3NT.` }) }
+    if (p >= 11 && ntNivå <= 2) return { call: '2NT', rule: 'redubblaren: sang (inbjudan)', explanation: tx({ sv: `${p} hp (11–12) med stopp i deras ${SYM[deras]} → 2NT (inbjudan).`, en: `${p} HCP (11–12) with a stopper in their ${SYM[deras]} → 2NT (invitational).` }) }
+    if (ntNivå === 1) return { call: nt, rule: 'redubblaren: sang', explanation: tx({ sv: `${p} hp (8–10) med stopp i deras ${SYM[deras]} → 1NT.`, en: `${p} HCP (8–10) with a stopper in their ${SYM[deras]} → 1NT.` }) }
   }
   const stöd = cheapestBidIn(h, f.seat, LETTER[m])
   if (len[m] >= 4 && stöd && levelOf(stöd) <= 3) {
-    return { call: stöd, rule: 'redubblaren: stöd', explanation: `Efter XX (8+) och deras flykt: ${len[m]} kort i partnerns ${SYM[m]} → ${prettyBid(stöd)}.` }
+    return { call: stöd, rule: 'redubblaren: stöd', explanation: tx({ sv: `Efter XX (8+) och deras flykt: ${len[m]} kort i partnerns ${SYM[m]} → ${prettyBid(stöd)}.`, en: `After XX (8+) and their escape: ${len[m]} cards in partner's ${SYM[m]} → ${prettyBid(stöd)}.` }) }
   }
   for (const x of RANK_ORDER.filter((x) => x !== m && x !== deras && len[x] >= 5).sort((a, b) => len[b] - len[a])) {
     const b = cheapestBidIn(h, f.seat, LETTER[x])
-    if (b && levelOf(b) <= 2) return { call: b, rule: 'redubblaren: egen färg', explanation: `Efter XX (8+) och deras flykt: ${len[x]} kort i ${SYM[x]} → ${prettyBid(b)} (naturligt).` }
+    if (b && levelOf(b) <= 2) return { call: b, rule: 'redubblaren: egen färg', explanation: tx({ sv: `Efter XX (8+) och deras flykt: ${len[x]} kort i ${SYM[x]} → ${prettyBid(b)} (naturligt).`, en: `After XX (8+) and their escape: ${len[x]} cards in ${SYM[x]} → ${prettyBid(b)} (natural).` }) }
   }
-  if (!f.passOut) return PASS(`Efter XX (8+): inget naturligt bud över deras flykt → pass (partnern har ordet).`)
+  if (!f.passOut) return PASS({ sv: `Efter XX (8+): inget naturligt bud över deras flykt → pass (partnern har ordet).`, en: `After XX (8+): no natural bid over their escape → Pass (partner still has a turn).` })
   // Utpassningssitsen: partnern kravpassade — vi bjuder alltid.
-  if (ntNivå === 1 && nt) return { call: nt, rule: 'redubblaren: sang', explanation: `Partnerns pass efter vår XX är krav — vi säljer inte ut deras flykt → 1NT.` }
+  if (ntNivå === 1 && nt) return { call: nt, rule: 'redubblaren: sang', explanation: tx({ sv: `Partnerns pass efter vår XX är krav — vi säljer inte ut deras flykt → 1NT.`, en: `Partner's pass after our XX is forcing — we don't sell out to their escape → 1NT.` }) }
   if (len[m] >= 3 && stöd && levelOf(stöd) <= 2) {
-    return { call: stöd, rule: 'redubblaren: stöd', explanation: `Partnerns pass efter vår XX är krav — vi säljer inte ut deras flykt → ${prettyBid(stöd)} (tillbaka till partnerns färg).` }
+    return { call: stöd, rule: 'redubblaren: stöd', explanation: tx({ sv: `Partnerns pass efter vår XX är krav — vi säljer inte ut deras flykt → ${prettyBid(stöd)} (tillbaka till partnerns färg).`, en: `Partner's pass after our XX is forcing — we don't sell out to their escape → ${prettyBid(stöd)} (back to partner's suit).` }) }
   }
-  if (nt && ntNivå === 2 && p >= 10) return { call: nt, rule: 'redubblaren: sang (inbjudan)', explanation: `Partnerns pass efter vår XX är krav — vi säljer inte ut deras flykt → 2NT.` }
-  return PASS(`Efter XX: inget bud finns på en rimlig nivå → pass.`)
+  if (nt && ntNivå === 2 && p >= 10) return { call: nt, rule: 'redubblaren: sang (inbjudan)', explanation: tx({ sv: `Partnerns pass efter vår XX är krav — vi säljer inte ut deras flykt → 2NT.`, en: `Partner's pass after our XX is forcing — we don't sell out to their escape → 2NT.` }) }
+  return PASS({ sv: `Efter XX: inget bud finns på en rimlig nivå → pass.`, en: `After XX: there is no bid at a reasonable level → Pass.` })
 }
 
 /** Öppnarens stol efter redubblarens ANDRA bud (1m–(X)–XX–…): partnerns bud är det senaste icke-passet. */
@@ -328,15 +329,15 @@ export function openerAfterMinorRedoubler(hand: Hand, f: AuctionFacts): Kunskap 
   if (!s) return null
   const { partnerCall } = s
   const p = hcp(hand)
-  if (partnerCall.bid === 'X') return PASS(`Partnerns X efter vår XX är straff — vi äger given → pass.`)
+  if (partnerCall.bid === 'X') return PASS({ sv: `Partnerns X efter vår XX är straff — vi äger given → pass.`, en: `Partner's X after our XX is for penalty — it's our deal → Pass.` })
   if (partnerCall.bid === 'XX') return null
   if (partnerCall.bid === '2NT') {
-    if (p >= 14) return lawful(f, { call: '3NT', rule: 'accepterar inbjudan', explanation: `Partnerns 2NT efter XX inbjuder (11–12); med ${p} hp → 3NT.` })
-    return PASS(`Partnerns 2NT efter XX inbjuder (11–12); med ${p} hp (minimum) → pass.`)
+    if (p >= 14) return lawful(f, { call: '3NT', rule: 'accepterar inbjudan', explanation: tx({ sv: `Partnerns 2NT efter XX inbjuder (11–12); med ${p} hp → 3NT.`, en: `Partner's 2NT after XX invites (11–12); with ${p} HCP → 3NT.` }) })
+    return PASS({ sv: `Partnerns 2NT efter XX inbjuder (11–12); med ${p} hp (minimum) → pass.`, en: `Partner's 2NT after XX invites (11–12); with ${p} HCP (minimum) → Pass.` })
   }
   const cb = parseContractBid(partnerCall.bid)
   if (cb && cb.strain !== 'NT' && SUIT_OF_LETTER[cb.strain] !== s.openerSuit) return null
-  return PASS(`Partnerns ${prettyBid(partnerCall.bid)} efter XX är naturligt och begränsat → pass.`)
+  return PASS({ sv: `Partnerns ${prettyBid(partnerCall.bid)} efter XX är naturligt och begränsat → pass.`, en: `Partner's ${prettyBid(partnerCall.bid)} after XX is natural and limited → Pass.` })
 }
 
 // ============================================================================
@@ -388,7 +389,7 @@ export function openerSupportRedouble(hand: Hand, f: AuctionFacts): Kunskap | nu
   const s = supportRedoubleSeat(f)
   if (!s) return null
   if (lengths(hand)[s.major] !== 3) return null
-  return lawful(f, { call: 'XX', rule: 'stödredubbling', explanation: `Exakt tre kort i partnerns ${SYM[s.major]} → XX (stödredubbling — samma löfte som stöddubblingen; säger inget om styrkan).` })
+  return lawful(f, { call: 'XX', rule: 'stödredubbling', explanation: tx({ sv: `Exakt tre kort i partnerns ${SYM[s.major]} → XX (stödredubbling — samma löfte som stöddubblingen; säger inget om styrkan).`, en: `Exactly three cards in partner's ${SYM[s.major]} → XX (support redouble — same promise as the support double; says nothing about strength).` }) })
 }
 
 /** Svararens stol efter partnerns stödredubbling (+ pass), eller efter öppnarens inbjudan 3M. */
@@ -421,25 +422,25 @@ export function answerSupportRedouble(hand: Hand, f: AuctionFacts): Kunskap | nu
   // Andra turen: jag svarade 2M och öppnaren inbjöd med 3M.
   if (h.length === r + 8) {
     if (h[r + 4].bid !== bid(2) || h[r + 5].bid !== 'P' || h[r + 6].bid !== bid(3) || h[r + 7].bid !== 'P') return null
-    if (p >= 9) return lawful(f, { call: bid(4), rule: 'accepterar inbjudan', explanation: `Partnerns 3${sym} inbjuder (16–18 med tre stöd); med ${p} hp → 4${sym}.` })
-    return PASS(`Partnerns 3${sym} inbjuder; med ${p} hp (minimum) → pass.`)
+    if (p >= 9) return lawful(f, { call: bid(4), rule: 'accepterar inbjudan', explanation: tx({ sv: `Partnerns 3${sym} inbjuder (16–18 med tre stöd); med ${p} hp → 4${sym}.`, en: `Partner's 3${sym} invites (16–18 with three-card support); with ${p} HCP → 4${sym}.` }) })
+    return PASS({ sv: `Partnerns 3${sym} inbjuder; med ${p} hp (minimum) → pass.`, en: `Partner's 3${sym} invites; with ${p} HCP (minimum) → Pass.` })
   }
 
   if (len[M] >= 5) {
-    if (p >= 13) return lawful(f, { call: bid(4), rule: 'svar på stödredubbling', explanation: `Partnerns XX visar exakt tre ${sym}: ${len[M]}-3-fit och ${p} hp (13+) → 4${sym}.` })
-    if (p >= 11) return lawful(f, { call: bid(3), rule: 'svar på stödredubbling (inbjudan)', explanation: `Partnerns XX visar exakt tre ${sym}: ${len[M]}-3-fit och ${p} hp (11–12) → 3${sym} (inbjudan).` })
-    return lawful(f, { call: bid(2), rule: 'svar på stödredubbling (minimum)', explanation: `Partnerns XX visar exakt tre ${sym}: ${len[M]}-3-fit, ${p} hp → 2${sym}.` })
+    if (p >= 13) return lawful(f, { call: bid(4), rule: 'svar på stödredubbling', explanation: tx({ sv: `Partnerns XX visar exakt tre ${sym}: ${len[M]}-3-fit och ${p} hp (13+) → 4${sym}.`, en: `Partner's XX shows exactly three ${sym}: ${len[M]}-3 fit and ${p} HCP (13+) → 4${sym}.` }) })
+    if (p >= 11) return lawful(f, { call: bid(3), rule: 'svar på stödredubbling (inbjudan)', explanation: tx({ sv: `Partnerns XX visar exakt tre ${sym}: ${len[M]}-3-fit och ${p} hp (11–12) → 3${sym} (inbjudan).`, en: `Partner's XX shows exactly three ${sym}: ${len[M]}-3 fit and ${p} HCP (11–12) → 3${sym} (invitational).` }) })
+    return lawful(f, { call: bid(2), rule: 'svar på stödredubbling (minimum)', explanation: tx({ sv: `Partnerns XX visar exakt tre ${sym}: ${len[M]}-3-fit, ${p} hp → 2${sym}.`, en: `Partner's XX shows exactly three ${sym}: ${len[M]}-3 fit, ${p} HCP → 2${sym}.` }) })
   }
-  if (p >= 13) return lawful(f, { call: '3NT', rule: 'svar på stödredubbling', explanation: `Partnerns XX visar exakt tre ${sym} — bara en 4-3-fit; ${p} hp (13+) → 3NT.` })
+  if (p >= 13) return lawful(f, { call: '3NT', rule: 'svar på stödredubbling', explanation: tx({ sv: `Partnerns XX visar exakt tre ${sym} — bara en 4-3-fit; ${p} hp (13+) → 3NT.`, en: `Partner's XX shows exactly three ${sym} — only a 4-3 fit; ${p} HCP (13+) → 3NT.` }) })
   if (isBalanced(hand)) {
-    if (p >= 11) return lawful(f, { call: '2NT', rule: 'svar på stödredubbling (inbjudan)', explanation: `Partnerns XX visar exakt tre ${sym} — bara en 4-3-fit; jämn hand, ${p} hp (11–12) → 2NT (inbjudan).` })
-    return lawful(f, { call: '1NT', rule: 'svar på stödredubbling (minimum)', explanation: `Partnerns XX visar exakt tre ${sym} — bara en 4-3-fit; jämn hand, ${p} hp → 1NT.` })
+    if (p >= 11) return lawful(f, { call: '2NT', rule: 'svar på stödredubbling (inbjudan)', explanation: tx({ sv: `Partnerns XX visar exakt tre ${sym} — bara en 4-3-fit; jämn hand, ${p} hp (11–12) → 2NT (inbjudan).`, en: `Partner's XX shows exactly three ${sym} — only a 4-3 fit; balanced hand, ${p} HCP (11–12) → 2NT (invitational).` }) })
+    return lawful(f, { call: '1NT', rule: 'svar på stödredubbling (minimum)', explanation: tx({ sv: `Partnerns XX visar exakt tre ${sym} — bara en 4-3-fit; jämn hand, ${p} hp → 1NT.`, en: `Partner's XX shows exactly three ${sym} — only a 4-3 fit; balanced hand, ${p} HCP → 1NT.` }) })
   }
   const tillbaka = cheapestBidIn(h, f.seat, LETTER[o])
   if (o !== M && len[o] >= 4 && tillbaka && levelOf(tillbaka) <= 2) {
-    return { call: tillbaka, rule: 'svar på stödredubbling (minimum)', explanation: `Partnerns XX visar exakt tre ${sym} — bara en 4-3-fit; ${len[o]} kort i partnerns ${SYM[o]} → ${prettyBid(tillbaka)}.` }
+    return { call: tillbaka, rule: 'svar på stödredubbling (minimum)', explanation: tx({ sv: `Partnerns XX visar exakt tre ${sym} — bara en 4-3-fit; ${len[o]} kort i partnerns ${SYM[o]} → ${prettyBid(tillbaka)}.`, en: `Partner's XX shows exactly three ${sym} — only a 4-3 fit; ${len[o]} cards in partner's ${SYM[o]} → ${prettyBid(tillbaka)}.` }) }
   }
-  return lawful(f, { call: bid(2), rule: 'svar på stödredubbling (minimum)', explanation: `Partnerns XX visar exakt tre ${sym}; ojämn hand utan bättre läge → 2${sym} (4-3-fiten).` })
+  return lawful(f, { call: bid(2), rule: 'svar på stödredubbling (minimum)', explanation: tx({ sv: `Partnerns XX visar exakt tre ${sym}; ojämn hand utan bättre läge → 2${sym} (4-3-fiten).`, en: `Partner's XX shows exactly three ${sym}; unbalanced hand with nothing better → 2${sym} (the 4-3 fit).` }) })
 }
 
 /** Stödredubblarens stol efter svararens besked (+ pass). */
@@ -465,23 +466,23 @@ export function supportRedoublerRebid(hand: Hand, f: AuctionFacts): Kunskap | nu
   const p = hcp(hand)
   const svar = f.history[r + 4].bid
   if (svar === bid(2)) {
-    if (p >= 19) return lawful(f, { call: bid(4), rule: 'stödredubblaren: utgång', explanation: `Partnerns 2${sym} visar fem kort; med ${p} hp (19+) → 4${sym}.` })
-    if (p >= 16) return lawful(f, { call: bid(3), rule: 'stödredubblaren: inbjudan', explanation: `Partnerns 2${sym} visar fem kort och minimum; med ${p} hp (16–18) → 3${sym} (inbjudan).` })
-    return PASS(`Partnerns 2${sym} visar fem kort och minimum; med ${p} hp → pass.`)
+    if (p >= 19) return lawful(f, { call: bid(4), rule: 'stödredubblaren: utgång', explanation: tx({ sv: `Partnerns 2${sym} visar fem kort; med ${p} hp (19+) → 4${sym}.`, en: `Partner's 2${sym} shows five cards; with ${p} HCP (19+) → 4${sym}.` }) })
+    if (p >= 16) return lawful(f, { call: bid(3), rule: 'stödredubblaren: inbjudan', explanation: tx({ sv: `Partnerns 2${sym} visar fem kort och minimum; med ${p} hp (16–18) → 3${sym} (inbjudan).`, en: `Partner's 2${sym} shows five cards and a minimum; with ${p} HCP (16–18) → 3${sym} (invitational).` }) })
+    return PASS({ sv: `Partnerns 2${sym} visar fem kort och minimum; med ${p} hp → pass.`, en: `Partner's 2${sym} shows five cards and a minimum; with ${p} HCP → Pass.` })
   }
   if (svar === bid(3)) {
-    if (p >= 14) return lawful(f, { call: bid(4), rule: 'accepterar inbjudan', explanation: `Partnerns 3${sym} inbjuder (fem kort, 11–12); med ${p} hp → 4${sym}.` })
-    return PASS(`Partnerns 3${sym} inbjuder; med ${p} hp (minimum) → pass.`)
+    if (p >= 14) return lawful(f, { call: bid(4), rule: 'accepterar inbjudan', explanation: tx({ sv: `Partnerns 3${sym} inbjuder (fem kort, 11–12); med ${p} hp → 4${sym}.`, en: `Partner's 3${sym} invites (five cards, 11–12); with ${p} HCP → 4${sym}.` }) })
+    return PASS({ sv: `Partnerns 3${sym} inbjuder; med ${p} hp (minimum) → pass.`, en: `Partner's 3${sym} invites; with ${p} HCP (minimum) → Pass.` })
   }
   if (svar === '2NT') {
-    if (p >= 14) return lawful(f, { call: '3NT', rule: 'accepterar inbjudan', explanation: `Partnerns 2NT inbjuder (11–12, bara fyra ${sym}); med ${p} hp → 3NT.` })
-    return PASS(`Partnerns 2NT inbjuder; med ${p} hp (minimum) → pass.`)
+    if (p >= 14) return lawful(f, { call: '3NT', rule: 'accepterar inbjudan', explanation: tx({ sv: `Partnerns 2NT inbjuder (11–12, bara fyra ${sym}); med ${p} hp → 3NT.`, en: `Partner's 2NT invites (11–12, only four ${sym}); with ${p} HCP → 3NT.` }) })
+    return PASS({ sv: `Partnerns 2NT inbjuder; med ${p} hp (minimum) → pass.`, en: `Partner's 2NT invites; with ${p} HCP (minimum) → Pass.` })
   }
   if (svar === '1NT') {
-    if (p >= 17) return lawful(f, { call: '2NT', rule: 'stödredubblaren: inbjudan', explanation: `Partnerns 1NT visar fyra ${sym} och högst 10 hp; med ${p} hp → 2NT (inbjudan).` })
-    return PASS(`Partnerns 1NT visar fyra ${sym} och högst 10 hp → pass.`)
+    if (p >= 17) return lawful(f, { call: '2NT', rule: 'stödredubblaren: inbjudan', explanation: tx({ sv: `Partnerns 1NT visar fyra ${sym} och högst 10 hp; med ${p} hp → 2NT (inbjudan).`, en: `Partner's 1NT shows four ${sym} and at most 10 HCP; with ${p} HCP → 2NT (invitational).` }) })
+    return PASS({ sv: `Partnerns 1NT visar fyra ${sym} och högst 10 hp → pass.`, en: `Partner's 1NT shows four ${sym} and at most 10 HCP → Pass.` })
   }
-  if (svar === bid(4) || svar === '3NT') return PASS(`Partnerns ${prettyBid(svar)} är utgång till spel → pass.`)
-  if (parseContractBid(svar)) return PASS(`Partnerns ${prettyBid(svar)} är ett avslut efter stödredubblingen → pass.`)
+  if (svar === bid(4) || svar === '3NT') return PASS({ sv: `Partnerns ${prettyBid(svar)} är utgång till spel → pass.`, en: `Partner's ${prettyBid(svar)} is game, to play → Pass.` })
+  if (parseContractBid(svar)) return PASS({ sv: `Partnerns ${prettyBid(svar)} är ett avslut efter stödredubblingen → pass.`, en: `Partner's ${prettyBid(svar)} is a sign-off after the support redouble → Pass.` })
   return null
 }

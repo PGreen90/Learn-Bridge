@@ -55,12 +55,12 @@ function svep(): Fynd {
 describe('engelska svepet: motorns texter på engelska', () => {
   afterAll(() => _sattSprakForTest('sv'))
 
-  it('buden är desamma på båda språken (språket rör aldrig logiken)', () => {
+  it('buden och regelnamnen är desamma på båda språken (språket rör aldrig logiken)', () => {
     for (let seed = 1; seed <= 60; seed++) {
       _sattSprakForTest('sv')
-      const sv = botAuction(dealFromSeed(seed))?.map((c) => c.bid)
+      const sv = botAuction(dealFromSeed(seed))?.map((c) => `${c.bid} ${c.rule ?? ''}`)
       _sattSprakForTest('en')
-      const en = botAuction(dealFromSeed(seed))?.map((c) => c.bid)
+      const en = botAuction(dealFromSeed(seed))?.map((c) => `${c.bid} ${c.rule ?? ''}`)
       expect(en, `frö ${seed}`).toEqual(sv)
     }
   })

@@ -41,6 +41,7 @@ import { hcp, lengths } from './hand'
 import { hasStopper } from './overcalls'
 import type { Kunskap } from './overcall-continuations'
 import { side } from './play'
+import { tx } from '../../i18n/tx'
 
 /** Ägarens trösklar 2026-09-22 (hp). */
 export const MICHAELS = {
@@ -112,24 +113,24 @@ function advancernForst(hand: Hand, f: AuctionFacts, l: Lage): Kunskap | null {
   if (len[egen] >= 6 && visade.every((s) => len[s] <= 1)) {
     const b = cheapestBidIn(f.history, f.seat, letterOfSuit(egen))
     if (b && parseContractBid(b)!.level <= 3) {
-      return { call: b, rule: 'advance Michaels: egen färg', explanation: `Högst ett kort i båda partnerns färger och en egen sexkorts ${sym(egen)} → ${prettyBid(b)} (naturligt, ej krav).` }
+      return { call: b, rule: 'advance Michaels: egen färg', explanation: tx({ sv: `Högst ett kort i båda partnerns färger och en egen sexkorts ${sym(egen)} → ${prettyBid(b)} (naturligt, ej krav).`, en: `At most one card in each of partner's suits and a six-card ${sym(egen)} suit of my own → ${prettyBid(b)} (natural, non-forcing).` }) }
     }
   }
 
   if (l.overMinor) {
     const fit = fitMajor(hand)
     if (p >= MICHAELS.cue && len[fit] >= 3 && legal.includes(cue)) {
-      return { call: cue, rule: 'advance Michaels: cue (utgångsintresse)', explanation: `${MICHAELS.cue}+ hp och 3+ stöd i en av partnerns högfärger → cue ${prettyBid(cue)}: utgångsintresse, krav. Partnern visar sin styrka.` }
+      return { call: cue, rule: 'advance Michaels: cue (utgångsintresse)', explanation: tx({ sv: `${MICHAELS.cue}+ hp och 3+ stöd i en av partnerns högfärger → cue ${prettyBid(cue)}: utgångsintresse, krav. Partnern visar sin styrka.`, en: `${MICHAELS.cue}+ HCP and 3+ support for one of partner's majors → cuebid ${prettyBid(cue)}: game interest, forcing. Partner shows strength.` }) }
     }
     if (p < MICHAELS.cue && len[fit] >= 4) {
       const hopp = bud(3, fit)
-      return { call: hopp, rule: 'advance Michaels: spärrhöjning', explanation: `Fyrkorts stöd i partnerns ${sym(fit)} och en svag hand → spärrhopp ${prettyBid(hopp)} (nio trumf; ingen inbjudan).` }
+      return { call: hopp, rule: 'advance Michaels: spärrhöjning', explanation: tx({ sv: `Fyrkorts stöd i partnerns ${sym(fit)} och en svag hand → spärrhopp ${prettyBid(hopp)} (nio trumf; ingen inbjudan).`, en: `Four-card support for partner's ${sym(fit)} and a weak hand → preemptive jump to ${prettyBid(hopp)} (nine trumps; not invitational).` }) }
     }
     if (p >= MICHAELS.sang && len[fit] <= 2 && hasStopper(hand, l.their) && legal.includes('3NT' as Bid)) {
-      return { call: '3NT', rule: 'advance Michaels: 3NT', explanation: `Stark jämn hand utan stöd i partnerns högfärger och med stopp i deras ${sym(l.their)} → 3NT (avslut).` }
+      return { call: '3NT', rule: 'advance Michaels: 3NT', explanation: tx({ sv: `Stark jämn hand utan stöd i partnerns högfärger och med stopp i deras ${sym(l.their)} → 3NT (avslut).`, en: `Strong balanced hand without support for partner's majors and with a stopper in their ${sym(l.their)} → 3NT (sign-off).` }) }
     }
     const pref = bud(2, fit)
-    return { call: pref, rule: 'advance tvåfärg (preferens)', explanation: `Preferens till partnerns ${sym(fit)} på lägsta nivå → ${prettyBid(pref)} (avslut; lika längd → den billigare färgen).` }
+    return { call: pref, rule: 'advance tvåfärg (preferens)', explanation: tx({ sv: `Preferens till partnerns ${sym(fit)} på lägsta nivå → ${prettyBid(pref)} (avslut; lika längd → den billigare färgen).`, en: `Preference to partner's ${sym(fit)} at the lowest level → ${prettyBid(pref)} (sign-off; equal length → the cheaper suit).` }) }
   }
 
   // Michaels över högfärg: den andra högfärgen M + ruter (de två högsta objudna).
@@ -137,22 +138,22 @@ function advancernForst(hand: Hand, f: AuctionFacts, l: Lage): Kunskap | null {
   if (len[M] >= 3) {
     if (l.their === 'hearts') {
       if (p >= MICHAELS.cue && legal.includes(cue)) {
-        return { call: cue, rule: 'advance Michaels: cue (utgångsintresse)', explanation: `${MICHAELS.cue}+ hp och 3+ stöd i partnerns ${sym(M)} → cue ${prettyBid(cue)}: utgångsintresse, krav.` }
+        return { call: cue, rule: 'advance Michaels: cue (utgångsintresse)', explanation: tx({ sv: `${MICHAELS.cue}+ hp och 3+ stöd i partnerns ${sym(M)} → cue ${prettyBid(cue)}: utgångsintresse, krav.`, en: `${MICHAELS.cue}+ HCP and 3+ support for partner's ${sym(M)} → cuebid ${prettyBid(cue)}: game interest, forcing.` }) }
       }
       if (len[M] >= 4) {
-        return { call: '3S', rule: 'advance Michaels: spärrhöjning', explanation: `Fyrkorts stöd i partnerns ${sym(M)} och en svag hand → spärrhopp 3♠.` }
+        return { call: '3S', rule: 'advance Michaels: spärrhöjning', explanation: tx({ sv: `Fyrkorts stöd i partnerns ${sym(M)} och en svag hand → spärrhopp 3♠.`, en: `Four-card support for partner's ${sym(M)} and a weak hand → preemptive jump to 3♠.` }) }
       }
-      return { call: '2S', rule: 'advance tvåfärg (preferens)', explanation: `3+ ${sym(M)} → 2♠ (preferens till partnerns högfärg, avslut).` }
+      return { call: '2S', rule: 'advance tvåfärg (preferens)', explanation: tx({ sv: `3+ ${sym(M)} → 2♠ (preferens till partnerns högfärg, avslut).`, en: `3+ ${sym(M)} → 2♠ (preference to partner's major, sign-off).` }) }
     }
     // Deras spader: preferensen ligger redan på 3-läget — inget rum för cue under utgång.
     if (p >= MICHAELS.utgangMotSvag) {
-      return { call: '4H', rule: 'advance Michaels: utgång', explanation: `3+ stöd i partnerns ${sym(M)} och ${MICHAELS.utgangMotSvag}+ hp → 4♥.` }
+      return { call: '4H', rule: 'advance Michaels: utgång', explanation: tx({ sv: `3+ stöd i partnerns ${sym(M)} och ${MICHAELS.utgangMotSvag}+ hp → 4♥.`, en: `3+ support for partner's ${sym(M)} and ${MICHAELS.utgangMotSvag}+ HCP → 4♥.` }) }
     }
-    return { call: '3H', rule: 'advance tvåfärg (preferens)', explanation: `3+ ${sym(M)} → 3♥ (preferens till partnerns högfärg, avslut).` }
+    return { call: '3H', rule: 'advance tvåfärg (preferens)', explanation: tx({ sv: `3+ ${sym(M)} → 3♥ (preferens till partnerns högfärg, avslut).`, en: `3+ ${sym(M)} → 3♥ (preference to partner's major, sign-off).` }) }
   }
   // Inget högfärgsstöd → preferens till partnerns ruter (tvingat, kan vara 0 poäng).
   if (!legal.includes('3D' as Bid)) return null
-  return { call: '3D', rule: 'advance tvåfärg (preferens)', explanation: `Inget stöd i partnerns ${sym(M)} → 3♦ (preferens till partnerns ruter, avslut).` }
+  return { call: '3D', rule: 'advance tvåfärg (preferens)', explanation: tx({ sv: `Inget stöd i partnerns ${sym(M)} → 3♦ (preferens till partnerns ruter, avslut).`, en: `No support for partner's ${sym(M)} → 3♦ (preference to partner's diamonds, sign-off).` }) }
 }
 
 // ---------------------------------------------------------------------------
@@ -171,45 +172,45 @@ function inklivarenAndra(hand: Hand, f: AuctionFacts, l: Lage): Kunskap | null {
   // Partnerns cue: visa styrkan.
   if (acb.strain === l.theirL && acb.level === 3) {
     if (l.overMinor) {
-      if (p < MICHAELS.starkEfterCue) return { call: '3H', rule: 'Michaels: svag efter cue', explanation: `Partnerns cue frågar efter styrkan: under ${MICHAELS.starkEfterCue} hp → billigaste färgen på lägsta nivå, 3♥ (säger inget om vilken högfärg som är bäst).` }
+      if (p < MICHAELS.starkEfterCue) return { call: '3H', rule: 'Michaels: svag efter cue', explanation: tx({ sv: `Partnerns cue frågar efter styrkan: under ${MICHAELS.starkEfterCue} hp → billigaste färgen på lägsta nivå, 3♥ (säger inget om vilken högfärg som är bäst).`, en: `Partner's cuebid asks about strength: under ${MICHAELS.starkEfterCue} HCP → the cheapest suit at the lowest level, 3♥ (says nothing about which major is better).` }) }
       const sex = (['hearts', 'spades'] as Suit[]).find((s) => len[s] >= 6)
-      if (sex) return { call: bud(4, sex), rule: 'Michaels: stark efter cue', explanation: `${MICHAELS.starkEfterCue}+ hp och sexkorts ${sym(sex)} → ${prettyBid(bud(4, sex))}.` }
-      return { call: '3S', rule: 'Michaels: stark efter cue', explanation: `${MICHAELS.starkEfterCue}+ hp → 3♠: utgångskrav (partnern väljer utgång i sin fit).` }
+      if (sex) return { call: bud(4, sex), rule: 'Michaels: stark efter cue', explanation: tx({ sv: `${MICHAELS.starkEfterCue}+ hp och sexkorts ${sym(sex)} → ${prettyBid(bud(4, sex))}.`, en: `${MICHAELS.starkEfterCue}+ HCP and six-card ${sym(sex)} → ${prettyBid(bud(4, sex))}.` }) }
+      return { call: '3S', rule: 'Michaels: stark efter cue', explanation: tx({ sv: `${MICHAELS.starkEfterCue}+ hp → 3♠: utgångskrav (partnern väljer utgång i sin fit).`, en: `${MICHAELS.starkEfterCue}+ HCP → 3♠: game forcing (partner picks the game in the fit).` }) }
     }
     return p < MICHAELS.starkEfterCue
-      ? { call: '3S', rule: 'Michaels: svag efter cue', explanation: `Partnerns cue frågar efter styrkan: under ${MICHAELS.starkEfterCue} hp → 3♠.` }
-      : { call: '4S', rule: 'Michaels: stark efter cue', explanation: `${MICHAELS.starkEfterCue}+ hp mot partnerns utgångsintresse → 4♠.` }
+      ? { call: '3S', rule: 'Michaels: svag efter cue', explanation: tx({ sv: `Partnerns cue frågar efter styrkan: under ${MICHAELS.starkEfterCue} hp → 3♠.`, en: `Partner's cuebid asks about strength: under ${MICHAELS.starkEfterCue} HCP → 3♠.` }) }
+      : { call: '4S', rule: 'Michaels: stark efter cue', explanation: tx({ sv: `${MICHAELS.starkEfterCue}+ hp mot partnerns utgångsintresse → 4♠.`, en: `${MICHAELS.starkEfterCue}+ HCP opposite partner's game interest → 4♠.` }) }
   }
-  if (a === '3NT') return pass('pass', 'Partnerns 3NT är ett avslut → pass.')
-  if (a === '3D' && !l.overMinor) return pass('Michaels: passar avslutet', 'Partnerns preferens till ruter var tvingad och kan vara 0 poäng → pass.')
+  if (a === '3NT') return pass('pass', tx({ sv: 'Partnerns 3NT är ett avslut → pass.', en: `Partner's 3NT is a sign-off → Pass.` }))
+  if (a === '3D' && !l.overMinor) return pass('Michaels: passar avslutet', tx({ sv: 'Partnerns preferens till ruter var tvingad och kan vara 0 poäng → pass.', en: `Partner's preference to diamonds was forced and may be 0 points → Pass.` }))
 
   const s = SUIT_OF_LETTER[acb.strain]
   const visad = l.overMinor ? s === 'hearts' || s === 'spades' : s === l.M
   // Partnerns EGEN färg (varken deras eller någon av mina): hon har högst ett kort i båda mina → pass.
   if (!visad && s !== l.their && !(s === 'diamonds' && !l.overMinor)) {
-    return pass('pass', `Partnern introducerade en egen sexkorts ${sym(s)} (högst ett kort i båda mina färger) → pass.`)
+    return pass('pass', tx({ sv: `Partnern introducerade en egen sexkorts ${sym(s)} (högst ett kort i båda mina färger) → pass.`, en: `Partner introduced a six-card ${sym(s)} suit of their own (at most one card in each of my suits) → Pass.` }))
   }
   if (!visad) return null
   const utgang = bud(4, s)
-  if (acb.level >= 4) return pass('pass', 'Partnern har bjudit utgången → pass.')
+  if (acb.level >= 4) return pass('pass', tx({ sv: 'Partnern har bjudit utgången → pass.', en: 'Partner has bid game → Pass.' }))
 
   // Spärrhoppet: en nivå över den billigaste preferensen.
   const billigast = l.overMinor || l.their === 'hearts' ? 2 : 3
   if (acb.level > billigast) {
     return p >= MICHAELS.efterSparr && legal.includes(utgang)
-      ? { call: utgang, rule: 'Michaels: utgång', explanation: `Partnern visade fyrkorts stöd (spärr); ${MICHAELS.efterSparr}+ hp → ${prettyBid(utgang)}.` }
-      : pass('Michaels: passar avslutet', `Partnerns hopp var spärr; under ${MICHAELS.efterSparr} hp → pass.`)
+      ? { call: utgang, rule: 'Michaels: utgång', explanation: tx({ sv: `Partnern visade fyrkorts stöd (spärr); ${MICHAELS.efterSparr}+ hp → ${prettyBid(utgang)}.`, en: `Partner showed four-card support (preemptive); ${MICHAELS.efterSparr}+ HCP → ${prettyBid(utgang)}.` }) }
+      : pass('Michaels: passar avslutet', tx({ sv: `Partnerns hopp var spärr; under ${MICHAELS.efterSparr} hp → pass.`, en: `Partner's jump was preemptive; under ${MICHAELS.efterSparr} HCP → Pass.` }))
   }
 
   // Avslutet: tvingad preferens som kan vara 0 poäng.
   if (p >= MICHAELS.utgang && legal.includes(utgang)) {
-    return { call: utgang, rule: 'Michaels: utgång', explanation: `Partnerns preferens kan vara 0 poäng, men ${MICHAELS.utgang}+ hp och 5-5 → ${prettyBid(utgang)}.` }
+    return { call: utgang, rule: 'Michaels: utgång', explanation: tx({ sv: `Partnerns preferens kan vara 0 poäng, men ${MICHAELS.utgang}+ hp och 5-5 → ${prettyBid(utgang)}.`, en: `Partner's preference may be 0 points, but ${MICHAELS.utgang}+ HCP and 5-5 → ${prettyBid(utgang)}.` }) }
   }
   const inbjudan = bud(acb.level + 1, s)
   if (p >= MICHAELS.inbjudan && acb.level + 1 < 4 && legal.includes(inbjudan)) {
-    return { call: inbjudan, rule: 'Michaels: inbjudan', explanation: `Partnerns preferens var tvingad (kan vara 0 poäng); ${MICHAELS.inbjudan}–${MICHAELS.utgang - 1} hp → ${prettyBid(inbjudan)} (inbjudan — partnern bjuder utgång med ${MICHAELS.accept}+ hp).` }
+    return { call: inbjudan, rule: 'Michaels: inbjudan', explanation: tx({ sv: `Partnerns preferens var tvingad (kan vara 0 poäng); ${MICHAELS.inbjudan}–${MICHAELS.utgang - 1} hp → ${prettyBid(inbjudan)} (inbjudan — partnern bjuder utgång med ${MICHAELS.accept}+ hp).`, en: `Partner's preference was forced (may be 0 points); ${MICHAELS.inbjudan}–${MICHAELS.utgang - 1} HCP → ${prettyBid(inbjudan)} (invitation — partner bids game with ${MICHAELS.accept}+ HCP).` }) }
   }
-  return pass('Michaels: passar avslutet', `Partnerns preferens var tvingad och kan vara 0 poäng; under ${MICHAELS.inbjudan} hp → pass.`)
+  return pass('Michaels: passar avslutet', tx({ sv: `Partnerns preferens var tvingad och kan vara 0 poäng; under ${MICHAELS.inbjudan} hp → pass.`, en: `Partner's preference was forced and may be 0 points; under ${MICHAELS.inbjudan} HCP → Pass.` }))
 }
 
 // ---------------------------------------------------------------------------
@@ -224,37 +225,37 @@ function advancernAndra(hand: Hand, f: AuctionFacts, l: Lage): Kunskap | null {
   const p = hcp(hand)
   const legal = legalCalls(f.history, f.seat)
   const pass = (explanation: string, rule = 'pass'): Kunskap => ({ call: 'P', rule, explanation })
-  if (!bcb) return b === 'P' ? pass('Partnern passade → pass.') : null
+  if (!bcb) return b === 'P' ? pass(tx({ sv: 'Partnern passade → pass.', en: 'Partner passed → Pass.' })) : null
 
   // Jag cue-bjöd → placera kontraktet i min fit.
   if (acb.strain === l.theirL) {
     const fit: Suit = l.overMinor ? fitMajor(hand) : l.M!
     const utgang = bud(4, fit)
-    if (bcb.level >= 4) return pass('Partnern har bjudit utgången → pass.')
+    if (bcb.level >= 4) return pass(tx({ sv: 'Partnern har bjudit utgången → pass.', en: 'Partner has bid game → Pass.' }))
     const svagt = l.overMinor ? b === '3H' : b === '3S'
     if (!svagt) {
       // Slam = systems on: den vanliga konkurrens-slamraden, med partnerns starka svar som visad extra.
       const slam = competitiveSlamTry(hand, f, { partnerShowedExtra: true })
       if (slam) return slam
-      return legal.includes(utgang) ? { call: utgang, rule: 'Michaels: utgång efter cue', explanation: `Partnern visade ${MICHAELS.starkEfterCue}+ hp (utgångskrav) → ${prettyBid(utgang)} i min fit.` } : null
+      return legal.includes(utgang) ? { call: utgang, rule: 'Michaels: utgång efter cue', explanation: tx({ sv: `Partnern visade ${MICHAELS.starkEfterCue}+ hp (utgångskrav) → ${prettyBid(utgang)} i min fit.`, en: `Partner showed ${MICHAELS.starkEfterCue}+ HCP (game forcing) → ${prettyBid(utgang)} in my fit.` }) } : null
     }
     if (p >= MICHAELS.utgangMotSvag && legal.includes(utgang)) {
-      return { call: utgang, rule: 'Michaels: utgång efter cue', explanation: `Partnern är svag, men ${MICHAELS.utgangMotSvag}+ hp och fit → ${prettyBid(utgang)}.` }
+      return { call: utgang, rule: 'Michaels: utgång efter cue', explanation: tx({ sv: `Partnern är svag, men ${MICHAELS.utgangMotSvag}+ hp och fit → ${prettyBid(utgang)}.`, en: `Partner is weak, but ${MICHAELS.utgangMotSvag}+ HCP and a fit → ${prettyBid(utgang)}.` }) }
     }
-    if (SUIT_OF_LETTER[bcb.strain] === fit) return pass(`Partnern är svag (under ${MICHAELS.starkEfterCue} hp) och budet ligger i min fit → pass.`, 'Michaels: stannar efter cue')
+    if (SUIT_OF_LETTER[bcb.strain] === fit) return pass(tx({ sv: `Partnern är svag (under ${MICHAELS.starkEfterCue} hp) och budet ligger i min fit → pass.`, en: `Partner is weak (under ${MICHAELS.starkEfterCue} HCP) and the bid is in my fit → Pass.` }), 'Michaels: stannar efter cue')
     const stopp = bud(3, fit)
-    return legal.includes(stopp) ? { call: stopp, rule: 'Michaels: stannar efter cue', explanation: `Partnern är svag (under ${MICHAELS.starkEfterCue} hp); min fit är ${sym(fit)} → ${prettyBid(stopp)} (till spel).` } : null
+    return legal.includes(stopp) ? { call: stopp, rule: 'Michaels: stannar efter cue', explanation: tx({ sv: `Partnern är svag (under ${MICHAELS.starkEfterCue} hp); min fit är ${sym(fit)} → ${prettyBid(stopp)} (till spel).`, en: `Partner is weak (under ${MICHAELS.starkEfterCue} HCP); my fit is ${sym(fit)} → ${prettyBid(stopp)} (to play).` }) } : null
   }
 
   // Jag gjorde avslut → partnern bjöd igen.
   const s = SUIT_OF_LETTER[acb.strain]
   if (bcb.strain !== acb.strain) return null
-  if (bcb.level >= 4) return pass('Partnern har bjudit utgången → pass.')
+  if (bcb.level >= 4) return pass(tx({ sv: 'Partnern har bjudit utgången → pass.', en: 'Partner has bid game → Pass.' }))
   if (bcb.level === acb.level + 1) {
     const utgang = bud(4, s)
     return p >= MICHAELS.accept && legal.includes(utgang)
-      ? { call: utgang, rule: 'Michaels: accepterar inbjudan', explanation: `Partnern inbjöd (${MICHAELS.inbjudan}–${MICHAELS.utgang - 1} hp); ${MICHAELS.accept}+ hp → ${prettyBid(utgang)}.` }
-      : pass(`Partnern inbjöd; under ${MICHAELS.accept} hp → pass.`, 'Michaels: avböjer inbjudan')
+      ? { call: utgang, rule: 'Michaels: accepterar inbjudan', explanation: tx({ sv: `Partnern inbjöd (${MICHAELS.inbjudan}–${MICHAELS.utgang - 1} hp); ${MICHAELS.accept}+ hp → ${prettyBid(utgang)}.`, en: `Partner invited (${MICHAELS.inbjudan}–${MICHAELS.utgang - 1} HCP); ${MICHAELS.accept}+ HCP → ${prettyBid(utgang)}.` }) }
+      : pass(tx({ sv: `Partnern inbjöd; under ${MICHAELS.accept} hp → pass.`, en: `Partner invited; under ${MICHAELS.accept} HCP → Pass.` }), 'Michaels: avböjer inbjudan')
   }
   return null
 }
@@ -273,7 +274,7 @@ export function michaelsContinues(hand: Hand, f: AuctionFacts): Kunskap | null {
     if (n === 1) return inklivarenAndra(hand, f, l)
     // Tredje turen: partnern har placerat kontraktet → pass.
     // (4NT är essfrågan från den vanliga slamraden — den besvaras av slamreglerna, inte här.)
-    if (n === 3 && parseContractBid(l.ours[2].bid) && l.ours[2].bid !== '4NT') return { call: 'P', rule: 'pass', explanation: 'Partnern har placerat kontraktet → pass.' }
+    if (n === 3 && parseContractBid(l.ours[2].bid) && l.ours[2].bid !== '4NT') return { call: 'P', rule: 'pass', explanation: tx({ sv: 'Partnern har placerat kontraktet → pass.', en: 'Partner has placed the contract → Pass.' }) }
   }
   return null
 }

@@ -9,7 +9,7 @@
 // Kör (PowerShell):
 //   $env:ENGELSKA_GRANSKNING='rebids,responder-rebids'; npx vitest run src/lib/engine/engelska-granskning.probe.test.ts
 // Utdata: revisor-output/engelska-granskning-<första familjen>.md
-import { it } from 'vitest'
+import { expect, it } from 'vitest'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dealFromSeed, botAuction } from './revisor'
 import { _sattSprakForTest } from '../../i18n/sprak'
@@ -26,6 +26,7 @@ it.skipIf(!VAL)('engelska granskningen', async () => {
     const mod = (await import(`./regelnamn/${f}.ts`)) as Record<string, Record<string, string>>
     for (const tabell of Object.values(mod)) Object.keys(tabell).forEach((r) => regler.add(r))
   }
+  const olika: string[] = []
   const sett = new Map<string, { sv: string; en: string; rub: string; auk: string; seed: number }>()
   for (let seed = 1; seed <= N; seed++) {
     _sattSprakForTest('sv')
@@ -33,6 +34,12 @@ it.skipIf(!VAL)('engelska granskningen', async () => {
     _sattSprakForTest('en')
     const en = botAuction(dealFromSeed(seed))
     if (!sv || !en) continue
+    // Språket får aldrig röra logiken: samma bud och samma regelnamn.
+    const svLogik = sv.map((c) => `${c.bid} ${c.rule ?? ''}`).join(' | ')
+    const enLogik = en.map((c) => `${c.bid} ${c.rule ?? ''}`).join(' | ')
+    if (svLogik !== enLogik) olika.push(`frö ${seed}:
+  sv ${svLogik}
+  en ${enLogik}`)
     sv.forEach((c, i) => {
       if (!c.rule || !regler.has(c.rule) || !c.explanation) return
       const enText = en[i].explanation ?? ''
@@ -54,4 +61,5 @@ it.skipIf(!VAL)('engelska granskningen', async () => {
   mkdirSync('revisor-output', { recursive: true })
   writeFileSync(`revisor-output/engelska-granskning-${familjer[0]}.md`, huvud + kropp.join('\n'))
   console.log(`ENGELSKA GRANSKNINGEN: ${rader.length} mallar`)
+  expect(olika, 'bud/regelnamn skiljer sig mellan språken').toEqual([])
 }, 900_000)

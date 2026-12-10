@@ -33,6 +33,7 @@ import { hasRealControl, hcp, isBalanced, lengths } from './hand'
 import { hasStopper } from './overcalls'
 import type { Kunskap } from './overcall-continuations'
 import { respondToRKC } from './slam'
+import { tx, type Flersprak } from '../../i18n/tx'
 
 const RANK_ORDER: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades']
 const LETTER: Record<Suit, string> = { clubs: 'C', diamonds: 'D', hearts: 'H', spades: 'S' }
@@ -77,11 +78,12 @@ function allaSidofargerKontrollerade(hand: Hand, seq: CueRaiseSequence): boolean
   return RANK_ORDER.filter((s) => s !== seq.trump).every((s) => shown.has(s) || hasRealControl(hand, s))
 }
 
-function kontrollText(bid: Bid, hand: Hand): string {
+function kontrollText(bid: Bid, hand: Hand): Flersprak {
   const s = RANK_ORDER.find((x) => LETTER[x] === bid[1])!
   const len = lengths(hand)[s]
   const vad = len === 0 ? 'renons' : len === 1 ? 'singel' : hand.some((c) => c.suit === s && c.rank === 'A') ? 'ess' : 'kung-dam'
-  return `${vad} i ${SYM[s]}`
+  const vadEn = len === 0 ? 'void' : len === 1 ? 'singleton' : hand.some((c) => c.suit === s && c.rank === 'A') ? 'ace' : 'king-queen'
+  return { sv: `${vad} i ${SYM[s]}`, en: `${vadEn} in ${SYM[s]}` }
 }
 
 /**
@@ -103,26 +105,26 @@ export function openerInCueRaise(hand: Hand, f: AuctionFacts): Kunskap | null {
     if (p <= OPENER_MINIMUM_MAX && legal.includes(min)) {
       return {
         call: min, rule: 'svar på cue-höjning',
-        explanation: `Partnerns cue lovar minst limithöjning i ${mSym} och är krav; med ett minimum (högst 12 hp) återgår jag billigast i vår färg (${prettyBid(min)}).`,
+        explanation: tx({ sv: `Partnerns cue lovar minst limithöjning i ${mSym} och är krav; med ett minimum (högst 12 hp) återgår jag billigast i vår färg (${prettyBid(min)}).`, en: `Partner's cuebid promises at least a limit raise in ${mSym} and is forcing; with a minimum (at most 12 HCP) I return to our suit at the cheapest level (${prettyBid(min)}).` }),
       }
     }
     if (p >= OPENER_3NT_MIN && p <= OPENER_3NT_MAX && isBalanced(hand) && hasStopper(hand, seq.theirSuit) && legal.includes('3NT' as Bid)) {
       return {
         call: '3NT', rule: 'svar på cue-höjning: 3NT (14–15)',
-        explanation: `Partnerns cue lovar minst limithöjning i ${mSym}; 14–15 balanserad med stopp i deras ${SWE_SYM[seq.theirStrain]} → 3NT. Partnern väljer: pass, 4${mSym} eller ett kontrollbud.`,
+        explanation: tx({ sv: `Partnerns cue lovar minst limithöjning i ${mSym}; 14–15 balanserad med stopp i deras ${SWE_SYM[seq.theirStrain]} → 3NT. Partnern väljer: pass, 4${mSym} eller ett kontrollbud.`, en: `Partner's cuebid promises at least a limit raise in ${mSym}; 14–15 balanced with a stopper in their ${SWE_SYM[seq.theirStrain]} → 3NT. Partner chooses: Pass, 4${mSym} or a control bid.` }),
       }
     }
     const cue = nextKontrollbud(hand, seq, f)
     if (cue) {
       return {
         call: cue, rule: 'svar på cue-höjning: kontrollbud',
-        explanation: `Partnerns cue lovar minst limithöjning i ${mSym}; 13+ hp → kontrollbud ${prettyBid(cue)} (${kontrollText(cue, hand)}), aldrig hopp till utgång när ett kontrollbud under utgång finns. Partnern cue:ar vidare eller stannar i 4${mSym}.`,
+        explanation: tx({ sv: `Partnerns cue lovar minst limithöjning i ${mSym}; 13+ hp → kontrollbud ${prettyBid(cue)} (${kontrollText(cue, hand).sv}), aldrig hopp till utgång när ett kontrollbud under utgång finns. Partnern cue:ar vidare eller stannar i 4${mSym}.`, en: `Partner's cuebid promises at least a limit raise in ${mSym}; 13+ HCP → control bid ${prettyBid(cue)} (${kontrollText(cue, hand).en}), never a jump to game when a control bid below game is available. Partner cuebids on or stops in 4${mSym}.` }),
       }
     }
     if (legal.includes(game)) {
       return {
         call: game, rule: 'svar på cue-höjning: utgång (ingen kontroll)',
-        explanation: `Partnerns cue lovar minst limithöjning i ${mSym}; 13+ hp men ingen äkta kontroll (ess, singel, renons eller KQ) att visa → ${prettyBid(game)}.`,
+        explanation: tx({ sv: `Partnerns cue lovar minst limithöjning i ${mSym}; 13+ hp men ingen äkta kontroll (ess, singel, renons eller KQ) att visa → ${prettyBid(game)}.`, en: `Partner's cuebid promises at least a limit raise in ${mSym}; 13+ HCP but no real control (ace, singleton, void or KQ) to show → ${prettyBid(game)}.` }),
       }
     }
     return null
@@ -136,27 +138,27 @@ export function openerInCueRaise(hand: Hand, f: AuctionFacts): Kunskap | null {
     // 1430 RKC med trumfen satt av cue-höjningen; partnern lovade 3+ trumf.
     const r = respondToRKC(hand, seq.trump, lengths(hand)[seq.trump] + 3)
     if (!legal.includes(r.call as Bid)) return null
-    return { call: r.call, rule: r.rule, explanation: `Partnerns 4NT är essfråga (1430 RKC) med ${mSym} som trumf: ${r.explanation}` }
+    return { call: r.call, rule: r.rule, explanation: tx({ sv: `Partnerns 4NT är essfråga (1430 RKC) med ${mSym} som trumf: ${r.explanation}`, en: `Partner's 4NT is RKCB (1430) with ${mSym} as trumps: ${r.explanation}` }) }
   }
   if (steg === 'kontrollbud') {
     const cue = nextKontrollbud(hand, seq, f)
     if (cue) {
       return {
         call: cue, rule: 'kontrollbud efter cue-höjning',
-        explanation: `Partnern cue-bjöd ${prettyBid(last.bid)}; jag visar min nästa kontroll ${prettyBid(cue)} (${kontrollText(cue, hand)}). Partnern väljer 4${mSym} eller 4NT.`,
+        explanation: tx({ sv: `Partnern cue-bjöd ${prettyBid(last.bid)}; jag visar min nästa kontroll ${prettyBid(cue)} (${kontrollText(cue, hand).sv}). Partnern väljer 4${mSym} eller 4NT.`, en: `Partner cuebid ${prettyBid(last.bid)}; I show my next control ${prettyBid(cue)} (${kontrollText(cue, hand).en}). Partner chooses 4${mSym} or 4NT.` }),
       }
     }
     if (legal.includes(game)) {
       return {
         call: game, rule: 'cue-höjning: inget mer att visa',
-        explanation: `Partnern cue-bjöd ${prettyBid(last.bid)}; jag har ingen ny kontroll att visa under utgång → ${prettyBid(game)}. Partnern frågar 4NT med 16+ och alla sidofärger kontrollerade, annars pass.`,
+        explanation: tx({ sv: `Partnern cue-bjöd ${prettyBid(last.bid)}; jag har ingen ny kontroll att visa under utgång → ${prettyBid(game)}. Partnern frågar 4NT med 16+ och alla sidofärger kontrollerade, annars pass.`, en: `Partner cuebid ${prettyBid(last.bid)}; I have no new control to show below game → ${prettyBid(game)}. Partner asks with 4NT holding 16+ and all side suits controlled, otherwise Pass.` }),
       }
     }
     return null
   }
   // Partnern avslutade (4M efter ronden, eller placeringen efter essfrågan) → pass.
   if (steg === 'utgång' || steg === 'övrigt') {
-    return { call: 'P', rule: 'cue-höjning: avslutat', explanation: `Partnern placerade kontraktet (${prettyBid(last.bid)}) → pass.` }
+    return { call: 'P', rule: 'cue-höjning: avslutat', explanation: tx({ sv: `Partnern placerade kontraktet (${prettyBid(last.bid)}) → pass.`, en: `Partner placed the contract (${prettyBid(last.bid)}) → Pass.` }) }
   }
   return null
 }
@@ -185,7 +187,7 @@ export function raiserInCueRaise(hand: Hand, f: AuctionFacts): Kunskap | null {
     stark && allaSidofargerKontrollerade(hand, seq) && legal.includes('4NT' as Bid)
       ? {
           call: '4NT', rule: 'konkurrens-slaminvit (RKC)',
-          explanation: `${CUE_RAISE_RKC_HP}+ hp mittemot öppningen och alla sidofärger kontrollerade mellan oss (kontrollbuden + min hand) → 4NT (1430 RKC) med ${mSym} som trumf — vi klarar 5-läget, inklivaren har resten av poängen.`,
+          explanation: tx({ sv: `${CUE_RAISE_RKC_HP}+ hp mittemot öppningen och alla sidofärger kontrollerade mellan oss (kontrollbuden + min hand) → 4NT (1430 RKC) med ${mSym} som trumf — vi klarar 5-läget, inklivaren har resten av poängen.`, en: `${CUE_RAISE_RKC_HP}+ HCP opposite the opening and all side suits controlled between us (the control bids + my hand) → 4NT (1430 RKCB) with ${mSym} as trumps — we are safe at the five level, the overcaller has the rest of the points.` }),
         }
       : null
 
@@ -195,7 +197,7 @@ export function raiserInCueRaise(hand: Hand, f: AuctionFacts): Kunskap | null {
       if (cue) {
         return {
           call: cue, rule: 'kontrollbud efter cue-höjning',
-          explanation: `Öppnarens 3NT visar 14–15 med stopp; med ${CUE_RAISE_RKC_HP}+ hp har jag slamintresse → kontrollbud ${prettyBid(cue)} (${kontrollText(cue, hand)}), ${mSym} är trumf.`,
+          explanation: tx({ sv: `Öppnarens 3NT visar 14–15 med stopp; med ${CUE_RAISE_RKC_HP}+ hp har jag slamintresse → kontrollbud ${prettyBid(cue)} (${kontrollText(cue, hand).sv}), ${mSym} är trumf.`, en: `Opener's 3NT shows 14–15 with a stopper; with ${CUE_RAISE_RKC_HP}+ HCP I have slam interest → control bid ${prettyBid(cue)} (${kontrollText(cue, hand).en}), ${mSym} is trumps.` }),
         }
       }
       const r = rkc()
@@ -205,10 +207,10 @@ export function raiserInCueRaise(hand: Hand, f: AuctionFacts): Kunskap | null {
     if ((len >= 4 || !isBalanced(hand)) && legal.includes(game)) {
       return {
         call: game, rule: 'cue-höjning: rättar till trumf',
-        explanation: `Öppnarens 3NT visar 14–15 med stopp; med ${len >= 4 ? '4+ trumf' : 'en ojämn hand'} spelar vi hellre ${prettyBid(game)} → ${prettyBid(game)} (till spel).`,
+        explanation: tx({ sv: `Öppnarens 3NT visar 14–15 med stopp; med ${len >= 4 ? '4+ trumf' : 'en ojämn hand'} spelar vi hellre ${prettyBid(game)} → ${prettyBid(game)} (till spel).`, en: `Opener's 3NT shows 14–15 with a stopper; with ${len >= 4 ? '4+ trumps' : 'an unbalanced hand'} we would rather play ${prettyBid(game)} → ${prettyBid(game)} (to play).` }),
       }
     }
-    return { call: 'P', rule: 'cue-höjning: passar 3NT', explanation: `Öppnarens 3NT visar 14–15 med stopp i deras ${SWE_SYM[seq.theirStrain]}; jämn hand med trekortsstöd → pass, 3NT står.` }
+    return { call: 'P', rule: 'cue-höjning: passar 3NT', explanation: tx({ sv: `Öppnarens 3NT visar 14–15 med stopp i deras ${SWE_SYM[seq.theirStrain]}; jämn hand med trekortsstöd → pass, 3NT står.`, en: `Opener's 3NT shows 14–15 with a stopper in their ${SWE_SYM[seq.theirStrain]}; balanced hand with three-card support → Pass, 3NT stands.` }) }
   }
 
   if (steg === 'kontrollbud') {
@@ -216,7 +218,7 @@ export function raiserInCueRaise(hand: Hand, f: AuctionFacts): Kunskap | null {
     if (cue) {
       return {
         call: cue, rule: 'kontrollbud efter cue-höjning',
-        explanation: `Öppnaren cue-bjöd ${prettyBid(last.bid)}; jag cue:ar min egen kontroll oavsett styrka → ${prettyBid(cue)} (${kontrollText(cue, hand)}), ${mSym} är trumf.`,
+        explanation: tx({ sv: `Öppnaren cue-bjöd ${prettyBid(last.bid)}; jag cue:ar min egen kontroll oavsett styrka → ${prettyBid(cue)} (${kontrollText(cue, hand).sv}), ${mSym} är trumf.`, en: `Opener cuebid ${prettyBid(last.bid)}; I cuebid my own control regardless of strength → ${prettyBid(cue)} (${kontrollText(cue, hand).en}), ${mSym} is trumps.` }),
       }
     }
     const r = rkc()
@@ -224,7 +226,7 @@ export function raiserInCueRaise(hand: Hand, f: AuctionFacts): Kunskap | null {
     if (legal.includes(game)) {
       return {
         call: game, rule: 'cue-höjning: stannar i utgång',
-        explanation: `Öppnaren cue-bjöd ${prettyBid(last.bid)}; jag har ingen ny kontroll att visa under utgång${stark ? ' och inte alla sidofärger är kontrollerade' : ''} → ${prettyBid(game)} (till spel).`,
+        explanation: tx({ sv: `Öppnaren cue-bjöd ${prettyBid(last.bid)}; jag har ingen ny kontroll att visa under utgång${stark ? ' och inte alla sidofärger är kontrollerade' : ''} → ${prettyBid(game)} (till spel).`, en: `Opener cuebid ${prettyBid(last.bid)}; I have no new control to show below game${stark ? ' and not all side suits are controlled' : ''} → ${prettyBid(game)} (to play).` }),
       }
     }
     return null
@@ -234,7 +236,7 @@ export function raiserInCueRaise(hand: Hand, f: AuctionFacts): Kunskap | null {
   if (steg === 'utgång') {
     const r = rkc()
     if (r) return r
-    return { call: 'P', rule: 'cue-höjning: avslutat', explanation: `Öppnarens ${prettyBid(last.bid)} = inget mer att visa; ${stark ? 'alla sidofärger är inte kontrollerade' : `under ${CUE_RAISE_RKC_HP} hp`} → pass.` }
+    return { call: 'P', rule: 'cue-höjning: avslutat', explanation: tx({ sv: `Öppnarens ${prettyBid(last.bid)} = inget mer att visa; ${stark ? 'alla sidofärger är inte kontrollerade' : `under ${CUE_RAISE_RKC_HP} hp`} → pass.`, en: `Opener's ${prettyBid(last.bid)} = nothing more to show; ${stark ? 'not all side suits are controlled' : `below ${CUE_RAISE_RKC_HP} HCP`} → Pass.` }) }
   }
   return null
 }

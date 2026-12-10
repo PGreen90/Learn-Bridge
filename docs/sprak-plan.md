@@ -282,14 +282,19 @@ förrän etapp 7. Ingen långlivad gren.
 **Läget (2026-12-10):** grunden byggd (`tx`, `regelnamn/`, språket till
 webworkerna, `engelska-svep.test.ts` + taken). **Familj 1 (öppningar och svar)
 BYGGD:** `openings`, `responses`, `responses-nt/-preempt/-2c/-2nt/-weak2/-drury`,
-`fit-raise`, `gambling-3nt` (LIVE 349aad1). **Familj 2 (återbuden) BYGGD:** `rebids`,
-`responder-rebids`, `nt-systems-on`, `strong-2nt-systemson`. Granskningsytan
+`fit-raise`, `gambling-3nt` (LIVE 349aad1). **Familj 2 (återbuden)** LIVE 96494a2: `rebids`,
+`responder-rebids`, `nt-systems-on`, `strong-2nt-systemson`. **Familj 3 (beslutstabellen
+`auction-decide`) och familj 4 (konkurrensen: `contested-*`, `strong-2c-contested`,
+`overcalls`, `overcall-/balancing-/cue-raise-/sen-cue-continuations`, `doubles`,
+`double-continuations`, `redubbling`, `preempt-defense-/michaels-/unusual-2nt-/nt-defense-continuations`,
+`inverted-minor-contested`, `defense-conventional`, `dont`, `nt-transfer-stord`) BYGGDA
+2026-12-10.** Vakten jämför nu bud OCH regelnamn mellan språken (svepet 60 givar,
+granskningen 1 500). Granskningsytan
 genereras ur riktiga givar (svenska och engelska ur samma auktion):
 `$env:ENGELSKA_GRANSKNING='rebids,responder-rebids'; npx vitest run src/lib/engine/engelska-granskning.probe.test.ts`
 → `revisor-output/engelska-granskning-<familj>.md`.
-Kvar i ordning: beslutstabellen `auction-decide` → konkurrensen
-(`contested-*`, `overcall*`, `doubles`, `double-continuations`, `redubbling`,
-Michaels/ovanlig 2NT/cue/sen cue/spärrförsvar/balansering) → slam (`slam*`,
+Kvar i ordning: slam (`slam-auction` med RKC-markeringen, `competitive-slam`) +
+rester (`catch-all-continuations`, `evaluation`, `contract-target`, `slam*`,
 `nt-slam`, `rkc-*`) → betydelselagret `auction-meaning` (största filen, en agent i
 taget) → kortspelet (`play-bot`, `rond-*`, `speltraning`, `traning`).
 
@@ -299,8 +304,15 @@ regelnamnet hade blivit olika på engelska. Nu en strukturell markering
 (`arInbjudandeHopp`). **Två kvar att laga när deras familj görs:**
 `double-continuations.ts` (`.replace(/^Partnerns cue är krav – /)` på en annan
 förklaring), `MotspelTema.tsx` (`bedomning.text.startsWith('Samma')`),
-`auction-decide.ts` `rkcTrumfvakt` ("som trumf"/"placeras i" i 4NT-förklaringar) och
-`competitive-slam.ts` (`fit i|med` på konkurrens-slaminviten). Svepets
+`competitive-slam.ts` (`fit i|med` på konkurrens-slaminviten). **`rkcTrumfvakt` (familj 3):**
+läser nu markeringen i `rkc-avsikt.ts`; reserven `rkcAvsiktUrSvenskText` läser den
+svenska texten tills `rkcAskTurn` i `slam-auction.ts` returnerar
+`markeraRkcAvsikt({...}, { fråga, placera: trump })` (samma objekt, ingen kopia) —
+görs i slamfamiljen, sedan tas reserven bort. Översätts `rkcAskTurn`s text UTAN
+markeringen slutar vakten fungera på engelska. **Också:** `evaluation.ts`
+`pointsWithFloor().text` är bara svensk; `tpEn` (overcall-continuations) och
+`floorTextEn` (contested-opening) är tillfälliga engelska kopior som tas bort när
+`evaluation.ts` får `tx`. Svepets
 test "buden är desamma på båda språken" fångar fällan i budgivningen.
 
 ### Etapp 5 — Boken

@@ -22,6 +22,27 @@ import { rebidsRegler } from './rebids'
 import { responderRebidsRegler } from './responder-rebids'
 import { ntSystemsOnRegler } from './nt-systems-on'
 import { strong2ntSystemsonRegler } from './strong-2nt-systemson'
+import { auctionDecideRegler } from './auction-decide'
+import { balancingContinuationsRegler } from './balancing-continuations'
+import { contestedContinuationsRegler } from './contested-continuations'
+import { contestedOpeningRegler } from './contested-opening'
+import { contestedOpeningsRegler } from './contested-openings'
+import { cueRaiseContinuationsRegler } from './cue-raise-continuations'
+import { defenseConventionalRegler } from './defense-conventional'
+import { dontRegler } from './dont'
+import { doubleContinuationsRegler } from './double-continuations'
+import { doublesRegler } from './doubles'
+import { invertedMinorContestedRegler } from './inverted-minor-contested'
+import { michaelsContinuationsRegler } from './michaels-continuations'
+import { ntDefenseContinuationsRegler } from './nt-defense-continuations'
+import { ntTransferStordRegler } from './nt-transfer-stord'
+import { overcallContinuationsRegler } from './overcall-continuations'
+import { overcallsRegler } from './overcalls'
+import { preemptDefenseContinuationsRegler } from './preempt-defense-continuations'
+import { redubblingRegler } from './redubbling'
+import { senCueContinuationsRegler } from './sen-cue-continuations'
+import { strong2cContestedRegler } from './strong-2c-contested'
+import { unusual2ntContinuationsRegler } from './unusual-2nt-continuations'
 
 /** Svenska regelnamnet → engelsk rubrik, per familj. */
 const FAMILJER: Record<string, string>[] = [
@@ -38,6 +59,27 @@ const FAMILJER: Record<string, string>[] = [
   responderRebidsRegler,
   ntSystemsOnRegler,
   strong2ntSystemsonRegler,
+  auctionDecideRegler,
+  balancingContinuationsRegler,
+  contestedContinuationsRegler,
+  contestedOpeningRegler,
+  contestedOpeningsRegler,
+  cueRaiseContinuationsRegler,
+  defenseConventionalRegler,
+  dontRegler,
+  doubleContinuationsRegler,
+  doublesRegler,
+  invertedMinorContestedRegler,
+  michaelsContinuationsRegler,
+  ntDefenseContinuationsRegler,
+  ntTransferStordRegler,
+  overcallContinuationsRegler,
+  overcallsRegler,
+  preemptDefenseContinuationsRegler,
+  redubblingRegler,
+  senCueContinuationsRegler,
+  strong2cContestedRegler,
+  unusual2ntContinuationsRegler,
 ]
 
 // Samma regelnamn kan stå i flera familjer (t.ex. 'pass'); då måste rubriken vara

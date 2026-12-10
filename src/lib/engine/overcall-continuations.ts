@@ -21,7 +21,7 @@ import type { Bid, Hand, Seat, Suit } from '../../types/bridge'
 import type { ResolvedCall } from '../bidding'
 import { isGameOrHigher, parseContractBid, PARTNER, SUIT_OF_LETTER, SUIT_STRAINS, type AuctionFacts } from './auction-facts'
 import { bidValue, cheapestBidIn, legalCalls, letterOfSuit, prettyBid, SWE_SYM } from './auction-rules'
-import { dummyPoints, pointsWithFloor } from './evaluation'
+import { dummyPoints, pointsWithFloor, type FlooredPoints } from './evaluation'
 import { hcp, lengths } from './hand'
 import { penaltyDouble } from './doubles'
 import { hasStopper } from './overcalls'
@@ -30,6 +30,12 @@ import type { ResponseResult } from './responses'
 import { placeAfterTransferSupport, responderRebidIn1NTAuction } from './responder-rebids'
 import { respondTo1NT } from './responses-nt'
 import { side } from './play'
+import { tx } from '../../i18n/tx'
+
+/** `FlooredPoints.text` på engelska (evaluation.ts bygger den svenska texten). */
+function tpEn(tp: FlooredPoints): string {
+  return tp.lifted ? `${tp.hp} HCP (${tp.points} with distribution)` : `${tp.hp} HCP`
+}
 
 /** Ett bud ur en kunskapsfunktion: budet + regelnamnet + förklaringen. */
 export interface Kunskap {
@@ -309,7 +315,7 @@ export function overcallerAfterDisturbedMSS(hand: Hand, f: AuctionFacts): Kunska
   if (!hasStopper(hand, SUIT_OF_LETTER[their.strain])) return null
   return {
     call: '3NT', rule: 'stört MSS efter 1NT-inkliv: 3NT',
-    explanation: `Partnerns 2♠ visade lågfärgerna (utgångskrav), men de klev in: med stopp i ${SWE_SYM[their.strain]} → 3NT som slutbud.`,
+    explanation: tx({ sv: `Partnerns 2♠ visade lågfärgerna (utgångskrav), men de klev in: med stopp i ${SWE_SYM[their.strain]} → 3NT som slutbud.`, en: `Partner's 2♠ showed the minors (game forcing), but they came in: with a stopper in ${SWE_SYM[their.strain]} → 3NT as a sign-off.` }),
   }
 }
 
@@ -365,8 +371,8 @@ export function overcallerThirdAfter1NT(hand: Hand, f: AuctionFacts): Kunskap | 
     const m: Suit = ours[1].bid === '2D' ? 'hearts' : 'spades'
     const stöd = lengths(hand)[m] >= 3
     return stöd
-      ? { call: `4${letterOfSuit(m)}`, rule: 'till spel', explanation: `Partnerns 3NT efter överföringen = välj utgång: 3+ stöd i ${SWE_SYM[letterOfSuit(m)]} → 4${SWE_SYM[letterOfSuit(m)]}.` }
-      : { call: 'P', rule: 'pass', explanation: `Partnerns 3NT efter överföringen = välj utgång: utan 3-stöd i ${SWE_SYM[letterOfSuit(m)]} → pass.` }
+      ? { call: `4${letterOfSuit(m)}`, rule: 'till spel', explanation: tx({ sv: `Partnerns 3NT efter överföringen = välj utgång: 3+ stöd i ${SWE_SYM[letterOfSuit(m)]} → 4${SWE_SYM[letterOfSuit(m)]}.`, en: `Partner's 3NT after the transfer = choice of games: 3+ support in ${SWE_SYM[letterOfSuit(m)]} → 4${SWE_SYM[letterOfSuit(m)]}.` }) }
+      : { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnerns 3NT efter överföringen = välj utgång: utan 3-stöd i ${SWE_SYM[letterOfSuit(m)]} → pass.`, en: `Partner's 3NT after the transfer = choice of games: without 3-card support in ${SWE_SYM[letterOfSuit(m)]} → Pass.` }) }
   }
   const k = openerThirdBidIn1NTAuction(steg(ours[1], rule), steg(ours[2], ''), steg(ours[3], ''), hand, ntOvercallSvagare(f))
   return k && (k.call === 'P' || legalCalls(f.history, f.seat).includes(k.call as Bid)) ? { call: k.call, rule: k.rule, explanation: k.explanation } : null
@@ -421,7 +427,7 @@ export function overcallerCorrectsToOwnSuit(hand: Hand, f: AuctionFacts): Kunska
   if (level > (isMajorStrain(mineCb.strain) ? 4 : 5)) return null
   return {
     call: bid, rule: 'rättelse till inklivsfärgen',
-    explanation: `Partnern visade egen färg ${SWE_SYM[advCb.strain]} (ej krav) och jag har högst två kort där → tillbaka till min ${SWE_SYM[mineCb.strain]} (5+ kort), ${prettyBid(bid)} – ej krav.`,
+    explanation: tx({ sv: `Partnern visade egen färg ${SWE_SYM[advCb.strain]} (ej krav) och jag har högst två kort där → tillbaka till min ${SWE_SYM[mineCb.strain]} (5+ kort), ${prettyBid(bid)} – ej krav.`, en: `Partner showed a suit of their own, ${SWE_SYM[advCb.strain]} (non-forcing), and I have at most two cards there → back to my ${SWE_SYM[mineCb.strain]} (5+ cards), ${prettyBid(bid)} – non-forcing.` }),
   }
 }
 
@@ -450,7 +456,7 @@ export function overcallerRaisesAdvance(hand: Hand, f: AuctionFacts): Kunskap | 
   if (!legalCalls(f.history, f.seat).includes(bid as Bid)) return null
   return {
     call: bid, rule: 'stöd åt advancern',
-    explanation: `Partnern avancerade mitt inkliv med en ny färg (${SWE_SYM[advCb.strain]}, lovar 5+) och jag har 3+ stöd → enkel höjning som bekräftar fiten (ej krav).`,
+    explanation: tx({ sv: `Partnern avancerade mitt inkliv med en ny färg (${SWE_SYM[advCb.strain]}, lovar 5+) och jag har 3+ stöd → enkel höjning som bekräftar fiten (ej krav).`, en: `Partner advanced my overcall with a new suit (${SWE_SYM[advCb.strain]}, promises 5+) and I have 3+ support → simple raise confirming the fit (non-forcing).` }),
   }
 }
 
@@ -482,16 +488,19 @@ export function overcallerAnswersCue(hand: Hand, f: AuctionFacts): Kunskap | nul
   const gameLevel = isMajor ? 4 : 5
   const legal = legalCalls(f.history, f.seat)
   const tp = pointsWithFloor(hand, null, 'starting')
-  const cueText = `Partnerns cue i ${SWE_SYM[cueCb.strain]} lovar minst limithöjning i ${SWE_SYM[strain]} (11+ med fördelning) och är krav`
+  const cueText = {
+    sv: `Partnerns cue i ${SWE_SYM[cueCb.strain]} lovar minst limithöjning i ${SWE_SYM[strain]} (11+ med fördelning) och är krav`,
+    en: `Partner's cuebid in ${SWE_SYM[cueCb.strain]} promises at least a limit raise in ${SWE_SYM[strain]} (11+ with distribution) and is forcing`,
+  }
   if (tp.points >= 14) {
     const game = `${gameLevel}${strain}` as Bid
     if (isMajor && legal.includes(game)) return {
       call: game, rule: 'inklivaren svarar cue-höjning (utgång)',
-      explanation: `${cueText}; jag har extra (${tp.text}) → utgång ${prettyBid(game)}.`,
+      explanation: tx({ sv: `${cueText.sv}; jag har extra (${tp.text}) → utgång ${prettyBid(game)}.`, en: `${cueText.en}; I have extra (${tpEn(tp)}) → game ${prettyBid(game)}.` }),
     }
     if (!isMajor && hasStopper(hand, SUIT_OF_LETTER[cueCb.strain]) && legal.includes('3NT' as Bid)) return {
       call: '3NT', rule: 'inklivaren svarar cue-höjning (utgång)',
-      explanation: `${cueText}; jag har extra (${tp.text}) och stopp i deras ${SWE_SYM[cueCb.strain]} → 3NT (rätt utgång före 5${SWE_SYM[strain]}).`,
+      explanation: tx({ sv: `${cueText.sv}; jag har extra (${tp.text}) och stopp i deras ${SWE_SYM[cueCb.strain]} → 3NT (rätt utgång före 5${SWE_SYM[strain]}).`, en: `${cueText.en}; I have extra (${tpEn(tp)}) and a stopper in their ${SWE_SYM[cueCb.strain]} → 3NT (the right game ahead of 5${SWE_SYM[strain]}).` }),
     }
   }
   const cheapest = cheapestBidIn(f.history, f.seat, strain)
@@ -500,11 +509,11 @@ export function overcallerAnswersCue(hand: Hand, f: AuctionFacts): Kunskap | nul
   if (bidValue(cb.level, cb.strain) > bidValue(gameLevel, strain)) return null // förbi utgång – inget att återgå till
   if (cb.level >= gameLevel) return {
     call: cheapest, rule: 'inklivaren svarar cue-höjning (utgång)',
-    explanation: `${cueText}; billigaste återgången i ${SWE_SYM[strain]} är redan utgångsnivån → ${prettyBid(cheapest)}.`,
+    explanation: tx({ sv: `${cueText.sv}; billigaste återgången i ${SWE_SYM[strain]} är redan utgångsnivån → ${prettyBid(cheapest)}.`, en: `${cueText.en}; the cheapest return to ${SWE_SYM[strain]} is already at game level → ${prettyBid(cheapest)}.` }),
   }
   return {
     call: cheapest, rule: 'inklivaren svarar cue-höjning (minimum)',
-    explanation: `${cueText}; med ett minimum (${tp.text}) återgår jag billigast i min färg → ${prettyBid(cheapest)} (ej krav – partnern går vidare med utgångsvärden).`,
+    explanation: tx({ sv: `${cueText.sv}; med ett minimum (${tp.text}) återgår jag billigast i min färg → ${prettyBid(cheapest)} (ej krav – partnern går vidare med utgångsvärden).`, en: `${cueText.en}; with a minimum (${tpEn(tp)}) I return to my suit at the cheapest level → ${prettyBid(cheapest)} (non-forcing – partner goes on with game values).` }),
   }
 }
 
@@ -527,7 +536,7 @@ export function secondCueBidderStops(f: AuctionFacts): Kunskap | null {
   if (f.lastContract !== svar || sv.strain !== agreed.strain || sv.level !== 3) return null
   return {
     call: 'P', rule: 'andra cuen: inklivaren var svag',
-    explanation: `Min andra cue visade 15+; partnern svarade ${prettyBid(svar.bid)} = svagt inkliv → pass.`,
+    explanation: tx({ sv: `Min andra cue visade 15+; partnern svarade ${prettyBid(svar.bid)} = svagt inkliv → pass.`, en: `My second cuebid showed 15+; partner answered ${prettyBid(svar.bid)} = weak overcall → Pass.` }),
   }
 }
 
@@ -562,20 +571,20 @@ export function overcallerAnswersCueInvite(hand: Hand, f: AuctionFacts): Kunskap
     const back3 = `3${mineCb.strain}` as Bid
     if (tp.points >= 10 && legalCalls(f.history, f.seat).includes(game)) return {
       call: game, rule: 'inklivaren svarar andra cuen (utgång)',
-      explanation: `Partnern cue-bjöd en gång till (${prettyBid(invit.bid)}) och visar 15+; mitt inkliv är inte svagt (${tp.text}) → ${prettyBid(game)}.`,
+      explanation: tx({ sv: `Partnern cue-bjöd en gång till (${prettyBid(invit.bid)}) och visar 15+; mitt inkliv är inte svagt (${tp.text}) → ${prettyBid(game)}.`, en: `Partner cuebid again (${prettyBid(invit.bid)}), showing 15+; my overcall is not weak (${tpEn(tp)}) → ${prettyBid(game)}.` }),
     }
     return {
       call: back3, rule: 'inklivaren svarar andra cuen (minimum)',
-      explanation: `Partnern cue-bjöd en gång till (${prettyBid(invit.bid)}) och visar 15+; mitt inkliv är svagt (${tp.text}) → ${prettyBid(back3)} (ej krav).`,
+      explanation: tx({ sv: `Partnern cue-bjöd en gång till (${prettyBid(invit.bid)}) och visar 15+; mitt inkliv är svagt (${tp.text}) → ${prettyBid(back3)} (ej krav).`, en: `Partner cuebid again (${prettyBid(invit.bid)}), showing 15+; my overcall is weak (${tpEn(tp)}) → ${prettyBid(back3)} (non-forcing).` }),
     }
   }
   if (tp.points >= 11 && legalCalls(f.history, f.seat).includes(game)) return {
     call: game, rule: 'inklivaren antar cue-inbjudan',
-    explanation: `Partnerns ${prettyBid(invit.bid)} är en inbjudan (13–14 stödpoäng); jag har mer än minimum (${tp.text}) → ${prettyBid(game)}.`,
+    explanation: tx({ sv: `Partnerns ${prettyBid(invit.bid)} är en inbjudan (13–14 stödpoäng); jag har mer än minimum (${tp.text}) → ${prettyBid(game)}.`, en: `Partner's ${prettyBid(invit.bid)} is an invitation (13–14 support points); I have more than a minimum (${tpEn(tp)}) → ${prettyBid(game)}.` }),
   }
   return {
     call: 'P', rule: 'inklivaren avböjer cue-inbjudan',
-    explanation: `Partnerns ${prettyBid(invit.bid)} är en inbjudan (13–14 stödpoäng); jag har ett rent minimum (${tp.text}) → pass.`,
+    explanation: tx({ sv: `Partnerns ${prettyBid(invit.bid)} är en inbjudan (13–14 stödpoäng); jag har ett rent minimum (${tp.text}) → pass.`, en: `Partner's ${prettyBid(invit.bid)} is an invitation (13–14 support points); I have a bare minimum (${tpEn(tp)}) → Pass.` }),
   }
 }
 
@@ -607,13 +616,13 @@ export function overcallerCompetesAfterCue(hand: Hand, f: AuctionFacts): Kunskap
   if (extra && cheapestLvl <= gameLvl && legal.includes(gameBid)) {
     return {
       call: gameBid, rule: 'överklivaren tävlar (cue-höjning)',
-      explanation: `Partnerns cue lovar minst limithöjning i ${SWE_SYM[strain]}; med en stark lång svit sätter jag utgång ${gameBid} i stället för att sälja given.`,
+      explanation: tx({ sv: `Partnerns cue lovar minst limithöjning i ${SWE_SYM[strain]}; med en stark lång svit sätter jag utgång ${gameBid} i stället för att sälja given.`, en: `Partner's cuebid promises at least a limit raise in ${SWE_SYM[strain]}; with a strong long suit I bid game, ${gameBid}, rather than sell out.` }),
     }
   }
   if (cheapestLvl <= 3) {
     return {
       call: cheapest, rule: 'överklivaren tävlar (cue-höjning)',
-      explanation: `Partnerns cue lovar minst limithöjning i ${SWE_SYM[strain]}; jag tävlar ${cheapest} i vår fit i stället för att sälja given till motståndarna.`,
+      explanation: tx({ sv: `Partnerns cue lovar minst limithöjning i ${SWE_SYM[strain]}; jag tävlar ${cheapest} i vår fit i stället för att sälja given till motståndarna.`, en: `Partner's cuebid promises at least a limit raise in ${SWE_SYM[strain]}; I compete with ${cheapest} in our fit rather than sell out to the opponents.` }),
     }
   }
   return null
@@ -645,14 +654,17 @@ export function overcallerAnswersFitJump(hand: Hand, f: AuctionFacts): Kunskap |
   const legal = legalCalls(f.history, f.seat)
   const tp = pointsWithFloor(hand, null, 'starting')
   const extra = tp.points >= 12 || (lengths(hand)[suit] >= 6 && tp.points >= 10)
-  const text = `Partnerns hopp i ${SWE_SYM[advCb.strain]} är en fit-jump: 4+ stöd i ${SWE_SYM[strain]} + egen sidofärg, inbjudande+`
+  const text = {
+    sv: `Partnerns hopp i ${SWE_SYM[advCb.strain]} är en fit-jump: 4+ stöd i ${SWE_SYM[strain]} + egen sidofärg, inbjudande+`,
+    en: `Partner's jump in ${SWE_SYM[advCb.strain]} is a fit jump: 4+ support for ${SWE_SYM[strain]} + a side suit of their own, invitational+`,
+  }
   const cheapest = cheapestBidIn(f.history, f.seat, strain)
   if (extra) {
     if (!isMajor && hasStopper(hand, SUIT_OF_LETTER[f.opening!.strain]) && legal.includes('3NT' as Bid)) {
-      return { call: '3NT', rule: 'inklivaren svarar fit-jump (utgång)', explanation: `${text}; jag har extra (${tp.text}) och stopp i deras färg → 3NT.` }
+      return { call: '3NT', rule: 'inklivaren svarar fit-jump (utgång)', explanation: tx({ sv: `${text.sv}; jag har extra (${tp.text}) och stopp i deras färg → 3NT.`, en: `${text.en}; I have extra (${tpEn(tp)}) and a stopper in their suit → 3NT.` }) }
     }
     const game = `${gameLevel}${strain}` as Bid
-    if (legal.includes(game)) return { call: game, rule: 'inklivaren svarar fit-jump (utgång)', explanation: `${text}; jag har extra (${tp.text}) → utgång ${prettyBid(game)}.` }
+    if (legal.includes(game)) return { call: game, rule: 'inklivaren svarar fit-jump (utgång)', explanation: tx({ sv: `${text.sv}; jag har extra (${tp.text}) → utgång ${prettyBid(game)}.`, en: `${text.en}; I have extra (${tpEn(tp)}) → game ${prettyBid(game)}.` }) }
     return null
   }
   if (!cheapest) return null
@@ -660,7 +672,7 @@ export function overcallerAnswersFitJump(hand: Hand, f: AuctionFacts): Kunskap |
   if (bidValue(cb.level, cb.strain) > bidValue(gameLevel, strain)) return null
   return {
     call: cheapest, rule: 'inklivaren svarar fit-jump (minimum)',
-    explanation: `${text}; med ett minimum (${tp.text}) återgår jag billigast i min färg → ${prettyBid(cheapest)}${cb.level >= gameLevel ? ' (redan utgångsnivån)' : ' (ej krav)'}.`,
+    explanation: tx({ sv: `${text.sv}; med ett minimum (${tp.text}) återgår jag billigast i min färg → ${prettyBid(cheapest)}${cb.level >= gameLevel ? ' (redan utgångsnivån)' : ' (ej krav)'}.`, en: `${text.en}; with a minimum (${tpEn(tp)}) I return to my suit at the cheapest level → ${prettyBid(cheapest)}${cb.level >= gameLevel ? ' (already game level)' : ' (non-forcing)'}.` }),
   }
 }
 
@@ -749,9 +761,14 @@ export function twoSuiterContinues(hand: Hand, f: AuctionFacts): Kunskap | null 
     if (!bid) return null
     return {
       call: bid, rule: 'tvåfärgsinkliv: flykt',
-      explanation:
-        `Mitt tvåfärgsinkliv är konstgjort (5-5 i två andra färger) och står dubblat – ` +
-        `partnern visade ingen preferens, så jag flyr till min längsta visade färg: ${SWE_SYM[strain]}.`,
+      explanation: tx({
+        sv:
+          `Mitt tvåfärgsinkliv är konstgjort (5-5 i två andra färger) och står dubblat – ` +
+          `partnern visade ingen preferens, så jag flyr till min längsta visade färg: ${SWE_SYM[strain]}.`,
+        en:
+          `My two-suited overcall is artificial (5-5 in two other suits) and has been doubled – ` +
+          `partner showed no preference, so I run to my longest shown suit: ${SWE_SYM[strain]}.`,
+      }),
     }
   }
 
@@ -766,12 +783,12 @@ export function twoSuiterContinues(hand: Hand, f: AuctionFacts): Kunskap | null 
   if (strong && bid && parseContractBid(bid)!.level <= gameLevel) {
     return {
       call: bid, rule: 'tvåfärgsinkliv: bjuder vidare (stark)',
-      explanation: `Mitt tvåfärgsinkliv fick inget svar och motståndarna bjöd över; med den starka zonen (${p} hp${sixFive ? ', 6-5' : ''}) bjuder jag själv min längsta visade färg → ${prettyBid(bid)}.`,
+      explanation: tx({ sv: `Mitt tvåfärgsinkliv fick inget svar och motståndarna bjöd över; med den starka zonen (${p} hp${sixFive ? ', 6-5' : ''}) bjuder jag själv min längsta visade färg → ${prettyBid(bid)}.`, en: `My two-suited overcall got no response and the opponents bid on; with the strong range (${p} HCP${sixFive ? ', 6-5' : ''}) I bid my longest shown suit myself → ${prettyBid(bid)}.` }),
     }
   }
   return {
     call: 'P', rule: 'pass',
-    explanation: `Mitt tvåfärgsinkliv fick inget svar; utan den starka zonen (15+, eller 13+ med 6-5) bjuder jag inte vidare på egen hand → pass.`,
+    explanation: tx({ sv: `Mitt tvåfärgsinkliv fick inget svar; utan den starka zonen (15+, eller 13+ med 6-5) bjuder jag inte vidare på egen hand → pass.`, en: `My two-suited overcall got no response; without the strong range (15+, or 13+ with 6-5) I don't bid on by myself → Pass.` }),
   }
 }
 
@@ -810,7 +827,7 @@ export function advancerPrefersOvercallSuit(hand: Hand, f: AuctionFacts): Kunska
   if (!clearlyBetter) return null
   return {
     call: bid, rule: 'preferens till inklivsfärgen',
-    explanation: `Partnern visade ${SWE_SYM[first.strain]} och ${SWE_SYM[second.strain]} och bad mig välja — bättre stöd i ${SWE_SYM[first.strain]} → ${prettyBid(bid)} (preferens, ej krav).`,
+    explanation: tx({ sv: `Partnern visade ${SWE_SYM[first.strain]} och ${SWE_SYM[second.strain]} och bad mig välja — bättre stöd i ${SWE_SYM[first.strain]} → ${prettyBid(bid)} (preferens, ej krav).`, en: `Partner showed ${SWE_SYM[first.strain]} and ${SWE_SYM[second.strain]} and asked me to choose — better support for ${SWE_SYM[first.strain]} → ${prettyBid(bid)} (preference, non-forcing).` }),
   }
 }
 
@@ -864,12 +881,12 @@ export function advancerCompetesToFit(hand: Hand, f: AuctionFacts): Kunskap | nu
     const game = `4${partnerSuit.strain}` as Bid
     if (legal.includes(game)) return {
       call: game, rule: 'advancern bjuder utgång med fit (konkurrens)',
-      explanation: `Fit i partnerns ${SWE_SYM[partnerSuit.strain]} + utgångsvärden → utgång ${game}.`,
+      explanation: tx({ sv: `Fit i partnerns ${SWE_SYM[partnerSuit.strain]} + utgångsvärden → utgång ${game}.`, en: `Fit in partner's ${SWE_SYM[partnerSuit.strain]} + game values → game ${game}.` }),
     }
   }
   if (level <= 3) return {
     call: cheapest, rule: 'advancern tävlar till fiten (lagen om totala stick)',
-    explanation: `Med trumfstöd → ${prettyBid(cheapest)} (tävlar på lagen om totala stick; ej krav).`,
+    explanation: tx({ sv: `Med trumfstöd → ${prettyBid(cheapest)} (tävlar på lagen om totala stick; ej krav).`, en: `With trump support → ${prettyBid(cheapest)} (competing on the Law of Total Tricks; non-forcing).` }),
   }
   return null
 }
@@ -918,7 +935,7 @@ export function cueBidderContinues(hand: Hand, f: AuctionFacts, who: 'öppnare' 
     const gfUtanStod = who === 'öppnare' && !isMajorStrain(info.agreedStrain) && hcp(hand) >= 12 && lengths(hand)[SUIT_OF_LETTER[info.agreedStrain]] < 4
     if (sp < 13 && !gfUtanStod) return {
       call: 'P', rule: 'cue-höjningens fortsättning (limit stannar)',
-      explanation: `Min cue lovade limithöjning eller bättre; partnern återgick billigast (minimum) och jag har bara limit-värden → pass.`,
+      explanation: tx({ sv: `Min cue lovade limithöjning eller bättre; partnern återgick billigast (minimum) och jag har bara limit-värden → pass.`, en: `My cuebid promised a limit raise or better; partner returned at the cheapest level (minimum) and I have only limit values → Pass.` }),
     }
     // Ägarbeslut 2026-11-13 (felrapport #119): mot INKLIVARENS minimisvar i en
     // högfärg (inklivet kan vara 8 hp) är cue-höjningen INTE utgångskrav:
@@ -932,33 +949,33 @@ export function cueBidderContinues(hand: Hand, f: AuctionFacts, who: 'öppnare' 
       const game = `4${info.agreedStrain}` as Bid
       if (sp <= 14 && legal.includes(invit)) return {
         call: invit, rule: 'cue-höjningens fortsättning (inbjudan)',
-        explanation: `Min cue lovade limithöjning eller bättre; partnern visade minimum och jag har lite extra (${sp} stödpoäng) → ${prettyBid(invit)} (inbjudan – partnern höjer med mer än minimum).`,
+        explanation: tx({ sv: `Min cue lovade limithöjning eller bättre; partnern visade minimum och jag har lite extra (${sp} stödpoäng) → ${prettyBid(invit)} (inbjudan – partnern höjer med mer än minimum).`, en: `My cuebid promised a limit raise or better; partner showed a minimum and I have a little extra (${sp} support points) → ${prettyBid(invit)} (invitational – partner raises with more than a minimum).` }),
       }
       const cue2 = `3${info.theirStrain}` as Bid
       const rum = bidValue(3, info.theirStrain) < bidValue(3, info.agreedStrain) // 3M ryms över den andra cuen
       if (sp >= 15 && sp <= 18 && rum && legal.includes(cue2) && legal.includes(invit)) return {
         call: cue2, rule: 'cue-höjningens fortsättning (andra cuen)',
-        explanation: `Partnern visade minimum, men jag har klart mer än en limithöjning (${sp} stödpoäng) → cue en gång till, ${prettyBid(cue2)} (krav: partnern bjuder 4${SWE_SYM[info.agreedStrain]} med 10+, annars 3${SWE_SYM[info.agreedStrain]}).`,
+        explanation: tx({ sv: `Partnern visade minimum, men jag har klart mer än en limithöjning (${sp} stödpoäng) → cue en gång till, ${prettyBid(cue2)} (krav: partnern bjuder 4${SWE_SYM[info.agreedStrain]} med 10+, annars 3${SWE_SYM[info.agreedStrain]}).`, en: `Partner showed a minimum, but I have clearly more than a limit raise (${sp} support points) → cuebid again, ${prettyBid(cue2)} (forcing: partner bids 4${SWE_SYM[info.agreedStrain]} with 10+, otherwise 3${SWE_SYM[info.agreedStrain]}).` }),
       }
       // Känd högfärgsfit + singel/renons: utgången spelas i färgen, aldrig 3NT.
       const kort = Object.values(lengths(hand)).some((n) => n <= 1)
       if (kort && legal.includes(game)) return {
         call: game, rule: 'cue-höjningens fortsättning',
-        explanation: `Min cue-höjning har utgångsvärden (${sp} stödpoäng) och handen är obalanserad → utgång i vår ${SWE_SYM[info.agreedStrain]} (${prettyBid(game)}), inte 3NT.`,
+        explanation: tx({ sv: `Min cue-höjning har utgångsvärden (${sp} stödpoäng) och handen är obalanserad → utgång i vår ${SWE_SYM[info.agreedStrain]} (${prettyBid(game)}), inte 3NT.`, en: `My cue raise has game values (${sp} support points) and the hand is unbalanced → game in our ${SWE_SYM[info.agreedStrain]} (${prettyBid(game)}), not 3NT.` }),
       }
     }
   }
   if (hasStopper(hand, theirSuit) && legal.includes('3NT' as Bid)) {
     return {
       call: '3NT', rule: 'cue-höjningens fortsättning',
-      explanation: `Min cue-höjning var utgångskrav; jag stoppar deras ${SWE_SYM[info.theirStrain]} → 3NT (pass förbjudet).`,
+      explanation: tx({ sv: `Min cue-höjning var utgångskrav; jag stoppar deras ${SWE_SYM[info.theirStrain]} → 3NT (pass förbjudet).`, en: `My cue raise was game forcing; I have a stopper in their ${SWE_SYM[info.theirStrain]} → 3NT (Pass not allowed).` }),
     }
   }
   const bid = `${isMajorStrain(info.agreedStrain) ? 4 : 5}${info.agreedStrain}` as Bid
   if (!legal.includes(bid)) return null
   return {
     call: bid, rule: 'cue-höjningens fortsättning',
-    explanation: `Min cue-höjning var utgångskrav – utan säkert stopp i deras ${SWE_SYM[info.theirStrain]} sätter jag utgång i vår ${SWE_SYM[info.agreedStrain]} (${prettyBid(bid)}); pass förbjudet.`,
+    explanation: tx({ sv: `Min cue-höjning var utgångskrav – utan säkert stopp i deras ${SWE_SYM[info.theirStrain]} sätter jag utgång i vår ${SWE_SYM[info.agreedStrain]} (${prettyBid(bid)}); pass förbjudet.`, en: `My cue raise was game forcing – without a sure stopper in their ${SWE_SYM[info.theirStrain]} I bid game in our ${SWE_SYM[info.agreedStrain]} (${prettyBid(bid)}); Pass not allowed.` }),
   }
 }
 
@@ -1034,7 +1051,7 @@ export function overcallerAfterAdvancersDouble(hand: Hand, f: AuctionFacts): Kun
   if (!short && !long) {
     return {
       call: 'P', rule: 'inklivaren sitter kvar på partnerns dubbling',
-      explanation: `Partnerns dubbling visar värden och låter mig välja: med ${len[s.theirSuit]} kort i deras ${SWE_SYM[their]} och bara ${len[s.mySuit]} i min ${SWE_SYM[my]} sitter jag kvar → pass (straff).`,
+      explanation: tx({ sv: `Partnerns dubbling visar värden och låter mig välja: med ${len[s.theirSuit]} kort i deras ${SWE_SYM[their]} och bara ${len[s.mySuit]} i min ${SWE_SYM[my]} sitter jag kvar → pass (straff).`, en: `Partner's double shows values and lets me choose: with ${len[s.theirSuit]} cards in their ${SWE_SYM[their]} and only ${len[s.mySuit]} in my ${SWE_SYM[my]} I sit → Pass (penalty).` }),
     }
   }
   const isMajor = my === 'H' || my === 'S'
@@ -1042,14 +1059,14 @@ export function overcallerAfterAdvancersDouble(hand: Hand, f: AuctionFacts): Kun
   if (isMajor && (len[s.mySuit] >= 7 || (len[s.mySuit] >= 6 && p >= 11)) && legal.includes(game)) {
     return {
       call: game, rule: 'inklivaren drar ur partnerns dubbling',
-      explanation: `Partnerns dubbling visar värden — jag sitter inte kvar med ${len[s.theirSuit]} kort i deras ${SWE_SYM[their]} och ${len[s.mySuit]} ${SWE_SYM[my]}: ${prettyBid(game)} (utgång).`,
+      explanation: tx({ sv: `Partnerns dubbling visar värden — jag sitter inte kvar med ${len[s.theirSuit]} kort i deras ${SWE_SYM[their]} och ${len[s.mySuit]} ${SWE_SYM[my]}: ${prettyBid(game)} (utgång).`, en: `Partner's double shows values — I won't sit with ${len[s.theirSuit]} cards in their ${SWE_SYM[their]} and ${len[s.mySuit]} ${SWE_SYM[my]}: ${prettyBid(game)} (game).` }),
     }
   }
   const cheapest = cheapestBidIn(f.history, f.seat, my)
   if (cheapest && legal.includes(cheapest)) {
     return {
       call: cheapest, rule: 'inklivaren drar ur partnerns dubbling',
-      explanation: `Partnerns dubbling visar värden — jag sitter inte kvar med ${len[s.theirSuit]} kort i deras ${SWE_SYM[their]}: rebjuder ${SWE_SYM[my]} (${prettyBid(cheapest)}, ej krav).`,
+      explanation: tx({ sv: `Partnerns dubbling visar värden — jag sitter inte kvar med ${len[s.theirSuit]} kort i deras ${SWE_SYM[their]}: rebjuder ${SWE_SYM[my]} (${prettyBid(cheapest)}, ej krav).`, en: `Partner's double shows values — I won't sit with ${len[s.theirSuit]} cards in their ${SWE_SYM[their]}: rebidding ${SWE_SYM[my]} (${prettyBid(cheapest)}, non-forcing).` }),
     }
   }
   return null
@@ -1098,7 +1115,7 @@ export function overcallerPrefersAdvancerSuit(hand: Hand, f: AuctionFacts): Kuns
   if (!clearlyBetter) return null
   return {
     call: bid, rule: 'preferens till advancerns första färg',
-    explanation: `Partnern visade ${SWE_SYM[first.strain]} (5+) och ${SWE_SYM[second.strain]} och bad mig välja — minst lika bra stöd i den första → ${prettyBid(bid)} (preferens, ej krav).`,
+    explanation: tx({ sv: `Partnern visade ${SWE_SYM[first.strain]} (5+) och ${SWE_SYM[second.strain]} och bad mig välja — minst lika bra stöd i den första → ${prettyBid(bid)} (preferens, ej krav).`, en: `Partner showed ${SWE_SYM[first.strain]} (5+) and ${SWE_SYM[second.strain]} and asked me to choose — at least as good support for the first → ${prettyBid(bid)} (preference, non-forcing).` }),
   }
 }
 
@@ -1142,7 +1159,7 @@ export function overcallerAfterSimpleRaise(hand: Hand, f: AuctionFacts): Kunskap
   const invite = `3${M}` as Bid
   if (tp >= 18) {
     if (!legal.includes(game)) return null
-    return { call: game, rule: 'inklivaren till utgång', explanation: `18+ totalpoäng mittemot partnerns enkla höjning (6–9) → ${prettyBid(game)} (till spel).` }
+    return { call: game, rule: 'inklivaren till utgång', explanation: tx({ sv: `18+ totalpoäng mittemot partnerns enkla höjning (6–9) → ${prettyBid(game)} (till spel).`, en: `18+ total points opposite partner's simple raise (6–9) → ${prettyBid(game)} (to play).` }) }
   }
   if (tp >= 16) {
     const len = lengths(hand)
@@ -1155,14 +1172,14 @@ export function overcallerAfterSimpleRaise(hand: Hand, f: AuctionFacts): Kunskap
       if (bidValue(cb.level, cb.strain) >= bidValue(3, M)) continue
       return {
         call: bid, rule: 'inklivarens utgångsförsök (ny färg)',
-        explanation: `16+ hp, 5+ ${SWE_SYM[M]} och 4 ${SWE_SYM[st]} → ${prettyBid(bid)} (utgångsförsök, ej krav: 3${SWE_SYM[M]} = minimum 6–7, 4${SWE_SYM[M]} = maximum 8–9).`,
+        explanation: tx({ sv: `16+ hp, 5+ ${SWE_SYM[M]} och 4 ${SWE_SYM[st]} → ${prettyBid(bid)} (utgångsförsök, ej krav: 3${SWE_SYM[M]} = minimum 6–7, 4${SWE_SYM[M]} = maximum 8–9).`, en: `16+ HCP, 5+ ${SWE_SYM[M]} and 4 ${SWE_SYM[st]} → ${prettyBid(bid)} (game try, non-forcing: 3${SWE_SYM[M]} = minimum 6–7, 4${SWE_SYM[M]} = maximum 8–9).` }),
       }
     }
     if (legal.includes(invite)) {
-      return { call: invite, rule: 'inklivarens utgångsinvit', explanation: `16–17 utan 4-korts sidofärg mittemot partnerns enkla höjning (6–9) → ${prettyBid(invite)} (utgångsinvit: 4${SWE_SYM[M]} med 8–9).` }
+      return { call: invite, rule: 'inklivarens utgångsinvit', explanation: tx({ sv: `16–17 utan 4-korts sidofärg mittemot partnerns enkla höjning (6–9) → ${prettyBid(invite)} (utgångsinvit: 4${SWE_SYM[M]} med 8–9).`, en: `16–17 without a 4-card side suit opposite partner's simple raise (6–9) → ${prettyBid(invite)} (game invitation: 4${SWE_SYM[M]} with 8–9).` }) }
     }
   }
-  return { call: 'P', rule: 'inklivaren passar höjningen', explanation: `Under 16 totalpoäng mittemot partnerns enkla höjning (6–9) → pass.` }
+  return { call: 'P', rule: 'inklivaren passar höjningen', explanation: tx({ sv: `Under 16 totalpoäng mittemot partnerns enkla höjning (6–9) → pass.`, en: `Below 16 total points opposite partner's simple raise (6–9) → Pass.` }) }
 }
 
 /**
@@ -1192,22 +1209,22 @@ export function overcallerCompetesAfterRaise(hand: Hand, f: AuctionFacts, vulner
   const tp = pointsWithFloor(hand, null, 'starting').points
   const game = `4${M}` as Bid
   if (tp >= 18 && legal.includes(game)) {
-    return { call: game, rule: 'inklivaren till utgång', explanation: `18+ totalpoäng mittemot partnerns höjning (3+ stöd) → ${prettyBid(game)} trots deras ${prettyBid(their.bid as Bid)}.` }
+    return { call: game, rule: 'inklivaren till utgång', explanation: tx({ sv: `18+ totalpoäng mittemot partnerns höjning (3+ stöd) → ${prettyBid(game)} trots deras ${prettyBid(their.bid as Bid)}.`, en: `18+ total points opposite partner's raise (3+ support) → ${prettyBid(game)} despite their ${prettyBid(their.bid as Bid)}.` }) }
   }
   const compete = `3${M}` as Bid
   if (lengths(hand)[SUIT_OF_LETTER[M]] >= 6 && legal.includes(compete)) {
     return {
       call: compete, rule: 'inklivaren tävlar till fiten (lagen om totala stick)',
-      explanation: `Partnerns höjning lovar 3+ ${SWE_SYM[M]} och jag har sex → nio trumf: tävlar ${prettyBid(compete)} över deras ${prettyBid(their.bid as Bid)} (lagen om totala stick, ej krav).`,
+      explanation: tx({ sv: `Partnerns höjning lovar 3+ ${SWE_SYM[M]} och jag har sex → nio trumf: tävlar ${prettyBid(compete)} över deras ${prettyBid(their.bid as Bid)} (lagen om totala stick, ej krav).`, en: `Partner's raise promises 3+ ${SWE_SYM[M]} and I have six → nine trumps: competing with ${prettyBid(compete)} over their ${prettyBid(their.bid as Bid)} (Law of Total Tricks, non-forcing).` }),
     }
   }
   if (!vulnerable && hcp(hand) >= 13 && legal.includes(compete)) {
     return {
       call: compete, rule: 'inklivaren tävlar i ozon (13+)',
-      explanation: `${hcp(hand)} hp i ozon mittemot partnerns höjning: vi har minst halva leken och den högre färgen → tävlar ${prettyBid(compete)} över deras ${prettyBid(their.bid as Bid)} (ej inbjudan, partnern passar).`,
+      explanation: tx({ sv: `${hcp(hand)} hp i ozon mittemot partnerns höjning: vi har minst halva leken och den högre färgen → tävlar ${prettyBid(compete)} över deras ${prettyBid(their.bid as Bid)} (ej inbjudan, partnern passar).`, en: `${hcp(hand)} HCP not vulnerable opposite partner's raise: we have at least half the deck and the higher-ranking suit → competing with ${prettyBid(compete)} over their ${prettyBid(their.bid as Bid)} (not invitational, partner passes).` }),
     }
   }
-  return { call: 'P', rule: 'inklivaren passar höjningen', explanation: `Bara fem ${SWE_SYM[M]} (åtta trumf) och under 18 totalpoäng mot deras ${prettyBid(their.bid as Bid)} → pass${vulnerable ? '' : ' (under 13 hp)'}.` }
+  return { call: 'P', rule: 'inklivaren passar höjningen', explanation: tx({ sv: `Bara fem ${SWE_SYM[M]} (åtta trumf) och under 18 totalpoäng mot deras ${prettyBid(their.bid as Bid)} → pass${vulnerable ? '' : ' (under 13 hp)'}.`, en: `Only five ${SWE_SYM[M]} (eight trumps) and below 18 total points against their ${prettyBid(their.bid as Bid)} → Pass${vulnerable ? '' : ' (below 13 HCP)'}.` }) }
 }
 
 /**
@@ -1237,7 +1254,7 @@ export function advancerCompetesWithFourthTrump(hand: Hand, f: AuctionFacts): Ku
   if (n < 4 || !legalCalls(f.history, f.seat).includes(compete)) return null
   return {
     call: compete, rule: 'advancern tävlar med fjärde trumfen (lagen om totala stick)',
-    explanation: `Partnerns inkliv lovar fem ${SWE_SYM[M]} och jag har ${n} → nio trumf: tävlar ${prettyBid(compete)} över deras ${prettyBid(their.bid as Bid)} (lagen om totala stick, ej inbjudan).`,
+    explanation: tx({ sv: `Partnerns inkliv lovar fem ${SWE_SYM[M]} och jag har ${n} → nio trumf: tävlar ${prettyBid(compete)} över deras ${prettyBid(their.bid as Bid)} (lagen om totala stick, ej inbjudan).`, en: `Partner's overcall promises five ${SWE_SYM[M]} and I have ${n} → nine trumps: competing with ${prettyBid(compete)} over their ${prettyBid(their.bid as Bid)} (Law of Total Tricks, not invitational).` }),
   }
 }
 
@@ -1261,7 +1278,7 @@ export function overcallerAfterTryAnswer(hand: Hand, f: AuctionFacts): Kunskap |
   if (ans.strain !== mine.strain || ans.level !== 3) return null
   if (f.lastContract !== ours[3]) return null
   void hand
-  return { call: 'P', rule: 'rebid: pass', explanation: `Partnern avböjde utgångsförsöket (3${SWE_SYM[mine.strain]} = minimum 6–7) → pass.` }
+  return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `Partnern avböjde utgångsförsöket (3${SWE_SYM[mine.strain]} = minimum 6–7) → pass.`, en: `Partner declined the game try (3${SWE_SYM[mine.strain]} = minimum 6–7) → Pass.` }) }
 }
 
 /**
@@ -1291,18 +1308,18 @@ export function advancerAnswersOvercallerTry(hand: Hand, f: AuctionFacts): Kunsk
   // maximum. Förr lästes det som utgångsinvit och höjdes till 4M.
   const deBjodEmellan = f.theirContractBids.some((c) => f.history.indexOf(c) > f.history.indexOf(ours[1]) && f.history.indexOf(c) < f.history.indexOf(ours[2]))
   if (invite && deBjodEmellan) {
-    return { call: 'P', rule: 'advancern passar tävlingsbudet', explanation: `Partnerns ${prettyBid(ours[2].bid as Bid)} över deras bud är ett tävlingsbud, ingen inbjudan → pass.` }
+    return { call: 'P', rule: 'advancern passar tävlingsbudet', explanation: tx({ sv: `Partnerns ${prettyBid(ours[2].bid as Bid)} över deras bud är ett tävlingsbud, ingen inbjudan → pass.`, en: `Partner's ${prettyBid(ours[2].bid as Bid)} over their bid is competitive, not invitational → Pass.` }) }
   }
   const sp = pointsWithFloor(hand, SUIT_OF_LETTER[M], 'support').points
   const legal = legalCalls(f.history, f.seat)
   const game = `4${M}` as Bid
   if (sp >= 8 && legal.includes(game)) {
-    return { call: game, rule: 'advancern accepterar utgångsförsöket', explanation: `Maximum (8–9 stödpoäng) mittemot partnerns ${invite ? 'utgångsinvit' : 'utgångsförsök'} → ${prettyBid(game)} (utgång).` }
+    return { call: game, rule: 'advancern accepterar utgångsförsöket', explanation: tx({ sv: `Maximum (8–9 stödpoäng) mittemot partnerns ${invite ? 'utgångsinvit' : 'utgångsförsök'} → ${prettyBid(game)} (utgång).`, en: `Maximum (8–9 support points) opposite partner's ${invite ? 'game invitation' : 'game try'} → ${prettyBid(game)} (game).` }) }
   }
   if (newSuit) {
     const back = `3${M}` as Bid
     if (!legal.includes(back)) return null
-    return { call: back, rule: 'advancern avböjer utgångsförsöket', explanation: `Minimum (6–7) mittemot partnerns utgångsförsök → ${prettyBid(back)} (avslut).` }
+    return { call: back, rule: 'advancern avböjer utgångsförsöket', explanation: tx({ sv: `Minimum (6–7) mittemot partnerns utgångsförsök → ${prettyBid(back)} (avslut).`, en: `Minimum (6–7) opposite partner's game try → ${prettyBid(back)} (sign-off).` }) }
   }
-  return { call: 'P', rule: 'advancern avböjer utgångsförsöket', explanation: `Minimum (6–7) mittemot partnerns utgångsinvit → pass.` }
+  return { call: 'P', rule: 'advancern avböjer utgångsförsöket', explanation: tx({ sv: `Minimum (6–7) mittemot partnerns utgångsinvit → pass.`, en: `Minimum (6–7) opposite partner's game invitation → Pass.` }) }
 }

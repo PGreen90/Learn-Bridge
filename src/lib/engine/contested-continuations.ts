@@ -35,6 +35,7 @@ import { cueBidderContinues, type Kunskap } from './overcall-continuations'
 import { side, NEXT_SEAT } from './play'
 import { openerThirdBidAfterOwnRaise } from './rebids'
 import type { Major } from './responses'
+import { tx, type Flersprak } from '../../i18n/tx'
 
 const isMajorStrain = (st: string) => st === 'H' || st === 'S'
 const gameLevelOf = (st: string) => (st === 'NT' ? 3 : isMajorStrain(st) ? 4 : 5)
@@ -163,7 +164,7 @@ export function openerAnswersCueRaise(hand: Hand, f: AuctionFacts): Kunskap | nu
   if (!isMajor && isBalanced(hand) && hasStopper(hand, SUIT_OF_LETTER[cueRaise.theirStrain]) && legal.includes('3NT' as Bid)) {
     return {
       call: '3NT', rule: 'svar på cue-höjning',
-      explanation: `Partnerns cue lovar minst limithöjning i ${SWE_SYM[strain]}; jämn hand med stopp i deras ${SWE_SYM[cueRaise.theirStrain]} → 3NT (rätt utgång före 5${SWE_SYM[strain]}).`,
+      explanation: tx({ sv: `Partnerns cue lovar minst limithöjning i ${SWE_SYM[strain]}; jämn hand med stopp i deras ${SWE_SYM[cueRaise.theirStrain]} → 3NT (rätt utgång före 5${SWE_SYM[strain]}).`, en: `Partner's cuebid promises at least a limit raise in ${SWE_SYM[strain]}; balanced hand with a stopper in their ${SWE_SYM[cueRaise.theirStrain]} → 3NT (the right game ahead of 5${SWE_SYM[strain]}).` }),
     }
   }
   const acceptGame = hcp(hand) >= 15 && legal.includes(gameBid)
@@ -172,8 +173,8 @@ export function openerAnswersCueRaise(hand: Hand, f: AuctionFacts): Kunskap | nu
   return {
     call: bid, rule: 'svar på cue-höjning',
     explanation: acceptGame
-      ? `Partnerns cue lovar minst limithöjning i ${SWE_SYM[strain]}; jag är maximum → accepterar utgång ${bid}.`
-      : `Partnerns cue lovar minst limithöjning i ${SWE_SYM[strain]} och är krav; med ett minimum återgår jag billigast i vår färg (${prettyBid(bid)}).`,
+      ? tx({ sv: `Partnerns cue lovar minst limithöjning i ${SWE_SYM[strain]}; jag är maximum → accepterar utgång ${bid}.`, en: `Partner's cuebid promises at least a limit raise in ${SWE_SYM[strain]}; I am maximum → accept game ${bid}.` })
+      : tx({ sv: `Partnerns cue lovar minst limithöjning i ${SWE_SYM[strain]} och är krav; med ett minimum återgår jag billigast i vår färg (${prettyBid(bid)}).`, en: `Partner's cuebid promises at least a limit raise in ${SWE_SYM[strain]} and is forcing; with a minimum I return to our suit as cheaply as possible (${prettyBid(bid)}).` }),
   }
 }
 
@@ -190,23 +191,23 @@ export function openerCompetesAfterRaise(hand: Hand, f: AuctionFacts): Kunskap |
   const threeM = `3${M}` as Bid
   const mSym = SWE_SYM[M]
   if (bp >= 18 && legal.includes(game)) {
-    return { call: game, rule: 'öppnaren bjuder utgång i konkurrens', explanation: `Utgångsvärden mittemot partnerns höjning → utgång ${game} i ${mSym}.` }
+    return { call: game, rule: 'öppnaren bjuder utgång i konkurrens', explanation: tx({ sv: `Utgångsvärden mittemot partnerns höjning → utgång ${game} i ${mSym}.`, en: `Game values opposite partner's raise → game ${game} in ${mSym}.` }) }
   }
   if (bp >= 15 && legal.includes('X')) {
     return {
       call: 'X', rule: 'maximal dubbling (game try)',
-      explanation: `Utgångsintresse mittemot en 6–9-höjning – motståndarnas bud kläm­mer bort cue-budet, så X är game try: partnern bjuder ${game} med ett maximum, annars ${threeM}.`,
+      explanation: tx({ sv: `Utgångsintresse mittemot en 6–9-höjning – motståndarnas bud kläm­mer bort cue-budet, så X är game try: partnern bjuder ${game} med ett maximum, annars ${threeM}.`, en: `Game interest opposite a 6–9 raise – the opponents' bid has taken away the cuebid, so X is a game try: partner bids ${game} with a maximum, otherwise ${threeM}.` }),
     }
   }
   if (lengths(hand)[suit] >= 6 && legal.includes(threeM)) {
     return {
       call: threeM, rule: 'öppnaren konkurrerar (6:e trumfen)',
-      explanation: `Minimum men 6:e trumfen (9+ trumf ihop) → ${prettyBid(threeM)} på lagen om totala stick (ej krav); säljer inte given billigt.`,
+      explanation: tx({ sv: `Minimum men 6:e trumfen (9+ trumf ihop) → ${prettyBid(threeM)} på lagen om totala stick (ej krav); säljer inte given billigt.`, en: `Minimum but a 6th trump (9+ trumps combined) → ${prettyBid(threeM)} on the Law of Total Tricks (non-forcing); not selling out cheaply.` }),
     }
   }
   return {
     call: 'P', rule: 'öppnaren passar i konkurrens',
-    explanation: `Dött minimum mittemot partnerns enkla höjning (6–9) – jag konkurrerar inte utan försvarar deras kontrakt.`,
+    explanation: tx({ sv: `Dött minimum mittemot partnerns enkla höjning (6–9) – jag konkurrerar inte utan försvarar deras kontrakt.`, en: `Dead minimum opposite partner's simple raise (6–9) – I do not compete but defend their contract.` }),
   }
 }
 
@@ -229,12 +230,12 @@ export function openerStrongNTAfterMinorRaise(hand: Hand, f: AuctionFacts): Kuns
   const p = hcp(hand)
   const legal = legalCalls(history, seat)
   if (p >= 20 && legal.includes('3NT' as Bid)) {
-    return { call: '3NT', rule: 'öppnarens 3NT i konkurrens', explanation: `Jämn/sangduglig hand med stopp i ${SWE_SYM[theirStrain]} mittemot partnerns höjning → 3NT (utgång).` }
+    return { call: '3NT', rule: 'öppnarens 3NT i konkurrens', explanation: tx({ sv: `Jämn/sangduglig hand med stopp i ${SWE_SYM[theirStrain]} mittemot partnerns höjning → 3NT (utgång).`, en: `Balanced/notrump-suitable hand with a stopper in ${SWE_SYM[theirStrain]} opposite partner's raise → 3NT (game).` }) }
   }
   if (p >= 18 && legal.includes('2NT' as Bid)) {
     return {
       call: '2NT', rule: 'öppnarens 2NT-inbjudan i konkurrens',
-      explanation: `Jämn hand med stopp i ${SWE_SYM[theirStrain]} – för starkt för ett tyst färgbud → 2NT (inbjudan; partnern bjuder 3NT med ett maximum).`,
+      explanation: tx({ sv: `Jämn hand med stopp i ${SWE_SYM[theirStrain]} – för starkt för ett tyst färgbud → 2NT (inbjudan; partnern bjuder 3NT med ett maximum).`, en: `Balanced hand with a stopper in ${SWE_SYM[theirStrain]} – too strong for a quiet suit bid → 2NT (invitational; partner bids 3NT with a maximum).` }),
     }
   }
   return null
@@ -285,34 +286,34 @@ export function openerRaisesFreeBid(hand: Hand, f: AuctionFacts): Kunskap | null
     const theirStrain = parseContractBid(ctx.contracts[1].bid)!.strain
     if (tp >= 14 && hasStopper(hand, SUIT_OF_LETTER[theirStrain]) && legal.includes('3NT' as Bid)) return {
       call: '3NT', rule: 'höjning av fritt bud (utgång)',
-      explanation: `Partnerns fria bud lovar ${ctx.promised}+ ${SWE_SYM[strain]} (10+ hp); stöd, utgångsvärden och stopp i deras ${SWE_SYM[theirStrain]} → 3NT (rätt utgång före 5${SWE_SYM[strain]}).`,
+      explanation: tx({ sv: `Partnerns fria bud lovar ${ctx.promised}+ ${SWE_SYM[strain]} (10+ hp); stöd, utgångsvärden och stopp i deras ${SWE_SYM[theirStrain]} → 3NT (rätt utgång före 5${SWE_SYM[strain]}).`, en: `Partner's free bid promises ${ctx.promised}+ ${SWE_SYM[strain]} (10+ HCP); support, game values and a stopper in their ${SWE_SYM[theirStrain]} → 3NT (the right game ahead of 5${SWE_SYM[strain]}).` }),
     }
     const jump = `${simpleLevel + 1}${strain}` as Bid
     if (tp >= 14 && simpleLevel + 1 <= 4 && legal.includes(jump)) return {
       call: jump, rule: 'höjning av fritt bud (inbjudan)',
-      explanation: `Partnerns fria bud lovar ${ctx.promised}+ ${SWE_SYM[strain]}; stöd och extra utan stopp i deras ${SWE_SYM[theirStrain]} → hopphöjning ${prettyBid(jump)} (inbjudan till 5${SWE_SYM[strain]}).`,
+      explanation: tx({ sv: `Partnerns fria bud lovar ${ctx.promised}+ ${SWE_SYM[strain]}; stöd och extra utan stopp i deras ${SWE_SYM[theirStrain]} → hopphöjning ${prettyBid(jump)} (inbjudan till 5${SWE_SYM[strain]}).`, en: `Partner's free bid promises ${ctx.promised}+ ${SWE_SYM[strain]}; support and extra values without a stopper in their ${SWE_SYM[theirStrain]} → jump raise ${prettyBid(jump)} (invitation to 5${SWE_SYM[strain]}).` }),
     }
     if (!legal.includes(simple)) return null
     return {
       call: simple, rule: 'höjning av fritt bud',
-      explanation: `Partnerns fria bud lovar ${ctx.promised}+ ${SWE_SYM[strain]} (10+ hp); ${need}+ stöd → ${prettyBid(simple)} (enkel höjning, minimum 12–13).`,
+      explanation: tx({ sv: `Partnerns fria bud lovar ${ctx.promised}+ ${SWE_SYM[strain]} (10+ hp); ${need}+ stöd → ${prettyBid(simple)} (enkel höjning, minimum 12–13).`, en: `Partner's free bid promises ${ctx.promised}+ ${SWE_SYM[strain]} (10+ HCP); ${need}+ support → ${prettyBid(simple)} (simple raise, minimum 12–13).` }),
     }
   }
   const game = `4${strain}` as Bid
   const gameFloor = ctx.free.level >= 2 ? 14 : 19
   if (tp >= gameFloor && legal.includes(game)) return {
     call: game, rule: 'höjning av fritt bud (utgång)',
-    explanation: `Partnerns fria bud lovar ${ctx.promised}+ ${SWE_SYM[strain]} (${ctx.free.level >= 2 ? '10+ hp' : '6+ hp'}); ${need}+ stöd och utgångsvärden → ${prettyBid(game)}.`,
+    explanation: tx({ sv: `Partnerns fria bud lovar ${ctx.promised}+ ${SWE_SYM[strain]} (${ctx.free.level >= 2 ? '10+ hp' : '6+ hp'}); ${need}+ stöd och utgångsvärden → ${prettyBid(game)}.`, en: `Partner's free bid promises ${ctx.promised}+ ${SWE_SYM[strain]} (${ctx.free.level >= 2 ? '10+ HCP' : '6+ HCP'}); ${need}+ support and game values → ${prettyBid(game)}.` }),
   }
   const jump = `${simpleLevel + 1}${strain}` as Bid
   if (tp >= 16 && simpleLevel + 1 <= 4 && legal.includes(jump)) return {
     call: jump, rule: 'höjning av fritt bud (inbjudan)',
-    explanation: `Partnerns fria bud lovar ${ctx.promised}+ ${SWE_SYM[strain]}; ${need}+ stöd och extra (16–18) → hopphöjning ${prettyBid(jump)} (inbjudan).`,
+    explanation: tx({ sv: `Partnerns fria bud lovar ${ctx.promised}+ ${SWE_SYM[strain]}; ${need}+ stöd och extra (16–18) → hopphöjning ${prettyBid(jump)} (inbjudan).`, en: `Partner's free bid promises ${ctx.promised}+ ${SWE_SYM[strain]}; ${need}+ support and extra values (16–18) → jump raise ${prettyBid(jump)} (invitational).` }),
   }
   if (!legal.includes(simple)) return null
   return {
     call: simple, rule: 'höjning av fritt bud',
-    explanation: `Partnerns fria bud lovar ${ctx.promised}+ ${SWE_SYM[strain]}; ${need}+ stöd → ${prettyBid(simple)} (enkel höjning, minimum 12–15).`,
+    explanation: tx({ sv: `Partnerns fria bud lovar ${ctx.promised}+ ${SWE_SYM[strain]}; ${need}+ stöd → ${prettyBid(simple)} (enkel höjning, minimum 12–15).`, en: `Partner's free bid promises ${ctx.promised}+ ${SWE_SYM[strain]}; ${need}+ support → ${prettyBid(simple)} (simple raise, minimum 12–15).` }),
   }
 }
 
@@ -345,7 +346,7 @@ export function openerRebidsAfterFreeBid(hand: Hand, f: AuctionFacts): Kunskap |
     const bid = cheapestBidIn(history, seat, open.strain)
     if (bid && legal.includes(bid)) return {
       call: bid, rule: 'återbud i konkurrens: egen 6+ färg',
-      explanation: `Partnerns fria bud är rondkrav; utan stöd rebjuder jag min 6+ ${SWE_SYM[open.strain]} (${prettyBid(bid)}).`,
+      explanation: tx({ sv: `Partnerns fria bud är rondkrav; utan stöd rebjuder jag min 6+ ${SWE_SYM[open.strain]} (${prettyBid(bid)}).`, en: `Partner's free bid is forcing one round; without support I rebid my 6+ ${SWE_SYM[open.strain]} (${prettyBid(bid)}).` }),
     }
   }
   // Stopp i deras färg → sang (ägarregel 2026-09-12: "när stopp, bjud sang").
@@ -356,14 +357,14 @@ export function openerRebidsAfterFreeBid(hand: Hand, f: AuctionFacts): Kunskap |
     const nts = (['1NT', '2NT', '3NT'] as Bid[]).filter((b) => legal.includes(b))
     if (p >= 18 && nts.length >= 2) return {
       call: nts[1], rule: 'återbud i konkurrens: sang (18–19)',
-      explanation: `Jämn hand, 18–19 hp med stopp i deras ${SWE_SYM[theirStrain]}, inget stöd för partnerns fria bud → ${prettyBid(nts[1])} (hopp i sang).`,
+      explanation: tx({ sv: `Jämn hand, 18–19 hp med stopp i deras ${SWE_SYM[theirStrain]}, inget stöd för partnerns fria bud → ${prettyBid(nts[1])} (hopp i sang).`, en: `Balanced hand, 18–19 HCP with a stopper in their ${SWE_SYM[theirStrain]}, no support for partner's free bid → ${prettyBid(nts[1])} (jump in notrump).` }),
     }
     // Efter partnerns fria bud: minimum-sang bara UTAN 5-korts högfärg (en
     // 5-korts högfärg rebjuds hellre — att gömma den i 2NT tappar en möjlig fit).
     // Återöppningsvägen (weDoubled) behåller gammalt beteende.
     if (nts.length >= 1 && (weDoubled || (len.hearts < 5 && len.spades < 5))) return {
       call: nts[0], rule: 'återbud i konkurrens: sang',
-      explanation: `Stopp i deras ${SWE_SYM[theirStrain]}, inget stöd för partnerns fria bud → ${prettyBid(nts[0])} (minimum).`,
+      explanation: tx({ sv: `Stopp i deras ${SWE_SYM[theirStrain]}, inget stöd för partnerns fria bud → ${prettyBid(nts[0])} (minimum).`, en: `Stopper in their ${SWE_SYM[theirStrain]}, no support for partner's free bid → ${prettyBid(nts[0])} (minimum).` }),
     }
   }
   // Ny färg: längst först, sedan billigast. Reverse = färgen rankar över
@@ -384,24 +385,24 @@ export function openerRebidsAfterFreeBid(hand: Hand, f: AuctionFacts): Kunskap |
       if (!weDoubled && len[mySuit] >= 5 && len[SUIT_OF_LETTER[st]] >= 4 && !hasStopper(hand, theirSuit)) {
         return {
           call: bid, rule: 'återbud i konkurrens: 5-4 utan stopp',
-          explanation: `5-4 (5 ${SWE_SYM[open.strain]} + 4 ${SWE_SYM[st]}) utan stopp i deras ${SWE_SYM[theirStrain]} → ${prettyBid(bid)} (öppningsstyrka, rondkrav).`,
+          explanation: tx({ sv: `5-4 (5 ${SWE_SYM[open.strain]} + 4 ${SWE_SYM[st]}) utan stopp i deras ${SWE_SYM[theirStrain]} → ${prettyBid(bid)} (öppningsstyrka, rondkrav).`, en: `5-4 (5 ${SWE_SYM[open.strain]} + 4 ${SWE_SYM[st]}) without a stopper in their ${SWE_SYM[theirStrain]} → ${prettyBid(bid)} (opening strength, forcing one round).` }),
         }
       }
       if (p >= 17) return {
         call: bid, rule: 'återbud i konkurrens: reverse',
-        explanation: `17+ hp med 4+ ${SWE_SYM[st]} → ${prettyBid(bid)} (reverse, rondkrav) utan stöd för partnerns fria bud.`,
+        explanation: tx({ sv: `17+ hp med 4+ ${SWE_SYM[st]} → ${prettyBid(bid)} (reverse, rondkrav) utan stöd för partnerns fria bud.`, en: `17+ HCP with 4+ ${SWE_SYM[st]} → ${prettyBid(bid)} (reverse, forcing one round) without support for partner's free bid.` }),
       }
       continue
     }
     return {
       call: bid, rule: 'återbud i konkurrens: ny färg',
-      explanation: `Inget stöd för partnerns fria bud; ny färg ${SWE_SYM[st]} (4+ kort) → ${prettyBid(bid)} (naturligt, minimum).`,
+      explanation: tx({ sv: `Inget stöd för partnerns fria bud; ny färg ${SWE_SYM[st]} (4+ kort) → ${prettyBid(bid)} (naturligt, minimum).`, en: `No support for partner's free bid; new suit ${SWE_SYM[st]} (4+ cards) → ${prettyBid(bid)} (natural, minimum).` }),
     }
   }
   const fallback = cheapestBidIn(history, seat, open.strain)
   if (fallback && legal.includes(fallback)) return {
     call: fallback, rule: 'återbud i konkurrens: egen färg (minimum)',
-    explanation: `Partnerns fria bud är rondkrav och jag har varken stöd, stopp i deras ${SWE_SYM[theirStrain]} eller en ny färg att visa → rebjuder ${SWE_SYM[open.strain]} (${prettyBid(fallback)}, minimum).`,
+    explanation: tx({ sv: `Partnerns fria bud är rondkrav och jag har varken stöd, stopp i deras ${SWE_SYM[theirStrain]} eller en ny färg att visa → rebjuder ${SWE_SYM[open.strain]} (${prettyBid(fallback)}, minimum).`, en: `Partner's free bid is forcing one round and I have no support, no stopper in their ${SWE_SYM[theirStrain]} and no new suit to show → rebid ${SWE_SYM[open.strain]} (${prettyBid(fallback)}, minimum).` }),
   }
   return null
 }
@@ -491,30 +492,30 @@ export function openerRondTwoInCompetition(hand: Hand, f: AuctionFacts): Kunskap
     const gameBid = `${isMajorFit ? 4 : 5}${fitStrain}` as Bid
     if (tp >= (isMajorFit ? 24 : 27) && legal.includes(gameBid)) return {
       call: gameBid, rule: 'öppnaren bjuder utgång i konkurrens',
-      explanation: `Utgångsvärden även mot partnerns tvingade svar (0+) med ${SWE_SYM[fitStrain]}-fit → ${prettyBid(gameBid)}.`,
+      explanation: tx({ sv: `Utgångsvärden även mot partnerns tvingade svar (0+) med ${SWE_SYM[fitStrain]}-fit → ${prettyBid(gameBid)}.`, en: `Game values even opposite partner's forced answer (0+) with a ${SWE_SYM[fitStrain]} fit → ${prettyBid(gameBid)}.` }),
     }
     const raise = cheapestBidIn(history, seat, fitStrain)
     if (tp >= 21 && raise && legal.includes(raise) && parseContractBid(raise)!.level < (isMajorFit ? 4 : 5)) return {
       call: raise, rule: 'öppnarens inbjudande höjning (konkurrens)',
-      explanation: `Partnerns ${SWE_SYM[fitStrain]} var ett tvingat svar på min dubbling (0+ hp) — med stor fit och extra höjer jag till ${prettyBid(raise)} (inbjudan, ej krav).`,
+      explanation: tx({ sv: `Partnerns ${SWE_SYM[fitStrain]} var ett tvingat svar på min dubbling (0+ hp) — med stor fit och extra höjer jag till ${prettyBid(raise)} (inbjudan, ej krav).`, en: `Partner's ${SWE_SYM[fitStrain]} was a forced answer to my double (0+ HCP) — with a big fit and extra values I raise to ${prettyBid(raise)} (invitational, non-forcing).` }),
     }
     return {
       call: 'P', rule: 'öppnaren passar i konkurrens',
-      explanation: `Partnerns ${SWE_SYM[fitStrain]} var ett tvingat svar på min dubbling (0+ hp) — utan extra att höja på passar jag.`,
+      explanation: tx({ sv: `Partnerns ${SWE_SYM[fitStrain]} var ett tvingat svar på min dubbling (0+ hp) — utan extra att höja på passar jag.`, en: `Partner's ${SWE_SYM[fitStrain]} was a forced answer to my double (0+ HCP) — with no extra values to raise on, I pass.` }),
     }
   }
 
   if (tp >= 18) {
     if (isMajorFit && legal.includes(`4${fitStrain}` as Bid)) return {
       call: `4${fitStrain}`, rule: 'öppnaren bjuder utgång i konkurrens',
-      explanation: `Utgångsvärden med ${SWE_SYM[fitStrain!]}-fit → utgång 4${SWE_SYM[fitStrain!]}.`,
+      explanation: tx({ sv: `Utgångsvärden med ${SWE_SYM[fitStrain!]}-fit → utgång 4${SWE_SYM[fitStrain!]}.`, en: `Game values with a ${SWE_SYM[fitStrain!]} fit → game 4${SWE_SYM[fitStrain!]}.` }),
     }
     if (isBalanced(hand) && hasStopper(hand, theirSuit) && legal.includes('3NT' as Bid)) return {
-      call: '3NT', rule: 'öppnaren bjuder 3NT i konkurrens', explanation: `Jämn hand med stopp i ${SWE_SYM[theirStrain]} → 3NT.`,
+      call: '3NT', rule: 'öppnaren bjuder 3NT i konkurrens', explanation: tx({ sv: `Jämn hand med stopp i ${SWE_SYM[theirStrain]} → 3NT.`, en: `Balanced hand with a stopper in ${SWE_SYM[theirStrain]} → 3NT.` }),
     }
     if (cue) return {
       call: cue, rule: 'öppnarens cue (utgångskrav i konkurrens)',
-      explanation: `För starkt för att sälja given: cue i ${SWE_SYM[theirStrain]} = utgångskrav, hjälp mig välja utgång.`,
+      explanation: tx({ sv: `För starkt för att sälja given: cue i ${SWE_SYM[theirStrain]} = utgångskrav, hjälp mig välja utgång.`, en: `Too strong to sell out: cuebid in ${SWE_SYM[theirStrain]} = game forcing, help me choose the game.` }),
     }
   }
   if (tp >= 15) {
@@ -525,30 +526,30 @@ export function openerRondTwoInCompetition(hand: Hand, f: AuctionFacts): Kunskap
         const jump = `${cb.level + 1}${fitStrain}` as Bid
         if (legal.includes(jump)) return {
           call: jump, rule: 'öppnarens inbjudande höjning (konkurrens)',
-          explanation: `Inbjudan med ${SWE_SYM[fitStrain!]}-fit → inbjudande hopphöjning ${prettyBid(jump)}.`,
+          explanation: tx({ sv: `Inbjudan med ${SWE_SYM[fitStrain!]}-fit → inbjudande hopphöjning ${prettyBid(jump)}.`, en: `Invitational values with a ${SWE_SYM[fitStrain!]} fit → invitational jump raise ${prettyBid(jump)}.` }),
         }
         if (legal.includes(simple)) return {
-          call: simple, rule: 'öppnarens höjning (konkurrens)', explanation: `Med ${SWE_SYM[fitStrain!]}-fit → ${simple}.`,
+          call: simple, rule: 'öppnarens höjning (konkurrens)', explanation: tx({ sv: `Med ${SWE_SYM[fitStrain!]}-fit → ${simple}.`, en: `With a ${SWE_SYM[fitStrain!]} fit → ${simple}.` }),
         }
       }
     }
     if (cue) return {
       call: cue, rule: 'öppnarens cue (extra i konkurrens)',
-      explanation: `För bra för ett minimibud: cue i ${SWE_SYM[theirStrain]} visar extra och letar rätt utgång.`,
+      explanation: tx({ sv: `För bra för ett minimibud: cue i ${SWE_SYM[theirStrain]} visar extra och letar rätt utgång.`, en: `Too good for a minimum bid: cuebid in ${SWE_SYM[theirStrain]} shows extra values and looks for the right game.` }),
     }
   }
   if (len[SUIT_OF_LETTER[open.strain]] >= 6) {
     const rebid = cheapestBidIn(history, seat, open.strain)
     if (rebid) return {
       call: rebid, rule: 'öppnaren tävlar (egen 6+ färg)',
-      explanation: `Minimum men 6+ ${SWE_SYM[open.strain]} → ${prettyBid(rebid)} (tävlar på lagen om totala stick, ej krav).`,
+      explanation: tx({ sv: `Minimum men 6+ ${SWE_SYM[open.strain]} → ${prettyBid(rebid)} (tävlar på lagen om totala stick, ej krav).`, en: `Minimum but 6+ ${SWE_SYM[open.strain]} → ${prettyBid(rebid)} (competes on the Law of Total Tricks, non-forcing).` }),
     }
   }
   if (fitStrain) {
     const raise = cheapestBidIn(history, seat, fitStrain)
     if (raise) return {
       call: raise, rule: 'öppnaren tävlar (stödjer partnern)',
-      explanation: `Minimum med ${SWE_SYM[fitStrain]}fit → ${prettyBid(raise)} (tävlar).`,
+      explanation: tx({ sv: `Minimum med ${SWE_SYM[fitStrain]}fit → ${prettyBid(raise)} (tävlar).`, en: `Minimum with a ${SWE_SYM[fitStrain]} fit → ${prettyBid(raise)} (competing).` }),
     }
   }
   return null
@@ -580,12 +581,12 @@ export function openerReopensAfterPartnerPass(hand: Hand, f: AuctionFacts): Kuns
     const rebid = cheapestBidIn(history, seat, open.strain)
     if (rebid && legal.includes(rebid)) return {
       call: rebid, rule: 'öppnaren tävlar efter partnerns pass (egen 6+ färg)',
-      explanation: `Partnern passade inklivet, men 6+ ${SWE_SYM[open.strain]} → ${prettyBid(rebid)} (tävlar på lagen om totala stick, ej krav).`,
+      explanation: tx({ sv: `Partnern passade inklivet, men 6+ ${SWE_SYM[open.strain]} → ${prettyBid(rebid)} (tävlar på lagen om totala stick, ej krav).`, en: `Partner passed the overcall, but 6+ ${SWE_SYM[open.strain]} → ${prettyBid(rebid)} (competes on the Law of Total Tricks, non-forcing).` }),
     }
   }
   if (hcp(hand) >= 15 && len[theirSuit] <= 2 && legal.includes('X' as Bid)) return {
     call: 'X', rule: 'öppnarens återöppningsdubbling (partnern passade)',
-    explanation: `Kort i ${SWE_SYM[theirStrain]} och för bra för att sälja given → återöppningsdubbling (takeout, välj färg partner).`,
+    explanation: tx({ sv: `Kort i ${SWE_SYM[theirStrain]} och för bra för att sälja given → återöppningsdubbling (takeout, välj färg partner).`, en: `Short in ${SWE_SYM[theirStrain]} and too good to sell out → reopening double (takeout, partner picks a suit).` }),
   }
   return null
 }
@@ -612,18 +613,18 @@ export function openerReopensBalancing(hand: Hand, f: AuctionFacts): Kunskap | n
   const theirSuit = SUIT_OF_LETTER[theirStrain]
   if (len[theirSuit] <= 1 && legal.includes('X' as Bid)) return {
     call: 'X', rule: 'öppnarens återöppningsdubbling (utpassningssits)',
-    explanation: `Kort i ${SWE_SYM[theirStrain]} – sälj inte given: återöppningsdubbling (takeout; partnern kan konvertera till straff).`,
+    explanation: tx({ sv: `Kort i ${SWE_SYM[theirStrain]} – sälj inte given: återöppningsdubbling (takeout; partnern kan konvertera till straff).`, en: `Short in ${SWE_SYM[theirStrain]} – do not sell out: reopening double (takeout; partner can convert to penalty).` }),
   }
   if (len[SUIT_OF_LETTER[open.strain]] >= 6) {
     const rebid = cheapestBidIn(history, seat, open.strain)
     if (rebid && legal.includes(rebid)) return {
       call: rebid, rule: 'öppnaren tävlar i utpassningssits (egen 6+ färg)',
-      explanation: `6+ ${SWE_SYM[open.strain]} → ${prettyBid(rebid)} (sälj inte given med en 6-korts färg).`,
+      explanation: tx({ sv: `6+ ${SWE_SYM[open.strain]} → ${prettyBid(rebid)} (sälj inte given med en 6-korts färg).`, en: `6+ ${SWE_SYM[open.strain]} → ${prettyBid(rebid)} (do not sell out with a 6-card suit).` }),
     }
   }
   if (hcp(hand) >= 15 && legal.includes('X' as Bid)) return {
     call: 'X', rule: 'öppnarens återöppningsdubbling (extra, utpassningssits)',
-    explanation: `För bra för att sälja given → återöppningsdubbling.`,
+    explanation: tx({ sv: `För bra för att sälja given → återöppningsdubbling.`, en: `Too good to sell out → reopening double.` }),
   }
   // Egen 5-korts öppningsfärg och KORT (≤2) i deras färg → bjud om den (felrapport
   // #66, ägarbeslut 2026-09-16). Pass säljer given för billigt; korthet i deras
@@ -633,7 +634,7 @@ export function openerReopensBalancing(hand: Hand, f: AuctionFacts): Kunskap | n
     const rebid = cheapestBidIn(history, seat, open.strain)
     if (rebid && legal.includes(rebid)) return {
       call: rebid, rule: 'öppnaren tävlar i utpassningssits (egen 5+ färg)',
-      explanation: `5+ ${SWE_SYM[open.strain]} och kort i ${SWE_SYM[theirStrain]} → ${prettyBid(rebid)} (sälj inte given; korthet i deras färg gör fit trolig).`,
+      explanation: tx({ sv: `5+ ${SWE_SYM[open.strain]} och kort i ${SWE_SYM[theirStrain]} → ${prettyBid(rebid)} (sälj inte given; korthet i deras färg gör fit trolig).`, en: `5+ ${SWE_SYM[open.strain]} and short in ${SWE_SYM[theirStrain]} → ${prettyBid(rebid)} (do not sell out; shortness in their suit makes a fit likely).` }),
     }
   }
   return null
@@ -655,9 +656,12 @@ export function answerPartnersCue(hand: Hand, f: AuctionFacts): Kunskap | null {
   const len = lengths(hand)
   const theirSuit = SUIT_OF_LETTER[cue.theirStrain]
   const rule = 'svar på partnerns cue'
-  const note = `Partnerns cue i ${SWE_SYM[cue.theirStrain]} är krav och ber mig välja utgång`
+  const note: Flersprak = {
+    sv: `Partnerns cue i ${SWE_SYM[cue.theirStrain]} är krav och ber mig välja utgång`,
+    en: `Partner's cuebid in ${SWE_SYM[cue.theirStrain]} is forcing and asks me to choose the game`,
+  }
   if (hasStopper(hand, theirSuit) && legal.includes('3NT' as Bid)) {
-    return { call: '3NT', rule, explanation: `${note}; stopp i deras färg → 3NT.` }
+    return { call: '3NT', rule, explanation: tx({ sv: `${note.sv}; stopp i deras färg → 3NT.`, en: `${note.en}; stopper in their suit → 3NT.` }) }
   }
   // Partnerns visade färger (öppningen 1M lovar 5+; ett fritt högfärgsbud 5+; annars 4+).
   const partnerSuits = f.ourContractBids
@@ -667,19 +671,19 @@ export function answerPartnersCue(hand: Hand, f: AuctionFacts): Kunskap | null {
   for (const st of partnerSuits) {
     const promised5 = (open.seat === f.partner && open.strain === st && isMajorStrain(st)) || (f.freeBid?.free.strain === st && f.freeBid.promised === 5)
     if (isMajorStrain(st) && len[SUIT_OF_LETTER[st]] >= (promised5 ? 3 : 4) && legal.includes(`4${st}` as Bid)) {
-      return { call: `4${st}`, rule, explanation: `${note}; ${len[SUIT_OF_LETTER[st]]}-korts stöd i partnerns ${SWE_SYM[st]} → utgång 4${SWE_SYM[st]}.` }
+      return { call: `4${st}`, rule, explanation: tx({ sv: `${note.sv}; ${len[SUIT_OF_LETTER[st]]}-korts stöd i partnerns ${SWE_SYM[st]} → utgång 4${SWE_SYM[st]}.`, en: `${note.en}; ${len[SUIT_OF_LETTER[st]]}-card support for partner's ${SWE_SYM[st]} → game 4${SWE_SYM[st]}.` }) }
     }
   }
   const mine = SUIT_STRAINS.filter((st) => len[SUIT_OF_LETTER[st]] >= 6 && !f.theirStrains.has(st))
     .sort((a, b) => len[SUIT_OF_LETTER[b]] - len[SUIT_OF_LETTER[a]])
   for (const st of mine) {
     const bid = isMajorStrain(st) && legal.includes(`4${st}` as Bid) ? (`4${st}` as Bid) : cheapestBidIn(history, seat, st)
-    if (bid && legal.includes(bid)) return { call: bid, rule, explanation: `${note}; egen 6+ ${SWE_SYM[st]} → ${prettyBid(bid)}.` }
+    if (bid && legal.includes(bid)) return { call: bid, rule, explanation: tx({ sv: `${note.sv}; egen 6+ ${SWE_SYM[st]} → ${prettyBid(bid)}.`, en: `${note.en}; own 6+ ${SWE_SYM[st]} → ${prettyBid(bid)}.` }) }
   }
   for (const st of partnerSuits) {
     if (len[SUIT_OF_LETTER[st]] < 4) continue
     const bid = cheapestBidIn(history, seat, st)
-    if (bid && legal.includes(bid)) return { call: bid, rule, explanation: `${note}; stöd i partnerns ${SWE_SYM[st]} → ${prettyBid(bid)} (krav, partnern placerar).` }
+    if (bid && legal.includes(bid)) return { call: bid, rule, explanation: tx({ sv: `${note.sv}; stöd i partnerns ${SWE_SYM[st]} → ${prettyBid(bid)} (krav, partnern placerar).`, en: `${note.en}; support for partner's ${SWE_SYM[st]} → ${prettyBid(bid)} (forcing, partner places the contract).` }) }
   }
   // Felrapport #100 (2026-10-06): utan stopp bjuds ALDRIG sang — jag rebjuder
   // min senast bjudna färg billigast (partnern har visat fit för den eller
@@ -688,10 +692,10 @@ export function answerPartnersCue(hand: Hand, f: AuctionFacts): Kunskap | null {
   if (myLast) {
     const st = parseContractBid(myLast.bid)!.strain
     const again = cheapestBidIn(history, seat, st)
-    if (again && legal.includes(again)) return { call: again, rule, explanation: `${note}; inget stopp i deras färg → ${prettyBid(again)} (rebjuder min färg, partnern placerar).` }
+    if (again && legal.includes(again)) return { call: again, rule, explanation: tx({ sv: `${note.sv}; inget stopp i deras färg → ${prettyBid(again)} (rebjuder min färg, partnern placerar).`, en: `${note.en}; no stopper in their suit → ${prettyBid(again)} (rebids my suit, partner places the contract).` }) }
   }
   const nt = (['2NT', '3NT'] as Bid[]).find((b) => legal.includes(b))
-  if (nt) return { call: nt, rule, explanation: `${note}; inget stopp och ingen färg att visa → ${prettyBid(nt)} (billigaste sang).` }
+  if (nt) return { call: nt, rule, explanation: tx({ sv: `${note.sv}; inget stopp och ingen färg att visa → ${prettyBid(nt)} (billigaste sang).`, en: `${note.en}; no stopper and no suit to show → ${prettyBid(nt)} (cheapest notrump).` }) }
   return null
 }
 
@@ -718,10 +722,10 @@ export function responderAnswersMaximal(hand: Hand, f: AuctionFacts): Kunskap | 
   const game = `4${M}` as Bid
   const decline = cheapestBidIn(history, seat, M)
   if (sp >= 8 && legal.includes(game)) {
-    return { call: game, rule: 'accepterar game-try', explanation: `Partnerns X är ett game try (maximal dubbling); jag är maximum av höjningen → accepterar utgång ${game}.` }
+    return { call: game, rule: 'accepterar game-try', explanation: tx({ sv: `Partnerns X är ett game try (maximal dubbling); jag är maximum av höjningen → accepterar utgång ${game}.`, en: `Partner's X is a game try (maximal double); I am maximum for my raise → accept game ${game}.` }) }
   }
   if (decline && legal.includes(decline)) {
-    return { call: decline, rule: 'avböjer game-try', explanation: `Partnerns X är ett game try; med ett minimum återgår jag till ${decline} (avböjer).` }
+    return { call: decline, rule: 'avböjer game-try', explanation: tx({ sv: `Partnerns X är ett game try; med ett minimum återgår jag till ${decline} (avböjer).`, en: `Partner's X is a game try; with a minimum I return to ${decline} (declining).` }) }
   }
   return null
 }
@@ -743,9 +747,9 @@ export function responderAnswersNTInvite(hand: Hand, f: AuctionFacts): Kunskap |
   if (!lastCall || lastCall.seat !== PARTNER[seat] || lastCall.bid !== '2NT') return null
   const p = hcp(hand)
   if (p >= 8 && legalCalls(history, seat).includes('3NT' as Bid)) {
-    return { call: '3NT', rule: 'accepterar sanginbjudan', explanation: `Partnerns 2NT är en inbjudan (18–19); med ett maximum av min höjning → 3NT (utgång).` }
+    return { call: '3NT', rule: 'accepterar sanginbjudan', explanation: tx({ sv: `Partnerns 2NT är en inbjudan (18–19); med ett maximum av min höjning → 3NT (utgång).`, en: `Partner's 2NT is an invitation (18–19); with a maximum for my raise → 3NT (game).` }) }
   }
-  return { call: 'P', rule: 'avböjer sanginbjudan', explanation: `Partnerns 2NT är en inbjudan; med ett minimum av min höjning passar jag (stannar i 2NT).` }
+  return { call: 'P', rule: 'avböjer sanginbjudan', explanation: tx({ sv: `Partnerns 2NT är en inbjudan; med ett minimum av min höjning passar jag (stannar i 2NT).`, en: `Partner's 2NT is an invitation; with a minimum for my raise I pass (stopping in 2NT).` }) }
 }
 
 /** Felrapport #55 (del 3): svararen går vidare när öppnaren höjt det fria högfärgsbudet enkelt — Bergen mot känd fit. */
@@ -765,12 +769,12 @@ export function responderAfterFreeBidRaise(hand: Hand, f: AuctionFacts): Kunskap
   const gameFloor = ctx.free.level >= 2 ? 13 : 14
   if (tp >= gameFloor && legal.includes(game)) return {
     call: game, rule: 'utgång efter höjt fritt bud',
-    explanation: `Öppnaren höjde min ${SWE_SYM[strain]} (fit); utgångsvärden med fördelning → ${prettyBid(game)}.`,
+    explanation: tx({ sv: `Öppnaren höjde min ${SWE_SYM[strain]} (fit); utgångsvärden med fördelning → ${prettyBid(game)}.`, en: `Opener raised my ${SWE_SYM[strain]} (fit); game values with distribution → ${prettyBid(game)}.` }),
   }
   const invite = `3${strain}` as Bid
   if (tp >= 12 && rb.level < 3 && legal.includes(invite)) return {
     call: invite, rule: 'inbjudan efter höjt fritt bud',
-    explanation: `Öppnaren höjde min ${SWE_SYM[strain]} (fit); inbjudningsvärden → ${prettyBid(invite)} (inbjudan).`,
+    explanation: tx({ sv: `Öppnaren höjde min ${SWE_SYM[strain]} (fit); inbjudningsvärden → ${prettyBid(invite)} (inbjudan).`, en: `Opener raised my ${SWE_SYM[strain]} (fit); invitational values → ${prettyBid(invite)} (invitational).` }),
   }
   return null
 }
@@ -815,17 +819,17 @@ export function responderAfterFreeBid(hand: Hand, f: AuctionFacts): Kunskap | nu
         const again = cheapestBidIn(history, seat, ctx.free.strain)
         if (again && legal.includes(again) && parseContractBid(again)!.level <= 3) return {
           call: again, rule: 'fritt bud: rebjuder egen 6+ (konkurrens)',
-          explanation: `6+ ${SWE_SYM[ctx.free.strain]} (längre än de 5 jag visat) → ${prettyBid(again)}; partnern höjer med tvåkortsstöd (8-korts fit).`,
+          explanation: tx({ sv: `6+ ${SWE_SYM[ctx.free.strain]} (längre än de 5 jag visat) → ${prettyBid(again)}; partnern höjer med tvåkortsstöd (8-korts fit).`, en: `6+ ${SWE_SYM[ctx.free.strain]} (longer than the 5 I have shown) → ${prettyBid(again)}; partner raises with two-card support (8-card fit).` }),
         }
       }
       if (hasStopper(hand, theirSuit)) {
         if (p >= 12 && legal.includes('3NT' as Bid)) return {
           call: '3NT', rule: 'fritt bud: 3NT med stopp',
-          explanation: `Stopp i deras ${SWE_SYM[theirStrain]} + öppningsvärden (12+) → 3NT.`,
+          explanation: tx({ sv: `Stopp i deras ${SWE_SYM[theirStrain]} + öppningsvärden (12+) → 3NT.`, en: `Stopper in their ${SWE_SYM[theirStrain]} + opening values (12+) → 3NT.` }),
         }
         if (legal.includes('2NT' as Bid)) return {
           call: '2NT', rule: 'fritt bud: 2NT med stopp',
-          explanation: `Stopp i deras ${SWE_SYM[theirStrain]} → 2NT.`,
+          explanation: tx({ sv: `Stopp i deras ${SWE_SYM[theirStrain]} → 2NT.`, en: `Stopper in their ${SWE_SYM[theirStrain]} → 2NT.` }),
         }
       }
       return null // annat → gamla lagret / kravvakt
@@ -839,12 +843,12 @@ export function responderAfterFreeBid(hand: Hand, f: AuctionFacts): Kunskap | nu
     // ett 1-läges fritt bud kan vara 6 hp, och öppnaren visade minimum utan stöd.
     if (isMajorStrain(ctx.free.strain) && myPts >= 13 && p >= 10 && legal.includes(game)) return {
       call: game, rule: 'fritt bud: utgång i egen färg',
-      explanation: `6+ ${SWE_SYM[ctx.free.strain]} och utgångsvärden med längden → ${prettyBid(game)} (egen färg före stöd åt partnern).`,
+      explanation: tx({ sv: `6+ ${SWE_SYM[ctx.free.strain]} och utgångsvärden med längden → ${prettyBid(game)} (egen färg före stöd åt partnern).`, en: `6+ ${SWE_SYM[ctx.free.strain]} and game values counting length → ${prettyBid(game)} (own suit ahead of supporting partner).` }),
     }
     const again = cheapestBidIn(history, seat, ctx.free.strain)
     if (again && legal.includes(again) && parseContractBid(again)!.level <= 3) return {
       call: again, rule: 'fritt bud: rebjuder egen färg',
-      explanation: `6+ ${SWE_SYM[ctx.free.strain]} → ${prettyBid(again)} (rebjuder, inbjudan – ej krav).`,
+      explanation: tx({ sv: `6+ ${SWE_SYM[ctx.free.strain]} → ${prettyBid(again)} (rebjuder, inbjudan – ej krav).`, en: `6+ ${SWE_SYM[ctx.free.strain]} → ${prettyBid(again)} (rebid, invitational – non-forcing).` }),
     }
   }
   if (p >= 13) {
@@ -854,23 +858,23 @@ export function responderAfterFreeBid(hand: Hand, f: AuctionFacts): Kunskap | nu
       if (len[SUIT_OF_LETTER[st]] >= (promised6 ? 3 : 4)) {
         if (isMajorStrain(st) && legal.includes(`4${st}` as Bid)) return {
           call: `4${st}`, rule: 'fritt bud: utgång med fit',
-          explanation: `Utgångsvärden och stöd i partnerns ${SWE_SYM[st]} → 4${SWE_SYM[st]}.`,
+          explanation: tx({ sv: `Utgångsvärden och stöd i partnerns ${SWE_SYM[st]} → 4${SWE_SYM[st]}.`, en: `Game values and support for partner's ${SWE_SYM[st]} → 4${SWE_SYM[st]}.` }),
         }
         if (!isMajorStrain(st)) {
           if (isBalanced(hand) && hasStopper(hand, theirSuit) && legal.includes('3NT' as Bid)) return {
             call: '3NT', rule: 'fritt bud: utgång med fit',
-            explanation: `Utgångsvärden, stöd i partnerns ${SWE_SYM[st]} och stopp i deras ${SWE_SYM[theirStrain]} → 3NT.`,
+            explanation: tx({ sv: `Utgångsvärden, stöd i partnerns ${SWE_SYM[st]} och stopp i deras ${SWE_SYM[theirStrain]} → 3NT.`, en: `Game values, support for partner's ${SWE_SYM[st]} and a stopper in their ${SWE_SYM[theirStrain]} → 3NT.` }),
           }
           if (legal.includes(`5${st}` as Bid)) return {
             call: `5${st}`, rule: 'fritt bud: utgång med fit',
-            explanation: `Utgångsvärden och stöd i partnerns ${SWE_SYM[st]} utan stopp i deras ${SWE_SYM[theirStrain]} → 5${SWE_SYM[st]}.`,
+            explanation: tx({ sv: `Utgångsvärden och stöd i partnerns ${SWE_SYM[st]} utan stopp i deras ${SWE_SYM[theirStrain]} → 5${SWE_SYM[st]}.`, en: `Game values and support for partner's ${SWE_SYM[st]} without a stopper in their ${SWE_SYM[theirStrain]} → 5${SWE_SYM[st]}.` }),
           }
         }
       }
     }
     if (hasStopper(hand, theirSuit) && legal.includes('3NT' as Bid)) return {
       call: '3NT', rule: 'fritt bud: utgång i sang',
-      explanation: `Utgångsvärden (13+) och stopp i deras ${SWE_SYM[theirStrain]} → 3NT.`,
+      explanation: tx({ sv: `Utgångsvärden (13+) och stopp i deras ${SWE_SYM[theirStrain]} → 3NT.`, en: `Game values (13+) and a stopper in their ${SWE_SYM[theirStrain]} → 3NT.` }),
     }
     // Utgångsvärden utan fit och utan stopp → cue i deras färg (utgångskrav):
     // partnern bjuder 3NT med stopp, annars färg (frö 20272932: ♠KQ742 ♥962
@@ -878,7 +882,7 @@ export function responderAfterFreeBid(hand: Hand, f: AuctionFacts): Kunskap | nu
     const cue = cheapestBidIn(history, seat, theirStrain)
     if (cue && legal.includes(cue) && bidValue(parseContractBid(cue)!.level, theirStrain) < bidValue(gameLevelOf(theirStrain), theirStrain)) return {
       call: cue, rule: 'fritt bud: cue (utgångskrav)',
-      explanation: `Utgångsvärden (13+) utan fit och utan stopp i deras ${SWE_SYM[theirStrain]} → cue ${prettyBid(cue)} (utgångskrav: partnern bjuder 3NT med stopp, annars färg).`,
+      explanation: tx({ sv: `Utgångsvärden (13+) utan fit och utan stopp i deras ${SWE_SYM[theirStrain]} → cue ${prettyBid(cue)} (utgångskrav: partnern bjuder 3NT med stopp, annars färg).`, en: `Game values (13+) without a fit and without a stopper in their ${SWE_SYM[theirStrain]} → cuebid ${prettyBid(cue)} (game forcing: partner bids 3NT with a stopper, otherwise a suit).` }),
     }
   }
   // Inbjudningsvärden (10–12) med fit för partnerns rebjudna 6+ färg →
@@ -887,12 +891,12 @@ export function responderAfterFreeBid(hand: Hand, f: AuctionFacts): Kunskap | nu
     const raise = cheapestBidIn(history, seat, rb.strain)
     if (raise && legal.includes(raise) && parseContractBid(raise)!.level <= 3) return {
       call: raise, rule: 'fritt bud: inbjudande höjning',
-      explanation: `3+ stöd för partnerns rebjudna 6+ ${SWE_SYM[rb.strain]} och inbjudningsvärden → ${prettyBid(raise)} (inbjudan, ej krav).`,
+      explanation: tx({ sv: `3+ stöd för partnerns rebjudna 6+ ${SWE_SYM[rb.strain]} och inbjudningsvärden → ${prettyBid(raise)} (inbjudan, ej krav).`, en: `3+ support for partner's rebid 6+ ${SWE_SYM[rb.strain]} and invitational values → ${prettyBid(raise)} (invitational, non-forcing).` }),
     }
   }
   return {
     call: 'P', rule: 'fritt bud: stannar',
-    explanation: `Mitt fria bud var rondkrav; partnern svarade med ett minimum och jag har inget mer att säga → pass.`,
+    explanation: tx({ sv: `Mitt fria bud var rondkrav; partnern svarade med ett minimum och jag har inget mer att säga → pass.`, en: `My free bid was forcing one round; partner answered with a minimum and I have nothing more to say → Pass.` }),
   }
 }
 
@@ -922,7 +926,7 @@ export function negativeDoublerCue(hand: Hand, f: AuctionFacts): Kunskap | null 
   if (bidValue(cb.level, cb.strain) >= bidValue(gameLevelOf(cb.strain), cb.strain)) return null
   return {
     call: cue, rule: 'negativ-dubblarens cue (utgångskrav)',
-    explanation: `Utgångsvärden (13+) utan fit för partnerns ${prettyBid(ourBids[1].bid)} och utan stopp i deras ${SWE_SYM[theirStrain]} → cue ${prettyBid(cue)} (utgångskrav: partnern bjuder 3NT med stopp, annars färg).`,
+    explanation: tx({ sv: `Utgångsvärden (13+) utan fit för partnerns ${prettyBid(ourBids[1].bid)} och utan stopp i deras ${SWE_SYM[theirStrain]} → cue ${prettyBid(cue)} (utgångskrav: partnern bjuder 3NT med stopp, annars färg).`, en: `Game values (13+) without a fit for partner's ${prettyBid(ourBids[1].bid)} and without a stopper in their ${SWE_SYM[theirStrain]} → cuebid ${prettyBid(cue)} (game forcing: partner bids 3NT with a stopper, otherwise a suit).` }),
   }
 }
 
@@ -989,7 +993,7 @@ export function answerReopeningDoubleCore(hand: Hand, f: AuctionFacts): Kunskap 
   // då svarar jag.
   if (trapPassHolding(hand, theirSuit)) return {
     call: 'P', rule: 'straffpass (återöppningsdubbling)',
-    explanation: `Partnerns återöppningsdubbling är upplysande, men med ${len[theirSuit]} kort och honnörer i deras ${SWE_SYM[tb.strain]} passar jag för straff.`,
+    explanation: tx({ sv: `Partnerns återöppningsdubbling är upplysande, men med ${len[theirSuit]} kort och honnörer i deras ${SWE_SYM[tb.strain]} passar jag för straff.`, en: `Partner's reopening double is for takeout, but with ${len[theirSuit]} cards and honors in their ${SWE_SYM[tb.strain]} I pass for penalty.` }),
   }
   const cands = SUIT_STRAINS
     // Aldrig en färg motståndarna bjudit — inte bara den senaste (motorbytets
@@ -1003,18 +1007,18 @@ export function answerReopeningDoubleCore(hand: Hand, f: AuctionFacts): Kunskap 
   for (const st of cands) {
     if (isMajorStrain(st) && st !== open.strain && len[SUIT_OF_LETTER[st]] >= 5 && p >= 12 && legal.includes(`4${st}` as Bid)) return {
       call: `4${st}`, rule: 'svar på återöppningsdubbling (utgång)',
-      explanation: `Partnerns återöppningsdubbling + 5+ ${SWE_SYM[st]} och utgångsvärden → 4${SWE_SYM[st]}.`,
+      explanation: tx({ sv: `Partnerns återöppningsdubbling + 5+ ${SWE_SYM[st]} och utgångsvärden → 4${SWE_SYM[st]}.`, en: `Partner's reopening double + 5+ ${SWE_SYM[st]} and game values → 4${SWE_SYM[st]}.` }),
     }
     const bid = cheapestBidIn(history, seat, st)
     if (bid && legal.includes(bid)) return {
       call: bid, rule: 'svar på återöppningsdubbling',
-      explanation: `Partnerns återöppningsdubbling är upplysande → ${prettyBid(bid)} (${st === open.strain ? 'preferens till partnerns färg' : 'längsta färg utanför deras ' + SWE_SYM[tb.strain]}, ej krav).`,
+      explanation: tx({ sv: `Partnerns återöppningsdubbling är upplysande → ${prettyBid(bid)} (${st === open.strain ? 'preferens till partnerns färg' : 'längsta färg utanför deras ' + SWE_SYM[tb.strain]}, ej krav).`, en: `Partner's reopening double is for takeout → ${prettyBid(bid)} (${st === open.strain ? "preference to partner's suit" : 'longest suit outside their ' + SWE_SYM[tb.strain]}, non-forcing).` }),
     }
   }
   const nt = (['1NT', '2NT', '3NT'] as Bid[]).find((b) => legal.includes(b))
   if (nt) return {
     call: nt, rule: 'svar på återöppningsdubbling',
-    explanation: `Partnerns återöppningsdubbling är upplysande; ingen färg att visa → ${prettyBid(nt)} (billigaste sang).`,
+    explanation: tx({ sv: `Partnerns återöppningsdubbling är upplysande; ingen färg att visa → ${prettyBid(nt)} (billigaste sang).`, en: `Partner's reopening double is for takeout; no suit to show → ${prettyBid(nt)} (cheapest notrump).` }),
   }
   return null
 }
@@ -1053,7 +1057,7 @@ export function responderEscapesOverStrong2NT(hand: Hand, f: AuctionFacts): Kuns
   if (!legalCalls(f.history, f.seat).includes(bid)) return null
   return {
     call: bid, rule: 'svag rymning över 2NT-återbudet',
-    explanation: `Partnerns 2NT i konkurrens visar 18–19 balanserat; en svag hand med 5+ ${SWE_SYM[major]} spelar hellre 3${SWE_SYM[major]} än sang → 3${SWE_SYM[major]} (till spel, ej krav).`,
+    explanation: tx({ sv: `Partnerns 2NT i konkurrens visar 18–19 balanserat; en svag hand med 5+ ${SWE_SYM[major]} spelar hellre 3${SWE_SYM[major]} än sang → 3${SWE_SYM[major]} (till spel, ej krav).`, en: `Partner's 2NT in competition shows 18–19 balanced; a weak hand with 5+ ${SWE_SYM[major]} plays better in 3${SWE_SYM[major]} than in notrump → 3${SWE_SYM[major]} (to play, non-forcing).` }),
   }
 }
 
@@ -1092,12 +1096,12 @@ export function openerAfterCompetitiveRaise(hand: Hand, f: AuctionFacts): Kunska
   if (!history.slice(0, raiseIdx).some((c) => side(c.seat) !== side(seat) && c.bid !== 'P')) return null
   const suit = SUIT_OF_LETTER[open.strain]
   const legal = legalCalls(history, seat)
-  const pass: Kunskap = { call: 'P', rule: 'rebid: pass', explanation: `Under utgångsvärden mittemot partnerns konkurrenshöjning (6–9, ej krav) → pass (delkontraktet står).` }
+  const pass: Kunskap = { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `Under utgångsvärden mittemot partnerns konkurrenshöjning (6–9, ej krav) → pass (delkontraktet står).`, en: `Below game values opposite partner's competitive raise (6–9, non-forcing) → Pass (the partscore stands).` }) }
   if (open.strain === 'H' || open.strain === 'S') {
     const { points: bp } = pointsWithFloor(hand, suit, 'bergen')
     const game = `4${open.strain}` as Bid
     if (bp >= 18 && legal.includes(game)) {
-      return { call: game, rule: 'rebid: utgång', explanation: `Utgångsvärden (18+ stödpoäng) med fiten mittemot partnerns konkurrenshöjning (6–9) → ${prettyBid(game)}.` }
+      return { call: game, rule: 'rebid: utgång', explanation: tx({ sv: `Utgångsvärden (18+ stödpoäng) med fiten mittemot partnerns konkurrenshöjning (6–9) → ${prettyBid(game)}.`, en: `Game values (18+ support points) with the fit opposite partner's competitive raise (6–9) → ${prettyBid(game)}.` }) }
     }
     return pass
   }
@@ -1105,10 +1109,10 @@ export function openerAfterCompetitiveRaise(hand: Hand, f: AuctionFacts): Kunska
   const theirSuits = [...f.theirStrains].filter((s) => s !== 'NT').map((s) => SUIT_OF_LETTER[s])
   if (isBalanced(hand) && theirSuits.every((s) => hasStopper(hand, s))) {
     if (p >= 20 && legal.includes('3NT' as Bid)) {
-      return { call: '3NT', rule: 'rebid: 3NT', explanation: `20+ balanserad med håll mittemot partnerns konkurrenshöjning (6–9) → 3NT (till spel).` }
+      return { call: '3NT', rule: 'rebid: 3NT', explanation: tx({ sv: `20+ balanserad med håll mittemot partnerns konkurrenshöjning (6–9) → 3NT (till spel).`, en: `20+ balanced with stoppers opposite partner's competitive raise (6–9) → 3NT (to play).` }) }
     }
     if (p >= 18 && legal.includes('2NT' as Bid)) {
-      return { call: '2NT', rule: 'rebid: 2NT (18–19)', explanation: `18–19 balanserad med håll mittemot partnerns konkurrenshöjning (6–9) → 2NT (inbjudan).` }
+      return { call: '2NT', rule: 'rebid: 2NT (18–19)', explanation: tx({ sv: `18–19 balanserad med håll mittemot partnerns konkurrenshöjning (6–9) → 2NT (inbjudan).`, en: `18–19 balanced with stoppers opposite partner's competitive raise (6–9) → 2NT (invitational).` }) }
     }
   }
   return pass
@@ -1135,5 +1139,5 @@ export function openerRebidsAfterTheirDouble(hand: Hand, f: AuctionFacts): Kunsk
   if (lengths(hand)[SUIT_OF_LETTER[open.strain]] < 6) return null
   const rebid = cheapestBidIn(history, seat, open.strain)
   if (!rebid || !legalCalls(history, seat).includes(rebid)) return null
-  return { call: rebid, rule: 'återbud i konkurrens: egen 6+ färg', explanation: `De dubblade och partnern passade; 6+ ${SWE_SYM[open.strain]} → ${prettyBid(rebid)} (rebud, extra längd, ej krav).` }
+  return { call: rebid, rule: 'återbud i konkurrens: egen 6+ färg', explanation: tx({ sv: `De dubblade och partnern passade; 6+ ${SWE_SYM[open.strain]} → ${prettyBid(rebid)} (rebud, extra längd, ej krav).`, en: `They doubled and partner passed; 6+ ${SWE_SYM[open.strain]} → ${prettyBid(rebid)} (rebid, extra length, non-forcing).` }) }
 }

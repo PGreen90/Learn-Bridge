@@ -24,6 +24,7 @@ import { legalCalls } from './auction-rules'
 import { hcp, lengths } from './hand'
 import type { Kunskap } from './overcall-continuations'
 import { side } from './play'
+import { tx } from '../../i18n/tx'
 
 /** Ägarens trösklar 2026-11-10 (hp). `max`/`utgangMotMin` är motorns tolkning. */
 export const SEN_CUE = {
@@ -65,6 +66,7 @@ export function senCueLage(history: ResolvedCall[], forSeat: Seat): SenCueLage |
 
 const SYM: Record<string, string> = { C: '♣', D: '♦', H: '♥', S: '♠' }
 const NAMN: Record<'hearts' | 'spades', string> = { hearts: 'hjärter', spades: 'spader' }
+const NAMN_EN: Record<'hearts' | 'spades', string> = { hearts: 'hearts', spades: 'spades' }
 const L: Record<'hearts' | 'spades', string> = { hearts: 'H', spades: 'S' }
 
 /** Advancerns fit: den längre högfärgen, lika → hjärter (den billigare). */
@@ -95,7 +97,7 @@ export function senCueOppnar(hand: Hand, f: AuctionFacts): Kunskap | null {
   if (len.hearts < 4 || len.spades < 4 || hcp(hand) < SEN_CUE.golv) return null
   const cue = `2${m}`
   if (!legalCalls(f.history, f.seat).includes(cue as Bid)) return null
-  return { call: cue, rule: 'sen cue (båda högfärgerna)', explanation: `De stannade i 1 sang och jag har båda högfärgerna (minst 4-4) och ${SEN_CUE.golv}+ hp → sen cue 2${SYM[m]}. Krav: partnern väljer högfärg på 2-läget, eller cue-bjuder med ${SEN_CUE.cue}+ hp och stöd.` }
+  return { call: cue, rule: 'sen cue (båda högfärgerna)', explanation: tx({ sv: `De stannade i 1 sang och jag har båda högfärgerna (minst 4-4) och ${SEN_CUE.golv}+ hp → sen cue 2${SYM[m]}. Krav: partnern väljer högfärg på 2-läget, eller cue-bjuder med ${SEN_CUE.cue}+ hp och stöd.`, en: `They stopped in 1NT and I have both majors (at least 4-4) and ${SEN_CUE.golv}+ HCP → delayed cuebid 2${SYM[m]}. Forcing: partner picks a major at the two level, or cuebids with ${SEN_CUE.cue}+ HCP and support.` }) }
 }
 
 /** Ingången från raden *sen-cue*. null → övriga regler. */
@@ -113,24 +115,24 @@ export function senCueContinues(hand: Hand, f: AuctionFacts): Kunskap | null {
     const len = lengths(hand)
     if (n === 0) {
       if (p >= SEN_CUE.cue && len[s as Suit] >= 3 && legal.includes(cue as Bid)) {
-        return { call: cue, rule: 'advance sen cue: cue (utgångsintresse)', explanation: `${SEN_CUE.cue}+ hp och 3+ stöd i en av partnerns högfärger → cue 3${SYM[l.theirL]}: utgångsintresse, krav. Partnern visar minimum eller maximum.` }
+        return { call: cue, rule: 'advance sen cue: cue (utgångsintresse)', explanation: tx({ sv: `${SEN_CUE.cue}+ hp och 3+ stöd i en av partnerns högfärger → cue 3${SYM[l.theirL]}: utgångsintresse, krav. Partnern visar minimum eller maximum.`, en: `${SEN_CUE.cue}+ HCP and 3+ support for one of partner's majors → cuebid 3${SYM[l.theirL]}: game interest, forcing. Partner shows minimum or maximum.` }) }
       }
       const pref = `2${L[s]}`
-      return { call: pref, rule: 'advance sen cue: preferens', explanation: `Partnerns sena cue visar båda högfärgerna (minst 4-4, ${SEN_CUE.golv}+ hp) och får inte passas → preferens till ${NAMN[s]} på lägsta nivå, 2${SYM[L[s]]} (avslut; lika längd → hjärter).` }
+      return { call: pref, rule: 'advance sen cue: preferens', explanation: tx({ sv: `Partnerns sena cue visar båda högfärgerna (minst 4-4, ${SEN_CUE.golv}+ hp) och får inte passas → preferens till ${NAMN[s]} på lägsta nivå, 2${SYM[L[s]]} (avslut; lika längd → hjärter).`, en: `Partner's delayed cuebid shows both majors (at least 4-4, ${SEN_CUE.golv}+ HCP) and must not be passed → preference to ${NAMN_EN[s]} at the lowest level, 2${SYM[L[s]]} (sign-off; equal length → hearts).` }) }
     }
     if (n === 2 && l.ours[0].bid === cue) {
       const svar = l.ours[1].bid
       const utgang = `4${L[s]}`
       if (svar === '3S' && legal.includes(utgang as Bid)) {
-        return { call: utgang, rule: 'sen cue: utgång efter cue', explanation: `Partnern visade maximum (${SEN_CUE.max}+ hp) → 4${SYM[L[s]]} i min fit.` }
+        return { call: utgang, rule: 'sen cue: utgång efter cue', explanation: tx({ sv: `Partnern visade maximum (${SEN_CUE.max}+ hp) → 4${SYM[L[s]]} i min fit.`, en: `Partner showed maximum (${SEN_CUE.max}+ HCP) → 4${SYM[L[s]]} in my fit.` }) }
       }
       if (svar === '3H') {
         if (p >= SEN_CUE.utgangMotMin && legal.includes(utgang as Bid)) {
-          return { call: utgang, rule: 'sen cue: utgång efter cue', explanation: `Partnern visade minimum, men ${SEN_CUE.utgangMotMin}+ hp och fit → 4${SYM[L[s]]}.` }
+          return { call: utgang, rule: 'sen cue: utgång efter cue', explanation: tx({ sv: `Partnern visade minimum, men ${SEN_CUE.utgangMotMin}+ hp och fit → 4${SYM[L[s]]}.`, en: `Partner showed minimum, but ${SEN_CUE.utgangMotMin}+ HCP and a fit → 4${SYM[L[s]]}.` }) }
         }
         return s === 'hearts'
-          ? pass('sen cue: stannar efter cue', 'Partnern visade minimum och budet ligger i min fit → pass.')
-          : { call: '3S', rule: 'sen cue: stannar efter cue', explanation: 'Partnern visade minimum; min fit är spader → 3♠ (till spel).' }
+          ? pass('sen cue: stannar efter cue', tx({ sv: 'Partnern visade minimum och budet ligger i min fit → pass.', en: 'Partner showed minimum and the bid is in my fit → Pass.' }))
+          : { call: '3S', rule: 'sen cue: stannar efter cue', explanation: tx({ sv: 'Partnern visade minimum; min fit är spader → 3♠ (till spel).', en: 'Partner showed minimum; my fit is spades → 3♠ (to play).' }) }
       }
       return null
     }
@@ -142,17 +144,17 @@ export function senCueContinues(hand: Hand, f: AuctionFacts): Kunskap | null {
       const a = l.ours[0].bid
       if (a === cue) {
         return p >= SEN_CUE.max
-          ? { call: '3S', rule: 'sen cue: maximum efter cue', explanation: `Partnerns cue frågar efter styrkan: ${SEN_CUE.max}+ hp → 3♠ (maximum, utgångskrav — partnern väljer utgång i sin fit).` }
-          : { call: '3H', rule: 'sen cue: minimum efter cue', explanation: `Partnerns cue frågar efter styrkan: ${SEN_CUE.golv}–${SEN_CUE.max - 1} hp → 3♥ (minimum; säger inget om vilken högfärg som är bäst).` }
+          ? { call: '3S', rule: 'sen cue: maximum efter cue', explanation: tx({ sv: `Partnerns cue frågar efter styrkan: ${SEN_CUE.max}+ hp → 3♠ (maximum, utgångskrav — partnern väljer utgång i sin fit).`, en: `Partner's cuebid asks about strength: ${SEN_CUE.max}+ HCP → 3♠ (maximum, game forcing — partner picks game in the fit).` }) }
+          : { call: '3H', rule: 'sen cue: minimum efter cue', explanation: tx({ sv: `Partnerns cue frågar efter styrkan: ${SEN_CUE.golv}–${SEN_CUE.max - 1} hp → 3♥ (minimum; säger inget om vilken högfärg som är bäst).`, en: `Partner's cuebid asks about strength: ${SEN_CUE.golv}–${SEN_CUE.max - 1} HCP → 3♥ (minimum; says nothing about which major is better).` }) }
       }
       if (a === '2H' || a === '2S') {
-        return pass('sen cue: passar avslutet', 'Partnerns preferens var tvingad och kan vara 0 poäng → pass.')
+        return pass('sen cue: passar avslutet', tx({ sv: 'Partnerns preferens var tvingad och kan vara 0 poäng → pass.', en: "Partner's preference was forced and may be 0 points → Pass." }))
       }
       return null
     }
     // Senare turer: partnern har placerat kontraktet → pass.
     if (n >= 2 && l.ours[0].bid === cue && /^[34][HS]$/.test(l.ours[n - 1].bid)) {
-      return pass('pass', 'Partnern har placerat kontraktet → pass.')
+      return pass('pass', tx({ sv: 'Partnern har placerat kontraktet → pass.', en: 'Partner has placed the contract → Pass.' }))
     }
   }
   return null

@@ -20,6 +20,7 @@ import { naturalNTOvercall } from './lebensohl'
 import { systemsOnAfterOur1NT } from './nt-systems-on'
 import { stordOverforing } from './nt-transfer-stord'
 import { side } from './play'
+import { tx } from '../../i18n/tx'
 
 // ============================================================================
 // Vårt försvar mot deras 1NT (raden *försvar-1nt*) + advancern (*dont-advance*)
@@ -60,7 +61,7 @@ export function defendTheirNT(hand: Hand, seat: Seat, balancing: boolean): Resol
     return null
   }
   // Balansering: DONT med lättare golv (6 hp).
-  if (hcp(hand) >= 6) return asCall(dontOvercall(hand), ' (balansering)')
+  if (hcp(hand) >= 6) return asCall(dontOvercall(hand), tx({ sv: ' (balansering)', en: ' (balancing)' }))
   return null
 }
 
@@ -102,13 +103,16 @@ export function correctOwnDONTX(hand: Hand, f: AuctionFacts): ResolvedCall | nul
   const len = lengths(hand)
   const suit = SUIT_STRAINS.map((st) => SUIT_OF_LETTER[st]).find((s) => len[s] >= 6)
   if (!suit || suit === 'clubs') {
-    return { seat, bid: 'P', rule: 'DONT: pass (klöver)', explanation: 'min DONT-enfärg är ♣ → passa partnerns 2♣-relä.' }
+    return { seat, bid: 'P', rule: 'DONT: pass (klöver)', explanation: tx({ sv: 'min DONT-enfärg är ♣ → passa partnerns 2♣-relä.', en: 'my DONT one-suiter is ♣ → pass partner\'s 2♣ relay.' }) }
   }
   const bid = cheapestBidIn(history, seat, letterOfSuit(suit))
   if (!bid) return null
   return {
     seat, bid, rule: 'DONT: rättelse',
-    explanation: `min DONT-enfärg är ${SWE_SYM[letterOfSuit(suit)]} (6+) → rättar partnerns 2♣-relä till ${prettyBid(bid)}.`,
+    explanation: tx({
+      sv: `min DONT-enfärg är ${SWE_SYM[letterOfSuit(suit)]} (6+) → rättar partnerns 2♣-relä till ${prettyBid(bid)}.`,
+      en: `my DONT one-suiter is ${SWE_SYM[letterOfSuit(suit)]} (6+) → correct partner's 2♣ relay to ${prettyBid(bid)}.`,
+    }),
   }
 }
 
@@ -138,7 +142,10 @@ export function correctOwnDONTTwoSuiter(hand: Hand, f: AuctionFacts): ResolvedCa
   if (!bid) return null
   return {
     seat, bid, rule: 'DONT: rättelse (tvåfärg)',
-    explanation: `partnern relä:ade (${prettyBid(relay.bid)}) → visar min högre färg ${SWE_SYM[letterOfSuit(higher)]} → ${prettyBid(bid)}.`,
+    explanation: tx({
+      sv: `partnern relä:ade (${prettyBid(relay.bid)}) → visar min högre färg ${SWE_SYM[letterOfSuit(higher)]} → ${prettyBid(bid)}.`,
+      en: `partner relayed (${prettyBid(relay.bid)}) → show my higher suit ${SWE_SYM[letterOfSuit(higher)]} → ${prettyBid(bid)}.`,
+    }),
   }
 }
 
@@ -177,7 +184,10 @@ function answerRunout(f: AuctionFacts): ResolvedCall | null {
   if (!runout) return null
   return {
     seat, bid: 'X', rule: 'straffdubbling (vi äger handen)',
-    explanation: `Vi öppnade 1NT och partnern redubblade (XX) – vår sida har 23+ och äger handen. Motståndarna flyr till ${runout.level}${SWE_SYM[letterOfSuit(runout.suit)]} → straffdubbling.`,
+    explanation: tx({
+      sv: `Vi öppnade 1NT och partnern redubblade (XX) – vår sida har 23+ och äger handen. Motståndarna flyr till ${runout.level}${SWE_SYM[letterOfSuit(runout.suit)]} → straffdubbling.`,
+      en: `We opened 1NT and partner redoubled (XX) – our side has 23+ and owns the hand. The opponents run to ${runout.level}${SWE_SYM[letterOfSuit(runout.suit)]} → penalty double.`,
+    }),
   }
 }
 
@@ -229,7 +239,13 @@ export function dontDoublerShowsSuit(hand: Hand, f: AuctionFacts): ResolvedCall 
   return {
     seat, bid, rule: 'DONT: visar enfärgen själv',
     explanation: level === 2
-      ? `Partnern kunde inte relä:a 2♣ (de bjöd över min dubbling) → visar min DONT-enfärg ${sym} (6+) själv: ${prettyBid(bid)} (till spel, ej krav).`
-      : `Partnern kunde inte relä:a 2♣ (de bjöd över min dubbling) → visar min DONT-enfärg ${sym} (6+) på 3-läget: ${prettyBid(bid)} — lovar substans (12+ hp eller 7+ kort), ej krav.`,
+      ? tx({
+          sv: `Partnern kunde inte relä:a 2♣ (de bjöd över min dubbling) → visar min DONT-enfärg ${sym} (6+) själv: ${prettyBid(bid)} (till spel, ej krav).`,
+          en: `Partner could not relay 2♣ (they bid over my double) → I show my DONT one-suiter ${sym} (6+) myself: ${prettyBid(bid)} (to play, non-forcing).`,
+        })
+      : tx({
+          sv: `Partnern kunde inte relä:a 2♣ (de bjöd över min dubbling) → visar min DONT-enfärg ${sym} (6+) på 3-läget: ${prettyBid(bid)} — lovar substans (12+ hp eller 7+ kort), ej krav.`,
+          en: `Partner could not relay 2♣ (they bid over my double) → I show my DONT one-suiter ${sym} (6+) at the three level: ${prettyBid(bid)} — promises substance (12+ HCP or 7+ cards), non-forcing.`,
+        }),
   }
 }

@@ -171,6 +171,8 @@ import { rkcAskerContinuation, rkcAskerSeat } from './rkc-asker-continuations'
 import { answerTransferGameChoice, answerTwoOverOneRaise, forcedMinimumBid, fourthSuitPlacementSeat, maybePenaltyDouble, penaltyDoubleSeat, placeGameAfterFourthSuit, transferGameChoiceSeat, twoOverOneRaiseSeat } from './catch-all-continuations'
 import { artificialAnswerToMy1NTOvercall, overcallerAnswersCueInvite, secondCueBidderStops, advanceSeat, advancerCompetesToFit, advancerCompetesWithFourthTrump, balancingAdvanceSeat, overcallerCorrectsToOwnSuit, advancerPrefersOvercallSuit, advancerRebidsAfter1NTOvercall, advancerRespondsTo1NTOvercall, overcallerThirdAfter1NT, asCall, cueBidderContinues, our1NTOvercall, ourSideDoubled, overcallerAfterDisturbedMSS, overcallerAnswersAdvance, overcallerAnswersCue, overcallerAnswersFitJump, advancerDoubledTheirBidSeat, overcallerAfterAdvancersDouble, overcallerAfterSimpleRaise, overcallerAfterTryAnswer, overcallerCompetesAfterRaise, advancerAnswersOvercallerTry, overcallerCompetesAfterCue, overcallerPrefersAdvancerSuit, overcallerRaisesAdvance, overcallSeat, penaltyDoubleFirst, twoSuiterAdvanceSeat, twoSuiterContinues } from './overcall-continuations'
 import { side } from './play'
+import { tx, type Flersprak } from '../../i18n/tx'
+import { föraVidareRkcAvsikt, markeraRkcAvsikt, rkcAvsikt, type RkcAvsikt } from './rkc-avsikt'
 import { advanceStrongDoubleRebid, advancerAnswersCueRaise, advancerAnswersDouble, advancerAnswersSecondDouble, answerCueAfterDouble, answerStrongDoubleGameForce, doubleFamily, doublerAnswersAdvancers2NT, doublerDoublesAgain, doublerReopens, doublerPlacesAfterCueRaise, doublerWeighsAdvance, doubleSideCompetes, ownStrongDoubleRebid, responsiveDoublerWeighsAnswer, strongDoublerSecondRebid, strongDoublerWithoutSuit, takeoutDoubleOverbidToAnswer, takeoutDoubleToAnswer, takeoutOfResponseSeat } from './double-continuations'
 import { kontrollbudslage, naturligtBud } from './kontrollbud'
 import { openerInCueRaise, raiserInCueRaise } from './cue-raise-continuations'
@@ -398,8 +400,8 @@ const minorForceSetup = (response: string, lastCall: string, partnerStarts: bool
 /** Sangtrappan när öppnaren valde 3NT på svararens högfärgsvisning: 33+ → 6NT, 31–32 → 4NT kvantitativ, annars null (pass). */
 function ntLadderAfterNoFit(hand: Hand, shownMin: number): ResponseResult | null {
   const total = hcp(hand) + shownMin
-  if (total >= 33) return { call: '6NT', rule: '6NT till spel', explanation: `Ingen högfärgsfit; slamzon (${total} mot visade ${shownMin}) → 6NT.` }
-  if (total >= 31) return { call: '4NT', rule: '4NT kvantitativ', explanation: `Ingen högfärgsfit; slaminbjudan → 4NT (kvantitativ: 6NT med maximum).` }
+  if (total >= 33) return { call: '6NT', rule: '6NT till spel', explanation: tx({ sv: `Ingen högfärgsfit; slamzon (${total} mot visade ${shownMin}) → 6NT.`, en: `No major fit; slam zone (${total} opposite ${shownMin} shown) → 6NT.` }) }
+  if (total >= 31) return { call: '4NT', rule: '4NT kvantitativ', explanation: tx({ sv: `Ingen högfärgsfit; slaminbjudan → 4NT (kvantitativ: 6NT med maximum).`, en: `No major fit; slam invitation → 4NT (quantitative: 6NT with a maximum).` }) }
   return null
 }
 /** Svararens Puppet-placeringar efter 3♣–3♦ (2NT-öppningen) — öppnarens 4M efter dem sätter trumfen. */
@@ -423,7 +425,7 @@ const suitOf = (call: string): Suit | null => {
   const cb = parseContractBid(call)
   return cb && cb.strain !== 'NT' ? SUIT_OF_LETTER[cb.strain] : null
 }
-const asResponse = (t: SlamTurn | ResponseResult): ResponseResult => ({ call: t.call as ResponseResult['call'], rule: t.rule, explanation: t.explanation })
+const asResponse = (t: SlamTurn | ResponseResult): ResponseResult => föraVidareRkcAvsikt(t, { call: t.call as ResponseResult['call'], rule: t.rule, explanation: t.explanation })
 const RANK: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades']
 const PARTNER: Record<Seat, Seat> = { N: 'S', S: 'N', E: 'W', W: 'E' }
 const STRAIN_ORDER = ['C', 'D', 'H', 'S', 'NT']
@@ -752,9 +754,9 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
   if (openCall === '2C' && response.call === '2D' && (rebid.call === '3NT' || rebid.call === '4NT')) {
     const shownMin = rebid.call === '3NT' ? 25 : 28
     const total = hcp(hand) + shownMin
-    if (total >= 37) return { turn: { call: '7NT', rule: 'slamavslut', explanation: `Storslamzon (37+) mot partnerns visade ${shownMin}+ balanserad → 7NT.` }, plan: { kind: 'final' } }
-    if (total >= 33) return { turn: { call: '6NT', rule: 'slamavslut', explanation: `Slamzon (33+) mot partnerns visade ${shownMin}+ balanserad → 6NT.` }, plan: { kind: 'final' } }
-    return { turn: { call: 'P', rule: 'pass', explanation: `Under slamzonen mot partnerns visade ${shownMin}–${shownMin + 2} → pass.` }, plan: { kind: 'final' } }
+    if (total >= 37) return { turn: { call: '7NT', rule: 'slamavslut', explanation: tx({ sv: `Storslamzon (37+) mot partnerns visade ${shownMin}+ balanserad → 7NT.`, en: `Grand slam zone (37+) opposite partner's shown balanced ${shownMin}+ → 7NT.` }) }, plan: { kind: 'final' } }
+    if (total >= 33) return { turn: { call: '6NT', rule: 'slamavslut', explanation: tx({ sv: `Slamzon (33+) mot partnerns visade ${shownMin}+ balanserad → 6NT.`, en: `Slam zone (33+) opposite partner's shown balanced ${shownMin}+ → 6NT.` }) }, plan: { kind: 'final' } }
+    return { turn: { call: 'P', rule: 'pass', explanation: tx({ sv: `Under slamzonen mot partnerns visade ${shownMin}–${shownMin + 2} → pass.`, en: `Below the slam zone opposite partner's shown ${shownMin}–${shownMin + 2} → Pass.` }) }, plan: { kind: 'final' } }
   }
 
   // Slamutredning efter stark 2♣ + positivt svar (§4.4): trumf funnen →
@@ -782,7 +784,10 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
           turn: {
             call: fyraM as ResponseResult['call'],
             rule: 'sätter trumfen (slamintresse)',
-            explanation: `4+ stöd i partnerns ${SYM[trump2C]} och slamintresse mot visade ${STRONG_2C_SHOWN_MIN}+ → ${fyraM[0]}${SYM[trump2C]} sätter trumfen; partnern visar sin billigaste kontroll, essfrågan kommer efter kontrollbuden.`,
+            explanation: tx({
+              sv: `4+ stöd i partnerns ${SYM[trump2C]} och slamintresse mot visade ${STRONG_2C_SHOWN_MIN}+ → ${fyraM[0]}${SYM[trump2C]} sätter trumfen; partnern visar sin billigaste kontroll, essfrågan kommer efter kontrollbuden.`,
+              en: `4+ support for partner's ${SYM[trump2C]} and slam interest opposite ${STRONG_2C_SHOWN_MIN}+ shown → ${fyraM[0]}${SYM[trump2C]} sets trumps; partner shows the cheapest control, the keycard ask comes after the control bids.`,
+            }),
           },
           plan: { kind: 'slam', setup: { trump: trump2C, lastCall: fyraM, ctx: { partnerMin: STRONG_2C_SHOWN_MIN, gameForcing: true }, partnerStarts: true } },
         }
@@ -796,8 +801,8 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
           call: gameCall as ResponseResult['call'],
           rule: rebid.rule === 'rebid: stöd (GF)' ? 'till spel' : 'höjning (GF)',
           explanation: fastArrival
-            ? `3+ stöd i partnerns ${SYM[trump2C]} utan kontrollbud i ny färg att visa → ${gameCall[0]}${SYM[trump2C]} (fast arrival, ingen slamambition).`
-            : `under slamzonen mot partnerns visade ${STRONG_2C_SHOWN_MIN}+ → ${gameCall[0]}${SYM[trump2C]} (utgång).`,
+            ? tx({ sv: `3+ stöd i partnerns ${SYM[trump2C]} utan kontrollbud i ny färg att visa → ${gameCall[0]}${SYM[trump2C]} (fast arrival, ingen slamambition).`, en: `3+ support for partner's ${SYM[trump2C]} with no control bid in a new suit to show → ${gameCall[0]}${SYM[trump2C]} (fast arrival, no slam ambition).` })
+            : tx({ sv: `under slamzonen mot partnerns visade ${STRONG_2C_SHOWN_MIN}+ → ${gameCall[0]}${SYM[trump2C]} (utgång).`, en: `below the slam zone opposite partner's shown ${STRONG_2C_SHOWN_MIN}+ → ${gameCall[0]}${SYM[trump2C]} (game).` }),
         },
         plan: { kind: 'final' },
       }
@@ -807,7 +812,7 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
     // färg utan fit rebjuds naturligt i stället (nedan), aldrig 4NT direkt.
     if (hcp(hand) + STRONG_2C_SHOWN_MIN >= 33) {
       if (rebid.rule === 'rebid: 3NT (GF)') {
-        return { turn: { call: '6NT', rule: 'slamavslut', explanation: `Slamzon mot visad balanserad ${STRONG_2C_SHOWN_MIN}+ → 6NT (sang behöver ingen fit).` }, plan: { kind: 'final' } }
+        return { turn: { call: '6NT', rule: 'slamavslut', explanation: tx({ sv: `Slamzon mot visad balanserad ${STRONG_2C_SHOWN_MIN}+ → 6NT (sang behöver ingen fit).`, en: `Slam zone opposite a shown balanced ${STRONG_2C_SHOWN_MIN}+ → 6NT (notrump needs no fit).` }) }, plan: { kind: 'final' } }
       }
     }
     // Utan 3-stöd i öppnarens egen färg (§4.4 + §5b beslut 7, 2026-09-06):
@@ -833,7 +838,10 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
           turn: {
             call: rebidOwn as ResponseResult['call'],
             rule: '2♣: rebud egen färg (GF)',
-            explanation: `6+ ${SYM[respSuit]}, eller 5 i en obalanserad hand / bra 5, utan 3-korts stöd i partnerns ${SYM[rebidSuit]} → ${rebidOwn[0]}${SYM[respSuit]} (naturlig rebud, utgångskravet står).`,
+            explanation: tx({
+              sv: `6+ ${SYM[respSuit]}, eller 5 i en obalanserad hand / bra 5, utan 3-korts stöd i partnerns ${SYM[rebidSuit]} → ${rebidOwn[0]}${SYM[respSuit]} (naturlig rebud, utgångskravet står).`,
+              en: `6+ ${SYM[respSuit]}, or 5 in an unbalanced hand / a good 5, without 3-card support for partner's ${SYM[rebidSuit]} → ${rebidOwn[0]}${SYM[respSuit]} (natural rebid, the game force stands).`,
+            }),
           },
           plan: { kind: 'call' },
         }
@@ -844,13 +852,13 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
         if (!call || bidRank(call) >= bidRank('3NT')) continue
         if (rl[s] >= 5 || (rl[s] >= 4 && isMajorSuit(s))) {
           return {
-            turn: { call: call as ResponseResult['call'], rule: 'ny färg (GF)', explanation: `${rl[s] >= 5 ? '5+' : '4+'} ${SYM[s]} under 3NT, utan 3-stöd i partnerns ${SYM[rebidSuit]} → ${call[0]}${SYM[s]} (naturlig, utgångskravet står).` },
+            turn: { call: call as ResponseResult['call'], rule: 'ny färg (GF)', explanation: tx({ sv: `${rl[s] >= 5 ? '5+' : '4+'} ${SYM[s]} under 3NT, utan 3-stöd i partnerns ${SYM[rebidSuit]} → ${call[0]}${SYM[s]} (naturlig, utgångskravet står).`, en: `${rl[s] >= 5 ? '5+' : '4+'} ${SYM[s]} below 3NT, without 3-card support for partner's ${SYM[rebidSuit]} → ${call[0]}${SYM[s]} (natural, the game force stands).` }) },
             plan: { kind: 'call' },
           }
         }
       }
       if (above('3NT')) {
-        return { turn: { call: '3NT', rule: 'utgång', explanation: `utan 3-stöd i partnerns ${SYM[rebidSuit]} och utan egen färg att rebjuda → 3NT (utgång; partnern rättar till 4 i högfärgen med 6+).` }, plan: { kind: 'final' } }
+        return { turn: { call: '3NT', rule: 'utgång', explanation: tx({ sv: `utan 3-stöd i partnerns ${SYM[rebidSuit]} och utan egen färg att rebjuda → 3NT (utgång; partnern rättar till 4 i högfärgen med 6+).`, en: `without 3-card support for partner's ${SYM[rebidSuit]} and no own suit to rebid → 3NT (game; partner corrects to 4 of the major with 6+).` }) }, plan: { kind: 'final' } }
       }
     }
   }
@@ -876,7 +884,10 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
         turn: {
           call: fyraM as ResponseResult['call'],
           rule: 'sätter trumfen (krav)',
-          explanation: `3+ stöd i partnerns ${SYM[openerSuit]} och ${floor}+ ihop mot visade 16–18 → ${fyraM[0]}${SYM[openerSuit]} sätter trumfen (föredrar färgen före sang, krav). Partnern visar sin billigaste kontroll; essfrågan kommer efter kontrollbuden, annars 5${SYM[openerSuit]}.`,
+          explanation: tx({
+            sv: `3+ stöd i partnerns ${SYM[openerSuit]} och ${floor}+ ihop mot visade 16–18 → ${fyraM[0]}${SYM[openerSuit]} sätter trumfen (föredrar färgen före sang, krav). Partnern visar sin billigaste kontroll; essfrågan kommer efter kontrollbuden, annars 5${SYM[openerSuit]}.`,
+            en: `3+ support for partner's ${SYM[openerSuit]} and ${floor}+ combined opposite 16–18 shown → ${fyraM[0]}${SYM[openerSuit]} sets trumps (prefers the suit to notrump, forcing). Partner shows the cheapest control; the keycard ask comes after the control bids, otherwise 5${SYM[openerSuit]}.`,
+          }),
         },
         plan: { kind: 'slam', setup: { trump: openerSuit, lastCall: fyraM, ctx: c.ctx, partnerStarts: true } },
       }
@@ -889,7 +900,7 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
     const t = suitOf(rebid.call)!
     const slam = slamStep(t)
     if (slam) return slam
-    return { turn: { call: 'P', rule: 'svararens pass', explanation: `Texas placerade utgången i ${SYM[t]}; under slamzonen → pass.` }, plan: { kind: 'final' } }
+    return { turn: { call: 'P', rule: 'svararens pass', explanation: tx({ sv: `Texas placerade utgången i ${SYM[t]}; under slamzonen → pass.`, en: `Texas placed the game in ${SYM[t]}; below the slam zone → Pass.` }) }, plan: { kind: 'final' } }
   }
 
   // Hopphöjning av min högfärg (1x–1M–3M, visade 16–18 med 4-korts stöd).
@@ -941,7 +952,10 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
           turn: {
             call: fyraM as ResponseResult['call'],
             rule: 'sätter trumfen (krav)',
-            explanation: `${stod} stöd i partnerns ${SYM[trumpC]} och ${floor}+ ihop mot visade ${c.ctx.partnerMin}+ → ${fyraM[0]}${SYM[trumpC]} sätter trumfen (krav). Partnern visar sin billigaste kontroll; essfrågan kommer efter kontrollbuden, annars 5${SYM[trumpC]}.`,
+            explanation: tx({
+              sv: `${stod} stöd i partnerns ${SYM[trumpC]} och ${floor}+ ihop mot visade ${c.ctx.partnerMin}+ → ${fyraM[0]}${SYM[trumpC]} sätter trumfen (krav). Partnern visar sin billigaste kontroll; essfrågan kommer efter kontrollbuden, annars 5${SYM[trumpC]}.`,
+              en: `${stod} support for partner's ${SYM[trumpC]} and ${floor}+ combined opposite ${c.ctx.partnerMin}+ shown → ${fyraM[0]}${SYM[trumpC]} sets trumps (forcing). Partner shows the cheapest control; the keycard ask comes after the control bids, otherwise 5${SYM[trumpC]}.`,
+            }),
           },
           plan: { kind: 'slam', setup: { trump: trumpC, lastCall: fyraM, ctx: c.ctx, partnerStarts: true } },
         }
@@ -973,7 +987,10 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
           turn: {
             call: fyraM as ResponseResult['call'],
             rule: 'sätter trumfen (krav)',
-            explanation: `Inverterad fit och ${floor}+ ihop mot visade ${c.ctx.partnerMin}+ → ${fyraM[0]}${SYM[openerSuit]} sätter trumfen (krav). Partnern visar sin billigaste kontroll; essfrågan kommer efter kontrollbuden, annars 5${SYM[openerSuit]}.`,
+            explanation: tx({
+              sv: `Inverterad fit och ${floor}+ ihop mot visade ${c.ctx.partnerMin}+ → ${fyraM[0]}${SYM[openerSuit]} sätter trumfen (krav). Partnern visar sin billigaste kontroll; essfrågan kommer efter kontrollbuden, annars 5${SYM[openerSuit]}.`,
+              en: `Inverted minor fit and ${floor}+ combined opposite ${c.ctx.partnerMin}+ shown → ${fyraM[0]}${SYM[openerSuit]} sets trumps (forcing). Partner shows the cheapest control; the keycard ask comes after the control bids, otherwise 5${SYM[openerSuit]}.`,
+            }),
           },
           plan: { kind: 'slam', setup: { trump: openerSuit, lastCall: fyraM, ctx: c.ctx, partnerStarts: true } },
         }
@@ -987,7 +1004,7 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
     if (majorFit) {
       const game = `4${LETTER[openerSuit]}` as ResponseResult['call']
       if (rebid.call !== game && bidRank(rebid.call) < bidRank(game)) {
-        return { turn: { call: game, rule: 'utgång', explanation: `Öppnarens ${rebid.call} efter min Jacoby 2NT visade inget som räcker till slam mot mina värden → ${game[0]}${SYM[openerSuit]} (utgång).` }, plan: { kind: 'call' } }
+        return { turn: { call: game, rule: 'utgång', explanation: tx({ sv: `Öppnarens ${rebid.call} efter min Jacoby 2NT visade inget som räcker till slam mot mina värden → ${game[0]}${SYM[openerSuit]} (utgång).`, en: `Opener's ${rebid.call} after my Jacoby 2NT showed nothing that is enough for slam with my values → ${game[0]}${SYM[openerSuit]} (game).` }) }, plan: { kind: 'call' } }
       }
     }
   }
@@ -1010,7 +1027,7 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
     const setup = minorForceSetup(response.call, rebid.call, false)
     const first = slamCaptainFirstStep(hand, setup.trump, rebid.call, setup.ctx)
     const fem = `5${response.call[1]}`
-    return first ? { turn: asResponse(first), plan: { kind: 'slam', setup } } : { turn: { call: fem, rule: 'till spel', explanation: 'Slammen går inte att utreda → utgång i lågfärgen.' }, plan: { kind: 'call' } }
+    return first ? { turn: asResponse(first), plan: { kind: 'slam', setup } } : { turn: { call: fem, rule: 'till spel', explanation: tx({ sv: 'Slammen går inte att utreda → utgång i lågfärgen.', en: 'Slam cannot be investigated → game in the minor.' }) }, plan: { kind: 'call' } }
   }
 
   // Öppnarens 1NT-återbud (12–14, §5.7): den JÄMNA handen utan färg frågar
@@ -1035,7 +1052,7 @@ export function responderSecondDecision(openCall: string, response: ResponseResu
     const rb = parseContractBid(rebid.call)
     if (rs && isMajorSuit(rs) && rb && rb.strain !== 'NT' && SUIT_OF_LETTER[rb.strain] === rs && rb.level < 4) {
       return {
-        turn: { call: `4${LETTER[rs]}` as ResponseResult['call'], rule: '2/1 utgångskrav', explanation: `Vårt 2-över-1-svar var utgångskrav och partnern höjde min ${SYM[rs]} → jag sätter utgång 4${SYM[rs]} (pass förbjudet).` },
+        turn: { call: `4${LETTER[rs]}` as ResponseResult['call'], rule: '2/1 utgångskrav', explanation: tx({ sv: `Vårt 2-över-1-svar var utgångskrav och partnern höjde min ${SYM[rs]} → jag sätter utgång 4${SYM[rs]} (pass förbjudet).`, en: `Our 2-over-1 response was game forcing and partner raised my ${SYM[rs]} → I bid game, 4${SYM[rs]} (Pass is not allowed).` }) },
         plan: { kind: 'final' },
       }
     }
@@ -1082,7 +1099,7 @@ export function openerThirdDecision(openCall: string, response: ResponseResult, 
   if (openCall === '2C' && response.rule === '2♣-positivt' && rebid.rule === 'rebid: egen färg (GF)' && second.call === '3NT') {
     const mine = suitOf(rebid.call)
     if (mine && isMajorSuit(mine) && lengths(hand)[mine] >= 6) {
-      return { call: `4${LETTER[mine]}` as ResponseResult['call'], rule: 'rättelse till högfärg', explanation: `6+ ${SYM[mine]} mot partnerns 3NT utan stöd → 4${SYM[mine]} (minst 6-2-fit, spelar bättre än sang).` }
+      return { call: `4${LETTER[mine]}` as ResponseResult['call'], rule: 'rättelse till högfärg', explanation: tx({ sv: `6+ ${SYM[mine]} mot partnerns 3NT utan stöd → 4${SYM[mine]} (minst 6-2-fit, spelar bättre än sang).`, en: `6+ ${SYM[mine]} opposite partner's 3NT without support → 4${SYM[mine]} (at least a 6-2 fit, plays better than notrump).` }) }
     }
     return null
   }
@@ -1121,8 +1138,8 @@ export function openerThirdDecision(openCall: string, response: ResponseResult, 
   // 2026-09-29, felrapport #91). Min/max delas vid 12 / 13–14 som i §5.7.
   if (second.rule === 'inbjudan' && second.call === '2NT' && rebid.call === '1NT' && response.call.startsWith('1') && openerSuit) {
     return hcp(hand) >= 13
-      ? { call: '3NT', rule: 'accepterar sanginbjudan', explanation: `Maximum (13–14) mot partnerns 2NT-inbjudan → 3NT.` }
-      : { call: 'P', rule: 'rebid: pass', explanation: `Minimum (12) mot partnerns 2NT-inbjudan → pass.` }
+      ? { call: '3NT', rule: 'accepterar sanginbjudan', explanation: tx({ sv: `Maximum (13–14) mot partnerns 2NT-inbjudan → 3NT.`, en: `Maximum (13–14) opposite partner's 2NT invitation → 3NT.` }) }
+      : { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `Minimum (12) mot partnerns 2NT-inbjudan → pass.`, en: `Minimum (12) opposite partner's 2NT invitation → Pass.` }) }
   }
 
   // PASSAD hands naturliga lågfärg efter mitt 1NT-återbud (1x–1M–1NT–2m,
@@ -1132,9 +1149,9 @@ export function openerThirdDecision(openCall: string, response: ResponseResult, 
     const minor = suitOf(second.call)
     const rule = 'preferens (passad hands lågfärg)'
     if (lengths(hand)[respSuit] >= 3) {
-      return { call: `2${LETTER[respSuit]}` as ResponseResult['call'], rule, explanation: `Partnern (passad hand) visade 5+ ${SYM[respSuit]} och 4+ ${minor ? SYM[minor] : 'lågfärgen'}; med 3+ ${SYM[respSuit]} väljer jag 2${SYM[respSuit]}.` }
+      return { call: `2${LETTER[respSuit]}` as ResponseResult['call'], rule, explanation: tx({ sv: `Partnern (passad hand) visade 5+ ${SYM[respSuit]} och 4+ ${minor ? SYM[minor] : 'lågfärgen'}; med 3+ ${SYM[respSuit]} väljer jag 2${SYM[respSuit]}.`, en: `Partner (passed hand) showed 5+ ${SYM[respSuit]} and 4+ ${minor ? SYM[minor] : 'in the minor'}; with 3+ ${SYM[respSuit]} I choose 2${SYM[respSuit]}.` }) }
     }
-    return { call: 'P', rule, explanation: `Partnern (passad hand) visade 5+ ${SYM[respSuit]} och 4+ ${minor ? SYM[minor] : 'lågfärgen'}; med högst två ${SYM[respSuit]} passar jag i lågfärgen.` }
+    return { call: 'P', rule, explanation: tx({ sv: `Partnern (passad hand) visade 5+ ${SYM[respSuit]} och 4+ ${minor ? SYM[minor] : 'lågfärgen'}; med högst två ${SYM[respSuit]} passar jag i lågfärgen.`, en: `Partner (passed hand) showed 5+ ${SYM[respSuit]} and 4+ ${minor ? SYM[minor] : 'in the minor'}; with at most two ${SYM[respSuit]} I pass the minor.` }) }
   }
 
   // New Minor Forcing (§5.7, utgångskrav): öppnaren svarar alltid.
@@ -1165,7 +1182,7 @@ export function openerThirdDecision(openCall: string, response: ResponseResult, 
 
   // 1NT–3♣/3♦ (#135): svararen placerade utgången (3NT/5m) efter mitt stoppsvar → pass.
   if (openCall === '1NT' && response.rule === LÅGFÄRGSKRAV && (second.call === '3NT' || second.call === `5${response.call[1]}`)) {
-    return { call: 'P', rule: 'rebid: pass', explanation: 'Partnern placerade utgången efter mitt stoppsvar → pass.' }
+    return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: 'Partnern placerade utgången efter mitt stoppsvar → pass.', en: 'Partner placed the game after my stopper answer → Pass.' }) }
   }
 
   // Inbjudan i en 1NT-auktion (Stayman/transfer, felrapport #37) — och Smolen
@@ -1283,8 +1300,8 @@ export function responderThirdDecision(openCall: string, response: ResponseResul
           turn: {
             call: slam, rule: '2♣: lillslam på solid egen färg',
             explanation: tricks >= 9
-              ? `Min ${SYM[respSuit]} är solid (varje kort ett stick, 9+) och partnerns 2♣ lovar 22+ → 6${SYM[respSuit]} (storslam kräver visshet).`
-              : `Slamzonen nådd mot 2♣:s visade 22+ (33+ ihop) och min ${SYM[respSuit]} är solid — spelar utan stöd → 6${SYM[respSuit]} (storslam kräver visshet).`,
+              ? tx({ sv: `Min ${SYM[respSuit]} är solid (varje kort ett stick, 9+) och partnerns 2♣ lovar 22+ → 6${SYM[respSuit]} (storslam kräver visshet).`, en: `My ${SYM[respSuit]} suit is solid (every card a trick, 9+) and partner's 2♣ promises 22+ → 6${SYM[respSuit]} (a grand slam needs certainty).` })
+              : tx({ sv: `Slamzonen nådd mot 2♣:s visade 22+ (33+ ihop) och min ${SYM[respSuit]} är solid — spelar utan stöd → 6${SYM[respSuit]} (storslam kräver visshet).`, en: `Slam zone reached opposite the 22+ shown by 2♣ (33+ combined) and my ${SYM[respSuit]} suit is solid — plays without support → 6${SYM[respSuit]} (a grand slam needs certainty).` }),
           },
           plan: { kind: 'call' },
         }
@@ -1323,19 +1340,19 @@ export function responderThirdDecision(openCall: string, response: ResponseResul
   if (second.rule === 'rebjuden färg (semi-forcing)' && openerSuit && respSuit && isMajorSuit(openerSuit) && isMajorSuit(respSuit)) {
     const p = hcp(hand)
     const len = lengths(hand)
-    const pass = (why: string): ThirdDecision => ({ turn: { call: 'P', rule: 'svararens pass', explanation: `${why} → pass.` }, plan: { kind: 'call' } })
+    const pass = (why: Flersprak): ThirdDecision => ({ turn: { call: 'P', rule: 'svararens pass', explanation: tx({ sv: `${why.sv} → pass.`, en: `${why.en} → Pass.` }) }, plan: { kind: 'call' } })
     if (third.call === `3${LETTER[respSuit]}`) {
       return p >= 12
-        ? { turn: { call: `4${LETTER[respSuit]}` as ResponseResult['call'], rule: 'utgång', explanation: `Öppnaren visade tre ${SYM[respSuit]} (minimum) och jag har 12 → 4${SYM[respSuit]}.` }, plan: { kind: 'call' } }
-        : pass(`Öppnaren visade tre ${SYM[respSuit]} men minimum, jag har 10–11`)
+        ? { turn: { call: `4${LETTER[respSuit]}` as ResponseResult['call'], rule: 'utgång', explanation: tx({ sv: `Öppnaren visade tre ${SYM[respSuit]} (minimum) och jag har 12 → 4${SYM[respSuit]}.`, en: `Opener showed three ${SYM[respSuit]} (minimum) and I have 12 → 4${SYM[respSuit]}.` }) }, plan: { kind: 'call' } }
+        : pass({ sv: `Öppnaren visade tre ${SYM[respSuit]} men minimum, jag har 10–11`, en: `Opener showed three ${SYM[respSuit]} but a minimum, I have 10–11` })
     }
     if (third.call === `3${LETTER[openerSuit]}`) {
-      if (p < 12) return pass(`Öppnaren har 14–15 med 6+ ${SYM[openerSuit]}, jag har 10–11`)
+      if (p < 12) return pass({ sv: `Öppnaren har 14–15 med 6+ ${SYM[openerSuit]}, jag har 10–11`, en: `Opener has 14–15 with 6+ ${SYM[openerSuit]}, I have 10–11` })
       return len[openerSuit] >= 2
-        ? { turn: { call: `4${LETTER[openerSuit]}` as ResponseResult['call'], rule: 'utgång', explanation: `Öppnaren har 14–15 med 6+ ${SYM[openerSuit]}, jag har 12 och två kort → 4${SYM[openerSuit]}.` }, plan: { kind: 'call' } }
-        : { turn: { call: '3NT', rule: 'till spel', explanation: `Öppnaren har 14–15 med 6+ ${SYM[openerSuit]}, jag har 12 men bara en ${SYM[openerSuit]} → 3NT.` }, plan: { kind: 'call' } }
+        ? { turn: { call: `4${LETTER[openerSuit]}` as ResponseResult['call'], rule: 'utgång', explanation: tx({ sv: `Öppnaren har 14–15 med 6+ ${SYM[openerSuit]}, jag har 12 och två kort → 4${SYM[openerSuit]}.`, en: `Opener has 14–15 with 6+ ${SYM[openerSuit]}, I have 12 and two cards → 4${SYM[openerSuit]}.` }) }, plan: { kind: 'call' } }
+        : { turn: { call: '3NT', rule: 'till spel', explanation: tx({ sv: `Öppnaren har 14–15 med 6+ ${SYM[openerSuit]}, jag har 12 men bara en ${SYM[openerSuit]} → 3NT.`, en: `Opener has 14–15 with 6+ ${SYM[openerSuit]}, I have 12 but only one ${SYM[openerSuit]} → 3NT.` }) }, plan: { kind: 'call' } }
     }
-    if (third.call.startsWith('4')) return pass('Öppnaren bjöd utgång')
+    if (third.call.startsWith('4')) return pass({ sv: 'Öppnaren bjöd utgång', en: 'Opener bid game' })
   }
 
   // Min dubbelanpassning 4♦ (läge 3, ägarbeslut 2026-09-28): öppnaren bjöd
@@ -1343,14 +1360,14 @@ export function responderThirdDecision(openCall: string, response: ResponseResul
   // Jacoby), inget slamintresse → 4♠.
   if ((openCall === '1H' || openCall === '1S') && response.rule === 'semi-forcing 1NT' && second.rule === 'dubbelanpassning' && openerSuit) {
     const game = `4${LETTER[openerSuit]}`
-    if (third.call === game) return { turn: { call: 'P', rule: 'svararens pass', explanation: `Öppnaren satte utgången ${SYM[openerSuit]} på min dubbelanpassning → pass.` }, plan: { kind: 'call' } }
-    if (bidRank(third.call) < bidRank(game)) return { turn: { call: game as ResponseResult['call'], rule: 'utgång', explanation: `Öppnarens kontrollbud (${third.call}) efter min dubbelanpassning — med 10–11 har jag inget slamintresse → ${game.replace(LETTER[openerSuit], SYM[openerSuit])}.` }, plan: { kind: 'call' } }
+    if (third.call === game) return { turn: { call: 'P', rule: 'svararens pass', explanation: tx({ sv: `Öppnaren satte utgången ${SYM[openerSuit]} på min dubbelanpassning → pass.`, en: `Opener bid game in ${SYM[openerSuit]} over my double fit → Pass.` }) }, plan: { kind: 'call' } }
+    if (bidRank(third.call) < bidRank(game)) return { turn: { call: game as ResponseResult['call'], rule: 'utgång', explanation: tx({ sv: `Öppnarens kontrollbud (${third.call}) efter min dubbelanpassning — med 10–11 har jag inget slamintresse → ${game.replace(LETTER[openerSuit], SYM[openerSuit])}.`, en: `Opener's control bid (${third.call}) after my double fit — with 10–11 I have no slam interest → ${game.replace(LETTER[openerSuit], SYM[openerSuit])}.` }) }, plan: { kind: 'call' } }
   }
 
   // Min inbjudan i ny färg på 3-läget efter semi-forcing 1NT (§5b beslut 11):
   // öppnaren svarade (pass/3M/4x/3NT/5m) — hon placerade, jag passar.
   if ((openCall === '1H' || openCall === '1S') && response.rule === 'semi-forcing 1NT' && second.rule === 'inbjudan (ny färg)') {
-    return { turn: { call: 'P', rule: 'svararens pass', explanation: `Öppnaren svarade på min inbjudan (${third.call}) → pass.` }, plan: { kind: 'call' } }
+    return { turn: { call: 'P', rule: 'svararens pass', explanation: tx({ sv: `Öppnaren svarade på min inbjudan (${third.call}) → pass.`, en: `Opener answered my invitation (${third.call}) → Pass.` }) }, plan: { kind: 'call' } }
   }
 
   // Puppet Stayman över 2NT-öppningen (2026-09-15): öppnaren placerade 4M efter
@@ -1361,13 +1378,13 @@ export function responderThirdDecision(openCall: string, response: ResponseResul
     if (t) {
       const slam = slamStep(t)
       if (slam) return slam
-      return { turn: { call: 'P', rule: 'svararens pass', explanation: `Öppnaren placerade utgången i ${SYM[t]} → pass.` }, plan: { kind: 'call' } }
+      return { turn: { call: 'P', rule: 'svararens pass', explanation: tx({ sv: `Öppnaren placerade utgången i ${SYM[t]} → pass.`, en: `Opener placed the game in ${SYM[t]} → Pass.` }) }, plan: { kind: 'call' } }
     }
   }
   // Öppnaren valde 3NT på min högfärgsvisning (ingen fit): sangtrappan mot visade 20.
   if (openCall === '2NT' && puppetPlacedNoFit(response, second, third)) {
     const q = ntLadderAfterNoFit(hand, 20)
-    return q ? { turn: q, plan: { kind: 'call' } } : { turn: { call: 'P', rule: 'svararens pass', explanation: 'Ingen fit och under slamzonen → 3NT står.' }, plan: { kind: 'call' } }
+    return q ? { turn: q, plan: { kind: 'call' } } : { turn: { call: 'P', rule: 'svararens pass', explanation: tx({ sv: 'Ingen fit och under slamzonen → 3NT står.', en: 'No fit and below the slam zone → 3NT stands.' }) }, plan: { kind: 'call' } }
   }
   // Texas fullföljd (2NT–4♦/4♥–4M): slamzonen frågar 4NT i högfärgen, annars står utgången.
   if (openCall === '2NT' && response.rule === PUPPET.texas && rebid.rule === 'fullföljd Texas') {
@@ -1390,8 +1407,8 @@ export function responderThirdDecision(openCall: string, response: ResponseResul
     if (slam) return slam
     const place: ResponseResult =
       third.call === '3NT'
-        ? { call: 'P', rule: 'svararens pass', explanation: `Under slamzonen mot visade 12 → 3NT står (pass).` }
-        : { call: `5${LETTER[openerSuit]}` as ResponseResult['call'], rule: 'höjning till utgång', explanation: `Under slamzonen → 5${SYM[openerSuit]} (utgång i den satta trumfen).` }
+        ? { call: 'P', rule: 'svararens pass', explanation: tx({ sv: `Under slamzonen mot visade 12 → 3NT står (pass).`, en: `Below the slam zone opposite 12 shown → 3NT stands (Pass).` }) }
+        : { call: `5${LETTER[openerSuit]}` as ResponseResult['call'], rule: 'höjning till utgång', explanation: tx({ sv: `Under slamzonen → 5${SYM[openerSuit]} (utgång i den satta trumfen).`, en: `Below the slam zone → 5${SYM[openerSuit]} (game in the agreed trump suit).` }) }
     return { turn: place, plan: { kind: 'call' } }
   }
 
@@ -1407,16 +1424,16 @@ export function responderThirdDecision(openCall: string, response: ResponseResul
     const rl3 = lengths(hand)
     const rule = '2/1: placerar utgång'
     if (mySuit && isMajorSuit(mySuit) && thirdSuit === mySuit) {
-      return { turn: { call: `4${LETTER[mySuit]}` as ResponseResult['call'], rule, explanation: `Partnern höjde min ${SYM[mySuit]} → 4${SYM[mySuit]} (utgång i fiten).` }, plan: { kind: 'call' } }
+      return { turn: { call: `4${LETTER[mySuit]}` as ResponseResult['call'], rule, explanation: tx({ sv: `Partnern höjde min ${SYM[mySuit]} → 4${SYM[mySuit]} (utgång i fiten).`, en: `Partner raised my ${SYM[mySuit]} → 4${SYM[mySuit]} (game in the fit).` }) }, plan: { kind: 'call' } }
     }
     if (openerSuit && isMajorSuit(openerSuit) && thirdSuit === openerSuit && rl3[openerSuit] >= 2) {
-      return { turn: { call: `4${LETTER[openerSuit]}` as ResponseResult['call'], rule, explanation: `Partnern rebjöd sin ${SYM[openerSuit]} (6+) och jag har 2+ → 4${SYM[openerSuit]} (utgång).` }, plan: { kind: 'call' } }
+      return { turn: { call: `4${LETTER[openerSuit]}` as ResponseResult['call'], rule, explanation: tx({ sv: `Partnern rebjöd sin ${SYM[openerSuit]} (6+) och jag har 2+ → 4${SYM[openerSuit]} (utgång).`, en: `Partner rebid the ${SYM[openerSuit]} suit (6+) and I have 2+ → 4${SYM[openerSuit]} (game).` }) }, plan: { kind: 'call' } }
     }
     if (secondSuit && isMajorSuit(secondSuit) && thirdSuit === secondSuit && rl3[secondSuit] >= 3) {
-      return { turn: { call: `4${LETTER[secondSuit]}` as ResponseResult['call'], rule, explanation: `Partnern rebjöd sin andrafärg ${SYM[secondSuit]} (5+) och jag har 3+ → 4${SYM[secondSuit]} (utgång).` }, plan: { kind: 'call' } }
+      return { turn: { call: `4${LETTER[secondSuit]}` as ResponseResult['call'], rule, explanation: tx({ sv: `Partnern rebjöd sin andrafärg ${SYM[secondSuit]} (5+) och jag har 3+ → 4${SYM[secondSuit]} (utgång).`, en: `Partner rebid the second suit ${SYM[secondSuit]} (5+) and I have 3+ → 4${SYM[secondSuit]} (game).` }) }, plan: { kind: 'call' } }
     }
     if (bidRank('3NT') <= bidRank(third.call)) return null
-    return { turn: { call: '3NT', rule, explanation: `Utgångskravet står och ingen fit hittad → 3NT.` }, plan: { kind: 'call' } }
+    return { turn: { call: '3NT', rule, explanation: tx({ sv: `Utgångskravet står och ingen fit hittad → 3NT.`, en: `The game force stands and no fit was found → 3NT.` }) }, plan: { kind: 'call' } }
   }
 
   // NMF (§5.7): visade öppnaren 3-korts stöd i min högfärg är 5-3-fiten
@@ -1441,14 +1458,14 @@ export function responderThirdDecision(openCall: string, response: ResponseResul
       const ownMajor = `3${LETTER[respSuit]}`
       if (len[respSuit] >= 6 && bidRank(ownMajor) > bidRank(third.call)) {
         return {
-          turn: { call: ownMajor as ResponseResult['call'], rule: 'NMF: rebjuder egen högfärg', explanation: `6+ ${SYM[respSuit]} och slamvärden mot visade 12–14 → 3${SYM[respSuit]} (utgångskrav; partnern sätter trumfen, sedan essfrågan i ${SYM[respSuit]}).` },
+          turn: { call: ownMajor as ResponseResult['call'], rule: 'NMF: rebjuder egen högfärg', explanation: tx({ sv: `6+ ${SYM[respSuit]} och slamvärden mot visade 12–14 → 3${SYM[respSuit]} (utgångskrav; partnern sätter trumfen, sedan essfrågan i ${SYM[respSuit]}).`, en: `6+ ${SYM[respSuit]} and slam values opposite 12–14 shown → 3${SYM[respSuit]} (game forcing; partner agrees trumps, then the keycard ask in ${SYM[respSuit]}).` }) },
           plan: { kind: 'call' },
         }
       }
       const raise = `3${LETTER[openerSuit]}`
       if (!isMajorSuit(openerSuit) && len[openerSuit] >= 5 && bidRank(raise) > bidRank(third.call)) {
         return {
-          turn: { call: raise as ResponseResult['call'], rule: 'NMF: höjer öppnarens lågfärg', explanation: `5+ ${SYM[openerSuit]} (partnern lovade 3+) och slamvärden mot visade 12–14 → 3${SYM[openerSuit]}: trumfen satt, utgångskrav, slamintresse.` },
+          turn: { call: raise as ResponseResult['call'], rule: 'NMF: höjer öppnarens lågfärg', explanation: tx({ sv: `5+ ${SYM[openerSuit]} (partnern lovade 3+) och slamvärden mot visade 12–14 → 3${SYM[openerSuit]}: trumfen satt, utgångskrav, slamintresse.`, en: `5+ ${SYM[openerSuit]} (partner promised 3+) and slam values opposite 12–14 shown → 3${SYM[openerSuit]}: trumps agreed, game forcing, slam interest.` }) },
           plan: { kind: 'call' },
         }
       }
@@ -1471,18 +1488,18 @@ export function responderThirdDecision(openCall: string, response: ResponseResul
     const stodd = isMajorSuit(respSuit) && suitOf(third.call) === respSuit && third.rule === 'svar på fjärde färg'
     if (stodd && lengths(hand)[respSuit] <= 4) {
       if (hcp(hand) >= 18 && bidRank('2NT') > bidRank(third.call)) {
-        return { turn: { call: '2NT', rule: 'fjärde färg: 2NT (krav)', explanation: `Partnern visade 3-korts stöd i ${SYM[respSuit]} men jag har bara fyra — ingen fit. 18+ hp → 2NT: krav med slamintresse; partnern bjuder 3NT med minimum (12–14), 4NT med maximum (15–17).` }, plan: { kind: 'call' } }
+        return { turn: { call: '2NT', rule: 'fjärde färg: 2NT (krav)', explanation: tx({ sv: `Partnern visade 3-korts stöd i ${SYM[respSuit]} men jag har bara fyra — ingen fit. 18+ hp → 2NT: krav med slamintresse; partnern bjuder 3NT med minimum (12–14), 4NT med maximum (15–17).`, en: `Partner showed 3-card support for ${SYM[respSuit]} but I have only four — no fit. 18+ HCP → 2NT: forcing with slam interest; partner bids 3NT with a minimum (12–14), 4NT with a maximum (15–17).` }) }, plan: { kind: 'call' } }
       }
       if (hcp(hand) < 18 && bidRank('3NT') > bidRank(third.call)) {
-        return { turn: { call: '3NT', rule: 'fjärde färg: placerar utgång', explanation: `Partnern visade 3-korts stöd i ${SYM[respSuit]} men jag har bara fyra kort — ingen 8-kortsfit → 3NT (till spel).` }, plan: { kind: 'call' } }
+        return { turn: { call: '3NT', rule: 'fjärde färg: placerar utgång', explanation: tx({ sv: `Partnern visade 3-korts stöd i ${SYM[respSuit]} men jag har bara fyra kort — ingen 8-kortsfit → 3NT (till spel).`, en: `Partner showed 3-card support for ${SYM[respSuit]} but I have only four cards — no 8-card fit → 3NT (to play).` }) }, plan: { kind: 'call' } }
       }
     }
     if (hcp(hand) >= 18) return null
     if (isMajorSuit(respSuit) && suitOf(third.call) === respSuit && lengths(hand)[respSuit] >= 5 && bidRank(`4${LETTER[respSuit]}`) > bidRank(third.call)) {
-      return { turn: { call: `4${LETTER[respSuit]}` as ResponseResult['call'], rule: 'fjärde färg: utgång i fit', explanation: `Fjärde färg var krav; partnern höjde min ${SYM[respSuit]} → utgång 4${SYM[respSuit]}.` }, plan: { kind: 'call' } }
+      return { turn: { call: `4${LETTER[respSuit]}` as ResponseResult['call'], rule: 'fjärde färg: utgång i fit', explanation: tx({ sv: `Fjärde färg var krav; partnern höjde min ${SYM[respSuit]} → utgång 4${SYM[respSuit]}.`, en: `Fourth suit was forcing; partner raised my ${SYM[respSuit]} → game, 4${SYM[respSuit]}.` }) }, plan: { kind: 'call' } }
     }
     if (bidRank('3NT') <= bidRank(third.call)) return null // öppnaren ligger redan över 3NT (hoppande fjärde färg) → gamla lagret
-    return { turn: { call: '3NT', rule: 'fjärde färg: placerar utgång', explanation: `Fjärde färg var krav (utgångsvärden); partnern har beskrivit sin hand → placerar 3NT.` }, plan: { kind: 'call' } }
+    return { turn: { call: '3NT', rule: 'fjärde färg: placerar utgång', explanation: tx({ sv: `Fjärde färg var krav (utgångsvärden); partnern har beskrivit sin hand → placerar 3NT.`, en: `Fourth suit was forcing (game values); partner has described the hand → places 3NT.` }) }, plan: { kind: 'call' } }
   }
 
   // Efter min andra negativa (2♣–2♦–2M–2NT, §5b beslut 6) placerar jag: pass,
@@ -1506,8 +1523,8 @@ export function responderThirdDecision(openCall: string, response: ResponseResul
     const rest = RANK.filter((s) => s !== openerSuit && s !== shown1 && s !== shown2)
     const driver = second.rule === 'passad höjning: broms' ? '18+' : '15+'
     const turn: ResponseResult = rest.every((s) => hasStopper(hand, s))
-      ? { call: '3NT', rule: '3NT till spel', explanation: `Öppnaren driver (${driver}) och resten är täckt → 3NT (till spel).` }
-      : { call: `5${LETTER[openerSuit]}` as ResponseResult['call'], rule: 'höjning till utgång', explanation: `Öppnaren driver (${driver}) men 3NT är otäckt → 5${SYM[openerSuit]} (minorutgång).` }
+      ? { call: '3NT', rule: '3NT till spel', explanation: tx({ sv: `Öppnaren driver (${driver}) och resten är täckt → 3NT (till spel).`, en: `Opener is driving (${driver}) and the rest is stopped → 3NT (to play).` }) }
+      : { call: `5${LETTER[openerSuit]}` as ResponseResult['call'], rule: 'höjning till utgång', explanation: tx({ sv: `Öppnaren driver (${driver}) men 3NT är otäckt → 5${SYM[openerSuit]} (minorutgång).`, en: `Opener is driving (${driver}) but a suit is unstopped for 3NT → 5${SYM[openerSuit]} (minor-suit game).` }) }
     return { turn, plan: { kind: 'call' } }
   }
 
@@ -1531,14 +1548,14 @@ export function openerFourthDecision(openCall: string, response: ResponseResult,
   // stödvisning på fjärde färgen = krav med slamintresse (18+, bara fyra kort i
   // högfärgen). Jag dömer på min hand: minimum (12–14) → 3NT, maximum (15–17) → 4NT.
   if (second.rule === 'fjärde färg krav' && third?.rule === 'svar på fjärde färg' && suitOf(third.call) === suitOf(response.call) && fourth.call === '2NT') {
-    if (hcp(hand) >= 15) return { call: '4NT', rule: 'fjärde färg: 4NT (maximum)', explanation: `Partnerns 2NT = krav med slamintresse (18+); jag har maximum (15–17) → 4NT, partnern placerar 6NT.` }
-    return { call: '3NT', rule: 'fjärde färg: 3NT (minimum)', explanation: `Partnerns 2NT = krav med slamintresse (18+); jag har minimum (12–14) → 3NT (till spel).` }
+    if (hcp(hand) >= 15) return { call: '4NT', rule: 'fjärde färg: 4NT (maximum)', explanation: tx({ sv: `Partnerns 2NT = krav med slamintresse (18+); jag har maximum (15–17) → 4NT, partnern placerar 6NT.`, en: `Partner's 2NT = forcing with slam interest (18+); I have a maximum (15–17) → 4NT, partner places 6NT.` }) }
+    return { call: '3NT', rule: 'fjärde färg: 3NT (minimum)', explanation: tx({ sv: `Partnerns 2NT = krav med slamintresse (18+); jag har minimum (12–14) → 3NT (till spel).`, en: `Partner's 2NT = forcing with slam interest (18+); I have a minimum (12–14) → 3NT (to play).` }) }
   }
   if (openCall === '2C' && response.call === '2D' && rebid.call === '2NT') return openerChoosesAfterSystemsOn(hand, second, fourth, 24)
   // Efter partnerns andra negativa (2♣–2♦–2M–2NT, §5b beslut 6) placerade
   // partnern kontraktet (preferens/höjning) — inget krav finns, jag passar.
   if (openCall === '2C' && response.call === '2D' && rebid.rule === 'rebid: krav-färg' && second.rule === 'andra negativa') {
-    return { call: 'P', rule: 'rebid: pass', explanation: `Partnern placerade kontraktet efter sin andra negativa (${fourth.call}) → pass.` }
+    return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `Partnern placerade kontraktet efter sin andra negativa (${fourth.call}) → pass.`, en: `Partner placed the contract after the second negative (${fourth.call}) → Pass.` }) }
   }
 
   // §5b beslut 1 (2026-09-05): efter mitt NMF-svar utan stöd visade partnern
@@ -1550,7 +1567,7 @@ export function openerFourthDecision(openCall: string, response: ResponseResult,
   const respSuit = suitOf(response.call)
   if (second.rule === 'New Minor Forcing' && rebid.rule === '1NT (12–14)' && openerSuit && respSuit && isMajorSuit(respSuit)) {
     if (fourth.call === `3${LETTER[respSuit]}`) {
-      return { call: `4${LETTER[respSuit]}` as ResponseResult['call'], rule: 'NMF: trumfen satt', explanation: `Partnern rebjöd ${SYM[respSuit]} (6+, slamintresse) och min sang lovade 2+ kort → 4${SYM[respSuit]} sätter trumfen; partnern frågar vidare.` }
+      return { call: `4${LETTER[respSuit]}` as ResponseResult['call'], rule: 'NMF: trumfen satt', explanation: tx({ sv: `Partnern rebjöd ${SYM[respSuit]} (6+, slamintresse) och min sang lovade 2+ kort → 4${SYM[respSuit]} sätter trumfen; partnern frågar vidare.`, en: `Partner rebid ${SYM[respSuit]} (6+, slam interest) and my notrump promised 2+ cards → 4${SYM[respSuit]} sets trumps; partner asks further.` }) }
     }
     if (!isMajorSuit(openerSuit) && fourth.call === `3${LETTER[openerSuit]}`) return openerAfterDelayedMinorSupport(hand, openerSuit, 'NMF')
   }
@@ -2084,7 +2101,10 @@ const TABELL: Row[] = [
       const k = partnerRedoubledToPlay(facts)!
       return {
         seat: facts.seat, bid: 'P', rule: 'pass på partnerns redubbling',
-        explanation: `Partnerns redubbling på 3-läget eller högre visar styrka och säger "vi spelar här" → pass (${prettyBid(k.bid)} redubblat står).`,
+        explanation: tx({
+          sv: `Partnerns redubbling på 3-läget eller högre visar styrka och säger "vi spelar här" → pass (${prettyBid(k.bid)} redubblat står).`,
+          en: `Partner's redouble at the three level or higher shows strength and says "we play here" → Pass (${prettyBid(k.bid)} redoubled stands).`,
+        }),
       }
     },
   },
@@ -2199,7 +2219,7 @@ const TABELL: Row[] = [
       const allm = read && !read.generisk ? kontrollbudsSituation(facts) : null
       const t = slamSituationTurn(mine, role, hand) ?? (allm ? slamSituationTurn(allm, facts.seat === allm.captain ? 'svarare' : 'öppnare', hand) : null)
       if (!t) return null
-      return { seat: facts.seat, bid: t.call, rule: t.rule, explanation: t.explanation }
+      return föraVidareRkcAvsikt(t, { seat: facts.seat, bid: t.call, rule: t.rule, explanation: t.explanation })
     },
   },
   // 2♣ – positivt svar – (inkliv), felrapport #137/#141: stöd höjs som ostört
@@ -2226,8 +2246,8 @@ const TABELL: Row[] = [
         const len = lengths(hand)
         if (jag !== 'svarare' || s.efter.length || !isBalanced(hand) || RANK.some((x) => len[x] >= 5)) return null
         const ihop = hcp(hand) + 12
-        if (ihop >= 33) t = { role: jag, call: '4C', rule: 'Gerber', explanation: `Jämn hand och minst 33 ihop mot partnerns visade 12 → 4♣ (Gerber, frågar ess).` }
-        else if (ihop >= 31) t = { role: jag, call: '4NT', rule: 'kvantitativ 4NT', explanation: `Jämn hand, 31–32 ihop mot partnerns visade 12 → 4NT (kvantitativ: partnern bjuder 6NT med mer än minimum).` }
+        if (ihop >= 33) t = { role: jag, call: '4C', rule: 'Gerber', explanation: tx({ sv: `Jämn hand och minst 33 ihop mot partnerns visade 12 → 4♣ (Gerber, frågar ess).`, en: `Balanced hand and at least 33 combined opposite partner's shown 12 → 4♣ (Gerber, asks for aces).` }) }
+        else if (ihop >= 31) t = { role: jag, call: '4NT', rule: 'kvantitativ 4NT', explanation: tx({ sv: `Jämn hand, 31–32 ihop mot partnerns visade 12 → 4NT (kvantitativ: partnern bjuder 6NT med mer än minimum).`, en: `Balanced hand, 31–32 combined opposite partner's shown 12 → 4NT (quantitative: partner bids 6NT with more than a minimum).` }) }
       } else if (bud[0].seat === s.dubblaren && bud[0].bid === '4C') {
         t = gerberTurn(jag, hand, 12, bud.map((c) => ({ role: c.seat === s.dubblaren ? 'svarare' : 'öppnare', call: c.bid })))
       } else if (bud.length === 1 && bud[0].seat === s.dubblaren && bud[0].bid === '4NT' && jag === 'öppnare') {
@@ -2266,8 +2286,8 @@ const TABELL: Row[] = [
       if (g.level === 2 && (!isBalanced(hand) || RANK.some((s) => len[s] >= 5))) return null
       const legal = legalCalls(facts.history, facts.seat)
       const floor = hcp(hand) + g.shownMin
-      if (floor >= 33 && legal.includes('4C')) return { seat: facts.seat, bid: '4C' as Bid, rule: 'Gerber', explanation: `Sang är utgången och ${hcp(hand)} + partnerns visade ${g.shownMin} ≥ 33 → 4♣ (Gerber: frågar ess före slammen).` }
-      if (floor >= 31 && legal.includes('4NT')) return { seat: facts.seat, bid: '4NT' as Bid, rule: 'kvantitativ 4NT', explanation: `Sang är utgången och ${hcp(hand)} + partnerns visade ${g.shownMin} = ${floor} (31–32) → 4NT (kvantitativ: partnern bjuder 6NT med mer än minimum).` }
+      if (floor >= 33 && legal.includes('4C')) return { seat: facts.seat, bid: '4C' as Bid, rule: 'Gerber', explanation: tx({ sv: `Sang är utgången och ${hcp(hand)} + partnerns visade ${g.shownMin} ≥ 33 → 4♣ (Gerber: frågar ess före slammen).`, en: `Notrump is the game and ${hcp(hand)} + partner's shown ${g.shownMin} ≥ 33 → 4♣ (Gerber: asks for aces before slam).` }) }
+      if (floor >= 31 && legal.includes('4NT')) return { seat: facts.seat, bid: '4NT' as Bid, rule: 'kvantitativ 4NT', explanation: tx({ sv: `Sang är utgången och ${hcp(hand)} + partnerns visade ${g.shownMin} = ${floor} (31–32) → 4NT (kvantitativ: partnern bjuder 6NT med mer än minimum).`, en: `Notrump is the game and ${hcp(hand)} + partner's shown ${g.shownMin} = ${floor} (31–32) → 4NT (quantitative: partner bids 6NT with more than a minimum).` }) }
       return null
     },
   },
@@ -2345,7 +2365,7 @@ const TABELL: Row[] = [
       const dec = responderSecondDecision(`${facts.opening!.level}${facts.opening!.strain}`, response, rebid, hand, facts.passedHand[facts.seat])
       if (!dec) return null
       const t = dec.turn
-      return { seat: facts.seat, bid: t.call, rule: t.rule, explanation: t.explanation, uncertain: t.uncertain }
+      return föraVidareRkcAvsikt(t, { seat: facts.seat, bid: t.call, rule: t.rule, explanation: t.explanation, uncertain: t.uncertain })
     },
   },
   // Familj 4b — öppnarens tredje bud. Vår sida har exakt fyra kontraktsbud
@@ -2400,7 +2420,7 @@ const TABELL: Row[] = [
       const dec = responderThirdDecision(`${facts.opening!.level}${facts.opening!.strain}`, response, rebid, second, third, hand)
       if (!dec) return null
       const t = dec.turn
-      return { seat: facts.seat, bid: t.call, rule: t.rule, explanation: t.explanation, uncertain: t.uncertain }
+      return föraVidareRkcAvsikt(t, { seat: facts.seat, bid: t.call, rule: t.rule, explanation: t.explanation, uncertain: t.uncertain })
     },
   },
   // Puppet-slamvägarna (2026-09-15): svararens FJÄRDE bud i 2♣–2♦–2NT-vägen
@@ -2425,9 +2445,9 @@ const TABELL: Row[] = [
         const second4 = secondAsSeen(facts, at4(3))
         if (second4?.rule === 'fjärde färg krav') {
           // 21+ mot visade 12 (33) frågar Gerber i raden gerber-sang före denna; här bara passet.
-          if (b[6] === '3NT') return { seat: facts.seat, bid: 'P' as Bid, rule: 'svararens pass', explanation: 'Partnern visade minimum (3NT) på mitt 2NT-krav → pass.' }
-          if (hcp(hand) + 15 >= 33) return { seat: facts.seat, bid: '6NT' as Bid, rule: 'slamavslut', explanation: `Partnern visade maximum (4NT, 15–17) på mitt 2NT-krav; ${hcp(hand)} + 15 ≥ 33 → 6NT.` }
-          return { seat: facts.seat, bid: 'P' as Bid, rule: 'svararens pass', explanation: 'Partnerns 4NT (maximum) räcker inte till 33 ihop → pass.' }
+          if (b[6] === '3NT') return { seat: facts.seat, bid: 'P' as Bid, rule: 'svararens pass', explanation: tx({ sv: 'Partnern visade minimum (3NT) på mitt 2NT-krav → pass.', en: 'Partner showed a minimum (3NT) over my forcing 2NT → Pass.' }) }
+          if (hcp(hand) + 15 >= 33) return { seat: facts.seat, bid: '6NT' as Bid, rule: 'slamavslut', explanation: tx({ sv: `Partnern visade maximum (4NT, 15–17) på mitt 2NT-krav; ${hcp(hand)} + 15 ≥ 33 → 6NT.`, en: `Partner showed a maximum (4NT, 15–17) over my forcing 2NT; ${hcp(hand)} + 15 ≥ 33 → 6NT.` }) }
+          return { seat: facts.seat, bid: 'P' as Bid, rule: 'svararens pass', explanation: tx({ sv: 'Partnerns 4NT (maximum) räcker inte till 33 ihop → pass.', en: "Partner's 4NT (maximum) does not reach 33 combined → Pass." }) }
         }
       }
       if (b[0] !== '2C' || b[1] !== '2D' || b[2] !== '2NT' || b[6] !== '3NT') return null
@@ -2435,7 +2455,7 @@ const TABELL: Row[] = [
       const transferShow = (b[3] === '3D' && b[4] === '3H' && b[5] === '3S') || (b[3] === '3H' && b[4] === '3S' && b[5] === '4H')
       if (!puppetShow && !transferShow) return null
       const q = ntLadderAfterNoFit(hand, 22)
-      return q ? { seat: facts.seat, bid: q.call as Bid, rule: q.rule, explanation: q.explanation } : { seat: facts.seat, bid: 'P' as Bid, rule: 'svararens pass', explanation: 'Ingen fit och under slamzonen → 3NT står.' }
+      return q ? { seat: facts.seat, bid: q.call as Bid, rule: q.rule, explanation: q.explanation } : { seat: facts.seat, bid: 'P' as Bid, rule: 'svararens pass', explanation: tx({ sv: 'Ingen fit och under slamzonen → 3NT står.', en: 'No fit and below the slam zone → 3NT stands.' }) }
     },
   },
   // Familj 5 — öppnarens fjärde bud (systems on efter 2♣–2♦–2NT). Vår sida
@@ -2487,7 +2507,7 @@ const TABELL: Row[] = [
       const s = overcallSeat(facts)!
       const partnerPassed = facts.history.some((c) => c.seat === facts.partner && c.bid === 'P')
       const r = overcall(hand, s.openBid, s.balancing, partnerPassed)
-      const note = s.balancing && r.call !== 'P' ? ' (balansering – utpassningsläget: lättare krav, "låna en kung")' : ''
+      const note = s.balancing && r.call !== 'P' ? tx({ sv: ' (balansering – utpassningsläget: lättare krav, "låna en kung")', en: ' (balancing – pass-out seat: lighter requirements, "borrow a king")' }) : ''
       return { seat: facts.seat, bid: r.call as Bid, rule: r.rule, explanation: r.explanation + note, uncertain: r.uncertain }
     },
   },
@@ -3241,6 +3261,20 @@ function decideFromRows(hand: Hand, facts: AuctionFacts, vulnerable: boolean): D
 const SUIT_OF_SYM: Record<string, Suit> = { '♣': 'clubs', '♦': 'diamonds', '♥': 'hearts', '♠': 'spades' }
 
 /**
+ * ÖVERGÅNG (språkplanen etapp 4): essfrågans avsikt ur den SVENSKA texten,
+ * bara när producenten inte märkt budet (`rkc-avsikt.ts`). Producenten är
+ * `rkcAskTurn` i slam-auction.ts; när den märker sitt bud med
+ * `markeraRkcAvsikt` är den här läsaren död och ska tas bort.
+ */
+function rkcAvsiktUrSvenskText(explanation: string | undefined): RkcAvsikt | undefined {
+  const m = /([♣♦♥♠]) som trumf/.exec(explanation ?? '')
+  if (!m) return undefined
+  const fråga = SUIT_OF_SYM[m[1]]
+  const placeras = /placeras i ([♣♦♥♠])/.exec(explanation ?? '')
+  return { fråga, placera: placeras ? SUIT_OF_SYM[placeras[1]] : fråga }
+}
+
+/**
  * Trumfen PARTNERN läser i mitt 4NT: slamradens lästa situation när den svarar
  * (kanonisk slamsekvens), annars `slamAskTrump` (raden slam-forts) — samma
  * ordning som tabellen frågar i. null = partnern läser ingen essfråga.
@@ -3255,7 +3289,8 @@ function partnernsRkcTrumf(facts: AuctionFacts, call: ResolvedCall): Suit | null
 /**
  * TRUMFVAKTEN (ägarbeslut 2026-10-02, §6.1: "4NT gäller alltid den senast ÄKTA
  * bjudna färgen" — för frågaren OCH svararen). Kaptenens essfråga säger vilken
- * trumf den menar ("… ♠ som trumf" i förklaringen). Läser partnern en ANNAN
+ * trumf den menar (markören `rkcAvsikt` — förr "… ♠ som trumf" i den svenska
+ * förklaringen, som byter språk). Läser partnern en ANNAN
  * färg bjuds frågan inte: kaptenen bjuder sin trumf naturligt först (då är den
  * senast äkta bjudna färg rundan efter), eller — om inget sådant bud ryms under
  * 4NT — avstår, och raderna efter får ordet. Förr frågade kaptenen efter
@@ -3264,17 +3299,25 @@ function partnernsRkcTrumf(facts: AuctionFacts, call: ResolvedCall): Suit | null
  */
 function rkcTrumfvakt(call: ResolvedCall, facts: AuctionFacts): ResolvedCall | null {
   if (call.bid !== '4NT' || call.rule !== '1430 RKC') return call
-  const m = /([♣♦♥♠]) som trumf/.exec(call.explanation ?? '')
-  if (!m) return call
-  const min = SUIT_OF_SYM[m[1]]
+  const avsikt = rkcAvsikt(call) ?? rkcAvsiktUrSvenskText(call.explanation)
+  if (!avsikt) return call
+  const min = avsikt.fråga
   const partnerns = partnernsRkcTrumf(facts, call)
   if (partnerns === min) return call
   // Partnern läser en annan FÄRG: frågan står kvar, men räknas i partnerns färg
   // (slamraden sätter `countIn` när svaret kommer) och kontraktet placeras i min.
-  const placeras = /placeras i ([♣♦♥♠])/.exec(call.explanation ?? '')
-  const egen = placeras ? SUIT_OF_SYM[placeras[1]] : min
+  const egen = avsikt.placera
   if (partnerns) {
-    return { ...call, explanation: `Slamzon → 4NT (frågar nyckelkort, ${SYM[partnerns]} som trumf — den senast äkta bjudna färgen; kontraktet placeras i ${SYM[egen]}).` }
+    return markeraRkcAvsikt(
+      {
+        ...call,
+        explanation: tx({
+          sv: `Slamzon → 4NT (frågar nyckelkort, ${SYM[partnerns]} som trumf — den senast äkta bjudna färgen; kontraktet placeras i ${SYM[egen]}).`,
+          en: `Slam zone → 4NT (asks for keycards with ${SYM[partnerns]} as trumps — the last genuinely bid suit; the contract is placed in ${SYM[egen]}).`,
+        }),
+      },
+      { fråga: partnerns, placera: egen },
+    )
   }
   // Partnern läser INGEN essfråga (sidans senaste bud var sang → kvantitativt).
   const legal = legalCalls(facts.history, facts.seat)
@@ -3285,6 +3328,9 @@ function rkcTrumfvakt(call: ResolvedCall, facts: AuctionFacts): ResolvedCall | n
     seat: facts.seat,
     bid: bud,
     rule: spel ? 'utgång' : 'sätter trumfen före essfrågan',
-    explanation: `Slamzon, men ett 4NT nu vore kvantitativt (sidans senaste bud var sang). Bjuder ${SYM[egen]} naturligt först${spel ? ' (utgång)' : '; essfrågan kommer rundan efter'}.`,
+    explanation: tx({
+      sv: `Slamzon, men ett 4NT nu vore kvantitativt (sidans senaste bud var sang). Bjuder ${SYM[egen]} naturligt först${spel ? ' (utgång)' : '; essfrågan kommer rundan efter'}.`,
+      en: `Slam zone, but 4NT now would be quantitative (our side's last bid was notrump). Bids ${SYM[egen]} naturally first${spel ? ' (game)' : '; the keycard ask comes next round'}.`,
+    }),
   }
 }

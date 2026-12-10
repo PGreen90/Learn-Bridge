@@ -24,6 +24,7 @@ import { partnerBalanced, raiseWithFit } from './fit-raise'
 import { hcp, isBalanced, lengths } from './hand'
 import { asCall } from './overcall-continuations'
 import { side } from './play'
+import { tx } from '../../i18n/tx'
 
 /**
  * Inget fit för partnern: bjud en egen 4+ färg (billigaste läge) eller en
@@ -58,10 +59,10 @@ function respondWithoutFit(
     if (!bid) continue
     const level = Number(bid[0])
     if (level === 1 && points >= 6) {
-      return { seat, bid, explanation: `Egen färg ${SWE_SYM[st]} (4+ kort) – naturligt svar utan stöd för partnern.` }
+      return { seat, bid, explanation: tx({ sv: `Egen färg ${SWE_SYM[st]} (4+ kort) – naturligt svar utan stöd för partnern.`, en: `Own suit ${SWE_SYM[st]} (4+ cards) – natural response without support for partner.` }) }
     }
     if (level === 2 && points >= 12) {
-      return { seat, bid, explanation: `Egen färg ${SWE_SYM[st]} på 2-läget – 4+ kort och utgångsvärden.` }
+      return { seat, bid, explanation: tx({ sv: `Egen färg ${SWE_SYM[st]} på 2-läget – 4+ kort och utgångsvärden.`, en: `Own suit ${SWE_SYM[st]} at the two level – 4+ cards and game values.` }) }
     }
   }
 
@@ -77,7 +78,8 @@ function respondWithoutFit(
     const bid = `${ntLevel}NT` as Bid
     if (legalCalls(history, seat).includes(bid)) {
       const range = ntLevel === 1 ? '6–10 hp' : ntLevel === 2 ? '11–12 hp' : '13+ hp'
-      return { seat, bid, explanation: `${ntLevel} sang – balanserad hand (${range}), inget stöd för partnern.` }
+      const rangeEn = ntLevel === 1 ? '6–10 HCP' : ntLevel === 2 ? '11–12 HCP' : '13+ HCP'
+      return { seat, bid, explanation: tx({ sv: `${ntLevel} sang – balanserad hand (${range}), inget stöd för partnern.`, en: `${ntLevel}NT – balanced hand (${rangeEn}), no support for partner.` }) }
     }
   }
   return null
@@ -166,7 +168,7 @@ export function advancerFitPass(
     seat: f.seat,
     bid: 'P' as Bid,
     rule: 'pass med fit',
-    explanation: `Stöd för partnerns ${SWE_SYM[cb.strain]} (3+ mot ett inkliv = fit) men inget att höja på${balanserat ? ' – partnern lånade redan kungen i balanseringen' : ''} → pass; vi tävlar vidare om motståndarna bjuder igen. Ny färg skulle förneka stödet.`,
+    explanation: tx({ sv: `Stöd för partnerns ${SWE_SYM[cb.strain]} (3+ mot ett inkliv = fit) men inget att höja på${balanserat ? ' – partnern lånade redan kungen i balanseringen' : ''} → pass; vi tävlar vidare om motståndarna bjuder igen. Ny färg skulle förneka stödet.`, en: `Support for partner's ${SWE_SYM[cb.strain]} (3+ opposite an overcall = fit) but not enough to raise${balanserat ? ' – partner already borrowed the king in the balancing seat' : ''} → Pass; we compete further if the opponents bid again. A new suit would deny the support.` }),
   }
 }
 

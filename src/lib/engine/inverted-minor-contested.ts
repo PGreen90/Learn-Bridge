@@ -41,6 +41,7 @@ import { hcp, lengths } from './hand'
 import { hasStopper } from './overcalls'
 import type { Kunskap } from './overcall-continuations'
 import { side } from './play'
+import { tx } from '../../i18n/tx'
 
 const RANK_ORDER: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades']
 
@@ -105,7 +106,7 @@ export function stördInverteradÖppnarenBjuder(hand: Hand, f: AuctionFacts): Ku
       if (nivå <= 4 && legal.includes(hopp)) {
         return {
           call: hopp, rule: 'störd inverterad: kontrollhopp',
-          explanation: `Stark hand (16+) med ${len[l.minor]} ${mSym} och ${len[kort] === 0 ? 'renons' : 'singel'} i ${SWE_SYM[letterOfSuit(kort)]}: sang ser inte ut som slutbudet → hopp till ${prettyBid(hopp)} (kontrollbud, slamintresse).`,
+          explanation: tx({ sv: `Stark hand (16+) med ${len[l.minor]} ${mSym} och ${len[kort] === 0 ? 'renons' : 'singel'} i ${SWE_SYM[letterOfSuit(kort)]}: sang ser inte ut som slutbudet → hopp till ${prettyBid(hopp)} (kontrollbud, slamintresse).`, en: `Strong hand (16+) with ${len[l.minor]} ${mSym} and a ${len[kort] === 0 ? 'void' : 'singleton'} in ${SWE_SYM[letterOfSuit(kort)]}: notrump does not look like the final contract → jump to ${prettyBid(hopp)} (control bid, slam interest).` }),
         }
       }
     }
@@ -115,7 +116,7 @@ export function stördInverteradÖppnarenBjuder(hand: Hand, f: AuctionFacts): Ku
     if (bud) {
       return {
         call: bud, rule: 'störd inverterad: sang',
-        explanation: `Stopp i deras ${dSym} och ${p >= 16 ? '16+' : '12–15'} hp → ${bud} direkt över ${deras}.`,
+        explanation: tx({ sv: `Stopp i deras ${dSym} och ${p >= 16 ? '16+' : '12–15'} hp → ${bud} direkt över ${deras}.`, en: `Stopper in their ${dSym} and ${p >= 16 ? '16+' : '12–15'} HCP → ${bud} directly over ${deras}.` }),
       }
     }
   }
@@ -124,7 +125,7 @@ export function stördInverteradÖppnarenBjuder(hand: Hand, f: AuctionFacts): Ku
     if (legal.includes(cue)) {
       return {
         call: cue, rule: 'störd inverterad: utgångskrav',
-        explanation: `16+ hp och ${len[l.minor]} ${mSym} utan stopp i ${dSym} → ${prettyBid(cue)} (utgångskrav, visar styrkan och längden).`,
+        explanation: tx({ sv: `16+ hp och ${len[l.minor]} ${mSym} utan stopp i ${dSym} → ${prettyBid(cue)} (utgångskrav, visar styrkan och längden).`, en: `16+ HCP and ${len[l.minor]} ${mSym} without a stopper in ${dSym} → ${prettyBid(cue)} (game forcing, shows strength and length).` }),
       }
     }
   }
@@ -138,26 +139,26 @@ export function stördInverteradÖppnarenBjuder(hand: Hand, f: AuctionFacts): Ku
     if (ny) {
       return {
         call: ny.bud, rule: 'störd inverterad: ny färg',
-        explanation: `Fyra ${SWE_SYM[letterOfSuit(ny.s)]} bredvid ${len[l.minor]} ${mSym}, ingen stopp i ${dSym} → ${prettyBid(ny.bud)} (naturligt, krav en rond).`,
+        explanation: tx({ sv: `Fyra ${SWE_SYM[letterOfSuit(ny.s)]} bredvid ${len[l.minor]} ${mSym}, ingen stopp i ${dSym} → ${prettyBid(ny.bud)} (naturligt, krav en rond).`, en: `Four ${SWE_SYM[letterOfSuit(ny.s)]} alongside ${len[l.minor]} ${mSym}, no stopper in ${dSym} → ${prettyBid(ny.bud)} (natural, forcing one round).` }),
       }
     }
     const om = `3${m}` as Bid
     if (legal.includes(om)) {
       return {
         call: om, rule: 'störd inverterad: minimum',
-        explanation: `${len[l.minor]} ${mSym} och 12–15 hp, ingen stopp i ${dSym} och ingen ny färg → ${prettyBid(om)} (ej krav).`,
+        explanation: tx({ sv: `${len[l.minor]} ${mSym} och 12–15 hp, ingen stopp i ${dSym} och ingen ny färg → ${prettyBid(om)} (ej krav).`, en: `${len[l.minor]} ${mSym} and 12–15 HCP, no stopper in ${dSym} and no new suit → ${prettyBid(om)} (non-forcing).` }),
       }
     }
   }
   if (p >= 14 && legal.includes('X')) {
     return {
       call: 'X', rule: 'störd inverterad: dubbling',
-      explanation: `Ingen stopp i ${dSym}, ingen ny färg och inte fem ${mSym}, men 14+ hp → X (inte straff: starkare än pass, frågar efter stopp).`,
+      explanation: tx({ sv: `Ingen stopp i ${dSym}, ingen ny färg och inte fem ${mSym}, men 14+ hp → X (inte straff: starkare än pass, frågar efter stopp).`, en: `No stopper in ${dSym}, no new suit and not five ${mSym}, but 14+ HCP → X (not penalty: stronger than Pass, asks for a stopper).` }),
     }
   }
   return {
     call: 'P', rule: 'störd inverterad: pass',
-    explanation: `Minimum utan stopp i ${dSym}, utan ny färg och utan femte ${mSym} → pass (krav: partnern bjuder sang med stopp, annars ${prettyBid(`3${m}`)}).`,
+    explanation: tx({ sv: `Minimum utan stopp i ${dSym}, utan ny färg och utan femte ${mSym} → pass (krav: partnern bjuder sang med stopp, annars ${prettyBid(`3${m}`)}).`, en: `Minimum without a stopper in ${dSym}, without a new suit and without a fifth ${mSym} → Pass (forcing: partner bids notrump with a stopper, otherwise ${prettyBid(`3${m}`)}).` }),
   }
 }
 
@@ -182,13 +183,13 @@ export function stördInverteradSvararenBjuder(hand: Hand, f: AuctionFacts): Kun
   const legal = legalCalls(f.history, f.seat)
   const m = letterOfSuit(l.minor)
   const dSym = SWE_SYM[letterOfSuit(l.their.suit)]
-  const fråga = l.öppnaren === 'P' ? 'pass' : 'dubbling'
+  const fråga = l.öppnaren === 'P' ? { sv: 'pass', en: 'Pass' } : { sv: 'dubbling', en: 'double' }
   if (hasStopper(hand, l.their.suit)) {
     const bud = (p >= 13 ? ['3NT'] : ['2NT', '3NT']).find((b) => legal.includes(b as Bid))
     if (bud) {
       return {
         call: bud, rule: 'störd inverterad: svararen med stopp',
-        explanation: `Partnerns ${fråga} frågar efter stopp i ${dSym}: jag har den, ${p >= 13 ? '13+' : '10–12'} hp → ${bud}.`,
+        explanation: tx({ sv: `Partnerns ${fråga.sv} frågar efter stopp i ${dSym}: jag har den, ${p >= 13 ? '13+' : '10–12'} hp → ${bud}.`, en: `Partner's ${fråga.en} asks for a stopper in ${dSym}: I have one, ${p >= 13 ? '13+' : '10–12'} HCP → ${bud}.` }),
       }
     }
   }
@@ -196,14 +197,14 @@ export function stördInverteradSvararenBjuder(hand: Hand, f: AuctionFacts): Kun
   if (p >= 13 && legal.includes(cue)) {
     return {
       call: cue, rule: 'störd inverterad: svararen utan stopp (13+)',
-      explanation: `Partnerns ${fråga} frågar efter stopp i ${dSym}: ingen stopp, men 13+ hp → ${prettyBid(cue)} (utgångskrav).`,
+      explanation: tx({ sv: `Partnerns ${fråga.sv} frågar efter stopp i ${dSym}: ingen stopp, men 13+ hp → ${prettyBid(cue)} (utgångskrav).`, en: `Partner's ${fråga.en} asks for a stopper in ${dSym}: no stopper, but 13+ HCP → ${prettyBid(cue)} (game forcing).` }),
     }
   }
   const om = `3${m}` as Bid
   if (!legal.includes(om)) return null
   return {
     call: om, rule: 'störd inverterad: svararen utan stopp (minimum)',
-    explanation: `Partnerns ${fråga} frågar efter stopp i ${dSym}: ingen stopp och minimum → ${prettyBid(om)} (ej krav).`,
+    explanation: tx({ sv: `Partnerns ${fråga.sv} frågar efter stopp i ${dSym}: ingen stopp och minimum → ${prettyBid(om)} (ej krav).`, en: `Partner's ${fråga.en} asks for a stopper in ${dSym}: no stopper and a minimum → ${prettyBid(om)} (non-forcing).` }),
   }
 }
 
@@ -228,14 +229,14 @@ export function stördInverteradÖppnarenAvslutar(_hand: Hand, f: AuctionFacts):
   if (l.svar === '2NT' && l.mitt === 'X') {
     return {
       call: '3NT', rule: 'störd inverterad: öppnaren höjer sangen',
-      explanation: 'Min dubbling visade 14–15, partnern har stopp och 10–12 → 3NT.',
+      explanation: tx({ sv: 'Min dubbling visade 14–15, partnern har stopp och 10–12 → 3NT.', en: 'My double showed 14–15, partner has a stopper and 10–12 → 3NT.' }),
     }
   }
   return {
     call: 'P', rule: 'störd inverterad: öppnaren passar',
     explanation: l.svar === '2NT'
-      ? 'Mitt pass visade minimum, partnerns 2NT visade 10–12 med stopp → pass.'
-      : `Partnern har ingen stopp och minimum → ${prettyBid(l.svar)} står.`,
+      ? tx({ sv: 'Mitt pass visade minimum, partnerns 2NT visade 10–12 med stopp → pass.', en: `My Pass showed a minimum, partner's 2NT showed 10–12 with a stopper → Pass.` })
+      : tx({ sv: `Partnern har ingen stopp och minimum → ${prettyBid(l.svar)} står.`, en: `Partner has no stopper and a minimum → ${prettyBid(l.svar)} stands.` }),
   }
 }
 
@@ -272,7 +273,7 @@ export function stördInverteradSvarPåNyFärg(hand: Hand, f: AuctionFacts): Kun
     if (bud && legal.includes(bud)) {
       return {
         call: bud, rule: 'störd inverterad: svararen stöder nya färgen',
-        explanation: `Fyra kort i partnerns ${SWE_SYM[n]} → ${prettyBid(bud)} (${högfärg && p >= 13 ? '13+, utgång' : 'stöd, 10–12'}).`,
+        explanation: tx({ sv: `Fyra kort i partnerns ${SWE_SYM[n]} → ${prettyBid(bud)} (${högfärg && p >= 13 ? '13+, utgång' : 'stöd, 10–12'}).`, en: `Four cards in partner's ${SWE_SYM[n]} → ${prettyBid(bud)} (${högfärg && p >= 13 ? '13+, game' : 'support, 10–12'}).` }),
       }
     }
   }
@@ -281,7 +282,7 @@ export function stördInverteradSvarPåNyFärg(hand: Hand, f: AuctionFacts): Kun
     if (bud) {
       return {
         call: bud, rule: 'störd inverterad: svararen med stopp',
-        explanation: `Partnerns nya färg nekade stopp i ${dSym}: jag har den, ${p >= 13 ? '13+' : '10–12'} hp → ${bud}.`,
+        explanation: tx({ sv: `Partnerns nya färg nekade stopp i ${dSym}: jag har den, ${p >= 13 ? '13+' : '10–12'} hp → ${bud}.`, en: `Partner's new suit denied a stopper in ${dSym}: I have one, ${p >= 13 ? '13+' : '10–12'} HCP → ${bud}.` }),
       }
     }
   }
@@ -289,14 +290,14 @@ export function stördInverteradSvarPåNyFärg(hand: Hand, f: AuctionFacts): Kun
   if (p >= 13 && cue && Number(cue[0]) === 3 && legal.includes(cue)) {
     return {
       call: cue, rule: 'störd inverterad: svararen utan stopp (13+)',
-      explanation: `Ingen stopp i ${dSym} och inte fyra kort i partnerns ${SWE_SYM[n]}, men 13+ hp → ${prettyBid(cue)} (utgångskrav).`,
+      explanation: tx({ sv: `Ingen stopp i ${dSym} och inte fyra kort i partnerns ${SWE_SYM[n]}, men 13+ hp → ${prettyBid(cue)} (utgångskrav).`, en: `No stopper in ${dSym} and not four cards in partner's ${SWE_SYM[n]}, but 13+ HCP → ${prettyBid(cue)} (game forcing).` }),
     }
   }
   const om = cheapestBidIn(f.history, f.seat, m)
   if (!om || !legal.includes(om)) return null
   return {
     call: om, rule: 'störd inverterad: svararen utan stopp (minimum)',
-    explanation: `Ingen stopp i ${dSym}, inte fyra kort i partnerns ${SWE_SYM[n]} och minimum → ${prettyBid(om)} (ej krav).`,
+    explanation: tx({ sv: `Ingen stopp i ${dSym}, inte fyra kort i partnerns ${SWE_SYM[n]} och minimum → ${prettyBid(om)} (ej krav).`, en: `No stopper in ${dSym}, not four cards in partner's ${SWE_SYM[n]} and a minimum → ${prettyBid(om)} (non-forcing).` }),
   }
 }
 
@@ -329,7 +330,7 @@ export function stördInverteradBjuderUtgång(_hand: Hand, f: AuctionFacts): Kun
   if (!legalCalls(f.history, f.seat).includes(utgång)) return null
   return {
     call: utgång, rule: 'störd inverterad: utgång efter utgångskravet',
-    explanation: `Mitt bud i deras färg var utgångskrav och partnerns ${prettyBid(`4${m}`)} nekade stopp: sang är borta → ${prettyBid(utgång)}.`,
+    explanation: tx({ sv: `Mitt bud i deras färg var utgångskrav och partnerns ${prettyBid(`4${m}`)} nekade stopp: sang är borta → ${prettyBid(utgång)}.`, en: `My bid in their suit was game forcing and partner's ${prettyBid(`4${m}`)} denied a stopper: notrump is out → ${prettyBid(utgång)}.` }),
   }
 }
 
@@ -366,14 +367,14 @@ export function stördInverteradSvarPåKontrollhopp(hand: Hand, f: AuctionFacts)
   if (val) {
     return {
       call: val.bud, rule: 'svar på kontrollhopp: kontrollbud',
-      explanation: `Partnerns hopp visade slamintresse med kort ${SWE_SYM[letterOfSuit(l.hopp)]}: min billigaste kontroll är ${SWE_SYM[letterOfSuit(val.s)]} → ${prettyBid(val.bud)} (kontrollbud).`,
+      explanation: tx({ sv: `Partnerns hopp visade slamintresse med kort ${SWE_SYM[letterOfSuit(l.hopp)]}: min billigaste kontroll är ${SWE_SYM[letterOfSuit(val.s)]} → ${prettyBid(val.bud)} (kontrollbud).`, en: `Partner's jump showed slam interest with shortness in ${SWE_SYM[letterOfSuit(l.hopp)]}: my cheapest control is ${SWE_SYM[letterOfSuit(val.s)]} → ${prettyBid(val.bud)} (control bid).` }),
     }
   }
   const stopp = `5${m}` as Bid
   if (!legal.includes(stopp)) return null
   return {
     call: stopp, rule: 'svar på kontrollhopp: ingen kontroll',
-    explanation: `Partnerns hopp visade slamintresse, men jag har ingen kontroll att visa → ${prettyBid(stopp)}.`,
+    explanation: tx({ sv: `Partnerns hopp visade slamintresse, men jag har ingen kontroll att visa → ${prettyBid(stopp)}.`, en: `Partner's jump showed slam interest, but I have no control to show → ${prettyBid(stopp)}.` }),
   }
 }
 
@@ -400,7 +401,7 @@ export function stördInverteradFrågarEss(hand: Hand, f: AuctionFacts): Kunskap
   if (!lucka && legal.includes('4NT')) {
     return {
       call: '4NT', rule: '1430 RKC',
-      explanation: `Partnern visade kontroll i ${SWE_SYM[letterOfSuit(l.svar)]} och jag håller resten: alla färger kontrollerade → 4NT (essfråga, ${SWE_SYM[m]} trumf).`,
+      explanation: tx({ sv: `Partnern visade kontroll i ${SWE_SYM[letterOfSuit(l.svar)]} och jag håller resten: alla färger kontrollerade → 4NT (essfråga, ${SWE_SYM[m]} trumf).`, en: `Partner showed a control in ${SWE_SYM[letterOfSuit(l.svar)]} and I hold the rest: all suits controlled → 4NT (RKCB, ${SWE_SYM[m]} trumps).` }),
     }
   }
   const stopp = `5${m}` as Bid
@@ -408,7 +409,7 @@ export function stördInverteradFrågarEss(hand: Hand, f: AuctionFacts): Kunskap
   return {
     call: stopp, rule: 'efter kontrollsvaret: stannar i utgång',
     explanation: lucka
-      ? `Ingen av oss kontrollerar ${SWE_SYM[letterOfSuit(lucka)]} → ${prettyBid(stopp)}.`
-      : `Essfrågan ryms inte → ${prettyBid(stopp)}.`,
+      ? tx({ sv: `Ingen av oss kontrollerar ${SWE_SYM[letterOfSuit(lucka)]} → ${prettyBid(stopp)}.`, en: `Neither of us controls ${SWE_SYM[letterOfSuit(lucka)]} → ${prettyBid(stopp)}.` })
+      : tx({ sv: `Essfrågan ryms inte → ${prettyBid(stopp)}.`, en: `No room for RKCB → ${prettyBid(stopp)}.` }),
   }
 }

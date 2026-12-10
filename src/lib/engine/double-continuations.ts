@@ -27,7 +27,8 @@ import { isGameOrHigher, parseContractBid, PARTNER, SUIT_OF_LETTER, SUIT_STRAINS
 import { cheapestBidIn, legalCalls, letterOfSuit, prettyBid, SWE_SYM } from './auction-rules'
 import { dummyPoints, startingPoints } from './evaluation'
 import { hcp, lengths } from './hand'
-import { advancerFreeBidAfterDouble, answerTakeoutDouble, doublerAnswersCue, responsiveDouble } from './doubles'
+import { advancerFreeBidAfterDouble, answerTakeoutDouble, doublerAnswersCueDelar, PARTNERNS_CUE_KRAV, responsiveDouble } from './doubles'
+import { tx, type Flersprak } from '../../i18n/tx'
 import { hasStopper, takeoutOfResponse } from './overcalls'
 import { advancerCompetesToFit, advancerPrefersOvercallSuit, type Kunskap } from './overcall-continuations'
 import { side } from './play'
@@ -269,7 +270,7 @@ export function advancerAnswersDouble(hand: Hand, f: AuctionFacts): Kunskap | nu
     if (r) return lawful(f, { call: r.call, rule: r.rule, explanation: r.explanation })
     return {
       call: 'P', rule: 'pass',
-      explanation: `Motståndarna bjöd över partnerns upplysningsdubbling – svarstvånget är borta, och handen har inget fritt bud → pass.`,
+      explanation: tx({ sv: `Motståndarna bjöd över partnerns upplysningsdubbling – svarstvånget är borta, och handen har inget fritt bud → pass.`, en: `The opponents bid over partner's takeout double – the obligation to respond is gone, and the hand has no free bid → Pass.` }),
     }
   }
   return null
@@ -289,13 +290,19 @@ export function advancerAnswersDouble(hand: Hand, f: AuctionFacts): Kunskap | nu
 export function answerCueAfterDouble(hand: Hand, f: AuctionFacts): Kunskap | null {
   const a = cueAfterOurDoubleToAnswer(f)
   if (!a) return null
-  const r = doublerAnswersCue(hand, a.theirSuits, a.cueBid)
+  const d = doublerAnswersCueDelar(hand, a.theirSuits, a.cueBid)
   const fam = doubleFamily(f)
   const iDoubledFirst = fam?.doubler === f.seat
+  // Förklaringen byggs ur delarna på varje språk (förr `.replace` på den färdiga
+  // svenska texten): dubblaren själv får "Partnerns cue är krav – …"; den
+  // responsiva dubblaren får sin egen inledning framför svansen.
+  const explanation: Flersprak = iDoubledFirst
+    ? (d.kravInledning ? { sv: `${PARTNERNS_CUE_KRAV.sv}${d.svans.sv}`, en: `${PARTNERNS_CUE_KRAV.en}${d.svans.en}` } : d.svans)
+    : { sv: `Dubblarens cue efter min responsiva dubbling är krav – ${d.svans.sv}`, en: `The doubler's cuebid after my responsive double is forcing – ${d.svans.en}` }
   return lawful(f, {
-    call: r.call,
-    rule: iDoubledFirst ? r.rule : 'svar på dubblarens cue',
-    explanation: iDoubledFirst ? r.explanation : `Dubblarens cue efter min responsiva dubbling är krav – ${r.explanation.replace(/^Partnerns cue är krav – /, '')}`,
+    call: d.call,
+    rule: iDoubledFirst ? d.rule : 'svar på dubblarens cue',
+    explanation: tx(explanation),
   })
 }
 
@@ -371,7 +378,7 @@ export function advancerAnswersCueRaise(hand: Hand, f: AuctionFacts): Kunskap | 
   const L = letterOfSuit(r.major)
   const SYM = SWE_SYM[L]
   const strong = hcp(hand) >= 8
-  const styrka = strong ? '8+ hp' : 'under 8 hp'
+  const styrka: Flersprak = strong ? { sv: '8+ hp', en: '8+ HCP' } : { sv: 'under 8 hp', en: 'under 8 HCP' }
   if (lengths(hand)[r.major] >= 4) {
     const cheap = cheapestBidIn(f.history, f.seat, L)
     if (!cheap) return null
@@ -380,14 +387,14 @@ export function advancerAnswersCueRaise(hand: Hand, f: AuctionFacts): Kunskap | 
     return lawful(f, {
       call,
       rule: 'svar på dubblarens cue',
-      explanation: `Partnerns cue är krav – jag bekräftar 4+ ${SYM} och visar ${styrka} → ${prettyBid(call)}.`,
+      explanation: tx({ sv: `Partnerns cue är krav – jag bekräftar 4+ ${SYM} och visar ${styrka.sv} → ${prettyBid(call)}.`, en: `Partner's cuebid is forcing – I confirm 4+ ${SYM} and show ${styrka.en} → ${prettyBid(call)}.` }),
     })
   }
   const call = strong ? '3NT' : '2NT'
   return lawful(f, {
     call,
     rule: 'svar på dubblarens cue',
-    explanation: `Partnerns cue är krav – jag har inte 4 ${SYM}, så jag styr om till sang och visar ${styrka} → ${call}.`,
+    explanation: tx({ sv: `Partnerns cue är krav – jag har inte 4 ${SYM}, så jag styr om till sang och visar ${styrka.sv} → ${call}.`, en: `Partner's cuebid is forcing – I don't have 4 ${SYM}, so I steer toward notrump and show ${styrka.en} → ${call}.` }),
   })
 }
 
@@ -407,14 +414,14 @@ export function doublerPlacesAfterCueRaise(_hand: Hand, f: AuctionFacts): Kunska
     return lawful(f, {
       call: `4${L}`,
       rule: 'dubblaren placerar utgång',
-      explanation: `Partnern bekräftade ${SYM}-fiten på min cue → 4${SYM} (utgång).`,
+      explanation: tx({ sv: `Partnern bekräftade ${SYM}-fiten på min cue → 4${SYM} (utgång).`, en: `Partner confirmed the ${SYM} fit over my cuebid → 4${SYM} (game).` }),
     })
   }
   if (answer.bid === '2NT') {
-    return lawful(f, { call: '3NT', rule: 'dubblaren placerar utgång', explanation: `Partnern förnekade ${SYM}-fit (2NT, svag) → 3NT.` })
+    return lawful(f, { call: '3NT', rule: 'dubblaren placerar utgång', explanation: tx({ sv: `Partnern förnekade ${SYM}-fit (2NT, svag) → 3NT.`, en: `Partner denied a ${SYM} fit (2NT, weak) → 3NT.` }) })
   }
   if (answer.bid === '3NT') {
-    return { call: 'P', rule: 'dubblaren placerar utgång', explanation: `Partnern förnekade ${SYM}-fit men visade styrka (3NT) → pass, utgång står.` }
+    return { call: 'P', rule: 'dubblaren placerar utgång', explanation: tx({ sv: `Partnern förnekade ${SYM}-fit men visade styrka (3NT) → pass, utgång står.`, en: `Partner denied a ${SYM} fit but showed strength (3NT) → Pass, game stands.` }) }
   }
   return null
 }
@@ -467,11 +474,11 @@ export function doublerWeighsAdvance(hand: Hand, f: AuctionFacts): Kunskap | nul
 
   if (hcp(hand) >= 17) return null // starka X-flödet tar över
 
-  const decline = (why: string): Kunskap => ({ call: 'P', rule: 'dubblaren nöjer sig', explanation: why })
+  const decline = (why: Flersprak): Kunskap => ({ call: 'P', rule: 'dubblaren nöjer sig', explanation: tx(why) })
 
   // Flykt över deras XX lovar INGA poäng → höj aldrig.
   const xxEscape = history.some((c, i) => i < advIdx && c.bid === 'XX' && side(c.seat) !== side(seat))
-  if (xxEscape) return decline('Partnerns flykt över redubblingen var tvingad (lovar inga poäng) – pass.')
+  if (xxEscape) return decline({ sv: 'Partnerns flykt över redubblingen var tvingad (lovar inga poäng) – pass.', en: `Partner's escape over the redouble was forced (promises no points) – Pass.` })
 
   // Ägarbeslut 2026-10-08 (stödsvepet): partnerns PÅTVINGADE svar ('färgbud')
   // lovar bara 4 kort, så dubblarens höjning/accept/utgång kräver 4+ stöd —
@@ -483,7 +490,7 @@ export function doublerWeighsAdvance(hand: Hand, f: AuctionFacts): Kunskap | nul
   const myDoubleIdx = history.findIndex((c, i) => i < advIdx && c.seat === seat && c.bid === 'X')
   const theyBidBetween = history.slice(myDoubleIdx + 1, advIdx).some((c) => side(c.seat) !== side(seat) && c.bid !== 'P')
   const needed = theyBidBetween ? 3 : 4
-  if (support < needed) return decline(`Utan ${needed}-korts stöd i partnerns ${SWE_SYM[letterOfSuit(advSuit)]} (${support} kort mot ${needed === 3 ? 'fem' : 'fyra'} lovade) – pass.`)
+  if (support < needed) return decline({ sv: `Utan ${needed}-korts stöd i partnerns ${SWE_SYM[letterOfSuit(advSuit)]} (${support} kort mot ${needed === 3 ? 'fem' : 'fyra'} lovade) – pass.`, en: `Without ${needed}-card support for partner's ${SWE_SYM[letterOfSuit(advSuit)]} (${support} cards opposite ${needed === 3 ? 'five' : 'four'} promised) – Pass.` })
 
   // Hopp eller ej: partnerns svar mot billigaste möjliga nivån vid den punkten.
   let prevLevel = 0
@@ -507,22 +514,22 @@ export function doublerWeighsAdvance(hand: Hand, f: AuctionFacts): Kunskap | nul
   if (wasJump) {
     // Partnerns hopp = 9–11 (inbjudan): acceptera i högfärg med 15+.
     if (sp >= 15 && isMajor && legal.includes(gameBid)) {
-      return { call: gameBid, rule: 'dubblaren accepterar inbjudan', explanation: `Utgångsvärden mot partnerns hoppbud (9–11) → utgång ${gameBid}.` }
+      return { call: gameBid, rule: 'dubblaren accepterar inbjudan', explanation: tx({ sv: `Utgångsvärden mot partnerns hoppbud (9–11) → utgång ${gameBid}.`, en: `Game values opposite partner's jump (9–11) → game ${gameBid}.` }) }
     }
-    return decline(`Minimum – avböjer partnerns inbjudan (accept kräver 15+).`)
+    return decline({ sv: `Minimum – avböjer partnerns inbjudan (accept kräver 15+).`, en: `Minimum – declines partner's invitation (accepting needs 15+).` })
   }
 
   // Fritt icke-hopp = ~6–9.
   if (sp >= (isMajor ? 19 : 21) && legal.includes(gameBid)) {
-    return { call: gameBid, rule: 'dubblaren bjuder utgång', explanation: `Utgångsvärden mot partnerns fria svar (~6–9) → utgång ${gameBid}.` }
+    return { call: gameBid, rule: 'dubblaren bjuder utgång', explanation: tx({ sv: `Utgångsvärden mot partnerns fria svar (~6–9) → utgång ${gameBid}.`, en: `Game values opposite partner's free response (~6–9) → game ${gameBid}.` }) }
   }
   if (sp >= 16) {
     const raise = cheapestBidIn(history, seat, letterOfSuit(advSuit))
     if (raise && parseContractBid(raise)!.level < (isMajor ? 4 : 5) && legal.includes(raise)) {
-      return { call: raise, rule: 'dubblaren höjer (inbjudan)', explanation: `Inbjudan med ${needed}+ stöd → ${prettyBid(raise)} (mot partnerns ${needed === 3 ? 'fria' : 'påtvingade'} svar).` }
+      return { call: raise, rule: 'dubblaren höjer (inbjudan)', explanation: tx({ sv: `Inbjudan med ${needed}+ stöd → ${prettyBid(raise)} (mot partnerns ${needed === 3 ? 'fria' : 'påtvingade'} svar).`, en: `Invitation with ${needed}+ support → ${prettyBid(raise)} (opposite partner's ${needed === 3 ? 'free' : 'forced'} response).` }) }
     }
   }
-  return decline(`Minimum – partnerns fria svar lovar ~6–9, utgång kräver mer.`)
+  return decline({ sv: `Minimum – partnerns fria svar lovar ~6–9, utgång kräver mer.`, en: `Minimum – partner's free response promises ~6–9, game needs more.` })
 }
 
 /**
@@ -545,9 +552,9 @@ export function doublerAnswersAdvancers2NT(hand: Hand, f: AuctionFacts): Kunskap
   if (!open || open.level > 2) return null
   const p = hcp(hand)
   if (p >= 14 && legalCalls(history, seat).includes('3NT')) {
-    return { call: '3NT', rule: 'dubblaren höjer till 3NT', explanation: `Partnerns 2NT visade 9–11 med stopp i deras ${SWE_SYM[open.strain]}; med 14+ hp mot det → 3NT.` }
+    return { call: '3NT', rule: 'dubblaren höjer till 3NT', explanation: tx({ sv: `Partnerns 2NT visade 9–11 med stopp i deras ${SWE_SYM[open.strain]}; med 14+ hp mot det → 3NT.`, en: `Partner's 2NT showed 9–11 with a stopper in their ${SWE_SYM[open.strain]}; with 14+ HCP opposite that → 3NT.` }) }
   }
-  return { call: 'P', rule: 'dubblaren nöjer sig', explanation: `Partnerns 2NT visade 9–11 – utgång kräver 14+ hos mig → pass.` }
+  return { call: 'P', rule: 'dubblaren nöjer sig', explanation: tx({ sv: `Partnerns 2NT visade 9–11 – utgång kräver 14+ hos mig → pass.`, en: `Partner's 2NT showed 9–11 – game needs 14+ from me → Pass.` }) }
 }
 
 /**
@@ -609,7 +616,7 @@ export function ownStrongDoubleRebid(hand: Hand, f: AuctionFacts): Kunskap | nul
   if (!bid || !legal.includes(bid)) return null
   return {
     call: bid, rule: 'starkt återbud',
-    explanation: `17+ hp – jag bjuder min egna ${SWE_SYM[letter]} över dubblingen (för stark för ett enkelt inkliv, rondkrav – game avgörs nästa varv).`,
+    explanation: tx({ sv: `17+ hp – jag bjuder min egna ${SWE_SYM[letter]} över dubblingen (för stark för ett enkelt inkliv, rondkrav – game avgörs nästa varv).`, en: `17+ HCP – I bid my own ${SWE_SYM[letter]} after the double (too strong for a simple overcall, forcing one round – game is decided next round).` }),
   }
 }
 
@@ -664,14 +671,15 @@ export function advanceStrongDoubleRebid(hand: Hand, f: AuctionFacts): Kunskap |
     if (p >= 10) {
       const cue = cheapestBidIn(history, seat, ctx.openStrain)
       if (cue && legal.includes(cue)) {
-        return { call: cue, rule: 'stöd-cue (slamintresse)', explanation: `Utgångsvärden + 3+ stöd i ${SWE_SYM[letter]} → cue i deras färg = utgång + slamintresse.` }
+        return { call: cue, rule: 'stöd-cue (slamintresse)', explanation: tx({ sv: `Utgångsvärden + 3+ stöd i ${SWE_SYM[letter]} → cue i deras färg = utgång + slamintresse.`, en: `Game values + 3+ support for ${SWE_SYM[letter]} → cuebid in their suit = game + slam interest.` }) }
       }
     }
     const target = p >= 7 ? gameLevel : p >= 4 ? Math.min(shownLevel + 2, gameLevel) : Math.min(shownLevel + 1, gameLevel)
     const bid = bidAt(target) ?? bidAt(shownLevel + 1)
     if (bid) {
       const label = target >= gameLevel ? 'utgång' : p >= 4 ? 'hopphöjning (inbjudan)' : 'enkel höjning (minimum)'
-      return { call: bid, rule: `stödhöjning – ${label}`, explanation: `3+ stöd → ${prettyBid(bid)} (${label}; tvunget svar på det starka återbudet).` }
+      const labelEn = target >= gameLevel ? 'game' : p >= 4 ? 'jump raise (invitational)' : 'simple raise (minimum)'
+      return { call: bid, rule: `stödhöjning – ${label}`, explanation: tx({ sv: `3+ stöd → ${prettyBid(bid)} (${label}; tvunget svar på det starka återbudet).`, en: `3+ support → ${prettyBid(bid)} (${labelEn}; forced response to the strong rebid).` }) }
     }
   }
 
@@ -688,13 +696,13 @@ export function advanceStrongDoubleRebid(hand: Hand, f: AuctionFacts): Kunskap |
     const bid = cheapestBidIn(history, seat, letterOfSuit(chosen))
     if (bid && legal.includes(bid)) {
       const same = chosen === firstSuit
-      return { call: bid, rule: 'tvångssvar (utan stöd)', explanation: `Utan stöd i ${SWE_SYM[letter]} → ${same ? `bjuder om min ${SWE_SYM[letterOfSuit(chosen)]} (5+)` : `näst längsta objudna (${SWE_SYM[letterOfSuit(chosen)]})`} = tvång, lovar inga poäng.` }
+      return { call: bid, rule: 'tvångssvar (utan stöd)', explanation: tx({ sv: `Utan stöd i ${SWE_SYM[letter]} → ${same ? `bjuder om min ${SWE_SYM[letterOfSuit(chosen)]} (5+)` : `näst längsta objudna (${SWE_SYM[letterOfSuit(chosen)]})`} = tvång, lovar inga poäng.`, en: `No support for ${SWE_SYM[letter]} → ${same ? `rebid my ${SWE_SYM[letterOfSuit(chosen)]} (5+)` : `next-longest unbid suit (${SWE_SYM[letterOfSuit(chosen)]})`} = forced, promises no points.` }) }
     }
   }
   // Nödfall (ingen färg att visa): ge minsta stöd i dubblarens färg (fortsatt tvång).
   const fallback = cheapestBidIn(history, seat, letter)
   if (fallback && legal.includes(fallback)) {
-    return { call: fallback, rule: 'tvångssvar (preferens)', explanation: `Inget eget bud → minsta preferens i ${SWE_SYM[letter]} (tvunget svar).` }
+    return { call: fallback, rule: 'tvångssvar (preferens)', explanation: tx({ sv: `Inget eget bud → minsta preferens i ${SWE_SYM[letter]} (tvunget svar).`, en: `No bid of my own → minimum preference to ${SWE_SYM[letter]} (forced response).` }) }
   }
   return null
 }
@@ -731,13 +739,13 @@ export function strongDoublerSecondRebid(hand: Hand, f: AuctionFacts): Kunskap |
     if (raiseLevel >= gameLevel) return null // partnern bjöd redan utgång → passa (annan logik/pass)
     const game = `${gameLevel}${letter}` as Bid
     if (advancerCued && legal.includes(game)) {
-      return { call: game, rule: 'accepterar (minimum)', explanation: `Partnerns cue visade slamintresse; med minimum stannar jag i utgång ${game}.` }
+      return { call: game, rule: 'accepterar (minimum)', explanation: tx({ sv: `Partnerns cue visade slamintresse; med minimum stannar jag i utgång ${game}.`, en: `Partner's cuebid showed slam interest; with a minimum I stop in game ${game}.` }) }
     }
     // Höjning under utgång (2M minimum / 3M inbjudan): acceptera utgång med tillägg.
     const p = hcp(hand)
     const accept = raiseLevel >= shownLevel + 2 ? p >= 18 : p >= 21
     if (accept && legal.includes(game)) {
-      return { call: game, rule: 'accepterar utgång', explanation: `Utgångsvärden mittemot partnerns stödhöjning → utgång ${game}.` }
+      return { call: game, rule: 'accepterar utgång', explanation: tx({ sv: `Utgångsvärden mittemot partnerns stödhöjning → utgång ${game}.`, en: `Game values opposite partner's supporting raise → game ${game}.` }) }
     }
     return null // minimum → passa höjningen (delkontrakt)
   }
@@ -748,13 +756,13 @@ export function strongDoublerSecondRebid(hand: Hand, f: AuctionFacts): Kunskap |
   if (sixPlus && tp >= 22 && shownLevel === 1) {
     const jump = `3${letter}` as Bid
     if (legal.includes(jump)) {
-      return { call: jump, rule: 'starkt återbud (utgångskrav)', explanation: `6+ ${SWE_SYM[letter]} (≥22 med fördelning) → hopp till ${prettyBid(jump)} = utgångskrav.` }
+      return { call: jump, rule: 'starkt återbud (utgångskrav)', explanation: tx({ sv: `6+ ${SWE_SYM[letter]} (≥22 med fördelning) → hopp till ${prettyBid(jump)} = utgångskrav.`, en: `6+ ${SWE_SYM[letter]} (≥22 with distribution) → jump to ${prettyBid(jump)} = game forcing.` }) }
     }
   }
   // Annars: bjud om färgen på lägsta nivå (ej krav; delkontrakt mot en tom partner).
   const low = cheapestBidIn(history, seat, letter)
   if (low && legal.includes(low)) {
-    return { call: low, rule: 'starkt återbud (lägsta)', explanation: `6+ ${SWE_SYM[letter]} – bjuder om färgen lägst (${prettyBid(low)}); ej utgångskrav mot ett tvångssvar.` }
+    return { call: low, rule: 'starkt återbud (lägsta)', explanation: tx({ sv: `6+ ${SWE_SYM[letter]} – bjuder om färgen lägst (${prettyBid(low)}); ej utgångskrav mot ett tvångssvar.`, en: `6+ ${SWE_SYM[letter]} – rebids the suit at the lowest level (${prettyBid(low)}); not game forcing opposite a forced response.` }) }
   }
   return null
 }
@@ -781,10 +789,10 @@ export function answerStrongDoubleGameForce(hand: Hand, f: AuctionFacts): Kunska
   // Gren A: HOPPET till 3-läget i dubblarens färg (från ett 1-läges återbud) = krav.
   if (second.strain === letter && second.level === 3 && ctx.doublerBids[0].level === 1) {
     if (support >= 1 && legal.includes(game)) {
-      return { call: game, rule: 'utgång (1–2 korts stöd)', explanation: `Utgångskravet accepteras: stöd i ${SWE_SYM[letter]} → ${prettyBid(game)} (minimum men utgång).` }
+      return { call: game, rule: 'utgång (1–2 korts stöd)', explanation: tx({ sv: `Utgångskravet accepteras: stöd i ${SWE_SYM[letter]} → ${prettyBid(game)} (minimum men utgång).`, en: `Game force accepted: support for ${SWE_SYM[letter]} → ${prettyBid(game)} (minimum but game).` }) }
     }
     if (legal.includes('3NT')) {
-      return { call: '3NT', rule: 'nekar stöd (3NT)', explanation: `Nekar helt stöd i ${SWE_SYM[letter]}, svagast möjliga → 3NT.` }
+      return { call: '3NT', rule: 'nekar stöd (3NT)', explanation: tx({ sv: `Nekar helt stöd i ${SWE_SYM[letter]}, svagast möjliga → 3NT.`, en: `Denies any support for ${SWE_SYM[letter]}, weakest possible → 3NT.` }) }
     }
     return null
   }
@@ -802,11 +810,11 @@ export function answerStrongDoubleGameForce(hand: Hand, f: AuctionFacts): Kunska
   if (second.strain !== letter || second.level >= gameLevel || !advancerCuedFirst) return null
   const p = hcp(hand)
   if (support >= 3 && legal.includes(game)) {
-    return { call: game, rule: 'cue-advancerns dom (utgång)', explanation: `Cuen visade redan mina värden; med stöd i ${SWE_SYM[letter]} → utgång ${game}.` }
+    return { call: game, rule: 'cue-advancerns dom (utgång)', explanation: tx({ sv: `Cuen visade redan mina värden; med stöd i ${SWE_SYM[letter]} → utgång ${game}.`, en: `My cuebid already showed my values; with support for ${SWE_SYM[letter]} → game ${game}.` }) }
   }
   const stoppAlla = [...ctx.theirSuits].every((s) => hasStopper(hand, s))
   if (p >= 12 && stoppAlla && legal.includes('3NT')) {
-    return { call: '3NT', rule: 'cue-advancerns dom (3NT)', explanation: `Cuen visade redan mina värden; utan fit i ${SWE_SYM[letter]} men med stopp i deras färg → 3NT.` }
+    return { call: '3NT', rule: 'cue-advancerns dom (3NT)', explanation: tx({ sv: `Cuen visade redan mina värden; utan fit i ${SWE_SYM[letter]} men med stopp i deras färg → 3NT.`, en: `My cuebid already showed my values; no fit in ${SWE_SYM[letter]} but a stopper in their suit → 3NT.` }) }
   }
   return null
 }
@@ -843,7 +851,7 @@ export function doublerReopens(hand: Hand, f: AuctionFacts): Kunskap | null {
   const p = hcp(hand)
   const len = lengths(hand)
   const theirSuit = SUIT_OF_LETTER[open.strain]!
-  if (p < 16) return { call: 'P', rule: 'pass', explanation: `Dubblaren under 16 hp låter deras ${raise.level}${SWE_SYM[open.strain]} stå (partnern passade).` }
+  if (p < 16) return { call: 'P', rule: 'pass', explanation: tx({ sv: `Dubblaren under 16 hp låter deras ${raise.level}${SWE_SYM[open.strain]} stå (partnern passade).`, en: `Doubler with under 16 HCP lets their ${raise.level}${SWE_SYM[open.strain]} stand (partner passed).` }) }
   const legal = legalCalls(history, seat)
   let suit: Suit | null = null
   for (const st of SUIT_STRAINS) {
@@ -854,11 +862,11 @@ export function doublerReopens(hand: Hand, f: AuctionFacts): Kunskap | null {
   if (suit) {
     const bid = cheapestBidIn(history, seat, letterOfSuit(suit))
     if (bid && legal.includes(bid)) {
-      return { call: bid, rule: 'enkelt inkliv', explanation: `16+ hp och egen 5+ ${SWE_SYM[letterOfSuit(suit)]} → bjuder färgen över deras höjning (återöppning, ej krav; partnern passade bara för att svaret var svagt).` }
+      return { call: bid, rule: 'enkelt inkliv', explanation: tx({ sv: `16+ hp och egen 5+ ${SWE_SYM[letterOfSuit(suit)]} → bjuder färgen över deras höjning (återöppning, ej krav; partnern passade bara för att svaret var svagt).`, en: `16+ HCP and own 5+ ${SWE_SYM[letterOfSuit(suit)]} → bids the suit over their raise (reopening, non-forcing; partner passed only because the response was weak).` }) }
     }
   }
   if (len[theirSuit] <= 2 && legal.includes('X' as Bid)) {
-    return { call: 'X', rule: 'upplysningsdubbling', explanation: `16+ hp och kort i deras ${SWE_SYM[open.strain]} → X igen (upplysning över deras höjning; partnern väljer färg).` }
+    return { call: 'X', rule: 'upplysningsdubbling', explanation: tx({ sv: `16+ hp och kort i deras ${SWE_SYM[open.strain]} → X igen (upplysning över deras höjning; partnern väljer färg).`, en: `16+ HCP and short in their ${SWE_SYM[open.strain]} → X again (takeout over their raise; partner picks the suit).` }) }
   }
   return null
 }
@@ -896,19 +904,19 @@ export function responsiveDoublerWeighsAnswer(hand: Hand, f: AuctionFacts): Kuns
     const gameBid = `${isMajor ? 4 : 5}${cb.strain}` as Bid
     if (sp >= 13 && isMajor && legal.includes(gameBid)) return {
       call: gameBid, rule: 'responsiv-dubblaren bjuder utgång',
-      explanation: `Partnerns ${prettyBid(ans.bid)} var ett tvingat svar på min responsiva dubbling (12–15); med fit och utgångsvärden (13+ stödpoäng mot 12) → ${prettyBid(gameBid)}.`,
+      explanation: tx({ sv: `Partnerns ${prettyBid(ans.bid)} var ett tvingat svar på min responsiva dubbling (12–15); med fit och utgångsvärden (13+ stödpoäng mot 12) → ${prettyBid(gameBid)}.`, en: `Partner's ${prettyBid(ans.bid)} was a forced response to my responsive double (12–15); with a fit and game values (13+ support points opposite 12) → ${prettyBid(gameBid)}.` }),
     }
     if (sp >= (isMajor ? 10 : 13)) {
       const raise = cheapestBidIn(history, seat, cb.strain)
       if (raise && parseContractBid(raise)!.level < (isMajor ? 4 : 5) && legal.includes(raise)) return {
         call: raise, rule: 'responsiv-dubblaren höjer (inbjudan)',
-        explanation: `Partnerns ${prettyBid(ans.bid)} var ett tvingat svar på min responsiva dubbling (12–15); med fit och extra (${isMajor ? '10–12' : '13+'} stödpoäng) → ${prettyBid(raise)} (inbjudan).`,
+        explanation: tx({ sv: `Partnerns ${prettyBid(ans.bid)} var ett tvingat svar på min responsiva dubbling (12–15); med fit och extra (${isMajor ? '10–12' : '13+'} stödpoäng) → ${prettyBid(raise)} (inbjudan).`, en: `Partner's ${prettyBid(ans.bid)} was a forced response to my responsive double (12–15); with a fit and extras (${isMajor ? '10–12' : '13+'} support points) → ${prettyBid(raise)} (invitational).` }),
       }
     }
   }
   return {
     call: 'P', rule: 'responsiv-dubblaren nöjer sig',
-    explanation: `Partnerns ${prettyBid(ans.bid)} var ett tvingat svar på min responsiva dubbling och lovar inget utöver upplysningsdubblingen (12–15) → pass i ${sym}.`,
+    explanation: tx({ sv: `Partnerns ${prettyBid(ans.bid)} var ett tvingat svar på min responsiva dubbling och lovar inget utöver upplysningsdubblingen (12–15) → pass i ${sym}.`, en: `Partner's ${prettyBid(ans.bid)} was a forced response to my responsive double and promises nothing beyond the takeout double (12–15) → Pass in ${sym}.` }),
   }
 }
 
@@ -970,29 +978,29 @@ export function strongDoublerWithoutSuit(hand: Hand, f: AuctionFacts): Kunskap |
 
   if (wasJump) {
     if (isMajor && support >= 4 && legal.includes(gameBid)) return {
-      call: gameBid, rule, explanation: `Partnerns hopp (9–11) mot min starka dubbling (17+) = utgång; 4-korts stöd i ${sym} → ${prettyBid(gameBid)}.`,
+      call: gameBid, rule, explanation: tx({ sv: `Partnerns hopp (9–11) mot min starka dubbling (17+) = utgång; 4-korts stöd i ${sym} → ${prettyBid(gameBid)}.`, en: `Partner's jump (9–11) opposite my strong double (17+) = game; 4-card support for ${sym} → ${prettyBid(gameBid)}.` }),
     }
     if (stopped && legal.includes('3NT' as Bid)) return {
-      call: '3NT', rule, explanation: `Partnerns hopp (9–11) mot min starka dubbling (17+, jämn) = utgång; stopp i deras färg → 3NT.`,
+      call: '3NT', rule, explanation: tx({ sv: `Partnerns hopp (9–11) mot min starka dubbling (17+, jämn) = utgång; stopp i deras färg → 3NT.`, en: `Partner's jump (9–11) opposite my strong double (17+, balanced) = game; stopper in their suit → 3NT.` }),
     }
     if (!isMajor && support >= 4 && legal.includes(gameBid)) return {
-      call: gameBid, rule, explanation: `Partnerns hopp (9–11) mot min starka dubbling (17+) = utgång; utan stopp för sang men 4-korts stöd i ${sym} → ${prettyBid(gameBid)}.`,
+      call: gameBid, rule, explanation: tx({ sv: `Partnerns hopp (9–11) mot min starka dubbling (17+) = utgång; utan stopp för sang men 4-korts stöd i ${sym} → ${prettyBid(gameBid)}.`, en: `Partner's jump (9–11) opposite my strong double (17+) = game; no stopper for notrump but 4-card support for ${sym} → ${prettyBid(gameBid)}.` }),
     }
     return null
   }
 
   if (isMajor && support >= 4) {
     if (p >= 22 && legal.includes(gameBid)) return {
-      call: gameBid, rule, explanation: `Stark dubbling (22+) med 4-korts stöd i partnerns ${sym} → utgång ${prettyBid(gameBid)} (partnerns svar kan vara svagt, men fiten + styrkan räcker).`,
+      call: gameBid, rule, explanation: tx({ sv: `Stark dubbling (22+) med 4-korts stöd i partnerns ${sym} → utgång ${prettyBid(gameBid)} (partnerns svar kan vara svagt, men fiten + styrkan räcker).`, en: `Strong double (22+) with 4-card support for partner's ${sym} → game ${prettyBid(gameBid)} (partner's response may be weak, but the fit + strength is enough).` }),
     }
     const raise = cheapestBidIn(history, seat, advCb.strain)
     if (raise) {
       const jump = `${parseContractBid(raise)!.level + 1}${advCb.strain}` as Bid
       if (p >= 19 && parseContractBid(jump)!.level < 4 && legal.includes(jump)) return {
-        call: jump, rule, explanation: `Stark dubbling (19–21) med 4-korts stöd i partnerns ${sym} → hopphöjning ${prettyBid(jump)} (inbjudan — partnern bjuder utgång med 6+).`,
+        call: jump, rule, explanation: tx({ sv: `Stark dubbling (19–21) med 4-korts stöd i partnerns ${sym} → hopphöjning ${prettyBid(jump)} (inbjudan — partnern bjuder utgång med 6+).`, en: `Strong double (19–21) with 4-card support for partner's ${sym} → jump raise ${prettyBid(jump)} (invitational — partner bids game with 6+).` }),
       }
       if (legal.includes(raise)) return {
-        call: raise, rule, explanation: `Stark dubbling (17–18) med 4-korts stöd i partnerns ${sym} → ${prettyBid(raise)} (inbjudan — partnern höjer med 8+).`,
+        call: raise, rule, explanation: tx({ sv: `Stark dubbling (17–18) med 4-korts stöd i partnerns ${sym} → ${prettyBid(raise)} (inbjudan — partnern höjer med 8+).`, en: `Strong double (17–18) with 4-card support for partner's ${sym} → ${prettyBid(raise)} (invitational — partner raises with 8+).` }),
       }
     }
   }
@@ -1001,9 +1009,9 @@ export function strongDoublerWithoutSuit(hand: Hand, f: AuctionFacts): Kunskap |
   if (!cheapestNT) return null
   const nt: Bid = p >= 22 ? '3NT' : p >= 20 ? (cheapestNT === '3NT' ? '3NT' : '2NT') : cheapestNT
   if (!legal.includes(nt)) return null
-  const shows = nt === '3NT' ? '22+ (eller utgång ihop)' : nt === '2NT' ? '20–21' : '18–19'
+  const shows: Flersprak = nt === '3NT' ? { sv: '22+ (eller utgång ihop)', en: '22+ (or game values together)' } : nt === '2NT' ? { sv: '20–21', en: '20–21' } : { sv: '18–19', en: '18–19' }
   return {
-    call: nt, rule, explanation: `Stark dubbling utan egen färg: jämn hand med stopp i deras färg → ${prettyBid(nt)} (${shows} hp, ej krav — partnern höjer med värden).`,
+    call: nt, rule, explanation: tx({ sv: `Stark dubbling utan egen färg: jämn hand med stopp i deras färg → ${prettyBid(nt)} (${shows.sv} hp, ej krav — partnern höjer med värden).`, en: `Strong double without a suit of its own: balanced hand with a stopper in their suit → ${prettyBid(nt)} (${shows.en} HCP, non-forcing — partner raises with values).` }),
   }
 }
 
@@ -1052,7 +1060,7 @@ export function doublerDoublesAgain(hand: Hand, f: AuctionFacts): Kunskap | null
   const their = theirSuits.map((s) => SWE_SYM[letterOfSuit(s)]).join('/')
   return {
     call: 'X', rule: 'upprepad upplysningsdubbling',
-    explanation: `Deras ${prettyBid(last.bid)} över partnerns påtvingade svar → X igen (upprepad upplysning: egen öppning 13+ och kort i deras ${their}, högst två). Partnern väljer färg — aldrig pass.`,
+    explanation: tx({ sv: `Deras ${prettyBid(last.bid)} över partnerns påtvingade svar → X igen (upprepad upplysning: egen öppning 13+ och kort i deras ${their}, högst två). Partnern väljer färg — aldrig pass.`, en: `Their ${prettyBid(last.bid)} over partner's forced response → X again (repeated takeout: opening values 13+ and short in their ${their}, at most two). Partner picks a suit — never Pass.` }),
   }
 }
 
@@ -1088,20 +1096,20 @@ export function advancerAnswersSecondDouble(hand: Hand, f: AuctionFacts): Kunska
   const RANK: Record<Suit, number> = { clubs: 0, diamonds: 1, hearts: 2, spades: 3 }
   const others = unbid.sort((a, b) => len[b] - len[a] || RANK[b] - RANK[a])
   let suit: Suit = first
-  let why = `${len[first]} kort i min ${SWE_SYM[firstCb.strain]} — bjuder den igen (fem kort)`
+  let why: Flersprak = { sv: `${len[first]} kort i min ${SWE_SYM[firstCb.strain]} — bjuder den igen (fem kort)`, en: `${len[first]} cards in my ${SWE_SYM[firstCb.strain]} — bid it again (five cards)` }
   if (len[first] < 5 && others[0] && len[others[0]] > len[first]) {
     suit = others[0]
-    why = `${SWE_SYM[letterOfSuit(suit)]} är längre (${len[suit]} mot ${len[first]})`
+    why = { sv: `${SWE_SYM[letterOfSuit(suit)]} är längre (${len[suit]} mot ${len[first]})`, en: `${SWE_SYM[letterOfSuit(suit)]} is longer (${len[suit]} vs ${len[first]})` }
   } else if (len[first] < 5 && others[0] && len[others[0]] === len[first]) {
     suit = others[0]
-    why = `lika långa (${len[first]}-${len[first]}) → nästa färg ${SWE_SYM[letterOfSuit(suit)]}`
+    why = { sv: `lika långa (${len[first]}-${len[first]}) → nästa färg ${SWE_SYM[letterOfSuit(suit)]}`, en: `equal length (${len[first]}-${len[first]}) → next suit ${SWE_SYM[letterOfSuit(suit)]}` }
   } else if (len[first] < 5) {
-    why = `${SWE_SYM[firstCb.strain]} är fortfarande min längsta (${len[first]} kort)`
+    why = { sv: `${SWE_SYM[firstCb.strain]} är fortfarande min längsta (${len[first]} kort)`, en: `${SWE_SYM[firstCb.strain]} is still my longest (${len[first]} cards)` }
   }
   const bid = cheapestBidIn(history, seat, letterOfSuit(suit))
   if (!bid || !legalCalls(history, seat).includes(bid)) return null
   return {
     call: bid, rule: 'svar på upprepad dubbling',
-    explanation: `Partnerns upprepade upplysningsdubbling (13+, kort i deras färg) får aldrig passas: ${why} → ${prettyBid(bid)}.`,
+    explanation: tx({ sv: `Partnerns upprepade upplysningsdubbling (13+, kort i deras färg) får aldrig passas: ${why.sv} → ${prettyBid(bid)}.`, en: `Partner's repeated takeout double (13+, short in their suit) must never be passed: ${why.en} → ${prettyBid(bid)}.` }),
   }
 }

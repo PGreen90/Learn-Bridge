@@ -15,6 +15,7 @@ import type { Hand, Rank, Suit } from '../../types/bridge'
 import { pointsWithFloor } from './evaluation'
 import { hcp, isBalanced, lengths } from './hand'
 import type { ResponseResult } from './responses'
+import { tx } from '../../i18n/tx'
 
 const BID: Record<Suit, string> = { clubs: 'C', diamonds: 'D', hearts: 'H', spades: 'S' }
 const SYM: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
@@ -81,7 +82,7 @@ function bestOvercallSuit(len: Record<Suit, number>, their: Suit): Suit | null {
  */
 export function overcall(hand: Hand, theirCall: string, balancing = false, partnerPassed = false): ResponseResult {
   const their = openingSuit(theirCall)
-  const pass: ResponseResult = { call: 'P', rule: 'pass', explanation: 'ingen lämplig aktion → pass.' }
+  const pass: ResponseResult = { call: 'P', rule: 'pass', explanation: tx({ sv: 'ingen lämplig aktion → pass.', en: 'no suitable action → Pass.' }) }
   if (!their) return pass
 
   const p = hcp(hand)
@@ -97,13 +98,13 @@ export function overcall(hand: Hand, theirCall: string, balancing = false, partn
   // är öppet – 5-5 är "svag eller stark" (den starka 17+-varianten bjuder 2NT).
   const twoLowest = unbid.slice(0, 2)
   if (len[twoLowest[0]] >= 5 && len[twoLowest[1]] >= 5 && p >= 8) {
-    return { call: '2NT', rule: 'ovanlig 2NT', explanation: `5-5 i ${SYM[twoLowest[0]]}+${SYM[twoLowest[1]]} (8+ hp) → 2NT (ovanlig, två lägsta objudna).` }
+    return { call: '2NT', rule: 'ovanlig 2NT', explanation: tx({ sv: `5-5 i ${SYM[twoLowest[0]]}+${SYM[twoLowest[1]]} (8+ hp) → 2NT (ovanlig, två lägsta objudna).`, en: `5-5 in ${SYM[twoLowest[0]]}+${SYM[twoLowest[1]]} (8+ HCP) → 2NT (Unusual 2NT, the two lowest unbid suits).` }) }
   }
 
   // 2) Michaels cue-bud (5-5).
   if (isMinor(their)) {
     if (len.hearts >= 5 && len.spades >= 5) {
-      return { call: `2${BID[their]}`, rule: 'Michaels', explanation: `5-5 i högfärgerna → 2${SYM[their]} (Michaels cue).` }
+      return { call: `2${BID[their]}`, rule: 'Michaels', explanation: tx({ sv: `5-5 i högfärgerna → 2${SYM[their]} (Michaels cue).`, en: `5-5 in the majors → 2${SYM[their]} (Michaels cuebid).` }) }
     }
   } else {
     // Ägarbeslut 2026-09-22: Michaels visar ALLTID de två HÖGSTA objudna färgerna
@@ -111,7 +112,7 @@ export function overcall(hand: Hand, theirCall: string, balancing = false, partn
     // lägsta. Högfärg + klöver visas alltså inte med ett tvåfärgsbud.
     const otherMajor: Suit = their === 'hearts' ? 'spades' : 'hearts'
     if (len[otherMajor] >= 5 && len.diamonds >= 5) {
-      return { call: `2${BID[their]}`, rule: 'Michaels', explanation: `5-5 ${SYM[otherMajor]} + ${SYM.diamonds} (de två högsta objudna) → 2${SYM[their]} (Michaels cue).` }
+      return { call: `2${BID[their]}`, rule: 'Michaels', explanation: tx({ sv: `5-5 ${SYM[otherMajor]} + ${SYM.diamonds} (de två högsta objudna) → 2${SYM[their]} (Michaels cue).`, en: `5-5 ${SYM[otherMajor]} + ${SYM.diamonds} (the two highest unbid suits) → 2${SYM[their]} (Michaels cuebid).` }) }
     }
   }
 
@@ -120,7 +121,7 @@ export function overcall(hand: Hand, theirCall: string, balancing = false, partn
   const ntLow = balancing ? 11 : 15
   const ntHigh = balancing ? 14 : 18
   if (isBalanced(hand) && p >= ntLow && p <= ntHigh && hasStopper(hand, their)) {
-    return { call: '1NT', rule: '1NT-inkliv', explanation: `Balanserad (${ntLow}–${ntHigh} hp) med stopp i ${SYM[their]} → 1NT-inkliv (kör 1NT-systemet).` }
+    return { call: '1NT', rule: '1NT-inkliv', explanation: tx({ sv: `Balanserad (${ntLow}–${ntHigh} hp) med stopp i ${SYM[their]} → 1NT-inkliv (kör 1NT-systemet).`, en: `Balanced (${ntLow}–${ntHigh} HCP) with a stopper in ${SYM[their]} → 1NT overcall (systems on).` }) }
   }
 
   // 3.5) 17+ STARK ENFÄRGSHAND (ägarregel, felrapport #23): en hand med 17+ hp och
@@ -132,7 +133,7 @@ export function overcall(hand: Hand, theirCall: string, balancing = false, partn
   // handen.)
   const strongSuit = bestOvercallSuit(len, their)
   if (p >= 17 && strongSuit) {
-    return { call: 'X', rule: 'upplysningsdubbling (stark)', explanation: `17+ hp – för starkt för ett enkelt inkliv → X (upplysning; visar egen färg på nästa varv, stark enfärgshand).` }
+    return { call: 'X', rule: 'upplysningsdubbling (stark)', explanation: tx({ sv: `17+ hp – för starkt för ett enkelt inkliv → X (upplysning; visar egen färg på nästa varv, stark enfärgshand).`, en: `17+ HCP – too strong for a simple overcall → X (takeout; shows own suit next round, strong one-suiter).` }) }
   }
 
   // 4) Upplysningsdubbling: kort i deras färg, stöd i övriga. Ägarbeslut
@@ -145,7 +146,7 @@ export function overcall(hand: Hand, theirCall: string, balancing = false, partn
   const supportUnbid = unbid.every((s) => len[s] >= 3)
   const longestUnbid = Math.max(...unbid.map((s) => len[s]))
   if (shortTheirs && supportUnbid && ((fp.points >= 12 - relief && longestUnbid <= 5) || (fp.points >= 10 - relief && longestUnbid <= 4))) {
-    return { call: 'X', rule: 'upplysningsdubbling', explanation: `10+ hp, korthet i ${SYM[their]}, stöd i övriga → X (upplysning).` }
+    return { call: 'X', rule: 'upplysningsdubbling', explanation: tx({ sv: `10+ hp, korthet i ${SYM[their]}, stöd i övriga → X (upplysning).`, en: `10+ HCP, shortness in ${SYM[their]}, support for the other suits → X (takeout).` }) }
   }
   // 4b) Jämn ÖPPNINGSHAND med TRE kort i deras färg (felrapport #84, 2026-09-26):
   //     ♠AKQ9 ♥QT4 ♦K82 ♣642 (14 hp) passade över 1♣ och 2♠ gick tre bet. Med
@@ -154,7 +155,7 @@ export function overcall(hand: Hand, theirCall: string, balancing = false, partn
   //     in. Offshape-X:et kräver öppningsstyrka (12+, kungalånet gäller); under
   //     12 passar den jämna handen som förut (ägarbeslut 2026-07-03, H1).
   if (len[their] === 3 && supportUnbid && fp.points >= 12 - relief) {
-    return { call: 'X', rule: 'upplysningsdubbling', explanation: `12+ hp, jämn hand med tre kort i ${SYM[their]} och stöd i alla objudna → X (upplysning).` }
+    return { call: 'X', rule: 'upplysningsdubbling', explanation: tx({ sv: `12+ hp, jämn hand med tre kort i ${SYM[their]} och stöd i alla objudna → X (upplysning).`, en: `12+ HCP, balanced hand with three cards in ${SYM[their]} and support for all unbid suits → X (takeout).` }) }
   }
 
   // 5) Enkelt inkliv: bra 5+ färg, 8–16 hp (golv 8→5 i balansering; golvet
@@ -169,6 +170,7 @@ export function overcall(hand: Hand, theirCall: string, balancing = false, partn
   const ovPts = ov && goodSuit(hand, ov) && !preemptMaterial ? fp.points : p
   // Löftet: inklivsintervallet (taket 16 – 17+ dubblar; golvet sänks i balansering).
   const ovRange = `${8 - relief}–16 hp`
+  const ovRangeEn = `${8 - relief}–16 HCP`
   // Ägarbeslut 2026-11-13 (felrapport #118): HAR PARTNERN PASSAT är sexkorts-
   // färg med 6–10 hp ett hoppinkliv (regel 6) — utgången är långt borta, så
   // spärren väger tyngst. Utan partnerns pass kliver 8–10 in på 1-läget som förut.
@@ -176,13 +178,13 @@ export function overcall(hand: Hand, theirCall: string, balancing = false, partn
   if (ov && ovPts >= 8 - relief && p <= 16 && !hoppEfterPass) {
     const lvl = overcallLevel(ov, their)
     // Svagt hoppinkliv: 6-korts färg, 6–10 hp som annars hade krävt 2-läget.
-    return { call: `${lvl}${BID[ov]}`, rule: 'enkelt inkliv', explanation: `${ovRange} med 5+ ${SYM[ov]} → ${lvl}${SYM[ov]} (inkliv).` }
+    return { call: `${lvl}${BID[ov]}`, rule: 'enkelt inkliv', explanation: tx({ sv: `${ovRange} med 5+ ${SYM[ov]} → ${lvl}${SYM[ov]} (inkliv).`, en: `${ovRangeEn} with 5+ ${SYM[ov]} → ${lvl}${SYM[ov]} (overcall).` }) }
   }
 
   // 6) Svagt hoppinkliv: 6-korts färg, 6–10 hp (spärr).
   if (ov && len[ov] >= 6 && p >= 6 && p <= 10) {
     const lvl = overcallLevel(ov, their) + 1
-    return { call: `${lvl}${BID[ov]}`, rule: 'hoppinkliv', explanation: `(6–10 hp) med 6+ ${SYM[ov]} → ${lvl}${SYM[ov]} (svagt hoppinkliv, spärr).` }
+    return { call: `${lvl}${BID[ov]}`, rule: 'hoppinkliv', explanation: tx({ sv: `(6–10 hp) med 6+ ${SYM[ov]} → ${lvl}${SYM[ov]} (svagt hoppinkliv, spärr).`, en: `(6–10 HCP) with 6+ ${SYM[ov]} → ${lvl}${SYM[ov]} (weak jump overcall, preempt).` }) }
   }
 
   // 7) 17+ SOM INTE FICK PLATS I NÅGOT FÖNSTER: sälj ALDRIG given → X.
@@ -194,7 +196,7 @@ export function overcall(hand: Hand, theirCall: string, balancing = false, partn
   // (`defendWeakTwo`/`defendPreempt`): partnern måste svara, och den starka
   // handen får beskriva sig på nästa varv.
   if (p >= 17) {
-    return { call: 'X', rule: 'upplysningsdubbling (stark)', explanation: `17+ hp – för stark för att sälja given → X (upplysning).` }
+    return { call: 'X', rule: 'upplysningsdubbling (stark)', explanation: tx({ sv: `17+ hp – för stark för att sälja given → X (upplysning).`, en: `17+ HCP – too strong to sell out → X (takeout).` }) }
   }
 
   return pass
@@ -227,15 +229,15 @@ export function takeoutOfResponse(hand: Hand, openSuit: Suit, respSuit: Suit): R
     if (!strong || len[s] > len[strong] || (len[s] === len[strong] && rankIdx(s) > rankIdx(strong))) strong = s
   }
   if (p >= 17 && strong) {
-    return { call: 'X', rule: 'upplysningsdubbling (stark)', explanation: `17+ hp – för starkt för ett inkliv som kan passas ut → X (upplysning; visar egen färg på nästa varv, stark enfärgshand).` }
+    return { call: 'X', rule: 'upplysningsdubbling (stark)', explanation: tx({ sv: `17+ hp – för starkt för ett inkliv som kan passas ut → X (upplysning; visar egen färg på nästa varv, stark enfärgshand).`, en: `17+ HCP – too strong for an overcall that may be passed out → X (takeout; shows own suit next round, strong one-suiter).` }) }
   }
 
   // Exakt 4-4 i de objudna, 10+ hp (en 5-korts objuden färg inkliver vi hellre).
   if (p >= 10 && len[u1] === 4 && len[u2] === 4) {
-    return { call: 'X', rule: 'upplysningsdubbling', explanation: `10+ hp, 4-4 i ${SYM[u1]}+${SYM[u2]} (deras ${SYM[openSuit]}+${SYM[respSuit]} objudna) → X (upplysning).` }
+    return { call: 'X', rule: 'upplysningsdubbling', explanation: tx({ sv: `10+ hp, 4-4 i ${SYM[u1]}+${SYM[u2]} (deras ${SYM[openSuit]}+${SYM[respSuit]} objudna) → X (upplysning).`, en: `10+ HCP, 4-4 in ${SYM[u1]}+${SYM[u2]} (the suits unbid besides their ${SYM[openSuit]}+${SYM[respSuit]}) → X (takeout).` }) }
   }
 
-  return { call: 'P', rule: 'pass', explanation: 'ingen aktion över deras två bjudna färger → pass.' }
+  return { call: 'P', rule: 'pass', explanation: tx({ sv: 'ingen aktion över deras två bjudna färger → pass.', en: 'no action over their two bid suits → Pass.' }) }
 }
 
 /**
@@ -250,7 +252,7 @@ export function takeoutOfResponse(hand: Hand, openSuit: Suit, respSuit: Suit): R
  * objudna / stark enfärg) prövas FÖRE denna i tabellen.
  */
 export function overcallOfResponse(hand: Hand, openSuit: Suit, respSuit: Suit): ResponseResult {
-  const pass: ResponseResult = { call: 'P', rule: 'pass', explanation: 'inget sunt inkliv över deras två färger → pass.' }
+  const pass: ResponseResult = { call: 'P', rule: 'pass', explanation: tx({ sv: 'inget sunt inkliv över deras två färger → pass.', en: 'no sound overcall over their two suits → Pass.' }) }
   const p = hcp(hand)
   if (p > 16) return pass
   const len = lengths(hand)
@@ -269,7 +271,7 @@ export function overcallOfResponse(hand: Hand, openSuit: Suit, respSuit: Suit): 
   return {
     call: `${level}${BID[best]}` as ResponseResult['call'],
     rule: 'enkelt inkliv',
-    explanation: `${level === 1 ? '10' : '11'}–16 hp med 5+ ${SYM[best]} över deras ${SYM[openSuit]}+${SYM[respSuit]} → ${level}${SYM[best]} (inkliv i sandwich-sitsen).`,
+    explanation: tx({ sv: `${level === 1 ? '10' : '11'}–16 hp med 5+ ${SYM[best]} över deras ${SYM[openSuit]}+${SYM[respSuit]} → ${level}${SYM[best]} (inkliv i sandwich-sitsen).`, en: `${level === 1 ? '10' : '11'}–16 HCP with 5+ ${SYM[best]} over their ${SYM[openSuit]}+${SYM[respSuit]} → ${level}${SYM[best]} (overcall in the sandwich seat).` }),
   }
 }
 
@@ -311,7 +313,7 @@ export function advanceTwoSuiter(hand: Hand, partnerCall: string, theirSuit: Sui
     // 4-läget: 4+ kort ELLER 8+ hp; 5-läget: 4+ kort OCH 8+ hp. Annars pass.
     const ok = level <= 3 || (level === 4 ? L >= 4 || p >= 8 : L >= 4 && p >= 8)
     if (contested && !ok) {
-      return { call: 'P', rule: 'pass', explanation: `motståndarna tryckte upp preferensen till ${level}-läget; med ${L} ${SYM[suit]} och ${p} hp passar jag (spelrum för pass i konkurrens).` }
+      return { call: 'P', rule: 'pass', explanation: tx({ sv: `motståndarna tryckte upp preferensen till ${level}-läget; med ${L} ${SYM[suit]} och ${p} hp passar jag (spelrum för pass i konkurrens).`, en: `the opponents pushed the preference to the ${level} level; with ${L} ${SYM[suit]} and ${p} HCP I pass (room to pass in competition).` }) }
     }
     return r
   }
@@ -330,7 +332,7 @@ export function advanceTwoSuiter(hand: Hand, partnerCall: string, theirSuit: Sui
     known = [theirSuit === 'hearts' ? 'spades' : 'hearts', 'diamonds']
   }
 
-  const passContested: ResponseResult = { call: 'P', rule: 'pass', explanation: 'motståndarna är inne → pass (partnern kan bjuda igen och visa sin färg).' }
+  const passContested: ResponseResult = { call: 'P', rule: 'pass', explanation: tx({ sv: 'motståndarna är inne → pass (partnern kan bjuda igen och visa sin färg).', en: 'the opponents are in → Pass (partner can bid again to show the suit).' }) }
 
   // Båda färgerna är alltid kända (Michaels = två högsta objudna, 2NT = två lägsta): bjud den vi är
   // längst i (lika längd → högre rankad = högfärgen).
@@ -341,7 +343,7 @@ export function advanceTwoSuiter(hand: Hand, partnerCall: string, theirSuit: Sui
   // Contested utan fit i någon av färgerna och svag → passa (spelrum finns).
   if (contested && known.every((s) => len[s] < 3) && p < 8) return passContested
   const call = cheapestBid(best, over)
-  return guarded({ call, rule: 'advance tvåfärg (preferens)', explanation: `${SYM[best]} (den jag är längst i av partnerns färger) → ${call[0]}${SYM[best]} (preferens).` }, best)
+  return guarded({ call, rule: 'advance tvåfärg (preferens)', explanation: tx({ sv: `${SYM[best]} (den jag är längst i av partnerns färger) → ${call[0]}${SYM[best]} (preferens).`, en: `${SYM[best]} (my longest of partner's suits) → ${call[0]}${SYM[best]} (preference).` }) }, best)
 }
 
 /**
@@ -367,7 +369,7 @@ export function advanceOvercall(hand: Hand, partnerSuit: Suit, theirSuit: Suit, 
   const sym = SYM[partnerSuit]
   const bid = BID[partnerSuit]
 
-  if (p < 6 && support < 3) return { call: 'P', rule: 'pass', explanation: `för svagt utan stöd → pass.` }
+  if (p < 6 && support < 3) return { call: 'P', rule: 'pass', explanation: tx({ sv: `för svagt utan stöd → pass.`, en: `too weak without support → Pass.` }) }
 
   // Fit-jump (§7.1, rad 714): bra stöd (4+) + egen 5+ sidofärg, inbjudande+ →
   // HOPP i sidofärgen (visar fit + trickkälla). Går före cue när en klar
@@ -381,13 +383,13 @@ export function advanceOvercall(hand: Hand, partnerSuit: Suit, theirSuit: Suit, 
     if (side) {
       const cheapest = rankIdx(side) > rankIdx(partnerSuit) ? overcallLevel : overcallLevel + 1
       const jump = cheapest + 1
-      return { call: `${jump}${BID[side]}`, rule: 'fit-jump', explanation: `10+ stödpoäng, 4+ stöd + 5+ ${SYM[side]} → ${jump}${SYM[side]} (fit-jump, inbjudande+).` }
+      return { call: `${jump}${BID[side]}`, rule: 'fit-jump', explanation: tx({ sv: `10+ stödpoäng, 4+ stöd + 5+ ${SYM[side]} → ${jump}${SYM[side]} (fit-jump, inbjudande+).`, en: `10+ support points, 4+ support + 5+ ${SYM[side]} → ${jump}${SYM[side]} (fit jump, invitational+).` }) }
     }
   }
 
   // Cue-bud i deras färg = limithöjning eller bättre (bra stöd, krav).
   if (support >= 3 && sp.points >= 11) {
-    return { call: `2${BID[theirSuit]}`, rule: 'cue (limithöjning+)', explanation: `11+ stödpoäng, 3+ stöd → cue ${SYM[theirSuit]} (limithöjning+, krav).` }
+    return { call: `2${BID[theirSuit]}`, rule: 'cue (limithöjning+)', explanation: tx({ sv: `11+ stödpoäng, 3+ stöd → cue ${SYM[theirSuit]} (limithöjning+, krav).`, en: `11+ support points, 3+ support → cuebid ${SYM[theirSuit]} (limit raise+, forcing).` }) }
   }
 
   // Höjning: stöd, konkurrens (inte inbjudan i sig). Över ett 2-lägesinkliv
@@ -395,7 +397,7 @@ export function advanceOvercall(hand: Hand, partnerSuit: Suit, theirSuit: Suit, 
   // 8 trumf tävlar inte till 3-läget på en bust).
   if (support >= 3 && (overcallLevel === 1 || sp.points >= 6)) {
     const lvl = rankIdx(partnerSuit) > rankIdx(theirSuit) ? 2 : 3
-    return { call: `${lvl}${bid}`, rule: 'höjning', explanation: `3+ stöd, under limithöjning → ${lvl}${sym} (konkurrenshöjning).` }
+    return { call: `${lvl}${bid}`, rule: 'höjning', explanation: tx({ sv: `3+ stöd, under limithöjning → ${lvl}${sym} (konkurrenshöjning).`, en: `3+ support, below a limit raise → ${lvl}${sym} (competitive raise).` }) }
   }
 
   // Ny färg: naturlig, konstruktiv (ej krav), på BILLIGASTE nivån (etapp 4
@@ -404,15 +406,15 @@ export function advanceOvercall(hand: Hand, partnerSuit: Suit, theirSuit: Suit, 
   // "konstruktiv").
   const ownSuit = bestOvercallSuit(len, partnerSuit)
   if (ownSuit && ownSuit !== theirSuit && p >= 8 && rankIdx(ownSuit) > rankIdx(partnerSuit)) {
-    return { call: `${overcallLevel}${BID[ownSuit]}`, rule: 'ny färg', explanation: `8+ hp med 5+ ${SYM[ownSuit]} → ${overcallLevel}${SYM[ownSuit]} (naturlig, ej krav).` }
+    return { call: `${overcallLevel}${BID[ownSuit]}`, rule: 'ny färg', explanation: tx({ sv: `8+ hp med 5+ ${SYM[ownSuit]} → ${overcallLevel}${SYM[ownSuit]} (naturlig, ej krav).`, en: `8+ HCP with 5+ ${SYM[ownSuit]} → ${overcallLevel}${SYM[ownSuit]} (natural, non-forcing).` }) }
   }
 
   // NT: stopp i deras färg, balanserad, lämplig styrka. Över ett 2-lägesinkliv
   // finns bara 2NT (11+).
   if (isBalanced(hand) && hasStopper(hand, theirSuit) && p >= 8) {
     const call = p >= 11 ? '2NT' : overcallLevel === 1 ? '1NT' : null
-    if (call) return { call, rule: 'NT-svar', explanation: `Balanserad ${call === '2NT' ? '(11+ hp)' : '(8–10 hp)'} med stopp i ${SYM[theirSuit]} → ${call}.` }
+    if (call) return { call, rule: 'NT-svar', explanation: tx({ sv: `Balanserad ${call === '2NT' ? '(11+ hp)' : '(8–10 hp)'} med stopp i ${SYM[theirSuit]} → ${call}.`, en: `Balanced ${call === '2NT' ? '(11+ HCP)' : '(8–10 HCP)'} with a stopper in ${SYM[theirSuit]} → ${call}.` }) }
   }
 
-  return { call: 'P', rule: 'pass', explanation: `inget lämpligt → pass.` }
+  return { call: 'P', rule: 'pass', explanation: tx({ sv: `inget lämpligt → pass.`, en: `nothing suitable → Pass.` }) }
 }

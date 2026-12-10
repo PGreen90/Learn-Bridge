@@ -25,6 +25,7 @@ import type { Kunskap } from './overcall-continuations'
 import { openerRebidAfter2C } from './responses-2c'
 import { inklivEfter2cSvar } from './stort-som-ostort'
 import { side } from './play'
+import { tx } from '../../i18n/tx'
 
 const RANK_ORDER: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades']
 
@@ -80,7 +81,7 @@ export function strong2cOpenerActs(hand: Hand, f: AuctionFacts): Kunskap | null 
     return {
       call: bud,
       rule: f.ourContractBids.length === 2 ? 'rebid: krav-färg' : 'stört 2♣: egen färg', // efter 2♦: krav som ostört
-      explanation: `2♣-öppnaren passar aldrig ut deras ${prettyBid(their.bid)}: ${len[egen]} ${SWE_SYM[letterOfSuit(egen)]} → ${prettyBid(bud)} (naturligt).`,
+      explanation: tx({ sv: `2♣-öppnaren passar aldrig ut deras ${prettyBid(their.bid)}: ${len[egen]} ${SWE_SYM[letterOfSuit(egen)]} → ${prettyBid(bud)} (naturligt).`, en: `The 2♣ opener never passes out their ${prettyBid(their.bid)}: ${len[egen]} ${SWE_SYM[letterOfSuit(egen)]} → ${prettyBid(bud)} (natural).` }),
     }
   }
   const sang = (): Kunskap | null => {
@@ -90,7 +91,7 @@ export function strong2cOpenerActs(hand: Hand, f: AuctionFacts): Kunskap | null 
     return {
       call: bud,
       rule: 'stört 2♣: sang',
-      explanation: `2♣-öppnaren passar aldrig ut deras ${prettyBid(their.bid)}: jämn hand med stopp i ${dSym} → ${bud} (naturligt).`,
+      explanation: tx({ sv: `2♣-öppnaren passar aldrig ut deras ${prettyBid(their.bid)}: jämn hand med stopp i ${dSym} → ${bud} (naturligt).`, en: `The 2♣ opener never passes out their ${prettyBid(their.bid)}: balanced hand with a stopper in ${dSym} → ${bud} (natural).` }),
     }
   }
 
@@ -103,7 +104,7 @@ export function strong2cOpenerActs(hand: Hand, f: AuctionFacts): Kunskap | null 
   return {
     call: 'X',
     rule: 'stört 2♣: dubbling',
-    explanation: `2♣-öppnaren passar aldrig ut deras ${prettyBid(their.bid)}: ingen lång färg och ingen sang att bjuda → X (tvingar partnern att bjuda).`,
+    explanation: tx({ sv: `2♣-öppnaren passar aldrig ut deras ${prettyBid(their.bid)}: ingen lång färg och ingen sang att bjuda → X (tvingar partnern att bjuda).`, en: `The 2♣ opener never passes out their ${prettyBid(their.bid)}: no long suit and no notrump bid available → X (forces partner to bid).` }),
   }
 }
 
@@ -136,7 +137,7 @@ export function answerStrong2cDouble(hand: Hand, f: AuctionFacts): Kunskap | nul
   return {
     call: val.bud,
     rule: 'svar på 2♣-öppnarens dubbling',
-    explanation: `Partnerns dubbling efter 2♣ tvingar mig att bjuda: längsta färgen (${len[val.s]} ${SWE_SYM[letterOfSuit(val.s)]}) → ${prettyBid(val.bud)}. Lovar ingenting.`,
+    explanation: tx({ sv: `Partnerns dubbling efter 2♣ tvingar mig att bjuda: längsta färgen (${len[val.s]} ${SWE_SYM[letterOfSuit(val.s)]}) → ${prettyBid(val.bud)}. Lovar ingenting.`, en: `Partner's double after 2♣ forces me to bid: longest suit (${len[val.s]} ${SWE_SYM[letterOfSuit(val.s)]}) → ${prettyBid(val.bud)}. Promises nothing.` }),
   }
 }
 
@@ -167,6 +168,6 @@ export function strong2cAnswersPenaltyX(hand: Hand, f: AuctionFacts): Kunskap | 
   const suit = strong2cPenaltyXSeat(f)
   if (!suit) return null
   return hcp(hand) >= 11 && hasStopper(hand, suit)
-    ? { call: '6NT', rule: 'slamavslut', explanation: `Minst 33 ihop mot partnerns visade 22 och stopp i ${SWE_SYM[letterOfSuit(suit)]} → 6NT (värt mer än boten).` }
-    : { call: 'P', rule: 'pass', explanation: `Partnerns dubbling är straff och vi når inte en säker sangslam → pass.` }
+    ? { call: '6NT', rule: 'slamavslut', explanation: tx({ sv: `Minst 33 ihop mot partnerns visade 22 och stopp i ${SWE_SYM[letterOfSuit(suit)]} → 6NT (värt mer än boten).`, en: `At least 33 combined opposite partner's shown 22 and a stopper in ${SWE_SYM[letterOfSuit(suit)]} → 6NT (worth more than the penalty).` }) }
+    : { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnerns dubbling är straff och vi når inte en säker sangslam → pass.`, en: `Partner's double is for penalty and we cannot reach a safe notrump slam → Pass.` }) }
 }

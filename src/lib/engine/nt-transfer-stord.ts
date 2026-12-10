@@ -32,6 +32,7 @@ import { maybePenaltyDouble } from './catch-all-continuations'
 import { bergenPoints, dummyPoints, unguardedHonorsInTheirSuit } from './evaluation'
 import { hcp, lengths } from './hand'
 import { side } from './play'
+import { tx } from '../../i18n/tx'
 
 const NEXT: Record<Seat, Seat> = { N: 'E', E: 'S', S: 'W', W: 'N' }
 const sym = (s: Suit) => SWE_SYM[letterOfSuit(s)]
@@ -98,7 +99,7 @@ function oppnaren(hand: Hand, f: AuctionFacts, l: StordOverforing): ResolvedCall
     // Inget stöd → ingen plikt att tävla. Uttryckligt pass (annars läser reserv-
     // logiken partnerns överföringsbud som naturlig färg) — men straffdubblingen
     // med säkra trumfstick i deras färg står kvar.
-    return maybePenaltyDouble(hand, f) ?? { seat: f.seat, bid: 'P', rule: 'pass', explanation: `Högst två kort i partnerns ${sym(l.mal)} → ingen plikt att tävla, pass.` }
+    return maybePenaltyDouble(hand, f) ?? { seat: f.seat, bid: 'P', rule: 'pass', explanation: tx({ sv: `Högst två kort i partnerns ${sym(l.mal)} → ingen plikt att tävla, pass.`, en: `At most two cards in partner's ${sym(l.mal)} → no obligation to compete, Pass.` }) }
   }
 
   const L = letterOfSuit(l.mal)
@@ -109,15 +110,17 @@ function oppnaren(hand: Hand, f: AuctionFacts, l: StordOverforing): ResolvedCall
 
   const avdrag = nedvardering(hand, f)
   const poang = Math.max(hcp(hand), bergenPoints(hand, l.mal).bergenPoints) - avdrag
-  const avdragText = avdrag ? `, oskyddade honnörer i deras färg borträknade` : ''
+  const avdragText = avdrag
+    ? { sv: `, oskyddade honnörer i deras färg borträknade`, en: `, unguarded honors in their suit deducted` }
+    : { sv: '', en: '' }
 
   if (poang >= STORD_OVERFORING_UTGANG) {
-    return { seat, bid: utgang, rule: 'störd överföring: utgång', explanation: `3–4 korts stöd i partnerns ${sym(l.mal)} och ${STORD_OVERFORING_UTGANG}+ med fördelning${avdragText} → ${prettyBid(utgang)}.` }
+    return { seat, bid: utgang, rule: 'störd överföring: utgång', explanation: tx({ sv: `3–4 korts stöd i partnerns ${sym(l.mal)} och ${STORD_OVERFORING_UTGANG}+ med fördelning${avdragText.sv} → ${prettyBid(utgang)}.`, en: `3–4 card support in partner's ${sym(l.mal)} and ${STORD_OVERFORING_UTGANG}+ with distribution${avdragText.en} → ${prettyBid(utgang)}.` }) }
   }
   if (lagsta === utgang) {
-    return { seat, bid: 'P', rule: 'pass', explanation: `Stöd i partnerns ${sym(l.mal)} men under ${STORD_OVERFORING_UTGANG} med fördelning${avdragText} — och deras bud har tagit 3-läget → pass.` }
+    return { seat, bid: 'P', rule: 'pass', explanation: tx({ sv: `Stöd i partnerns ${sym(l.mal)} men under ${STORD_OVERFORING_UTGANG} med fördelning${avdragText.sv} — och deras bud har tagit 3-läget → pass.`, en: `Support in partner's ${sym(l.mal)} but under ${STORD_OVERFORING_UTGANG} with distribution${avdragText.en} — and their bid has taken the three level → Pass.` }) }
   }
-  return { seat, bid: lagsta, rule: 'störd överföring: tävlar', explanation: `3–4 korts stöd i partnerns ${sym(l.mal)}, under ${STORD_OVERFORING_UTGANG} med fördelning${avdragText} → tävlar ${prettyBid(lagsta)} (ingen inbjudan; partnern går till utgång med ${SVARARE_UTGANG_HP}+ hp).` }
+  return { seat, bid: lagsta, rule: 'störd överföring: tävlar', explanation: tx({ sv: `3–4 korts stöd i partnerns ${sym(l.mal)}, under ${STORD_OVERFORING_UTGANG} med fördelning${avdragText.sv} → tävlar ${prettyBid(lagsta)} (ingen inbjudan; partnern går till utgång med ${SVARARE_UTGANG_HP}+ hp).`, en: `3–4 card support in partner's ${sym(l.mal)}, under ${STORD_OVERFORING_UTGANG} with distribution${avdragText.en} → compete with ${prettyBid(lagsta)} (not invitational; partner bids game with ${SVARARE_UTGANG_HP}+ HCP).` }) }
 }
 
 function svararen(hand: Hand, f: AuctionFacts, l: StordOverforing): ResolvedCall | null {
@@ -129,7 +132,7 @@ function svararen(hand: Hand, f: AuctionFacts, l: StordOverforing): ResolvedCall
   const utgang = `4${L}` as Bid
 
   if (oppnarens === utgang) {
-    return { seat, bid: 'P', rule: 'svararens pass', explanation: `Partnern har bjudit utgången → pass.` }
+    return { seat, bid: 'P', rule: 'svararens pass', explanation: tx({ sv: `Partnern har bjudit utgången → pass.`, en: `Partner has bid game → Pass.` }) }
   }
   const tavlade = oppnarens === `2${L}` || oppnarens === `3${L}`
   if (!tavlade && oppnarens !== 'P') return null // X m.m. — inte reglerat här
@@ -139,21 +142,21 @@ function svararen(hand: Hand, f: AuctionFacts, l: StordOverforing): ResolvedCall
   const tp = Math.max(hcp(hand), dummyPoints(hand, l.mal).dummyPoints) - avdrag
   const stark = p >= SVARARE_UTGANG_HP || tp >= SVARARE_UTGANG_TP
   if (!stark) {
-    return { seat, bid: 'P', rule: 'svararens pass', explanation: `Överföringen var till spel (under ${SVARARE_UTGANG_HP} hp och under ${SVARARE_UTGANG_TP} med fördelning) → tyst.` }
+    return { seat, bid: 'P', rule: 'svararens pass', explanation: tx({ sv: `Överföringen var till spel (under ${SVARARE_UTGANG_HP} hp och under ${SVARARE_UTGANG_TP} med fördelning) → tyst.`, en: `The transfer was to play (under ${SVARARE_UTGANG_HP} HCP and under ${SVARARE_UTGANG_TP} with distribution) → stay quiet.` }) }
   }
   const legal = legalCalls(f.history, seat)
   if (tavlade) {
     if (!legal.includes(utgang)) return null
-    return { seat, bid: utgang, rule: 'störd överföring: till utgång', explanation: `Partnern visade 3–4 korts stöd; ${SVARARE_UTGANG_HP}+ hp eller ${SVARARE_UTGANG_TP}+ med fördelning → ${prettyBid(utgang)}.` }
+    return { seat, bid: utgang, rule: 'störd överföring: till utgång', explanation: tx({ sv: `Partnern visade 3–4 korts stöd; ${SVARARE_UTGANG_HP}+ hp eller ${SVARARE_UTGANG_TP}+ med fördelning → ${prettyBid(utgang)}.`, en: `Partner showed 3–4 card support; ${SVARARE_UTGANG_HP}+ HCP or ${SVARARE_UTGANG_TP}+ with distribution → ${prettyBid(utgang)}.` }) }
   }
   // Öppnaren passade = högst två kort i färgen. Sexkorts färg → 4M (åtta trumf
   // säkrade); femkorts färg → 3NT (ägarbeslut 2026-09-21).
   if (lengths(hand)[l.mal] >= 6) {
     if (!legal.includes(utgang)) return null
-    return { seat, bid: utgang, rule: 'störd överföring: till utgång', explanation: `6+ ${sym(l.mal)} och ${SVARARE_UTGANG_HP}+ hp eller ${SVARARE_UTGANG_TP}+ med fördelning → ${prettyBid(utgang)} (partnern har minst två).` }
+    return { seat, bid: utgang, rule: 'störd överföring: till utgång', explanation: tx({ sv: `6+ ${sym(l.mal)} och ${SVARARE_UTGANG_HP}+ hp eller ${SVARARE_UTGANG_TP}+ med fördelning → ${prettyBid(utgang)} (partnern har minst två).`, en: `6+ ${sym(l.mal)} and ${SVARARE_UTGANG_HP}+ HCP or ${SVARARE_UTGANG_TP}+ with distribution → ${prettyBid(utgang)} (partner has at least two).` }) }
   }
   if (!legal.includes('3NT' as Bid)) return null
-  return { seat, bid: '3NT', rule: 'störd överföring: till utgång', explanation: `Partnern passade (högst två ${sym(l.mal)}); fem ${sym(l.mal)} och ${SVARARE_UTGANG_HP}+ hp eller ${SVARARE_UTGANG_TP}+ med fördelning → 3NT.` }
+  return { seat, bid: '3NT', rule: 'störd överföring: till utgång', explanation: tx({ sv: `Partnern passade (högst två ${sym(l.mal)}); fem ${sym(l.mal)} och ${SVARARE_UTGANG_HP}+ hp eller ${SVARARE_UTGANG_TP}+ med fördelning → 3NT.`, en: `Partner passed (at most two ${sym(l.mal)}); five ${sym(l.mal)} and ${SVARARE_UTGANG_HP}+ HCP or ${SVARARE_UTGANG_TP}+ with distribution → 3NT.` }) }
 }
 
 /** Ingången från raden *vårt-1nt-stört*. null → övriga lager. */
