@@ -2,12 +2,16 @@
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import bookRaw from '../../docs/budsystem.md?raw'
+import bookEnRaw from '../../docs/budsystem.en.md?raw'
+import { useSprak, useT } from '../i18n/hooks'
 import { SUIT_INK } from '../lib/suitColors'
 import { CHAR_SUIT, SuitText } from '../components/SuitText'
 import { PageHeader } from '../components/PageHeader'
 
 // Sidan läser systemboken (docs/budsystem.md) direkt och visar den i utfällbara
 // sektioner. Boken är sanningskällan – ändra där, så uppdateras sidan automatiskt.
+// Språkplanen etapp 5: på engelska visas docs/budsystem.en.md (samma §-struktur,
+// låst av paritetsvakten i src/docs-bok-paritet.test.ts).
 // Sökfältet filtrerar sektionerna på sökordet och fäller ut träffarna.
 
 type Sub = { title: string; body: string; search: string }
@@ -25,7 +29,7 @@ function parseBook(md: string): Section[] {
     if (!part.startsWith('## ')) continue
     const nl = part.indexOf('\n')
     const title = stripHeading(nl < 0 ? part : part.slice(0, nl))
-    if (title.includes('Ändringslogg')) continue
+    if (title.includes('Ändringslogg') || title.includes('Change log')) continue
     const rest = nl < 0 ? '' : part.slice(nl + 1)
     let intro = ''
     const subs: Sub[] = []
@@ -44,7 +48,8 @@ function parseBook(md: string): Section[] {
   return sections
 }
 
-const SECTIONS = parseBook(bookRaw)
+const SECTIONS_SV = parseBook(bookRaw)
+const SECTIONS_EN = parseBook(bookEnRaw)
 
 // En nod i markdown-renderarens HTML-träd (hast) — bara fälten vi rör.
 type HastNode = {
@@ -140,12 +145,13 @@ function Markdown({ children }: { children: string }) {
  * igen. Finns på SAMTLIGA dropdowns (både sektioner och undersektioner).
  */
 function CollapseButton({ label }: { label: string }) {
+  const t = useT()
   return (
     <div className="mt-2 flex justify-end">
       <button
         type="button"
-        aria-label={`Fäll ihop ${label}`}
-        title="Fäll ihop"
+        aria-label={t.book.collapseLabel({ label })}
+        title={t.book.collapse}
         onClick={(e) => {
           const d = e.currentTarget.closest('details')
           if (!d) return
@@ -176,6 +182,8 @@ function Highlight({ text, q }: { text: string; q: string }) {
 }
 
 export function BudSystem() {
+  const t = useT()
+  const SECTIONS = useSprak() === 'en' ? SECTIONS_EN : SECTIONS_SV
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
 
@@ -194,10 +202,7 @@ export function BudSystem() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Budsystem">
-        Vårt 2-över-1-system i sin helhet – öppningar, svar, återbud, slam,
-        försvar och markeringar. Klicka på en rubrik för att fälla ut, eller sök.
-      </PageHeader>
+      <PageHeader title={t.book.title}>{t.book.intro}</PageHeader>
 
       {/* Sökfältet: filtrerar sektionerna medan man skriver. */}
       <div>
@@ -209,8 +214,8 @@ export function BudSystem() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Sök i budsystemet"
-            placeholder="Sök i systemet, t.ex. Stayman, spärr, 1NT …"
+            aria-label={t.book.searchLabel}
+            placeholder={t.book.searchPlaceholder}
             className="w-full rounded-xl border border-line-strong bg-control py-2.5 pl-10 pr-10 text-sm
               placeholder:text-ink-faint focus:border-emerald-500 focus:outline-none focus:ring-2
 
@@ -221,7 +226,7 @@ export function BudSystem() {
               type="button"
               onClick={() => setQuery('')}
               className="focus-ring absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 text-ink-faint hover:bg-panel-2 hover:text-ink-soft"
-              aria-label="Rensa sökningen"
+              aria-label={t.book.clearSearch}
             >
               ✕
             </button>
@@ -230,8 +235,8 @@ export function BudSystem() {
         {q && (
           <p className="mt-1.5 px-1 text-xs text-ink-muted">
             {hits === 0
-              ? 'Inga träffar – prova ett annat ord.'
-              : `${hits} träff${hits === 1 ? '' : 'ar'} i ${visible.length} sektion${visible.length === 1 ? '' : 'er'}.`}
+              ? t.book.noHits
+              : t.book.hits({ hits, sections: visible.length })}
           </p>
         )}
       </div>

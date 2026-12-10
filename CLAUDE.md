@@ -10,13 +10,13 @@ svarar på vad).
 > ⚪ SENARE. NÄST har max 3 saker. När NU blir klar: flytta upp en sak från NÄST,
 > visa återstående punkter (regeln i `docs/arbetsrutiner.md`) och låt ägaren välja.
 
-> **NÄSTA SESSION BÖRJAR MED** (2026-12-09): /felrapporter; NU = språkplanen: grind etapp 4 (granskningsfilerna i revisor-output/engelska-granskning-*.md), sedan etapp 5 (boken); stjärntävlingens vecka 1; ägarfråga motspel: träkarlen stjäl utspelet (senare.md, förslag färgpreferens); kolla nattkedjan (`gh run list
+> **NÄSTA SESSION BÖRJAR MED** (2026-12-10): /felrapporter; NU = språkplanen: grind etapp 5 (ägaren läser två kapitel i docs/budsystem.en.md), sedan etapp 6; stjärntävlingens vecka 1; ägarfråga motspel: träkarlen stjäl utspelet (senare.md, förslag färgpreferens); kolla nattkedjan (`gh run list
 > --limit 6`) — botspelet ska ha en `workflow_dispatch`-körning strax efter 23:05 UTC (väckningen, historik 12-02). Öppna ägarfrågor: 19+ efter cue-höjningen via andra cuen (§7.1) · sen cue efter 3m (§7.2) · stört 2♣ (§7.9): svararens första tur + är öppnarens färgbud krav · störd inverterad (§4.2): 3-läget · damfråga i lågfärgstrumf (§6.1) · stört MSS utan stopp · färgbytet (historik 11-24) · 1NT-svar med ♠AKJ6 (historik 11-26) · iakttagelserna i historik 11-15/11-22. Design-skills (`impeccable`,
 > `emilkowalski/skills`) ligger i `.agents/skills/` — se FACELIFTEN i senare.md.
 
 ### 🔵 NU — Projekt engelska (ägarbeslut 2026-12-09) — PLANERAT, inget byggt
 Engelska först, redo för fler språk. Hela planen: **`docs/sprak-plan.md`** (målbild,
-arkitektur, etapp 0–7, grindbeslut A–H). Etapp 0–3 KLARA, etapp 4 (motorns texter, väg B tx({sv,en})) BYGGD 12-10; nästa: grind 4, etapp 5 (boken).
+arkitektur, etapp 0–7, grindbeslut A–H). Etapp 0–4 KLARA, etapp 5 (boken) BYGGD 12-10; nästa: grind 5, etapp 6.
 Stjärntävlingen (kodnamn `guld`, `docs/nasta-niva-plan.md`) är parallellt ägarsteg (live-prov).
 Senast LIVE: v1.0.17 filmen Så funkar rebidz + §7.6 X efter sangsvar (historik 12-09) · #135–#142 (12-08).
 
@@ -205,9 +205,9 @@ projektets resa erfaren & trygg (ägarens egna ord 2026-08-13).
   - Ny **budförklaring** → betydelselagret `auction-meaning.ts`; `auction-interpret.ts`
     är en tunn läsare av det.
 - Allt byggs **test-drivet** (`npm test`), facit-testet skrivs FÖRE fixen.
-- **Varje regeländring måste skrivas in i `docs/budsystem.md`** i läsbar
-  paragraf-form — appens Budsystem-sida renderar den filen live för ägaren.
-  §9 är ändringsloggen (visas inte på sidan).
+- **Varje regeländring skrivs in i BÅDA böckerna** (`docs/budsystem.md` +
+  `docs/budsystem.en.md`, samma commit; paritetsvakten) i läsbar paragraf-form —
+  Budsystem-sidan renderar dem live. §9 = ändringsloggen (bara svenska).
 - Systemets hälsobild + körordning F1–F6: `docs/budsystem-revision.md`.
   Byggordning/arkiv: `docs/arbetslista.md`.
 

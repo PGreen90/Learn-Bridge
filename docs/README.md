@@ -12,6 +12,7 @@
 | Fil | 🟢/📘/📦 | Öppna den när … |
 |---|---|---|
 | **budsystem.md** (508 kB) | 📘 | du ska ändra eller slå upp en **budregel**. Systemboken i paragrafform. **Appens Budsystem-sida renderar den här filen live för ägaren** — varje regeländring MÅSTE skrivas in här. §9 = ändringslogg (visas inte på sidan). |
+| **budsystem.en.md** | 📘 | Den engelska systemboken (språkplanen etapp 5): samma §1–§8 som budsystem.md, renderas på Budsystem-sidan på engelska. **Varje regeländring skrivs in i båda böckerna** — paritetsvakten (`src/docs-bok-paritet.test.ts`) stoppar publiceringen om rubrikerna skiljer sig. Ingen ändringslogg. |
 | **status.md** (45 kB) | 📘 | du ska röra **budmotorns kod**. Sök rubriken "Budmotorns beslutsfunktion — tre steg i ett beslut" = arkitekturkontraktet: motorn är EN beslutsfunktion per stol (`decideCall` → beslutstabellen `auction-decide.ts`, betydelse→fakta→val); ny budlogik = en ny tabellrad. |
 | **systemrevisorn.md** (75 kB) | 🟢 | du jobbar i mätspåret. Riggen, hur man kör den, **alla mätningar #1–#25**, förskanningarna (etapp 6 + **etapp 7 missad lillslam**) och mönsteranalyserna bakom varje fix. |
 | **speldiagnos.md** | 🟢 | du jobbar i SPELDIAGNOSEN (byggd 2026-08-12): bottarna spelar hela givar, per-kort-DD-facit larmar, `/speldiagnos` klassar (systemfel/ärlig miss) och rapporterar till ägaren. Riggen, kommandona, principen "RÄTT — inte max stick", S-serien. |
@@ -48,6 +49,7 @@
 | Fil | | Innehåll |
 |---|---|---|
 | **oversikt.md** | 📘 | Snabbreferens: hela 2/1-systemet på två sidor. Bra när du bara behöver komma ihåg vad ett bud betyder. |
+| **oversikt.en.md** | 📘 | Snabbreferensen på engelska (samma innehåll som oversikt.md). |
 | **handvardering.md** | 📘 | HP/TP/stödpoäng/Bergen/spelstick — vilka mått vi har och vad de används till. LTC infördes medvetet inte. |
 | **kortspel.md** | 📘 | Spelmotorn: hur ett stick avgörs, hur bottarna spelar ut. |
 | **sanningskarta.md** | 📦 | Inventering systembok mot faktisk kod (FAS 0, 2026-06-30). Historisk. |

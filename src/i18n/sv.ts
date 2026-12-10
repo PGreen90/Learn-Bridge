@@ -17,6 +17,8 @@ import { tournamentSv } from './omraden/tournament'
 import { friendsSv } from './omraden/friends'
 import { trainingSv } from './omraden/training'
 import { serverErrorsSv } from './omraden/serverErrors'
+import { howRebidzBidsSv } from './omraden/howRebidzBids'
+import { bookSv } from './omraden/book'
 
 export const sv = {
   nav: {
@@ -325,6 +327,8 @@ export const sv = {
   friends: friendsSv,
   training: trainingSv,
   serverErrors: serverErrorsSv,
+  howRebidzBids: howRebidzBidsSv,
+  book: bookSv,
 }
 
 export type Katalog = typeof sv

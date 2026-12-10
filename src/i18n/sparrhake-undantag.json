@@ -1,9 +1,8 @@
 {
   "src/components/TyckTill.tsx": 1,
-  "src/pages/BudSystem.tsx": 10,
+  "src/pages/BudSystem.tsx": 1,
   "src/pages/BudtraningTema.tsx": 1,
   "src/pages/MotspelTema.tsx": 1,
-  "src/pages/SaBjuderRebidz.tsx": 36,
   "src/pages/auth/Integritet.tsx": 51,
   "src/pages/auth/Villkor.tsx": 20,
   "src/pages/bord/BordSpel.tsx": 1,

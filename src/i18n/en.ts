@@ -9,6 +9,8 @@ import { tournamentEn } from './omraden/tournament'
 import { friendsEn } from './omraden/friends'
 import { trainingEn } from './omraden/training'
 import { serverErrorsEn } from './omraden/serverErrors'
+import { howRebidzBidsEn } from './omraden/howRebidzBids'
+import { bookEn } from './omraden/book'
 
 export const en: Katalog = {
   nav: {
@@ -313,4 +315,6 @@ export const en: Katalog = {
   friends: friendsEn,
   training: trainingEn,
   serverErrors: serverErrorsEn,
+  howRebidzBids: howRebidzBidsEn,
+  book: bookEn,
 }

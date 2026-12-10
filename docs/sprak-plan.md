@@ -269,7 +269,7 @@ förrän etapp 7. Ingen långlivad gren.
 - **Öppet:** engelska menyraden bryts under ca 1180 px; enheten " %" och "IMP"
   efter tal står som på svenska ("62.5 %") — engelskan skriver normalt "62.5%".
 
-### Etapp 4 — Motorns texter (största kodetappen) — BYGGD 2026-12-10 (väntar på grinden)
+### Etapp 4 — Motorns texter (största kodetappen) — KLAR 2026-12-10 (LIVE 8f3a576; grinden godkänd av ägaren samma dag)
 - Budförklaringarna (betydelselagret), beslutsförklaringarna (beslutstabellen
   och fortsättningsmodulerna), budhjälpens resonemang, bottarnas
   spelmotiveringar, träningens och motspelets facit-texter.
@@ -331,7 +331,14 @@ markeringen slutar vakten fungera på engelska. **Också:** `evaluation.ts`
 `evaluation.ts` får `tx`. Svepets
 test "buden är desamma på båda språken" fångar fällan i budgivningen.
 
-### Etapp 5 — Boken
+### Etapp 5 — Boken — BYGGD 2026-12-10 (väntar på grinden)
+> **Byggt:** `docs/budsystem.en.md` (§1–§8; ändringsloggen §9 bara på svenska),
+> `docs/oversikt.en.md`, Budsystem-sidan väljer bok efter språk (katalogdelen
+> `omraden/book.ts`), Så bjuder rebidz på två språk (`omraden/howRebidzBids.ts`).
+> Paritetsvakten `src/docs-bok-paritet.test.ts` är PÅ: samma ##/###-rubriker med
+> samma paragrafnummer i samma ordning, och ingen svensk text i den engelska
+> boken. Interna noteringar (ägarbeslut, felrapporter, frön, "förr …") är
+> utelämnade i den engelska — den beskriver bara vad rebidz spelar.
 - `docs/budsystem.en.md` och den engelska snabbreferensen, kapitel för kapitel.
   Budsystem-sidan och Så bjuder rebidz väljer bok efter språk.
 - Paritetsvakten (§3.4) slås på när hela boken finns.
