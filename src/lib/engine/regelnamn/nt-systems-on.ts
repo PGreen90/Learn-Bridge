@@ -1,0 +1,30 @@
+// Regelnamnen ur nt-systems-on.ts (systems on efter vårt 1NT i konkurrens) → engelsk rubrik.
+
+/** Svenska regelnamnet → engelsk rubrik (systems on efter stört 1NT). */
+export const ntSystemsOnRegler: Record<string, string> = {
+  'pass': 'pass',
+  'straff/värden': 'penalty/values',
+  '3NT till spel': '3NT to play',
+  '2NT inbjudan': '2NT invitation',
+  'Texas': 'Texas transfer',
+  'Stayman': 'Stayman',
+  'Jacoby-transfer': 'Jacoby transfer',
+  'överföring på 3-läget (stört 1NT)': '3-level transfer (1NT overcalled)',
+  'värde-X med högfärg (stört 1NT)': 'values X with a major (1NT overcalled)',
+  'stulet bud: Stayman': 'stolen bid: Stayman',
+  'stulet bud: överföring': 'stolen bid: transfer',
+  'återöppning med högfärg (1NT)': 'reopening with a major (1NT)',
+  'svar på värde-X (stört 1NT)': 'answer to values X (1NT overcalled)',
+  'fullföljd överföring (3-läget)': 'transfer completed (3-level)',
+  'straffpass (återöppningsdubbling)': 'penalty pass (reopening double)',
+  'svar på återöppningsdubbling': 'answer to reopening double',
+  'straff-X (andra ronden)': 'penalty X (second round)',
+  'placerar efter värde-X-svaret': 'places the contract after the values-X answer',
+  'inbjudan': 'invitation',
+  'svararens pass': "responder's pass",
+  'till spel': 'to play',
+  'utgångsval': 'game choice',
+  'accepterar inbjudan': 'accepts invitation',
+  'rebid: pass': 'rebid: pass',
+  'utgångsval: rättar till högfärgen': 'game choice: corrects to the major',
+}

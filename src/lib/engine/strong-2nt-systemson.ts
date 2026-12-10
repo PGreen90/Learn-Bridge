@@ -19,6 +19,7 @@ import type { Hand, Suit } from '../../types/bridge'
 import { hcp, lengths } from './hand'
 import { betterFourCardMajor, PUPPET, respondTo2NT } from './responses-2nt'
 import type { ResponseResult } from './responses'
+import { tx, type Flersprak } from '../../i18n/tx'
 
 const OPENER_MIN = 22 // öppnaren visade 22–24 med sitt 2NT-återbud
 const SYM: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
@@ -54,17 +55,17 @@ export function openerChoosesAfterSystemsOn(hand: Hand, resp: ResponseResult, pl
   const oLen = lengths(hand)
   // Kvantitativ 4NT direkt över mitt Puppet-svar (3♦/3♥/3♠/3NT): maximum → 6NT, annars pass. 6NT står.
   if (resp.rule === PUPPET.ask && place.call === '4NT') {
-    return hcp(hand) >= openerMax ? { call: '6NT', rule: 'accepterar slaminbjudan', explanation: 'Maximum mot partnerns kvantitativa 4NT → 6NT.' } : { call: 'P', rule: 'rebid: pass', explanation: 'Minimum mot partnerns kvantitativa 4NT → pass.' }
+    return hcp(hand) >= openerMax ? { call: '6NT', rule: 'accepterar slaminbjudan', explanation: tx({ sv: 'Maximum mot partnerns kvantitativa 4NT → 6NT.', en: "Maximum opposite partner's quantitative 4NT → 6NT." }) } : { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: 'Minimum mot partnerns kvantitativa 4NT → pass.', en: "Minimum opposite partner's quantitative 4NT → Pass." }) }
   }
-  if (resp.rule === PUPPET.ask && place.call === '6NT') return { call: 'P', rule: 'rebid: pass', explanation: 'Partnern satte 6NT → pass.' }
-  const game = (m: Suit, why: string): ResponseResult => ({ call: `4${BID[m]}`, rule: PUPPET.choose, explanation: `${why} → 4${SYM[m]}.` })
+  if (resp.rule === PUPPET.ask && place.call === '6NT') return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: 'Partnern satte 6NT → pass.', en: 'Partner placed the contract in 6NT → Pass.' }) }
+  const game = (m: Suit, why: Flersprak): ResponseResult => ({ call: `4${BID[m]}`, rule: PUPPET.choose, explanation: tx({ sv: `${why.sv} → 4${SYM[m]}.`, en: `${why.en} → 4${SYM[m]}.` }) })
 
   if (resp.rule === PUPPET.ask) {
-    if (place.call === '3H') return oLen.spades >= 4 ? game('spades', 'partnern visade 4 spader och jag har 4') : { call: '3NT', rule: PUPPET.choose, explanation: 'partnern visade 4 spader, jag har inte 4 → 3NT.' }
-    if (place.call === '3S') return oLen.hearts >= 4 ? game('hearts', 'partnern visade 4 hjärter och jag har 4') : { call: '3NT', rule: PUPPET.choose, explanation: 'partnern visade 4 hjärter, jag har inte 4 → 3NT.' }
+    if (place.call === '3H') return oLen.spades >= 4 ? game('spades', { sv: 'partnern visade 4 spader och jag har 4', en: 'partner showed 4 spades and I have 4' }) : { call: '3NT', rule: PUPPET.choose, explanation: tx({ sv: 'partnern visade 4 spader, jag har inte 4 → 3NT.', en: "partner showed 4 spades, I don't have 4 → 3NT." }) }
+    if (place.call === '3S') return oLen.hearts >= 4 ? game('hearts', { sv: 'partnern visade 4 hjärter och jag har 4', en: 'partner showed 4 hearts and I have 4' }) : { call: '3NT', rule: PUPPET.choose, explanation: tx({ sv: 'partnern visade 4 hjärter, jag har inte 4 → 3NT.', en: "partner showed 4 hearts, I don't have 4 → 3NT." }) }
     if (place.call === '4D' || place.call === '4C') {
       const m = betterFourCardMajor(hand)
-      return m ? game(m, `partnern visade båda högfärgerna${place.call === '4C' ? ' med slamintresse' : ''} — min bättre 4-korts är ${SYM[m]}`) : null
+      return m ? game(m, { sv: `partnern visade båda högfärgerna${place.call === '4C' ? ' med slamintresse' : ''} — min bättre 4-korts är ${SYM[m]}`, en: `partner showed both majors${place.call === '4C' ? ' with slam interest' : ''} — my better 4-card major is ${SYM[m]}` }) : null
     }
     return null
   }
@@ -73,25 +74,25 @@ export function openerChoosesAfterSystemsOn(hand: Hand, resp: ResponseResult, pl
     // Kvantitativ 4NT efter transfern (exakt 5-korts, jämn): max + 3-korts stöd → 6 i högfärgen, max → 6NT, annars pass.
     if (place.call === '4NT') {
       const m = fiveCardMajorShown(resp)!
-      if (hcp(hand) < openerMax) return { call: 'P', rule: 'rebid: pass', explanation: 'Minimum mot partnerns kvantitativa 4NT → pass.' }
-      if (oLen[m] >= 3) return { call: `6${BID[m]}`, rule: 'accepterar slaminbjudan', explanation: `Maximum med 3-korts stöd i partnerns 5-korts ${SYM[m]} → 6${SYM[m]}.` }
-      return { call: '6NT', rule: 'accepterar slaminbjudan', explanation: 'Maximum utan stöd → 6NT.' }
+      if (hcp(hand) < openerMax) return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: 'Minimum mot partnerns kvantitativa 4NT → pass.', en: "Minimum opposite partner's quantitative 4NT → Pass." }) }
+      if (oLen[m] >= 3) return { call: `6${BID[m]}`, rule: 'accepterar slaminbjudan', explanation: tx({ sv: `Maximum med 3-korts stöd i partnerns 5-korts ${SYM[m]} → 6${SYM[m]}.`, en: `Maximum with 3-card support for partner's 5-card ${SYM[m]} → 6${SYM[m]}.` }) }
+      return { call: '6NT', rule: 'accepterar slaminbjudan', explanation: tx({ sv: 'Maximum utan stöd → 6NT.', en: 'Maximum without support → 6NT.' }) }
     }
-    if (place.call === '6NT') return { call: 'P', rule: 'rebid: pass', explanation: 'Partnern satte 6NT → pass.' }
+    if (place.call === '6NT') return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: 'Partnern satte 6NT → pass.', en: 'Partner placed the contract in 6NT → Pass.' }) }
     if (place.rule === PUPPET.transferFourSpades || (place.call === '3S' && resp.call === '3D')) {
-      if (oLen.spades >= 4) return { call: '4S', rule: 'väljer högfärgsutgång', explanation: 'partnern visade 5 hjärter och 4 spader; 4-korts spader → 4♠ (4-4-fit).' }
-      if (oLen.hearts >= 3) return { call: '4H', rule: 'väljer högfärgsutgång', explanation: 'partnern visade 5 hjärter och 4 spader; 3-korts hjärter → 4♥ (5-3-fit).' }
-      return { call: '3NT', rule: 'till spel', explanation: 'partnern visade 5 hjärter och 4 spader; varken 3 hjärter eller 4 spader → 3NT.' }
+      if (oLen.spades >= 4) return { call: '4S', rule: 'väljer högfärgsutgång', explanation: tx({ sv: 'partnern visade 5 hjärter och 4 spader; 4-korts spader → 4♠ (4-4-fit).', en: 'partner showed 5 hearts and 4 spades; 4-card spades → 4♠ (4-4 fit).' }) }
+      if (oLen.hearts >= 3) return { call: '4H', rule: 'väljer högfärgsutgång', explanation: tx({ sv: 'partnern visade 5 hjärter och 4 spader; 3-korts hjärter → 4♥ (5-3-fit).', en: 'partner showed 5 hearts and 4 spades; 3-card hearts → 4♥ (5-3 fit).' }) }
+      return { call: '3NT', rule: 'till spel', explanation: tx({ sv: 'partnern visade 5 hjärter och 4 spader; varken 3 hjärter eller 4 spader → 3NT.', en: 'partner showed 5 hearts and 4 spades; neither 3 hearts nor 4 spades → 3NT.' }) }
     }
     if (place.rule === PUPPET.transferFiveHearts || (place.call === '4H' && resp.call === '3H')) {
-      if (oLen.spades > oLen.hearts) return { call: '4S', rule: 'väljer högfärgsutgång', explanation: 'partnern visade 5 spader och 5 hjärter; fler spader → 4♠.' }
-      return { call: 'P', rule: 'rebid: pass', explanation: 'partnern visade 5 spader och 5 hjärter; minst lika många hjärter → 4♥ står.' }
+      if (oLen.spades > oLen.hearts) return { call: '4S', rule: 'väljer högfärgsutgång', explanation: tx({ sv: 'partnern visade 5 spader och 5 hjärter; fler spader → 4♠.', en: 'partner showed 5 spades and 5 hearts; more spades → 4♠.' }) }
+      return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: 'partnern visade 5 spader och 5 hjärter; minst lika många hjärter → 4♥ står.', en: 'partner showed 5 spades and 5 hearts; at least as many hearts → 4♥ stands.' }) }
     }
     if (place.call === '3NT') {
       const m = fiveCardMajorShown(resp)
       if (m && oLen[m] >= 3) {
         const call = m === 'spades' ? '4S' : '4H'
-        return { call, rule: 'väljer högfärgsutgång', explanation: `3-korts stöd i den visade 5-korts högfärgen → ${m === 'spades' ? '4♠' : '4♥'}.` }
+        return { call, rule: 'väljer högfärgsutgång', explanation: tx({ sv: `3-korts stöd i den visade 5-korts högfärgen → ${m === 'spades' ? '4♠' : '4♥'}.`, en: `3-card support for the 5-card major shown → ${m === 'spades' ? '4♠' : '4♥'}.` }) }
       }
     }
   }

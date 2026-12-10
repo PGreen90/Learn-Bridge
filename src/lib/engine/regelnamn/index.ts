@@ -18,6 +18,10 @@ import { responses2ntRegler } from './responses-2nt'
 import { responsesWeak2Regler } from './responses-weak2'
 import { responsesDruryRegler } from './responses-drury'
 import { gambling3ntRegler } from './gambling-3nt'
+import { rebidsRegler } from './rebids'
+import { responderRebidsRegler } from './responder-rebids'
+import { ntSystemsOnRegler } from './nt-systems-on'
+import { strong2ntSystemsonRegler } from './strong-2nt-systemson'
 
 /** Svenska regelnamnet → engelsk rubrik, per familj. */
 const FAMILJER: Record<string, string>[] = [
@@ -30,6 +34,10 @@ const FAMILJER: Record<string, string>[] = [
   responsesWeak2Regler,
   responsesDruryRegler,
   gambling3ntRegler,
+  rebidsRegler,
+  responderRebidsRegler,
+  ntSystemsOnRegler,
+  strong2ntSystemsonRegler,
 ]
 
 // Samma regelnamn kan stå i flera familjer (t.ex. 'pass'); då måste rubriken vara
