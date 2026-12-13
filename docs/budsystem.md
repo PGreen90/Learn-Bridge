@@ -1626,6 +1626,11 @@ krav och passas aldrig (kravvakten §5.5).
 bud → hittar 8-korts fiten), **3NT** med **stopp i deras färg + öppningsvärden**
 (12+), **2NT** med **stopp** utan fulla öppningsvärden (10–11); annars stöd/pass.
 
+**Öppnarens cue lovar inget stöd** (rapport #144, 2026-12-13): cuet visar extra
+(15+) utan ett klart naturligt bud — med stöd höjer öppnaren direkt. Förklaringen
+säger det i klartext; förr stod "stark höjning av partnerns färg". *1♣–(1♦)–1♥–(2♦)–
+**3♦** med ♠KT8 ♥A2 ♦K3 ♣KQJ642: Syd med ruterstopp bjuder 3NT, inte 3♥.*
+
 **Svaret på öppnarens cue** ("hjälp mig välja utgång" i tabellen ovan): cuet är
 krav — **stopp i deras färg → 3NT** · **3+ stöd i partnerns visade 5+ högfärg
 → 4M** · **egen 6+ färg → rebjud** (utgång i högfärg) · **4+ stöd i partnerns
@@ -4150,6 +4155,10 @@ partnern har visat renons i trumf. Bara ärlig information: egen hand och egna
 bud. Facit `play-bot-felrapport-134.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-13 — förklaringen av öppnarens cue i konkurrens (§5.8, rapport #144):**
+  "extra styrka utan ett klart naturligt bud, lovar inget stöd — välj utgång" i
+  stället för "stark höjning av partnerns färg". Budet är oförändrat. Facit
+  `auction-felrapport-144.test.ts`.
 - **2026-12-10 — kontrollbudet efter Bergen/Drury (§6.2, förslag #143):** en konstgjord
   höjning sätter trumfen, så 1♥–3♦–4♣ är ett kontrollbud som partnern svarar på
   (förr pass). Kontroll = ess, kung-dam, singel eller renons, oavsett längd. Facit

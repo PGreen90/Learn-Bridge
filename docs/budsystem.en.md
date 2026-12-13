@@ -1571,6 +1571,11 @@ responder rebids an **own 6+ suit** (e.g. 3♥ after a free 2♥
 bid → finds the 8-card fit), **3NT** with a **stopper in their suit + opening values**
 (12+), **2NT** with a **stopper** without full opening values (10–11); otherwise support/pass.
 
+**Opener's cuebid promises no support** (report #144, 2026-12-13): the cuebid shows extra
+values (15+) without a clear natural bid — with support opener raises directly. The
+explanation now says so; it used to read "strong raise of partner's suit". *1♣–(1♦)–1♥–(2♦)–
+**3♦** with ♠KT8 ♥A2 ♦K3 ♣KQJ642: South with a diamond stopper bids 3NT, not 3♥.*
+
 **The answer to opener's cuebid** ("help me choose game" in the table above): the cuebid is
 forcing — **stopper in their suit → 3NT** · **3+ support for partner's shown 5+ major
 → 4M** · **own 6+ suit → rebid** (game in a major) · **4+ support for partner's

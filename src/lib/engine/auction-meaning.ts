@@ -1753,6 +1753,21 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
       en: `Cuebid in the opponents' ${nameEn} (${cb.level}${sym}) — strong raise${whereEn} (at least a limit raise, forcing). Partner can stop or go on toward slam with control bids.`,
     }
     const iDoubled = prior.some((c) => c.seat === seat && c.bid === 'X')
+    // Rapport #144 (2026-12-13, bok §5.8): ÖPPNARENS cue efter partnerns
+    // naturliga svar och deras konkurrens är ingen höjning — den visar extra
+    // utan ett klart naturligt bud och ber svararen välja utgång. Speglar
+    // beslutsraden i contested-continuations.ts (ett eget bud, ett svar från
+    // partnern, ingen dubbling från vår sida).
+    const arKontrakt = (b: string) => /^[1-7](C|D|H|S|NT)$/.test(b)
+    const mina = prior.filter((c) => c.seat === seat && arKontrakt(c.bid))
+    const partnerns = prior.filter((c) => c.seat === PARTNER[seat] && arKontrakt(c.bid))
+    const partnerDubblade = prior.some((c) => c.seat === PARTNER[seat] && (c.bid === 'X' || c.bid === 'XX'))
+    if (iAmOpener(seat, prior) && !iDoubled && !partnerDubblade && mina.length === 1 && partnerns.length === 1) {
+      return R('öppnarens cue (extra i konkurrens)', {
+        sv: `Cue-bud i motståndarnas ${name} (${cb.level}${sym}) — extra styrka (15+) utan ett klart naturligt bud. Lovar inget stöd i din färg. Krav: du väljer utgång — 3NT med stopp i ${name}, annars din egen långa färg eller stöd i partnerns färg.`,
+        en: `Cuebid in the opponents' ${nameEn} (${cb.level}${sym}) — extra values (15+) without a clear natural bid. Does not promise support for your suit. Forcing: you choose the game — 3NT with a stopper in ${nameEn}, otherwise your own long suit or support for partner's suit.`,
+      }, Number(partnerns[0].bid[0]) >= 2 ? 'utgangskrav' : 'krav-1-rond') // 2-lägessvaret (10+) + 15 = utgång; mot ett 1-lägessvar (6+) bara rondkrav
+    }
     if (!iAmOpener(seat, prior) && !iDoubled) return R('cue (limithöjning+)', text)
     // Öppnarens/dubblarens cue är ett utgångskrav i konkurrens (alertpliktigt cue).
     return R('cue (krav)', text)
