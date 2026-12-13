@@ -10,6 +10,19 @@
 
 ---
 
+## 2026-12-13 (rapport #144: öppnarens cue i konkurrens — LIVE `4f3c7f6`)
+- **Rapporten (tyck till, avsändare okänd):** P–1♣–(1♦)–1♥–(2♦)–3♦ förklarades som
+  "stark höjning av partnerns hjärter"; spelaren bjöd 3♥ mot ♥A2 och gick bet.
+- **Lagat:** bara förklaringen. Öppnarens cue efter partnerns svar + deras
+  konkurrens = extra styrka (15+), lovar inget stöd (bok §5.8). Krav en rond efter
+  ett svar på 1-läget, utgångskrav efter ett svar på 2-läget. Budet oförändrat.
+- **Inte ändrat:** Nord passar 3♥ efter sin cue (rondkrav uppfyllt; 3♥ på fyra
+  kort är inget boksvar på cuen). Öppen kant, ingen ägarfråga ställd.
+- **Ägarregel 2026-12-11:** varje rapport visas med användarnamn + ordagrann text.
+  Rapporten skickar inget namn i dag — **att bygga:** appen skickar användarnamnet
+  (inloggad) och ägaren väljer privat repo (`RAPPORT_REPO`) eller namn i det publika.
+- Bok §5.8 båda språk + §9. Facit `auction-felrapport-144.test.ts`. #144 stängd.
+
 ## 2026-12-10 (förslag #143: kontrollbudet efter Bergen/Drury — LIVE `7fb7f59`)
 - **Fel:** P–1♥–P–3♦ (Bergen)–P–4♣–P–**P**: partnern passade kontrollbudet → 4♣ i
   2–2-fit. `sattFarg` (kontrollbud.ts) krävde att båda bjudit färgen naturligt.
