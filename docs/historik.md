@@ -10,6 +10,29 @@
 
 ---
 
+## 2026-12-13 (stjärntävlingen: tredje handplockade veckan, 2026-12-21)
+**Källa:** Bridge Magazine februari 1975 (EM i Tel Aviv 1974 forts. · Reese · Maczek ·
+Pigot · Putley/Droitwich · North "Aunt Agatha" · Saunders · Fox · tre dubbeldummyproblem),
+avläst ur ägarens foton. **Provet:** alla kompletta givar mättes med `poangsattGiv`, som de
+står och vridna ett kvarts varv (ny mätprob `src/lib/givurval/tidningsgivar.probe.test.ts`,
+kommandot står i probens huvud; rapport i `revisor-output/`); ingen överlappar veckorna
+2026-11-16 och 2026-11-23. **Tryckfel:** summakollen fångade sex givar med ett dubbelt och
+ett saknat kort; fem rättades med minsta ändring, den sjätte (en saknad honnör) ströks som
+osäker. **Urvalet:** ägaren bad om en tolva vald efter berättelse och problem, inte bara
+poäng — flera givar under urvalets golv är med för storyns skull, och två är vridna så att
+huvudpersonen sitter Syd. Giv och zon följer källan (vriden med given); saknas zonen står
+ingen i zon. **Upplagt:** tolv givar med berättelse (egna ord), SQL-fil ur
+uppladdningsproben, körd av ägaren i Supabase; veckojobbet startat för hand
+(`gh workflow run guld-tavling.yml -f vecka=2026-12-21`) — urvalet hoppades över och alla
+tre datorspelarna spelade givarna. **Iakttagelse (veckojobbet):** schemat (söndag 18:10
+UTC) har de senaste veckorna startat först efter midnatt svensk tid; då räknar steget
+"Bestäm veckan" fram måndagen EN VECKA LÄNGRE BORT, så varje vecka läggs upp åtta dagar i
+förväg. Ofarligt, men en handplockad vecka måste därför köras in mer än en vecka före
+start. **Iakttagelser (ej undersökta):** bottarna stannar i 3♦ med 21 hp mot ett svar ·
+i 2♦ med 18 hp · i 4♠ med nio spader och två renonser · 1♥ passas runt där 4♠ finns.
+**Öppet:** rutan "Givens historia" för den här veckan är inte sedd i appen (går först när
+veckan öppnat).
+
 ## 2026-12-13 (rapport #144: öppnarens cue i konkurrens — LIVE `4f3c7f6`)
 - **Rapporten (tyck till, avsändare okänd):** P–1♣–(1♦)–1♥–(2♦)–3♦ förklarades som
   "stark höjning av partnerns hjärter"; spelaren bjöd 3♥ mot ♥A2 och gick bet.
