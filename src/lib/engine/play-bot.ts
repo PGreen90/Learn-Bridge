@@ -2825,6 +2825,11 @@ export function botCardSmartBase(
     }
   }
 
+  // Felrapport #154: saken blottar aldrig en färg där jag håller jämna steg med
+  // bordets långfärg. Monte-Carlo såg korten som likvärdiga och lät det lägsta gå.
+  const langd = defenderKeepsLengthWithDummy(state, seat, legal)
+  if (langd) return langd
+
   const model = buildHandModel(calls, { voids: shownVoids(state) })
   // Signalavkodning (pt 50): skärp modellen med det öppningsutspelet avslöjar
   // (längd + ev. touchérande honnör), sett ur den agerande platsens synvinkel.
@@ -2850,6 +2855,48 @@ export function botCardSmartBase(
       en:
         `The bot brain thought like an expert: I dealt ${choice.samples} likely layouts (based on ` +
         `the auction and the cards played so far) and played them all out – this card took the most tricks on average.`,
+    }),
+  }
+}
+
+/**
+ * LIKA LÅNG SOM BORDET (felrapport #154, §8.15): en försvarare som sakar
+ * behåller lika många kort som träkarlen i en färg där träkarlen har tre kort
+ * eller fler och jag kan slå träkarlens lägsta — annars blir bordets sista kort
+ * ett stick. Ärlig syn: egen hand + träkarlen. Gäller bara när jag har exakt
+ * lika många kort som bordet i färgen (är jag redan kortare är loppet kört, är
+ * jag längre har jag ett kort över) och det finns en annan färg att saka ur.
+ * Ur den andra färgen går det lägsta kortet; är det färgens högsta ospelade
+ * kort (en mästare) avstår regeln och Monte-Carlo får väga. null = gäller inte.
+ */
+function defenderKeepsLengthWithDummy(state: PlayState, seat: Seat, legal: Hand): CardChoice | null {
+  if (side(seat) === side(state.contract.declarer)) return null
+  if (state.currentTrick.length === 0) return null
+  const led = state.currentTrick[0].card.suit
+  if (legal.some((c) => c.suit === led)) return null // följer färg
+  if (state.trump !== null && legal.some((c) => c.suit === state.trump)) return null // kan stjäla → andra regler
+  const bordet = state.hands[dummyOf(state.contract)]
+  const min = state.hands[seat]
+  const i = (hand: Hand, su: Suit) => hand.filter((c) => c.suit === su)
+  const skyddad = (su: Suit) => {
+    const b = i(bordet, su)
+    const m = i(min, su)
+    return b.length >= 3 && m.length === b.length && Math.max(...m.map((c) => rankVal(c.rank))) > Math.min(...b.map((c) => rankVal(c.rank)))
+  }
+  const skyddade = (['spades', 'hearts', 'diamonds', 'clubs'] as Suit[]).filter(skyddad)
+  if (skyddade.length === 0) return null
+  const fria = legal.filter((c) => !skyddade.includes(c.suit))
+  if (fria.length === 0) return null
+  const kort = lowest(fria)
+  const played = playedCards(state)
+  const mastare = !RANK_LOW_TO_HIGH.slice(rankVal(kort.rank) + 1).some((r) => !played.some((p) => p.suit === kort.suit && p.rank === r))
+  if (mastare) return null
+  const su = skyddade[0]
+  return {
+    card: kort,
+    reason: tx({
+      sv: `Jag sakar inte ur ${SUIT_NAME[su]}: bordet har ${i(bordet, su).length} kort kvar där och jag behöver lika många för att bordets sista kort inte ska bli ett stick. Jag sakar ur en annan färg.`,
+      en: `I do not discard from ${SUIT_NAME_EN[su]}: dummy has ${i(bordet, su).length} cards left there and I need as many, or dummy's last card becomes a trick. I discard from another suit.`,
     }),
   }
 }

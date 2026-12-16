@@ -24,6 +24,7 @@ import { forcingOf, isAlertRule, ruleInfo } from './rules'
 import { PUPPET } from './responses-2nt'
 import { LÅGFÄRGSKRAV, LÅGFÄRGSKRAV_SVAR } from './responses-nt'
 import { senCueLage } from './sen-cue-continuations'
+import { kravpassLäge } from './kravpass'
 import { inklivEfter2cSvar, konstgjordaSangsvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstord } from './stort-som-ostort'
 import { cueRaiseSequenceIn, cueRaiseSteg } from './cue-raise-sequence'
 import { tx, type Flersprak } from '../../i18n/tx'
@@ -132,11 +133,76 @@ export function meaningOf(history: ResolvedCall[], index: number): Meaning {
  * SYSTEMS ON EFTER VÅRT 1NT I KONKURRENS (ägarens spec 2026-09-18, §7.5,
  * docs/1nt-systems-on-plan.md). Vårt 1NT har störts av ETT bud i direkt sits (X
  * eller ett 2-lägesbud) och motståndarna är därefter tysta. Specialfallen tolkas
- * uttryckligen (stulet bud, värde-X över 2♥/2♠, överföring på 3-läget, sang med
- * stopp, straff-X i andra ronden, återöppningen). Allt annat VIRTUALISERAS:
+ * uttryckligen (stulet bud, Lebensohl över 2♥/2♠ — se `interpretLebensohl` —
+ * sang med stopp över 2♣/2♦, straff-X i andra ronden, återöppningen). Allt annat VIRTUALISERAS:
  * deras bud → pass, stulet X → budet det stal, och den vanliga tolkaren läser
  * auktionen som ostörd — det är precis vad "systems on" betyder.
  */
+/**
+ * LEBENSOHL över deras 2♥/2♠ på vårt 1NT (ägarbeslut 2026-12-16, felrapport
+ * #152, §7.5). `rest` = allt efter deras inkliv (bara vår sida har bjudit).
+ * undefined = inte Lebensohl (Texas på 4-läget) → den vanliga systems on-läsaren;
+ * null = Lebensohl-följd utan egen text → övriga lager.
+ */
+function interpretLebensohl(call: ResolvedCall, opener: Seat, T: string, rest: ResolvedCall[]): CallInterpretation | null | undefined {
+  const responder = PARTNER[opener]
+  const O = T === 'H' ? 'S' : 'H'
+  const their = `2${SYMBOL[T]}`
+  const cb = parseBid(call.bid)
+  const första = rest[0]
+  if (första ? /^4/.test(första.bid) : cb?.level === 4) return undefined
+  const cue = `3${T}`
+
+  // Svararens första bud.
+  if (rest.length === 0 && call.seat === responder) {
+    if (call.bid === 'X') return R('Lebensohl: upplysningsdubbling', { sv: `Upplysningsdubbling av deras ${their} — 8+ hp utan lång egen färg. Partnern bjuder fyrkorts ${NAME[O]}, sang med stopp eller sin bästa lågfärg — och får passa för straff med längd i ${NAME[T]}.`, en: `Takeout double of their ${their} — 8+ HCP without a long suit of my own. Partner bids four ${NAME_EN[O]}, notrump with a stopper or the best minor — and may pass for penalty with length in ${NAME_EN[T]}.` }, 'krav-1-rond')
+    if (!cb) return null
+    if (call.bid === '2S') return R('stört 1NT: slutbud', { sv: `2♠ över deras 2♥ — slutbud: 5+ spader och svag hand (0–7 hp). Partnern passar.`, en: `2♠ over their 2♥ — sign-off: 5+ spades and a weak hand (0–7 HCP). Partner passes.` }, 'avslut')
+    if (call.bid === '2NT') return R('Lebensohl 2NT', { sv: `2 sang — Lebensohl: ber partnern bjuda 3♣. Sedan pass eller en lägre färg = slutbud med svag hand; en färg över deras = inbjudan; 3 sang eller överbudet = utgång MED stopp i ${NAME[T]}. Säger inget om sang.`, en: `2NT — Lebensohl: asks partner to bid 3♣. Then pass or a lower suit = sign-off with a weak hand; a suit above theirs = invitation; 3NT or the cue bid = game WITH a ${NAME_EN[T]} stopper. Says nothing about notrump.` }, 'krav-1-rond')
+    if (call.bid === cue) return R('Lebensohl: Stayman utan stopp', { sv: `${cb.level}${SYMBOL[T]} — överbud = Stayman: utgångskrav med fyra ${NAME[O]}, UTAN stopp i ${NAME[T]} (direkt förnekar stopp).`, en: `${cb.level}${SYMBOL[T]} — cue bid = Stayman: game forcing with four ${NAME_EN[O]}, WITHOUT a ${NAME_EN[T]} stopper (direct denies a stopper).` }, 'utgangskrav')
+    if (call.bid === '3NT') return R('Lebensohl: 3NT utan stopp', { sv: `3 sang direkt — utgångsvärden (10+) utan stopp i ${NAME[T]} och utan fyrkorts ${NAME[O]}. Partnern passar med eget stopp, annars flyr vi till en lågfärg.`, en: `3NT directly — game values (10+) without a ${NAME_EN[T]} stopper and without four ${NAME_EN[O]}. Partner passes with a stopper, otherwise we run to a minor.` })
+    if (cb.level === 3 && cb.strain !== 'NT') return R('stört 1NT: utgångskrav i färg', { sv: `3${SYMBOL[cb.strain]} direkt över deras ${their} — utgångskrav med 5+ ${NAME[cb.strain]} (svaga händer går via 2 sang).`, en: `3${SYMBOL[cb.strain]} directly over their ${their} — game forcing with 5+ ${NAME_EN[cb.strain]} (weak hands go through 2NT).` }, 'utgangskrav')
+    return null
+  }
+  if (!första || första.seat !== responder) return null
+
+  // Öppnarens svar.
+  if (rest.length === 2 && call.seat === opener && cb) {
+    if (första.bid === '2NT') return call.bid === '3C' ? R('Lebensohl: relä 3♣', { sv: `3♣ — tvingat svar på partnerns Lebensohl-2NT. Säger inget om klöver eller styrka.`, en: `3♣ — forced reply to partner's Lebensohl 2NT. Says nothing about clubs or strength.` }, 'krav-1-rond') : null
+    if (första.bid === 'X') {
+      if (cb.strain === O) return R('stört 1NT: svar på upplysningsdubblingen', { sv: `${cb.level}${SYMBOL[O]} — svar på upplysningsdubblingen: fyra ${NAME[O]}, billigast. Säger inget om styrkan.`, en: `${cb.level}${SYMBOL[O]} — reply to the takeout double: four ${NAME_EN[O]}, cheapest. Says nothing about strength.` }, 'ej-krav')
+      if (cb.strain === 'NT') return R('stört 1NT: svar på upplysningsdubblingen', { sv: `${cb.level} sang — svar på upplysningsdubblingen: stopp i ${NAME[T]} utan fyrkorts ${NAME[O]}; ${cb.level === 2 ? 'minimum' : 'maximum'}.`, en: `${cb.level}NT — reply to the takeout double: a ${NAME_EN[T]} stopper without four ${NAME_EN[O]}; ${cb.level === 2 ? 'minimum' : 'maximum'}.` }, 'ej-krav')
+      if (cb.level === 3 && (cb.strain === 'C' || cb.strain === 'D')) return R('stört 1NT: svar på upplysningsdubblingen', { sv: `3${SYMBOL[cb.strain]} — svar på upplysningsdubblingen: längsta lågfärgen, utan fyrkorts ${NAME[O]} och utan stopp i ${NAME[T]}.`, en: `3${SYMBOL[cb.strain]} — reply to the takeout double: longest minor, without four ${NAME_EN[O]} and without a ${NAME_EN[T]} stopper.` }, 'ej-krav')
+      return null
+    }
+    if (första.bid === cue) {
+      if (cb.strain === O) return R('stört 1NT: svar på Stayman-överbudet', { sv: `${cb.level}${SYMBOL[O]} — fyra ${NAME[O]} på partnerns Stayman-överbud.`, en: `${cb.level}${SYMBOL[O]} — four ${NAME_EN[O]} in reply to partner's Stayman cue bid.` }, cb.level === 4 ? 'avslut' : 'utgangskrav')
+      if (call.bid === '3NT') return R('stört 1NT: svar på Stayman-överbudet', { sv: `3 sang — ingen fyrkorts ${NAME[O]}, men stopp i ${NAME[T]} (partnern förnekade stopp).`, en: `3NT — no four ${NAME_EN[O]}, but a ${NAME_EN[T]} stopper (partner denied one).` }, 'avslut')
+      if (cb.level === 4) return R('stört 1NT: svar på Stayman-överbudet', { sv: `4${SYMBOL[cb.strain]} — ingen fyrkorts ${NAME[O]} och inget stopp i ${NAME[T]}: längsta lågfärgen.`, en: `4${SYMBOL[cb.strain]} — no four ${NAME_EN[O]} and no ${NAME_EN[T]} stopper: longest minor.` }, 'ej-krav')
+      return null
+    }
+    if (första.bid === '3NT') return cb.level === 4 && cb.strain !== 'NT' ? R('stört 1NT: flyr 3NT utan stopp', { sv: `4${SYMBOL[cb.strain]} — ingen av oss har stopp i ${NAME[T]} (partnerns direkta 3 sang förnekade stopp): längsta lågfärgen.`, en: `4${SYMBOL[cb.strain]} — neither of us stops ${NAME_EN[T]} (partner's direct 3NT denied a stopper): longest minor.` }, 'ej-krav') : null
+    const fb = parseBid(första.bid)
+    if (fb && fb.level === 3 && fb.strain !== 'NT') {
+      if (cb.strain === fb.strain && cb.level === 4) return R('stört 1NT: höjer kravfärgen', { sv: `4${SYMBOL[cb.strain]} — stöd för partnerns kravfärg (5+ ${NAME[cb.strain]}).`, en: `4${SYMBOL[cb.strain]} — support for partner's forcing suit (5+ ${NAME_EN[cb.strain]}).` })
+      if (call.bid === '3NT') return R('stört 1NT: 3NT på kravfärgen', { sv: `3 sang — utan stöd för partnerns ${NAME[fb.strain]}${fb.strain === 'C' || fb.strain === 'D' ? `, med stopp i ${NAME[T]}` : ''}.`, en: `3NT — without support for partner's ${NAME_EN[fb.strain]}${fb.strain === 'C' || fb.strain === 'D' ? `, with a ${NAME_EN[T]} stopper` : ''}.` }, 'avslut')
+    }
+    return null
+  }
+
+  // Svararens fortsättning efter reläet 2NT – 3♣.
+  if (rest.length === 4 && call.seat === responder && första.bid === '2NT' && rest[2].bid === '3C' && cb) {
+    if (call.bid === cue) return R('Lebensohl: Stayman med stopp', { sv: `${cb.level}${SYMBOL[T]} via 2 sang — överbud = Stayman: utgångskrav med fyra ${NAME[O]}, MED stopp i ${NAME[T]} (långsamt visar stopp).`, en: `${cb.level}${SYMBOL[T]} via 2NT — cue bid = Stayman: game forcing with four ${NAME_EN[O]}, WITH a ${NAME_EN[T]} stopper (slow shows the stopper).` }, 'utgangskrav')
+    if (call.bid === '3NT') return R('Lebensohl: 3NT med stopp', { sv: `3 sang via 2 sang — utgångsvärden (10+) med stopp i ${NAME[T]}, utan fyrkorts ${NAME[O]} (långsamt visar stopp). Till spel.`, en: `3NT via 2NT — game values (10+) with a ${NAME_EN[T]} stopper, without four ${NAME_EN[O]} (slow shows the stopper). To play.` }, 'avslut')
+    if (cb.level === 3 && cb.strain !== 'NT') {
+      return bidRank(cb) > bidRank({ level: 3, strain: T } as ParsedBid)
+        ? R('stört 1NT: inbjudan via 2NT', { sv: `3${SYMBOL[cb.strain]} via 2 sang — inbjudan: 5+ ${NAME[cb.strain]} och 8–9 hp (färgen låg över deras, så den kunde inte bjudas som slutbud på 2-läget).`, en: `3${SYMBOL[cb.strain]} via 2NT — invitation: 5+ ${NAME_EN[cb.strain]} and 8–9 HCP (the suit ranked above theirs, so it could not be a sign-off at the two level).` }, 'inbjudan')
+        : R('stört 1NT: slutbud', { sv: `3${SYMBOL[cb.strain]} via 2 sang — slutbud: lång ${NAME[cb.strain]} och svag hand. Partnern passar.`, en: `3${SYMBOL[cb.strain]} via 2NT — sign-off: long ${NAME_EN[cb.strain]} and a weak hand. Partner passes.` }, 'avslut')
+    }
+  }
+  return null
+}
+
 function interpretOur1NTContested(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
   const open = opening(prior)
   if (!open || open.cb.level !== 1 || open.cb.strain !== 'NT' || SIDE[open.seat] !== SIDE[call.seat]) return null
@@ -150,7 +216,6 @@ function interpretOur1NTContested(call: ResolvedCall, prior: ResolvedCall[]): Ca
   const their = inter.bid === 'X' ? 'dubbling' : `${inter.bid[0]}${SYMBOL[inter.bid[1]]}`
   const theirEn = inter.bid === 'X' ? 'double' : `${inter.bid[0]}${SYMBOL[inter.bid[1]]}`
   const overMajor = inter.bid === '2H' || inter.bid === '2S'
-  const annan = inter.bid === '2H' ? 'S' : 'H'
 
   // Straff-X i andra ronden: svararen passade inklivet först.
   if (call.bid === 'X' && call.seat === responder && rest[0]?.seat === responder && rest[0].bid === 'P') {
@@ -158,22 +223,22 @@ function interpretOur1NTContested(call: ResolvedCall, prior: ResolvedCall[]): Ca
   }
   if (rest.some((c) => SIDE[c.seat] !== SIDE[open.seat] && c.bid !== 'P')) return null // de bjöd vidare → övriga lager
 
+  // --- Lebensohl över deras 2♥/2♠ (ägarbeslut 2026-12-16, felrapport #152) ----
+  if (overMajor) {
+    const leb = interpretLebensohl(call, open.seat, inter.bid[1], rest)
+    if (leb !== undefined) return leb
+  }
+
   // --- Svararens FÖRSTA bud -------------------------------------------------
   if (call.seat === responder && rest.length === 0) {
     if (call.bid === 'X') {
       if (inter.bid === '2C') return R('stulet bud: Stayman', { sv: `Dubbling = Stayman (stulet bud) — motståndaren bjöd 2♣ som jag ville bjuda; frågar efter partnerns 4-korts högfärg. Inte straff.`, en: `Double = Stayman (stolen bid) — the opponent bid the 2♣ I wanted to bid; asks for partner's 4-card major. Not penalty.` })
       if (inter.bid === '2D') return R('stulet bud: överföring', { sv: `Dubbling = överföring till hjärter (stulet bud) — motståndaren bjöd 2♦ som jag ville bjuda; visar 5+ hjärter, partnern bjuder 2♥. Inte straff.`, en: `Double = transfer to hearts (stolen bid) — the opponent bid the 2♦ I wanted to bid; shows 5+ hearts, partner bids 2♥. Not penalty.` })
-      if (overMajor) return R('värde-X med högfärg (stört 1NT)', { sv: `Dubbling — värden (8+ hp) och en fyrkorts ${NAME[annan]}; partnern svarar ${NAME[annan]} med fit, annars sang. Inte straff.`, en: `Double — values (8+ HCP) and four ${NAME_EN[annan]}; partner bids ${NAME_EN[annan]} with a fit, otherwise notrump. Not penalty.` })
       return null
     }
     if (call.bid === 'XX') return R('straff/värden', { sv: `Redubbling — värden (8+ hp), jämn hand: vi äger given mitt emot 15–17.`, en: `Redouble — values (8+ HCP), balanced hand: we own the deal opposite 15–17.` })
     const cb = parseBid(call.bid)
     if (!cb) return null
-    if (overMajor && cb.level === 3 && (cb.strain === 'D' || cb.strain === 'H')) {
-      const target = cb.strain === 'D' ? 'hjärter' : 'spader'
-      const targetEn = cb.strain === 'D' ? 'hearts' : 'spades'
-      return R('överföring på 3-läget (stört 1NT)', { sv: `3${SYMBOL[cb.strain]} — överföring till ${target}: 5+ ${target} och 8+ hp (2-lägesöverföringen gick förlorad under deras ${their}); partnern bjuder 3 ${target}. Säger inget om ${NAME[cb.strain]}.`, en: `3${SYMBOL[cb.strain]} — transfer to ${targetEn}: 5+ ${targetEn} and 8+ HCP (the two-level transfer was lost to their ${theirEn}); partner bids 3 ${targetEn}. Says nothing about ${NAME_EN[cb.strain]}.` })
-    }
     if (inter.bid !== 'X' && cb.strain === 'NT' && cb.level === 2) return R('2NT inbjudan', { sv: `2 sang — inbjudan: 8–9 hp, jämn hand med trolig stopp i deras färg.`, en: `2NT — invitational: 8–9 HCP, balanced hand with a likely stopper in their suit.` })
     if (inter.bid !== 'X' && cb.strain === 'NT' && cb.level === 3) return R('3NT till spel', { sv: `3 sang — till spel: 10+ hp, jämn hand med trolig stopp i deras färg.`, en: `3NT — to play: 10+ HCP, balanced hand with a likely stopper in their suit.` })
   }
@@ -187,23 +252,11 @@ function interpretOur1NTContested(call: ResolvedCall, prior: ResolvedCall[]): Ca
     return null
   }
 
-  // --- Öppnarens svar på de två nya svarsbuden --------------------------------
   const resp = rest[0]
-  if (resp && resp.seat === responder && call.seat === open.seat && rest.length === 2) {
-    const cb = parseBid(call.bid)
-    if (cb && resp.bid === 'X' && overMajor) {
-      if (cb.strain === annan) return R('svar på värde-X (stört 1NT)', { sv: `${cb.level}${SYMBOL[cb.strain]} — fit: fyrkorts ${NAME[annan]} mitt emot partnerns visade fyra (lägsta nivå; säger inget om styrkan — partnern placerar).`, en: `${cb.level}${SYMBOL[cb.strain]} — fit: four ${NAME_EN[annan]} opposite the four partner showed (cheapest level; says nothing about strength — partner places the contract).` })
-      if (cb.strain === 'NT') return R('svar på värde-X (stört 1NT)', { sv: `${cb.level} sang — ingen fit i ${NAME[annan]}: ${cb.level === 2 ? 'minimum' : 'maximum'}; partnern placerar.`, en: `${cb.level}NT — no fit in ${NAME_EN[annan]}: ${cb.level === 2 ? 'minimum' : 'maximum'}; partner places the contract.` })
-    }
-    if (cb && overMajor && (resp.bid === '3D' || resp.bid === '3H') && cb.level === 3) {
-      return R('fullföljd överföring (3-läget)', { sv: `3${SYMBOL[cb.strain]} — fullföljer partnerns överföring (säger inget om egen längd eller styrka; partnern avgör nivån).`, en: `3${SYMBOL[cb.strain]} — completes partner's transfer (says nothing about my own length or strength; partner decides the level).` })
-    }
-  }
 
   // --- Allt annat: läs auktionen som OSTÖRD (systems on) ----------------------
   const stolen = inter.bid === '2C' || inter.bid === '2D' ? inter.bid : null
-  if (resp && resp.seat === responder && resp.bid === 'X' && !stolen) return null // värde-X-vägens senare bud: övriga lager
-  if (overMajor && resp && (resp.bid === '3D' || resp.bid === '3H')) return null // 3-lägesöverföringens senare bud
+  if (resp && resp.seat === responder && resp.bid === 'X' && !stolen) return null // X utan stulet bud: övriga lager
   const virtuell = prior.map((c, k) => {
     if (k === i + 1) return { ...c, bid: 'P' as Bid, rule: undefined }
     if (k === i + 2 && c.bid === 'X' && stolen) return { ...c, bid: stolen as Bid, rule: undefined }
@@ -508,6 +561,10 @@ function interpretSomOstort(call: ResolvedCall, prior: ResolvedCall[]): CallInte
   const viÖppnade = SIDE[open.seat] === SIDE[call.seat]
 
   const l = viÖppnade ? inklivEfter2cSvar(prior) : null
+  // 2♣–(inkliv)–pass–pass–öppnarens färg/2NT som ostört: allt därefter läses som
+  // efter väntebudet 2♦ (felrapport #151 resten).
+  const direkt = viÖppnade && !l ? stord2cSomOstord(prior) : null
+  if (direkt) return deriveUndisturbed(call, direkt)
   if (l) {
     const ostörd = stord2cSomOstord([...prior, call])
     if (ostörd) return deriveUndisturbed(call, ostörd.slice(0, -1))
@@ -564,7 +621,34 @@ function interpretSomOstort(call: ResolvedCall, prior: ResolvedCall[]): CallInte
   return null
 }
 
+/**
+ * KRAVPASS (felrapport #155, ägarbeslut 2026-12-16, §7.10): vi öppnade och bjöd
+ * utgång frivilligt, de bjuder över. Pass i första hand är krav, X är straff,
+ * och sista hand passar aldrig.
+ */
+function interpretKravpass(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
+  const l = kravpassLäge(prior, call.seat)
+  if (!l) return null
+  const their = `${l.their.level}${SYMBOL[l.their.bid.slice(1)]}`
+  const namn = NAME[l.their.bid.slice(1)]
+  const namnEn = NAME_EN[l.their.bid.slice(1)]
+  if (call.bid === 'P') {
+    if (l.roll !== 'första') return null
+    return R('kravpass', { sv: `Pass över deras ${their} — KRAV: vi bjöd utgång frivilligt, så vi passar aldrig ut dem odubblade. Visar korthet i ${namn} och lämnar valet till partnern: dubbla eller bjuda vidare.`, en: `Pass over their ${their} — FORCING: we bid game voluntarily, so we never pass them out undoubled. Shows shortness in ${namnEn} and leaves the choice to partner: double or bid on.` }, 'krav-1-rond')
+  }
+  if (call.bid === 'X') {
+    return l.roll === 'första'
+      ? R('kravpass: straffdubbling', { sv: `Straffdubbling av deras ${their} — vi bjöd utgång frivilligt och de bjuder över: minst två kort i ${namn} och inget som talar för att bjuda högre.`, en: `Penalty double of their ${their} — we bid game voluntarily and they bid on: at least two cards in ${namnEn} and nothing that suggests bidding higher.` })
+      : R('kravpass: straffdubbling', { sv: `Straffdubbling av deras ${their} — partnerns pass var krav och jag har inget extra att bjuda vidare på. Vi passar aldrig ut dem odubblade.`, en: `Penalty double of their ${their} — partner's pass was forcing and I have nothing extra to bid on with. We never pass them out undoubled.` })
+  }
+  const cb = parseBid(call.bid)
+  if (!cb || !l.trumf || cb.strain !== l.utgång.slice(1) || cb.level !== 5) return null
+  return R('kravpass: bjuder vidare', { sv: `${cb.level}${SYMBOL[cb.strain]} över deras ${their} — vill spela högre: extra längd i ${NAME[cb.strain]} och korthet i ${namn}.`, en: `${cb.level}${SYMBOL[cb.strain]} over their ${their} — wants to play higher: extra length in ${NAME_EN[cb.strain]} and shortness in ${namnEn}.` })
+}
+
 function deriveMeaning(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation {
+  const kravpass = interpretKravpass(call, prior)
+  if (kravpass) return kravpass
   const senCue = interpretSenCue(call, prior)
   if (senCue) return senCue
   const michaels = interpretMichaelsContinuation(call, prior)
@@ -699,6 +783,15 @@ function interpretStrong2cContested(call: ResolvedCall, prior: ResolvedCall[]): 
   const tb = last ? parseBid(last.bid) : null
   if (!tb || tb.strain === 'NT' || tb.level > 4) return null
   const their = `${tb.level}${SYMBOL[tb.strain]}`
+  // Svararens FÖRSTA tur direkt över inklivet (ägarbeslut 2026-12-16, skola 1):
+  // pass = svag eller väntande · X = straff · sang = positivt med stopp.
+  if (call.seat === PARTNER[open.seat] && ours.length === 1 && theirs.length === 1 && prior.length === prior.indexOf(last) + 1 && prior.indexOf(last) === prior.findIndex((c) => c.bid !== 'P') + 1) {
+    if (call.bid === 'P') return R('stört 2♣: svararens pass', { sv: `Pass över deras ${their} — svag hand eller inget bra bud (ingen femkortsfärg med 8+ och ingen sang med stopp). Partnern passar aldrig ut inklivet, så passet är inget slutbud.`, en: `Pass over their ${their} — a weak hand or no good bid (no five-card suit with 8+ and no notrump bid with a stopper). Partner never passes out the overcall, so the pass does not end the auction.` })
+    if (call.bid === 'X') return R('stört 2♣: straffdubbling', { sv: `Straffdubbling av deras ${their} — längd och honnörer i ${NAME[tb.strain]} (minst fyra kort med två honnörer). Partnern låter den normalt stå.`, en: `Penalty double of their ${their} — length and honors in ${NAME_EN[tb.strain]} (at least four cards with two honors). Partner normally leaves it in.` })
+    const cb = parseBid(call.bid)
+    if (cb && cb.strain === 'NT') return R('stört 2♣: svararens sang', { sv: `${cb.level} sang över deras ${their} — naturligt och positivt: 8+ hp, jämn hand med stopp i ${NAME[tb.strain]}. Utgångskrav.`, en: `${cb.level}NT over their ${their} — natural and positive: 8+ HCP, balanced with a stopper in ${NAME_EN[tb.strain]}. Game forcing.` }, 'utgangskrav')
+    return null
+  }
   // Öppnarens andra tur: bara 2♣ från vår sida hittills, pass på deras bud.
   if (call.seat === open.seat && ours.length === 1 && prior.filter((c) => c.seat === open.seat).length === 1) {
     if (prior.slice(prior.indexOf(last) + 1).some((c) => c.bid !== 'P')) return null
@@ -708,7 +801,7 @@ function interpretStrong2cContested(call: ResolvedCall, prior: ResolvedCall[]): 
     if (!cb) return null
     if (cb.strain === 'NT') return R('stört 2♣: sang', { sv: `${cb.level} sang — 2♣-öppnaren passar aldrig ut deras ${their}: stark jämn hand (22+) med stopp i ${NAME[tb.strain]}. Naturligt.`, en: `${cb.level}NT — the 2♣ opener never passes out their ${their}: strong balanced hand (22+) with a stopper in ${NAME_EN[tb.strain]}. Natural.` })
     if (cb.strain === tb.strain) return null
-    return R('stört 2♣: egen färg', { sv: `${cb.level}${SYMBOL[cb.strain]} — 2♣-öppnaren passar aldrig ut deras ${their}: naturligt, 5+ ${NAME[cb.strain]} i den starka handen.`, en: `${cb.level}${SYMBOL[cb.strain]} — the 2♣ opener never passes out their ${their}: natural, 5+ ${NAME_EN[cb.strain]} in the strong hand.` })
+    return R('stört 2♣: egen färg', { sv: `${cb.level}${SYMBOL[cb.strain]} — 2♣-öppnaren passar aldrig ut deras ${their}: naturligt, 5+ ${NAME[cb.strain]} i den starka handen. Krav för en rond.`, en: `${cb.level}${SYMBOL[cb.strain]} — the 2♣ opener never passes out their ${their}: natural, 5+ ${NAME_EN[cb.strain]} in the strong hand. Forcing for one round.` }, 'krav-1-rond')
   }
   // Svararens tvingade bud på öppnarens dubbling.
   if (call.seat === PARTNER[open.seat] && ours.length === 2 && ours[1].seat === open.seat && ours[1].bid === 'X' && !prior.some((c) => c.seat === call.seat && c.bid !== 'P')) {
@@ -1669,6 +1762,17 @@ function interpretContractBidRaw(seat: Seat, cb: ParsedBid, prior: ResolvedCall[
   if (ansCtx && cb.strain === ansCtx.major) {
     if (cb.level === 3) return R('advancern avböjer utgångsförsöket', { sv: `${cb.level}${sym} — avböjer partnerns utgångsförsök: minimum (6–7) för höjningen. Avslut.`, en: `${cb.level}${sym} — declines partner's game try: minimum (6–7) for the raise. Sign-off.` })
     if (cb.level === 4) return R('advancern accepterar utgångsförsöket', { sv: `${cb.level}${sym} — accepterar partnerns ${ansCtx.invite ? 'utgångsinvit' : 'utgångsförsök'}: maximum (8–9) för höjningen. Till spel.`, en: `${cb.level}${sym} — accepts partner's ${ansCtx.invite ? 'game invitation' : 'game try'}: maximum (8–9) for the raise. To play.` })
+  }
+
+  // Störd stark 2♣ (felrapport #151): partnern öppnade 2♣ (konstgjort), de
+  // klev in i en färg och detta är mitt första bud — en EGEN färg, aldrig en
+  // höjning (förr lästes 2♣–(2♥)–3♣ som "stöd för partnerns klöver", ej krav).
+  {
+    const bud = prior.filter((c) => c.bid !== 'P')
+    const inkliv = bud.length === 2 ? parseBid(bud[1].bid) : null
+    if (bud.length === 2 && bud[0].seat === PARTNER[seat] && bud[0].bid === '2C' && SIDE[bud[1].seat] !== SIDE[seat] && inkliv && inkliv.strain !== 'NT' && cb.strain !== 'NT' && cb.strain !== inkliv.strain) {
+      return R('fritt bud över störd 2♣', { sv: `${cb.level}${sym} — egen färg över deras inkliv: naturligt, 5+ ${name}. Partnerns 2♣ var konstgjort, så budet är ingen höjning. Utgångskrav.`, en: `${cb.level}${sym} — own suit over their overcall: natural, 5+ ${nameEn}. Partner's 2♣ was artificial, so this is not a raise. Game forcing.` }, 'utgangskrav')
+    }
   }
 
   // Stöd/höjning i partnerns visade färg.

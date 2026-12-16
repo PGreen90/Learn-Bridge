@@ -1096,6 +1096,19 @@ export function openerAfterCompetitiveRaise(hand: Hand, f: AuctionFacts): Kunska
   if (!history.slice(0, raiseIdx).some((c) => side(c.seat) !== side(seat) && c.bid !== 'P')) return null
   const suit = SUIT_OF_LETTER[open.strain]
   const legal = legalCalls(history, seat)
+  // Felrapport #153: partnern PASSADE inklivet och bjöd min färg först på min
+  // återöppningsdubbling — det är en preferens från en hand som inte räckte
+  // till en höjning (0–5), ingen konkurrenshöjning på 6–9. Utgång bjuds aldrig
+  // direkt; 19+ bjuder in (3M), annars pass. (Förr 4♥ på "18+ stödpoäng".)
+  const jagDubblade = history.slice(0, raiseIdx).some((c) => c.seat === seat && c.bid === 'X')
+  const partnerPassadeFörst = history.slice(open.index + 1, raiseIdx).some((c) => c.seat === PARTNER[seat] && c.bid === 'P')
+  if (jagDubblade && partnerPassadeFörst) {
+    const invit = `3${open.strain}` as Bid
+    if ((open.strain === 'H' || open.strain === 'S') && hcp(hand) >= 19 && legal.includes(invit)) {
+      return { call: invit, rule: 'inbjudan efter återöppningsdubbling', explanation: tx({ sv: `Partnern passade inklivet och gav bara preferens på min dubbling (högst 5 hp) — utgång bjuds inte direkt. ${hcp(hand)} hp → ${prettyBid(invit)} (inbjudan: partnern höjer med toppen av sitt pass och tre trumf).`, en: `Partner passed the overcall and only gave preference over my double (at most 5 HCP) — game is not bid directly. ${hcp(hand)} HCP → ${prettyBid(invit)} (invitation: partner raises with the top of the pass and three trumps).` }) }
+    }
+    return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `Partnern passade inklivet och gav bara preferens på min dubbling (högst 5 hp) → pass, delkontraktet står.`, en: `Partner passed the overcall and only gave preference over my double (at most 5 HCP) → Pass, the partscore stands.` }) }
+  }
   const pass: Kunskap = { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `Under utgångsvärden mittemot partnerns konkurrenshöjning (6–9, ej krav) → pass (delkontraktet står).`, en: `Below game values opposite partner's competitive raise (6–9, non-forcing) → Pass (the partscore stands).` }) }
   if (open.strain === 'H' || open.strain === 'S') {
     const { points: bp } = pointsWithFloor(hand, suit, 'bergen')
@@ -1116,6 +1129,31 @@ export function openerAfterCompetitiveRaise(hand: Hand, f: AuctionFacts): Kunska
     }
   }
   return pass
+}
+
+/**
+ * SVARET PÅ ÖPPNARENS INBJUDAN EFTER ÅTERÖPPNINGSDUBBLINGEN (felrapport #153):
+ * 1♥–(1♠)–P–(P)–X–(P)–2♥–(P)–3♥–(P)–? Jag passade inklivet (högst 5 hp) och
+ * gav preferens; partnerns 3M bjuder in mot den handen. Tre trumf och toppen
+ * av passet (4–5 hp) → 4M, annars pass.
+ */
+export function responderAnswersReopeningInvite(hand: Hand, f: AuctionFacts): Kunskap | null {
+  const { history, seat } = f
+  const open = f.opening
+  if (!open || open.seat !== PARTNER[seat] || open.level !== 1 || (open.strain !== 'H' && open.strain !== 'S')) return null
+  const ours = f.ourContractBids
+  if (ours.length !== 3 || ours[1].seat !== seat || ours[2].seat !== PARTNER[seat]) return null
+  if (ours[1].bid !== `2${open.strain}` || ours[2].bid !== `3${open.strain}` || f.lastNonPass !== ours[2]) return null
+  const prefIdx = history.indexOf(ours[1])
+  const mellan = history.slice(open.index + 1, prefIdx)
+  if (!mellan.some((c) => c.seat === seat && c.bid === 'P') || !mellan.some((c) => c.seat === PARTNER[seat] && c.bid === 'X')) return null
+  const suit = SUIT_OF_LETTER[open.strain]
+  const game = `4${open.strain}` as Bid
+  const p = hcp(hand)
+  if (lengths(hand)[suit] >= 3 && p >= 4 && legalCalls(history, seat).includes(game)) {
+    return { call: game, rule: 'accepterar inbjudan', explanation: tx({ sv: `Partnern bjuder in mot min passade hand: tre trumf och toppen av passet (${p} hp) → ${prettyBid(game)}.`, en: `Partner invites opposite my passed hand: three trumps and the top of the pass (${p} HCP) → ${prettyBid(game)}.` }) }
+  }
+  return { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnern bjuder in mot min passade hand: botten av passet eller för få trumf → pass.`, en: `Partner invites opposite my passed hand: the bottom of the pass or too few trumps → Pass.` }) }
 }
 
 /**

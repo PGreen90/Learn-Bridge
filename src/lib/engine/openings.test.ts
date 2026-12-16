@@ -335,10 +335,13 @@ describe('Regel 2-3-4 – sårbarhet + färgkvalitet styr spärröppningen', () 
     expect(callVul(h, true)).toBe('3S')
   })
 
-  it('en topphonnör: 3♠ ej sårbar, men PASS sårbar', () => {
-    const h = 'S:KJ97432 H:8 D:Q72 C:95' // ♠K = 1 topphonnör
-    expect(callVul(h, false)).toBe('3S')
-    expect(callVul(h, true)).toBe('P')
+  // #148 (ägarbeslut 2026-12-16): i 1:a/2:a hand räcker inte EN topphonnör
+  // längre (två av tre högsta eller tre av fem högsta) — 3:e hand som förut.
+  it('en topphonnör: pass i 1:a hand, 3♠ ej sårbar i 3:e hand, PASS sårbar', () => {
+    const h = 'S:KJ97432 H:8 D:Q72 C:95' // ♠K = 1 topphonnör, K-kn = två av fem
+    expect(callVul(h, false)).toBe('P')
+    expect(classifyOpening(parseHand(h), false, 3).call).toBe('3S')
+    expect(classifyOpening(parseHand(h), true, 3).call).toBe('P')
   })
 
   it('skräpfärg (0 topphonnörer) spärrar ALDRIG på 3-läget', () => {

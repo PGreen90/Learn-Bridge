@@ -7,7 +7,8 @@ import { decideCall } from './auction-live'
 
 // Naturligt inkliv över vårt 1NT — integrationsfacit (§7.5). Motståndarens
 // naturliga inkliv modelleras; svararen spelar ägarens struktur 2026-09-18
-// (systems on + stulet bud) — Lebensohl-kärnan är riven.
+// (systems on + stulet bud); över 2♥/2♠ gäller Lebensohl igen (ägarbeslut
+// 2026-12-16, felrapport #152).
 
 function call(seat: Seat, bid: string, rule?: string): ResolvedCall {
   return rule ? { seat, bid, rule } : { seat, bid }
@@ -53,25 +54,26 @@ describe('Lebensohl efter 1NT – motståndarens naturliga inkliv modelleras', (
   })
 })
 
-// Ägarens spec 2026-09-18 (felrapport #77): Lebensohl efter vårt 1NT är RIVEN —
-// EN struktur mot alla inkliv (systems on + stulet bud), oavsett om inklivet är
-// naturligt eller DONT. Samma händer som Lebensohl-faciten, nya svar.
-describe('efter 1NT – (naturligt 2x): systems on, ingen Lebensohl', () => {
-  it('svag med lång klöver → pass (2NT-reläet finns inte längre); öppnaren passar ut', () => {
+// Ägarbeslut 2026-12-16 (felrapport #152): över deras 2♥/2♠ spelas Lebensohl —
+// EN struktur oavsett om inklivet är naturligt eller DONT. (2026-09-18…12-15 var
+// Lebensohl riven och samma händer passade eller bjöd "jämna vägen".)
+describe('efter 1NT – (naturligt 2♥/2♠): Lebensohl', () => {
+  it('svag med lång klöver → 2NT-reläet; öppnaren bjuder 3♣ som passas', () => {
     const s1 = call('S', '1NT')
     const w = decideCall(DEAL_RELAY, [s1], 'W') // 2♠ naturligt
     const n = decideCall(DEAL_RELAY, [s1, w], 'N')
-    expect(n.bid).toBe('P')
-    const s2 = decideCall(DEAL_RELAY, [s1, w, n, call('E', 'P')], 'S') // återöppning: ingen 5+ högfärg
-    expect(s2.bid).toBe('P')
+    expect(n).toMatchObject({ bid: '2NT', rule: 'Lebensohl 2NT' })
+    const s2 = decideCall(DEAL_RELAY, [s1, w, n, call('E', 'P')], 'S')
+    expect(s2.bid).toBe('3C')
+    expect(decideCall(DEAL_RELAY, [s1, w, n, call('E', 'P'), s2, call('W', 'P')], 'N').bid).toBe('P')
   })
 
-  it('utgångsvärden, jämn med spaderstopp → 3NT (jämna vägen)', () => {
-    expect(respAfterNatural('S:A2 H:KQ3 D:832 C:KQT94', '2S').bid).toBe('3NT')
+  it('utgångsvärden, jämn med spaderstopp → 2NT först (långsamt visar stopp), sedan 3NT', () => {
+    expect(respAfterNatural('S:A2 H:KQ3 D:832 C:KQT94', '2S').bid).toBe('2NT')
   })
 
-  it('värden med fyrkorts spader över deras 2♥ → X (8+ med fyrkorts högfärg)', () => {
-    expect(respAfterNatural('S:KQ42 H:KJ5 D:QT4 C:A32', '2H')).toMatchObject({ bid: 'X', rule: 'värde-X med högfärg (stört 1NT)' })
+  it('utgångsvärden med fyrkorts spader och hjärterstopp över deras 2♥ → 2NT (sedan överbudet = Stayman med stopp)', () => {
+    expect(respAfterNatural('S:KQ42 H:KJ5 D:QT4 C:A32', '2H')).toMatchObject({ bid: '2NT', rule: 'Lebensohl 2NT' })
   })
 
   it('svag utan färg → passar', () => {

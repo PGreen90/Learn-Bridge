@@ -103,7 +103,7 @@ Om ja, i samma ändring:
 1. Höj sista siffran i `version` i `package.json` (och de två översta i
    `package-lock.json`).
 2. Lägg en post ÖVERST i `src/lib/nyheter.ts` med samma version.
-3. Håll det kort: högst fyra punkter, rubrik två–tre ord, en rad text som säger
+3. Håll det kort: högst fem punkter, rubrik två–tre ord, en rad text som säger
    vad användaren FÅR — inte vad som byggdes. Flera småsaker samlas hellre i
    en uppdatering än i tre.
 

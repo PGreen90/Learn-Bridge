@@ -125,6 +125,12 @@ export function correctOwnDONTTwoSuiter(hand: Hand, f: AuctionFacts): ResolvedCa
   if (ourActions.length !== 2) return null
   const [mine, relay] = ourActions
   if (mine.seat !== seat) return null
+  // Felrapport #145: mitt 2♥ (♥+♠) och partnerns 2♠ är partnerns VAL mellan
+  // mina två färger — det lovar inga poäng och höjs aldrig (förr 4♠ på 9 hp
+  // ur catch-allen "stöd för partnerns spader").
+  if (mine.bid === '2H' && relay.seat === PARTNER[seat] && relay.bid === '2S' && history.slice(history.indexOf(relay) + 1).every((c) => c.bid === 'P')) {
+    return { seat, bid: 'P', rule: 'DONT: pass (partnerns val)', explanation: tx({ sv: 'partnern valde ♠ bland mina två färger (♥+♠) — valet lovar inga poäng → pass.', en: 'partner chose ♠ from my two suits (♥+♠) — the choice promises no points → Pass.' }) }
+  }
   const relayFor: Record<string, string> = { '2C': '2D', '2D': '2H' }
   const expectRelay = relayFor[mine.bid]
   if (!expectRelay || relay.seat !== PARTNER[seat] || relay.bid !== expectRelay) return null
@@ -138,6 +144,11 @@ export function correctOwnDONTTwoSuiter(hand: Hand, f: AuctionFacts): ResolvedCa
   const higher = SUIT_STRAINS.indexOf(letterOfSuit(twoLongest[0])) > SUIT_STRAINS.indexOf(letterOfSuit(twoLongest[1]))
     ? twoLongest[0]
     : twoLongest[1]
+  // Reläet träffade min högre färg (2♣ = ♣+♦ och partnerns 2♦) → pass, vi är
+  // framme (förr "rättades" 2♦ till 3♦; hittat med felrapport #145).
+  if (letterOfSuit(higher) === relay.bid[1]) {
+    return { seat, bid: 'P', rule: 'DONT: pass (reläet träffade)', explanation: tx({ sv: `partnerns ${prettyBid(relay.bid)} är min högre färg ${SWE_SYM[letterOfSuit(higher)]} → pass.`, en: `partner's ${prettyBid(relay.bid)} is my higher suit ${SWE_SYM[letterOfSuit(higher)]} → Pass.` }) }
+  }
   const bid = cheapestBidIn(history, seat, letterOfSuit(higher))
   if (!bid) return null
   return {

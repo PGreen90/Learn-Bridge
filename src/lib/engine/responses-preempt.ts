@@ -94,6 +94,17 @@ export function respondToPreempt(hand: Hand, opened: Suit, level: number): Respo
   }
   // 3NT till spel: stopp i sidofärgerna, räknar med öppnarens långa färg.
   const sideSuits = RANK.filter((s) => s !== opened)
+  // Felrapport #148 (ägarbeslut 2026-12-16): över 3♣/3♦ bygger 3NT på att
+  // partnerns färg GÅR — honnör (A/K/Q) och minst två kort i den, och stopp i
+  // alla tre sidofärgerna. Annars står spärren bäst själv.
+  if (!isMajor(opened)) {
+    const ranks = hand.filter((c) => c.suit === opened).map((c) => c.rank)
+    const honnör = ranks.includes('A') || ranks.includes('K') || ranks.includes('Q')
+    if (support >= 2 && honnör && sideSuits.every((s) => hasStopper(hand, s))) {
+      return { call: '3NT', rule: '3NT till spel', explanation: tx({ sv: `16+ hp, honnör i ${sym} och stopp i sidofärgerna → 3NT (öppnarens långfärg ger stick).`, en: `16+ HCP, an honor in ${sym} and side-suit stoppers → 3NT (opener's long suit provides tricks).` }) }
+    }
+    return pass
+  }
   if (isBalanced(hand) || sideSuits.every((s) => hasStopper(hand, s) || len[s] <= 2)) {
     return { call: '3NT', rule: '3NT till spel', explanation: tx({ sv: `16+ hp med stopp i sidofärgerna → 3NT (öppnarens långfärg ger stick).`, en: `16+ HCP with side-suit stoppers → 3NT (opener's long suit provides tricks).` }) }
   }

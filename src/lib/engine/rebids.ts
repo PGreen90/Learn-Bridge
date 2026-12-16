@@ -573,6 +573,13 @@ export function openerRebidAfterLimitedResponse(hand: Hand, response: ResponseRe
       // med inbjudan (§5.2) — hittat av betydelsesvepet 2026-09-04. Bara etiketten
       // ändrad, samma bud.
       if (p >= 16 && len[opened] >= 6) return { call: `3${BID[opened]}`, rule: 'hopp i egen färg (inbjudan)', explanation: tx({ sv: `6+ ${SYM[opened]} → 3${SYM[opened]} (16+, inbjudan).`, en: `6+ ${SYM[opened]} → 3${SYM[opened]} (16+, invitational).` }) }
+      // Felrapport #157: sjukorts lågfärg med singel eller renons spelar aldrig
+      // 1NT — fördelningen bär handen upp till inbjudan (16+ startpoäng) även
+      // under 16 hp. (Förr pass på ♠— ♥K953 ♦KT ♣AKT8654.)
+      const kort = RANK.some((s) => len[s] <= 1)
+      if ((opened === 'clubs' || opened === 'diamonds') && len[opened] >= 7 && kort && sp.points >= 16) {
+        return { call: `3${BID[opened]}`, rule: 'hopp i egen färg (inbjudan)', explanation: tx({ sv: `${len[opened]} ${SYM[opened]} och en kortfärg — handen spelar inte sang. Fördelningen ger inbjudningsstyrka (${sp.points} startpoäng) → 3${SYM[opened]} (inbjudan).`, en: `${len[opened]} ${SYM[opened]} and a short suit — the hand does not play notrump. The shape gives invitational strength (${sp.points} starting points) → 3${SYM[opened]} (invitational).` }) }
+      }
       return pass
     }
     case 'svagt hoppskift': {

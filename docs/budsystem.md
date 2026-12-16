@@ -1056,7 +1056,7 @@ lång färg, spärr).
 | Pass | vanligast – ingen utgång |
 | höjning (t.ex. 3♥–4♥) | spärr/avslut, höjer trycket (tvetydig för motståndarna) |
 | ny färg | naturlig, 5+ färg, **krav 1 rond** |
-| 3NT | till spel (stopp i sidofärger, räknar med 9 stick) |
+| 3NT | till spel (stopp i sidofärger, räknar med 9 stick). **Över 3♣/3♦:** 16+ hp, honnör (A/K/D) och minst två kort i partnerns färg, stopp i alla tre sidofärgerna — annars pass |
 | 4NT | ess-fråga (1430 RKC) med stor fit-hand |
 
 **Öppnarens återbud efter ny färg (krav):** rebjuda egen färg = minimum/dålig;
@@ -1068,6 +1068,17 @@ via 4NT (1430 RKC). En ny färg = kontroll/cue mot slam.
 **Regel om 2-3-4 (för öppnaren):** våga gå bet upp till **2** stick i farozon,
 **3** i lika zon, **4** i gynnsam zon (dubblat, vägt mot motståndarnas utgång).
 Styr hur högt man vågar spärra.
+
+**Färgkvaliteten på 3-läget (felrapport #148, ägarbeslut 2026-12-16).** I **första
+och andra hand** sitter partnern obegränsad bakom och ska kunna lita på färgen:
+spärren lovar **två av de tre högsta** (A/K/D) **eller tre av de fem högsta**
+honnörerna (A/K/D/kn/10). *♥AJT8765* och *♦KQT9843* öppnar; *♦Q986432*,
+*♣K976532* och *♥QT98632* passar. I **tredje hand** har partnern redan passat —
+där spärrar man fritt som förut (en topphonnör räcker). Sårbar gäller alltjämt
+två topphonnörer i alla händer, och 4-läget (åtta kort) är orört. Följden för
+svararen: över 3♣/3♦ bjuds **3NT** bara när färgen går att springa hem — honnör
+och minst två kort i den — och alla tre sidofärgerna är stoppade. Källor:
+bridgebum.com (Preempts), Larry Cohen (Preemptive openings).
 
 ## 5. Återbud (öppnarens andra bud)
 Öppnarens andra bud **beskriver handen** – styrka och form – så att svararen kan
@@ -1110,6 +1121,14 @@ placera kontraktet. Tre styrkenivåer styr valet:
 - **1x–1y–2NT** = 18–19 hp balanserad (för stark för 1NT-öppning).
 - I en **2/1 GF-budgivning** är paret redan bundet till utgång – öppnaren bjuder
   då naturligt och i lugn takt (visar form först, sparar styrkebeskedet).
+
+**Efter 1♣/1♦–1NT (felrapport #157, 2026-12-16).** Öppnaren passar med en jämn
+minimihand, bjuder 3NT med 18+ jämn och hoppar till **3 i sin lågfärg** med 6+ kort
+och 16+ hp (inbjudan). **En sjukorts lågfärg med singel eller renons spelar aldrig
+1NT:** räcker fördelningen till inbjudan (16+ startpoäng) hoppar öppnaren till 3m
+även under 16 hp. *1♣–1NT med ♠— ♥K953 ♦KT ♣AKT8654 (13 hp) → **3♣** (förr pass).*
+**Dubblar de öppningen och partnern svarar 1NT (1m–(X)–1NT)** gäller samma återbud
+som ostört.
 
 ### 5.1 Efter semi-forcing 1NT (1♥–1NT / 1♠–1NT)
 Eftersom 1NT är *semi*-forcing får öppnaren **passa** med minimum balanserad hand
@@ -1696,6 +1715,14 @@ färg motståndarna bjudit** (2026-09-13, frö 20263370: 2♥ i inklivarens fär
 lästes som cue-höjning → 5♦ på 18 hp ihop); bara vår egen öppningsfärg får
 väljas även när de cue-bjudit den.
 
+**Partnerns preferens på återöppningsdubblingen (felrapport #153, 2026-12-16).**
+Passade partnern inklivet och bjuder din färg först när du återöppnat med dubbling
+(*1♥–(1♠)–P–(P)–X–(P)–2♥*) är det en **preferens från en hand som inte räckte till
+en höjning — högst 5 hp** — ingen konkurrenshöjning på 6–9. Utgång bjuds aldrig
+direkt: **19+ hp bjuder in med 3M, annars pass.** Partnern **accepterar med tre
+trumf och toppen av sitt pass (4–5 hp)**, annars pass. *♠AK8 ♥T6542 ♦AKQ ♣K3
+(19 hp) → **3♥**, inte 4♥; partnern med ♠QT ♥QJ7 ♦8543 ♣T952 höjer till 4♥.*
+
 ### 5.10 Öppnarens sang-återbud när vår MINOR höjts i konkurrens
 Du öppnar **1♣/1♦**, en motståndare kliver in med en färg, och partnern **höjer din
 minor** (t.ex. **1♦–(1♠)–2♦**). Med en **stark, sangduglig hand** (jämn eller egen 6+
@@ -2085,6 +2112,11 @@ NMF:s 3NT-förslag med lågfärgsfit eller efter inverterad minor), eller om
 budgivaren själv redan bjudit klöver två gånger (1♣–1♥–3♣–3NT–4♣ är naturligt).
 Öppnarens 3-korts stöd på fjärde färg sätter ingen trumf (§6.6) — ett 4♣ över
 ett senare 3NT är Gerber.
+
+**Gerber besvaras alltid (felrapport #149, 2026-12-16).** Varje 4♣ som förklaras som
+Gerber får sitt esssvar, även i vägar där datorn själv inte frågar — t.ex.
+*2♣–2♦–2NT–3♦–3♥–3NT–**4♣***: svararen utan ess bjuder **4♦** (förr 5♣, "stöd i
+klöver"). Frågaren stannar i 4NT när två ess saknas, annars 6NT.
 
 ### 6.5 Exclusion Blackwood (5-läges-voidwood) — *avancerad/valfri*
 När **trumf är överenskommen** i en slamriktad budgivning är ett **hopp till
@@ -2754,6 +2786,11 @@ på **5-läget** 4+ kort OCH 8+ hp.
   5♣.* Svag zon → pass (partnern hade inget att säga, det är inte inklivarens
   hand att bjuda på).
 
+**Efter preferensen i konkurrens (felrapport #158, 2026-12-16).** Har motståndarna
+bjudit emellan (*(1♦)–2♦–(X)–2♥–(2♠)*) är partnerns val fortfarande bara ett val
+mellan dina två färger — det kan vara en singel och noll poäng. Samma tröskel som
+ostört: **t.o.m. 14 hp pass.** *♠KQJT52 ♥KQT96 ♦5 ♣8 (11 hp) → **pass**, inte 4♥.*
+
 ### 7.3 Takeout Double
 Upplysningsdubbling (takeout) – vår viktigaste dubbling. Den ber partnern **bjuda
 sin bästa objudna färg**; den är alltså en *upplysning*, inte ett straff. Kraven
@@ -3111,6 +3148,17 @@ färg bjuds den; ingen sang. *Öst ♠A8 ♥AT2 ♦AKT9 ♣AQ43 (21 hp) → X ig
   bjuds sang med stopp, egen 6+ färg eller preferens till svararens högfärg.
   Svararens **utgångsbud står alltid**.
 
+**Stöddubblaren när partnern visar en andra färg (felrapport #147, 2026-12-16).**
+Bjuder motståndarna vidare och partnern visar en ny färg efter din stöddubbling
+(*1♣–1♠–(2♦)–X–(3♦)–3♥*) ber partnern dig välja: **fyra kort i den nya färgen →
+höj den, annars preferens tillbaka till den första färgen på lägsta nivå** (3♠).
+Du rebjuder inte din öppningsfärg. *♠752 ♥K4 ♦AJ4 ♣AT872 → **3♠** (förr 4♣).*
+
+**Negativ-dubblaren när partnerns svar dubblas (felrapport #146, 2026-12-16).**
+Väljer öppnaren den högfärg du inte har (högst två kort) ger du preferens tillbaka
+till öppningsfärgen — och det gäller **även när motståndarna dubblar** svaret.
+*1♦–(2♣)–X–P–2♠–(X) med ♠84 ♥QT986 ♦A74 ♣QJ7 → **3♦** (förr pass i 2♠ dubblat).*
+
 ### 7.5 Vårt 1NT störs — systems on + stulet bud (ägarens struktur 2026-09-18)
 När partnern öppnat 1NT (15–17) och **högerhand kliver in** — med dubbling eller ett
 bud på 2-läget, **naturligt eller konstgjort spelar ingen roll** — gäller EN
@@ -3122,14 +3170,14 @@ bud du ville bjuda betyder **dubbling "det budet"** (*stulet bud*).
 | **X** | Hela systemet som ostört: Stayman, överföringar, 2♠ (Minor Suit Stayman), 3-läget, Texas, 4NT. **XX = värden 8+**, jämn hand — vi äger given. |
 | **2♣** | **X = Stayman** (stulet bud). 2♦/2♥ = överföringar, 2♠ = MSS, Texas m.m. som ostört. |
 | **2♦** | **X = överföring till hjärter** (stulet bud, även svag hand). 2♥ = överföring till spader, 2♠ = MSS. Stayman är tappad: en hand med fyrkorts högfärg går **jämna vägen** (nedan). |
-| **2♥ / 2♠** | **X = värden 8+ med fyrkorts (andra) högfärg.** Femkorts+ högfärg och 8+ hp → **överföring på 3-läget: 3♦ = hjärter, 3♥ = spader**. **2♠ över deras 2♥ = MSS.** Svag hand (0–7) **passar**. |
+| **2♥ / 2♠** | **Lebensohl** (se nedan): **2NT = relä till 3♣**, direkt färg på 3-läget = utgångskrav, **X = upplysning 8+**, 2♠ över 2♥ = slutbud. |
 | **3-läget och högre** | X = straff/värden. |
 
 **Gäller över alla 2-lägesinkliv:**
 - **Texas** (4♦ = hjärter, 4♥ = spader; 6+ kort, utgångsvärden utan slamintresse)
   står alltid kvar. *Felrapport #77: ♠Q87 ♥KQT985 ♦Q2 ♣JT över 1NT–(2♣) → **4♦**,
   öppnaren 4♥.*
-- **Jämna vägen** — jämn hand med värden och inget systembud: med **trolig stopp**
+- **Jämna vägen (över 2♣/2♦)** — jämn hand med värden och inget systembud: med **trolig stopp**
   i deras färg **2NT (8–9) / 3NT (10+)**; **utan stopp pass först**, och **straff-X
   i andra ronden** om budgivningen kommer tillbaka — kräver **8+ hp och minst tre
   kort i färgen de spelar**.
@@ -3145,13 +3193,6 @@ bud du ville bjuda betyder **dubbling "det budet"** (*stulet bud*).
   **4M med 3+ stöd**, annars pass. Efter Stayman (även X = stulet bud) +
   inbjudan: pass / utgång efter styrka. *Tävlingsbricka 9, 2026-09-20:
   1NT–(2♣)–2♥–2♠–2NT med ♠AT ♥AK98 ♦QT86 ♣Q95 (15 hp, två spader) → **pass**.*
-- Efter **X = 8+ med fyrkorts högfärg**: med fit **alltid lägsta nivå** i den
-  högfärgen (2♠ resp. 3♥ — säger inget om styrkan), utan fit **2NT (minimum) /
-  3NT (maximum)**. **Aldrig straffpass** — svararen placerar: 4M med 10+, inbjudan
-  3♠ med 8–9 när utrymmet finns, annars pass; över 2NT 3NT med 10+.
-- Efter **överföringen på 3-läget**: **alltid bara 3M**. Svararen passar med 8–9,
-  bjuder 3NT med fem kort / 4M med sex kort och 10+; öppnaren rättar 3NT till 4M
-  med tre stöd.
 - **Återöppning** (1NT – 2x – pass – pass): öppnaren **passar**, utom med en
   **femkorts högfärg som går att bjuda på 2-läget**.
 - **Svaret på öppnarens återöppningsdubbling** (1NT – 2x – pass – pass – **X** –
@@ -3163,6 +3204,49 @@ bud du ville bjuda betyder **dubbling "det budet"** (*stulet bud*).
   dubbling; regeln gäller när du själv gör det. *Bricka 10, 2026-09-29:
   1NT–(2♦)–P–(P)–X–(P) med ♠84 ♥J95 ♦K5 ♣J98542 → **3♣** (förr pass, 2♦X gick
   hem).*
+
+**Lebensohl över deras 2♥/2♠** (ägarbeslut 2026-12-16, felrapport #152). Över en
+högfärg finns inget utrymme för både slutbud, inbjudan och krav på 2-läget.
+Lösningen är att **2NT inte är naturligt**: det ber öppnaren bjuda **3♣**, och
+svararen visar sedan sin hand. Samma bud betyder alltså olika saker **direkt** och
+**via 2NT**:
+
+| Svararens hand | Bud |
+|---|---|
+| **Svag (0–7) med lång färg** | **2♠ över deras 2♥** = slutbud. Annars **2NT → 3♣ →** pass (klöver) eller en färg **under deras** = slutbud. Sex kort, eller fem kort med 5–7 hp. |
+| **Inbjudan (8–9) med 5+ spader över 2♥** | **2NT → 3♣ → 3♠** — färgen låg över deras, så den kunde bjudits som slutbud på 2-läget; via 2NT är den inbjudan. |
+| **8–9 i övrigt** | **X = upplysningsdubbling** (8+). Med fyra kort i deras färg passar svararen i stället. |
+| **Utgångskrav (10+) med färg** | **Direkt på 3-läget** = utgångskrav: femkorts högfärg, eller sexkorts lågfärg (fem kort i en ojämn hand). |
+| **10+ med fyra kort i den andra högfärgen** | **Överbudet (3 i deras färg) = Stayman.** Direkt = **utan** stopp, via 2NT = **med** stopp. |
+| **10+ i övrigt** | **3NT.** Direkt = **utan** stopp i deras färg, via 2NT = **med** stopp. |
+
+Minnesregeln är **"långsamt visar"**: tar svararen omvägen över 2NT har han stopp i
+deras färg; bjuder han 3NT eller överbudet direkt har han det inte.
+
+**Öppnaren:**
+- **På 2NT: alltid 3♣** — oavsett hand. Sedan **passar** öppnaren ett slutbud även
+  med maximum. På inbjudan 3♠: **4♠ med 17 och tre spader** (eller 16 med fyra),
+  3NT med 17, två spader och stopp, annars pass.
+- **På X (upplysning):** öppnaren **får straffpassa** med **fyra kort i deras färg,
+  eller tre kort med två honnörer**. Annars: **fyra kort i den andra högfärgen**
+  bjuds billigast (2♠ resp. 3♥); utan dem **2NT (minimum) / 3NT (17)** med stopp;
+  utan stopp **längsta lågfärgen på 3-läget**. Svararen placerar: med fyra kort i
+  högfärgen bjuder 9 hp in (3♠) eller går till utgång (över 3♥), annars pass.
+- **På direkt färg (utgångskrav):** högfärg med **tre stöd → 4M**, annars **3NT**.
+  Lågfärg: **3NT med stopp**, annars höjning med tre stöd.
+- **På överbudet (Stayman):** fyra kort i den andra högfärgen → **3♠ / 4♥**.
+  Annars 3NT — men efter det **direkta** överbudet bara med eget stopp; saknar
+  båda stopp flyr öppnaren till sin längsta lågfärg på 4-läget.
+- **På direkt 3NT (utan stopp):** pass med eget stopp, annars **4 i längsta
+  lågfärgen**.
+
+*Felrapport #152: 1NT–(2♠) med ♠53 ♥T97654 ♦T53 ♣AJ (5 hp) → **2NT**, öppnaren 3♣,
+**3♥** = slutbud som öppnaren passar (förr pass direkt, och 2♠ fick spela).*
+
+Det som **försvann** över 2♥/2♠: värde-X:et med fyrkorts högfärg, överföringarna
+på 3-läget, den naturliga 2NT-inbjudan (handen dubblar nu) och 2♠ över 2♥ som
+Minor Suit Stayman. **Texas på 4-läget står kvar.** Över X, 2♣ och 2♦ ändras
+ingenting — där gäller systems on och stulet bud.
 
 **Fjärde hand kliver in efter överföringen** (ägarens regler 2026-09-20) —
 1NT–(pass/X/2x)–överföring–(**färgbud**), lika om 1NT självt var ostört:
@@ -3186,7 +3270,8 @@ bud du ville bjuda betyder **dubbling "det budet"** (*stulet bud*).
   18 med fördelning − 2 för ♣Q = 16 → **4♠** (förr pass, 3♣ fick spela).*
 
 > Ersatte 2026-09-18 både Lebensohl-kärnan (2NT-relä, direkt 3-läge = krav) och
-> värde-X:et mot DONT. Avgränsning: strukturen gäller inkliv i **direkt sits**;
+> värde-X:et mot DONT. **2026-12-16 kom Lebensohl tillbaka över 2♥/2♠** (felrapport
+> #152), där systems on inte räckte. Avgränsning: strukturen gäller inkliv i **direkt sits**;
 > blandar sig även fjärde hand i efter svararens bud tar de allmänna
 > konkurrensreglerna över.
 
@@ -3226,6 +3311,12 @@ spel) — förr "tvingade" ett felläst rondkrav fram 3♣/3♠ ur catch-allen.
 Texas och efter deras sanginkliv) visar **längd och honnörer i den dubblade färgen**.
 Ingen upplysningsdubbling, ej krav. Detsamma gäller X av svaret 2♦ på Stayman. X av
 den fullföljda överföringen (1NT–P–2♥–P–2♠–**X**) är upplysning: kort i spader.
+
+**DONT-bjudaren efter partnerns val (felrapport #145, 2026-12-16).** Partnerns
+2♠ på ditt 2♥ (hjärter + spader) är ett **val mellan dina två färger och lovar
+inga poäng — du passar.** Detsamma gäller när partnerns relä träffar din högre
+färg (2♣ = klöver + ruter, partnern 2♦): pass, inte 3♦. *♠AQ94 ♥Q9872 ♦43 ♣J5
+efter (1NT)–2♥–2♠ → **pass** (förr 4♠).*
 
 ### 7.7 Mot konventionella och svaga öppningar
 **Advancern över partnerns 3-lägesinkliv (ej hopp) över deras svaga tvåa**
@@ -3629,8 +3720,45 @@ felrapport #137/#141):** systemet fortsätter som ostört när budet ryms.
   (*2♣–3♦–(3♥)–**4♦***). **X är straff och bara utan stöd.** Svararen tar ut X
   till **6NT med 11+ och stopp** i deras färg (33 ihop), annars pass.
 
-Svararens **första** tur över inklivet (vad pass, X och ny färg betyder där) är
-inte beslutad än — den bjuds som förut.
+**Svararens fria färgbud över inklivet (felrapport #151, 2026-12-16):** *2♣–(2♥)–3♣*
+är en **egen färg, 5+ kort, utgångskrav** — 2♣ är konstgjort, så budet är aldrig en
+höjning. Öppnaren bjuder vidare som efter ett positivt svar (stöd med 3+, annars
+egen färg eller sang) och **passar aldrig**. *♠AJT65 ♥A ♦AKQJ ♣QJ9 efter
+2♣–(2♥)–3♣ → **4♣** (förr pass).*
+
+**Svararens första tur över inklivet** (ägarbeslut 2026-12-16, felrapport #151):
+allt betyder vad det ser ut som.
+- **Egen färg** = fem kort och **8+ hp**, samma styrka som ett positivt svar ostört.
+  Utgångskrav. *♠73 ♥J985 ♦32 ♣AKT52 (8 hp) över 2♣–(2♥) → **3♣**.*
+- **2NT** (3NT när 2NT inte ryms) = 8+ hp, jämn hand **med stopp** i deras färg.
+- **X = straff:** minst fyra kort med två honnörer i deras färg. Öppnaren låter
+  den stå.
+- **Pass** = svag hand, **eller inget bra bud** (värden utan femkortsfärg och utan
+  stopp). Passet är aldrig slutbud — öppnaren passar inte ut inklivet.
+- **Öppnarens färgbud efter passet är krav för en rond** (*2♣–(2♥)–P–(P)–2♠*).
+  Bjuder öppnaren färgen billigast läser svararen budet precis som efter
+  väntebudet 2♦: tre stöd höjer till utgång, en egen femkortsfärg visas, och
+  bottenhanden (0–3) utan stöd och färg bjuder **2NT** (andra negativa).
+
+### 7.10 Kravpass — de bjuder över vår utgång (ägarbeslut 2026-12-16, felrapport #155)
+När **vår sida öppnade** och **bjöd utgång frivilligt**, och motståndarna bjuder
+över, är given vår: **vi passar aldrig ut dem odubblade.**
+
+- **Första hand** (den som sitter direkt efter deras bud): **X = straff** — minst
+  två kort i deras färg och inget som talar för att bjuda högre. **Pass = krav** —
+  singel eller renons i deras färg; lämnar valet till partnern. **Bud = vill
+  högre** — renons i deras färg och extra trumflängd.
+- **Sista hand passar aldrig** efter partnerns kravpass: **X**, eller **bjuder
+  vidare** med korthet (singel/renons) i deras färg och **extra längd** — ett kort
+  mer än lovat (sex om jag själv bjöd färgen först, fyra om jag stödde partnern).
+- Vi bjuder vidare bara på **5-läget** — aldrig till slam på chans.
+
+**Gäller inte** när vår utgång var **spärr eller offring**: efter en spärröppning
+eller svag tvåa, efter svararens direkta hopp till 4 i öppnarens högfärg
+(*1♠–(2♥)–4♠*), eller när motståndarna bjöd utgång före oss.
+
+*Felrapport #155: P–1♠–(3♦)–P–P–3♠–P–4♥–(5♦) passades ut. Väst ♠KQJ943 ♥K9 ♦76 ♣AK5
+(16 hp, två ruter) → **X**.*
 
 ## 8. Markeringar & utspel
 > Försvarsspelets signaler. Vi spelar räkningstunga, lågtvetydiga metoder som
@@ -4154,7 +4282,41 @@ Väst, Nord klev in med 2♦):* Nord har ♦A-7-5-3-2, bordet ♦K-9-4. Nord dra
 partnern har visat renons i trumf. Bara ärlig information: egen hand och egna
 bud. Facit `play-bot-felrapport-134.test.ts`.
 
+### 8.15 Motspel: lika lång som bordet (2026-12-16, felrapport #154)
+När du måste saka som försvarare och träkarlen har **tre kort eller fler** i en
+färg där du har **lika många** och kan slå bordets lägsta: **behåll färgen** och
+saka ur en annan. Annars blir bordets sista kort ett stick. Har du redan färre
+kort än bordet gäller regeln inte, och ett kort som är färgens högsta ospelade
+sakas aldrig för regelns skull. *4♠ av Nord: bordet har ♥A73 kvar, Väst ♥QT4 och
+♣K7. Väst sakar klöver två gånger och behåller ♥QT4 — hjärterdamen tar ett stick
+(förr gick ♥4 och bordets ♥7 blev det tolfte sticket).* Bara ärlig information:
+egen hand och träkarlen.
+
 ## 9. Ändringslogg
+- **2026-12-16 — spärrens färgkvalitet (felrapport #148, §4.6):** 3-lägesspärr i
+  första och andra hand kräver två av de tre högsta eller tre av de fem högsta
+  honnörerna; tredje hand som förut. 3NT över 3♣/3♦ kräver honnör och två kort i
+  partnerns färg samt stopp i alla tre sidofärgerna (förr räckte en jämn hand).
+  Facit: `auction-felrapport-148-sparr.test.ts`.
+- **2026-12-16 — tre ägarbeslut efter felrapporterna #151, #152 och #155:**
+  **Lebensohl över deras 2♥/2♠** på vårt 1NT (§7.5) — 2NT = relä till 3♣, direkt
+  färg på 3-läget = utgångskrav, "långsamt visar stopp", X = upplysning som
+  öppnaren får straffpassa; ersätter värde-X:et, 3-lägesöverföringarna och den
+  naturliga 2NT-inbjudan över högfärgsinkliven · **svararens pass och X över
+  inklivet på stark 2♣** (§7.9) — pass = svag eller inget bra bud, X = straff,
+  öppnarens färgbud efter passet är krav · **kravpass** (ny §7.10) — vi passar
+  aldrig ut deras bud över vår frivilliga utgång odubblat. Källor: Bridgebum
+  (Lebensohl, Strong 2♣), Wikipedia, Larry Cohen. Facit
+  `auction-felrapport-152-lebensohl.test.ts`, `auction-felrapport-151-pass-x.test.ts`
+  och `auction-felrapport-155-kravpass.test.ts`.
+- **2026-12-16 — nio felrapporter (#145–#147, #149, #151, #153, #154, #157, #158):**
+  DONT-bjudaren passar partnerns val (§7.6) · stöddubblarens preferens och
+  negativ-dubblarens preferens även dubblat (§7.4) · Gerber besvaras alltid (§6.4) ·
+  fritt färgbud över störd 2♣ är utgångskrav (§7.9) · preferensen efter
+  återöppningsdubblingen bjuds bara in (§5.9) · sjukorts lågfärg med kortfärg passar
+  inte 1NT (§5) · Michaels-bjudaren passar preferensen även i konkurrens (§7.2) ·
+  försvararen håller lika många kort som bordet (§8.15). Facit
+  `auction-felrapport-145-158.test.ts` och `play-bot-felrapport-154.test.ts`.
 - **2026-12-13 — förklaringen av öppnarens cue i konkurrens (§5.8, rapport #144):**
   "extra styrka utan ett klart naturligt bud, lovar inget stöd — välj utgång" i
   stället för "stark höjning av partnerns färg". Budet är oförändrat. Facit

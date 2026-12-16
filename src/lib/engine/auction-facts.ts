@@ -276,6 +276,9 @@ export function partnerLastSuit(history: ResolvedCall[], seat: Seat): { strain: 
     // 5♣-ryckaren (fel färg-spåret fix 1) uppstod när Stayman-2♣ lästes som
     // klöver och "höjdes" till 5♣ över partnerns färdiga 3NT.
     if (isArtificialNTResponse(history, idx)) continue
+    // Den starka 2♣-öppningen är konstgjord — ingen klöverfärg att stödja
+    // (felrapport #151: budhjälpen "höjde" 2♣ till 4♣ över deras inkliv).
+    if (cb.level === 2 && cb.strain === 'C' && !history.slice(0, idx).some((x) => parseContractBid(x.bid))) continue
     found = { strain: cb.strain, level: cb.level }
   }
   return found

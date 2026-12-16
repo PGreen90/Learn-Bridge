@@ -13,8 +13,10 @@
 // Två kunskapsfunktioner, båda ur EN hand + auktionen (ärlig inferens):
 //  · `strong2cOpenerActs`  — öppnarens andra tur: färg / sang / X, aldrig pass.
 //  · `answerStrong2cDouble` — svararen på den dubblingen: bjuder alltid.
-// Svararens FÖRSTA tur över inklivet (pass/X/ny färg) är inte beslutad än och
-// lämnas orörd.
+// Svararens FÖRSTA tur över inklivet (ägarbeslut 2026-12-16, felrapport #151
+// resten, "skola 1"): allt betyder vad det ser ut som — `strong2cResponderFirst`:
+// egen färg (5+, 8+) = utgångskrav · jämn 8+ med stopp = sang · X = straff ·
+// pass = svag hand eller inget bra bud.
 
 import type { Bid, Hand, Suit } from '../../types/bridge'
 import { parseContractBid, SUIT_OF_LETTER, type AuctionFacts } from './auction-facts'
@@ -153,6 +155,113 @@ export function strong2cOpenerSupports(hand: Hand, f: AuctionFacts): Kunskap | n
   const k = openerRebidAfter2C(hand, { call: l.svar, rule: '2♣-positivt', explanation: '' })
   if (k.rule !== 'rebid: stöd (GF)' || !legalCalls(f.history, f.seat).includes(k.call as Bid)) return null
   return { call: k.call, rule: k.rule, explanation: k.explanation }
+}
+
+/**
+ * 2♣ – (inkliv i färg) – svararens FRIA färgbud – (pass), öppnarens tur
+ * (felrapport #151: 2♣–(2♥)–3♣–P–? passades ut på 22 hp). Ett fritt bud över
+ * inklivet är en egen färg och positiva värden — 2♣ är konstgjort, så budet
+ * kan aldrig vara en höjning. Returnerar svararens bud, annars null.
+ */
+export function strong2cFreeBidToAnswer(f: AuctionFacts): { svar: string; their: Suit } | null {
+  const open = f.opening
+  if (!open || open.seat !== f.seat || open.level !== 2 || open.strain !== 'C') return null
+  if (f.ourContractBids.length !== 2 || f.theirContractBids.length !== 1) return null
+  const [, svar] = f.ourContractBids
+  const inkliv = f.theirContractBids[0]
+  const iIdx = f.history.indexOf(inkliv)
+  if (iIdx !== open.index + 1 || f.history.indexOf(svar) !== iIdx + 1 || svar.seat !== f.partner) return null
+  if (f.lastNonPass !== svar) return null
+  const ic = parseContractBid(inkliv.bid)
+  const sc = parseContractBid(svar.bid)
+  if (!ic || !sc || ic.strain === 'NT' || sc.strain === ic.strain) return null
+  if (sc.strain === 'NT' && svar.bid !== '2NT') return null // 3NT är utgång — inget krav kvar
+  return { svar: svar.bid, their: SUIT_OF_LETTER[ic.strain] }
+}
+
+/** Öppnarens bud på svararens fria färgbud: som efter ett positivt svar — aldrig pass. */
+export function strong2cOpenerAfterFreeBid(hand: Hand, f: AuctionFacts): Kunskap | null {
+  const l = strong2cFreeBidToAnswer(f)
+  if (!l) return null
+  const legal = legalCalls(f.history, f.seat)
+  const k = openerRebidAfter2C(hand, { call: l.svar, rule: '2♣-positivt', explanation: '' })
+  if (k.call !== 'P' && legal.includes(k.call as Bid)) return { call: k.call, rule: k.rule, explanation: k.explanation }
+  if (l.svar === '2NT') return legal.includes('3NT' as Bid) ? { call: '3NT', rule: 'rebid: 3NT', explanation: tx({ sv: `Partnerns fria 2NT över inklivet är utgångskrav med stopp i ${SWE_SYM[letterOfSuit(l.their)]} → 3NT.`, en: `Partner's free 2NT over the overcall is game forcing with a stopper in ${SWE_SYM[letterOfSuit(l.their)]} → 3NT.` }) } : null
+  // Det ostörda budet ryms inte: egen färg (5+), sang med stopp, annars höj partnerns färg.
+  const len = lengths(hand)
+  const partnerSuit = SUIT_OF_LETTER[l.svar[1]]
+  const egen = [...RANK_ORDER].reverse().filter((s) => s !== l.their && s !== partnerSuit).sort((a, b) => len[b] - len[a])[0]
+  const egenBud = len[egen] >= 5 ? cheapestBidIn(f.history, f.seat, letterOfSuit(egen)) : null
+  if (egenBud) return { call: egenBud, rule: 'rebid: krav-färg', explanation: tx({ sv: `Partnerns fria ${prettyBid(l.svar)} över inklivet är utgångskrav: ${len[egen]} ${SWE_SYM[letterOfSuit(egen)]} → ${prettyBid(egenBud)} (naturligt).`, en: `Partner's free ${prettyBid(l.svar)} over the overcall is game forcing: ${len[egen]} ${SWE_SYM[letterOfSuit(egen)]} → ${prettyBid(egenBud)} (natural).` }) }
+  if (hasStopper(hand, l.their) && legal.includes('3NT' as Bid)) return { call: '3NT', rule: 'rebid: 3NT', explanation: tx({ sv: `Partnerns fria ${prettyBid(l.svar)} över inklivet är utgångskrav: stopp i ${SWE_SYM[letterOfSuit(l.their)]} → 3NT.`, en: `Partner's free ${prettyBid(l.svar)} over the overcall is game forcing: stopper in ${SWE_SYM[letterOfSuit(l.their)]} → 3NT.` }) }
+  const höj = cheapestBidIn(f.history, f.seat, l.svar[1])
+  return höj ? { call: höj, rule: 'rebid: stöd (GF)', explanation: tx({ sv: `Partnerns fria ${prettyBid(l.svar)} över inklivet är utgångskrav: ingen egen färg att visa → ${prettyBid(höj)}.`, en: `Partner's free ${prettyBid(l.svar)} over the overcall is game forcing: no suit of my own to show → ${prettyBid(höj)}.` }) } : null
+}
+
+/**
+ * Svararens FÖRSTA tur: partnern öppnade 2♣ och högerhand klev in i en färg
+ * direkt (felrapport #151 resten, ägarbeslut 2026-12-16). Returnerar deras bud.
+ */
+export function strong2cResponderFirstSeat(f: AuctionFacts): { suit: Suit; level: number; bid: string } | null {
+  const open = f.opening
+  if (!open || open.seat !== f.partner || open.level !== 2 || open.strain !== 'C') return null
+  if (f.ourContractBids.length !== 1 || f.theirContractBids.length !== 1) return null
+  if (f.history.length !== open.index + 2 || f.lastNonPass !== f.theirContractBids[0]) return null
+  return theirSuitBid(f)
+}
+
+const HONNÖRER = ['A', 'K', 'Q', 'J', 'T']
+
+/**
+ * Skola 1 — allt betyder vad det ser ut som: egen färg (fem kort, 8+ hp som ett
+ * positivt svar ostört) = utgångskrav · jämn 8+ med stopp = sang · fyra kort
+ * med två honnörer i deras färg = X (straff) · annars pass (svag eller väntande;
+ * öppnaren passar aldrig ut inklivet).
+ */
+export function strong2cResponderFirst(hand: Hand, f: AuctionFacts): Kunskap | null {
+  const their = strong2cResponderFirstSeat(f)
+  if (!their) return null
+  const len = lengths(hand)
+  const legal = legalCalls(f.history, f.seat)
+  const p = hcp(hand)
+  const dSym = SWE_SYM[letterOfSuit(their.suit)]
+  const inkliv = prettyBid(their.bid)
+
+  if (p >= 8) {
+    const egen = [...RANK_ORDER].reverse().filter((s) => s !== their.suit).sort((a, b) => len[b] - len[a])[0]
+    const bud = len[egen] >= 5 ? cheapestBidIn(f.history, f.seat, letterOfSuit(egen)) : null
+    if (bud && Number(bud[0]) <= 4) {
+      return { call: bud, rule: 'fritt bud över störd 2♣', explanation: tx({ sv: `${p} hp och ${len[egen]} ${SWE_SYM[letterOfSuit(egen)]} över deras ${inkliv} → ${prettyBid(bud)} (egen färg, positivt som ostört, utgångskrav).`, en: `${p} HCP and ${len[egen]} ${SWE_SYM[letterOfSuit(egen)]} over their ${inkliv} → ${prettyBid(bud)} (own suit, positive as undisturbed, game forcing).` }) }
+    }
+    if (isBalanced(hand) && hasStopper(hand, their.suit)) {
+      const sang = (['2NT', '3NT'] as Bid[]).find((b) => legal.includes(b))
+      if (sang) return { call: sang, rule: 'stört 2♣: svararens sang', explanation: tx({ sv: `${p} hp, jämn hand med stopp i ${dSym} över deras ${inkliv} → ${sang} (naturligt, positivt).`, en: `${p} HCP, balanced with a stopper in ${dSym} over their ${inkliv} → ${sang} (natural, positive).` }) }
+    }
+  }
+  const honnörer = hand.filter((c) => c.suit === their.suit && HONNÖRER.includes(c.rank)).length
+  if (len[their.suit] >= 4 && honnörer >= 2 && legal.includes('X')) {
+    return { call: 'X', rule: 'stört 2♣: straffdubbling', explanation: tx({ sv: `${len[their.suit]} ${dSym} med ${honnörer} honnörer bakom inklivaren → X (straff).`, en: `${len[their.suit]} ${dSym} with ${honnörer} honors behind the overcaller → X (penalty).` }) }
+  }
+  return {
+    call: 'P',
+    rule: 'stört 2♣: svararens pass',
+    explanation: tx({ sv: p >= 8 ? `${p} hp men ingen femkortsfärg och ingen sang med stopp i ${dSym} → pass. Partnern passar aldrig ut deras ${inkliv}, så jag får en tur till.` : `Svag hand (${p} hp) över deras ${inkliv} → pass. Partnern passar aldrig ut inklivet, så jag får en tur till.`, en: p >= 8 ? `${p} HCP but no five-card suit and no notrump bid with a stopper in ${dSym} → Pass. Partner never passes out their ${inkliv}, so I get another turn.` : `Weak hand (${p} HCP) over their ${inkliv} → Pass. Partner never passes out the overcall, so I get another turn.` }),
+  }
+}
+
+/** Öppnarens tur efter 2♣ – (inkliv) – X (straff) – pass: deras bud. */
+export function strong2cResponderPenaltyXSeat(f: AuctionFacts): { suit: Suit; level: number; bid: string } | null {
+  const open = f.opening
+  if (!open || open.seat !== f.seat || open.level !== 2 || open.strain !== 'C') return null
+  if (f.history.length !== open.index + 4 || f.history[open.index + 2].bid !== 'X' || f.history[open.index + 3].bid !== 'P') return null
+  return theirSuitBid(f)
+}
+
+/** Svararens dubbling är straff: öppnaren låter den stå. */
+export function strong2cOpenerLeavesPenaltyX(f: AuctionFacts): Kunskap | null {
+  const their = strong2cResponderPenaltyXSeat(f)
+  if (!their) return null
+  return { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnerns dubbling av ${prettyBid(their.bid)} är straff → pass.`, en: `Partner's double of ${prettyBid(their.bid)} is for penalty → Pass.` }) }
 }
 
 /** Svararens tur efter 2♣ – positivt svar – (inkliv) – X (straff, inget stöd) – pass. */

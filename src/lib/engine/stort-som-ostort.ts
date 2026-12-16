@@ -32,6 +32,8 @@ export function inklivEfter2cSvar(history: ResolvedCall[]): { inkliv: number; sv
  * null. (Felrapport #137/#141, ägarbeslut 2026-12-08.)
  */
 export function stord2cSomOstord(history: ResolvedCall[]): ResolvedCall[] | null {
+  const direkt = inklivDirektPå2c(history)
+  if (direkt) return direkt
   const l = inklivEfter2cSvar(history)
   const b = l && history[l.inkliv + 1]?.bid
   if (!l || !b || !isBid(b)) return null
@@ -43,6 +45,27 @@ export function stord2cSomOstord(history: ResolvedCall[]): ResolvedCall[] | null
       : (färg === l.svar.slice(1) && färg !== 'NT' && b === billigast(l.svar)) || (färg === 'NT' && Number(b[0]) >= 3)
   if (!somOstört) return null
   return history.map((c, k) => (k === l.inkliv ? ({ seat: c.seat, bid: 'P' as Bid }) as ResolvedCall : c))
+}
+
+/**
+ * Inklivet DIREKT på 2♣, svararen passar (svag eller väntande, §7.9) och
+ * öppnaren bjuder sin färg billigast — samma bud som efter väntebudet 2♦ — eller
+ * 2NT över ett 2-lägesinkliv. Då läses inklivet som pass och svararens pass som
+ * 2♦: öppnarens bud är krav och systemet fortsätter som ostört (felrapport #151
+ * resten, ägarbeslut 2026-12-16). Annars null.
+ */
+function inklivDirektPå2c(history: ResolvedCall[]): ResolvedCall[] | null {
+  const i = history.findIndex((c) => c.bid !== 'P')
+  if (i < 0 || history[i].bid !== '2C') return null
+  const [inkliv, p1, p2, b] = history.slice(i + 1)
+  if (!inkliv || !/^[23][CDHS]$/.test(inkliv.bid) || p1?.bid !== 'P' || p2?.bid !== 'P' || !b || !isBid(b.bid)) return null
+  const opener = history[i].seat
+  if (history.slice(i + 5).some((c) => !same(c.seat, opener) && c.bid !== 'P')) return null
+  const färg = b.bid.slice(1)
+  const billigast = [2, 3, 4].map((n) => `${n}${färg}`).find((x) => rank(x) > rank('2D'))
+  const somOstört = färg === 'NT' ? b.bid === '2NT' : b.bid === billigast
+  if (!somOstört) return null
+  return history.map((c, k) => (k === i + 1 ? ({ seat: c.seat, bid: 'P' as Bid }) as ResolvedCall : k === i + 2 ? ({ seat: c.seat, bid: '2D' as Bid }) as ResolvedCall : c))
 }
 
 /**

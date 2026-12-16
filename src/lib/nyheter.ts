@@ -1,6 +1,6 @@
-// NYHETERNA — "Uppdatering vX.Y.Z" (ägarbeslut 2026-11-12).
+// NYHETERNA — 'Uppdatering vX.Y.Z' (ägarbeslut 2026-11-12).
 //
-// Rutinen (docs/arbetsrutiner.md "Kommunicera uppdateringen"): före varje
+// Rutinen (docs/arbetsrutiner.md 'Kommunicera uppdateringen'): före varje
 // publicering av något användaren märker FRÅGAR Claude ägaren om det ska
 // kommuniceras. Om ja: höj versionen i package.json (sista siffran) och lägg en
 // post ÖVERST här. Testet nyheter.test.ts kräver att de två följs åt och att
@@ -46,6 +46,56 @@ export const SISTA_ENBART_SVENSKA = '1.0.17'
 
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
+  {
+    version: '1.0.19',
+    datum: '2026-12-16',
+    punkter: [
+      {
+        rubrik: 'Lebensohl över 2♥ och 2♠',
+        text: 'När motståndarna kliver in över vår 1NT är 2NT ett relä till 3♣. Dubbelt är upplysning.',
+      },
+      {
+        rubrik: 'Kravpass',
+        text: 'Bjuder de över vår utgång passar vi aldrig ut. Pass ber partnern välja, dubbelt är straff.',
+      },
+      {
+        rubrik: 'Stört 2♣: pass och dubbelt',
+        text: 'Egen färg visar fem kort och 8+ hp. Dubbelt är straff, pass är svagt eller avvaktande.',
+      },
+      {
+        rubrik: 'Sundare spärrar',
+        text: 'En 3-lägesspärr i första och andra hand lovar en bra färg. Tredje hand spärrar fritt.',
+      },
+      {
+        rubrik: 'Tio rättade fel',
+        text: 'Tack för rapporterna. Bland annat Gerber, DONT och preferens i störda lägen.',
+      },
+    ],
+    oversattningar: {
+      en: [
+        {
+          rubrik: 'Lebensohl over 2♥ and 2♠',
+          text: 'When they overcall our 1NT, 2NT is a relay to 3♣. Double is takeout.',
+        },
+        {
+          rubrik: 'Forcing pass',
+          text: 'They bid over our game: we never pass it out. Pass asks partner, double is penalty.',
+        },
+        {
+          rubrik: 'Interfered 2♣: pass and double',
+          text: 'A new suit shows five cards and 8+ HCP. Double is penalty, pass is weak or waiting.',
+        },
+        {
+          rubrik: 'Sounder preempts',
+          text: 'A three-level preempt in first or second seat promises a good suit. Third seat is free.',
+        },
+        {
+          rubrik: 'Ten bugs fixed',
+          text: 'Thanks for the reports. Among others Gerber, DONT and preference in contested auctions.',
+        },
+      ],
+    },
+  },
   {
     version: '1.0.18',
     datum: '2026-12-10',

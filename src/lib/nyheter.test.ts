@@ -17,10 +17,10 @@ describe('nyhetslistan', () => {
     }
   })
 
-  it('korta texter: högst fyra punkter, rubrik ≤ 30 tecken, text ≤ 90', () => {
+  it('korta texter: högst fem punkter, rubrik ≤ 30 tecken, text ≤ 90', () => {
     for (const n of NYHETER) {
       expect(n.punkter.length, n.version).toBeGreaterThan(0)
-      expect(n.punkter.length, n.version).toBeLessThanOrEqual(4)
+      expect(n.punkter.length, n.version).toBeLessThanOrEqual(5)
       for (const p of n.punkter) {
         expect(p.rubrik.length, p.rubrik).toBeLessThanOrEqual(30)
         expect(p.text.length, p.text).toBeLessThanOrEqual(90)

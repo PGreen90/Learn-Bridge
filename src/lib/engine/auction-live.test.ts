@@ -1084,16 +1084,18 @@ describe('Fynd #2 delbit 4 – svar när motståndaren stör vår öppning', () 
   // Ägarens struktur 2026-09-18: X över deras 2♥ lovar fyrkorts spader. Jämn hand
   // med värden men UTAN stopp (♥Q2) och utan fyrkorts spader passar först — straff-X
   // kommer i andra ronden om budgivningen kommer tillbaka.
-  it('vårt 1NT störs av DONT (2♥) → jämn 11 hp utan stopp/fyrkorts spader passar först', () => {
+  it('vårt 1NT störs av DONT (2♥) → jämn 11 hp utan stopp/fyrkorts spader bjuder 3NT direkt (Lebensohl: förnekar stopp, 2026-12-16)', () => {
     const deal = dealOf('S', {
       S: 'S:A83 H:K84 D:AQ76 C:K92',    // 16 hp, jämn → 1NT
       W: 'S:KJ64 H:AJ973 D:4 C:T65',    // 5-4 hjärter+spader, 9 hp → DONT 2♥
-      N: 'S:Q92 H:Q2 D:KJ53 C:QJ84',    // 11 hp, ingen 5-färg, inget hjärterstopp → pass
+      N: 'S:Q92 H:Q2 D:KJ53 C:QJ84',    // 11 hp, ingen 5-färg, inget hjärterstopp → direkt 3NT
       E: 'S:T75 H:T65 D:T982 C:A73',
     })
     expect(buildAuction(deal)?.turns[0].call).toBe('1NT')
     expect(buildAuction(deal)?.turns[1].call).toBe('2H') // DONT-störningen modelleras
-    expect(decideCall(deal, [call('S', '1NT'), call('W', '2H')], 'N').bid).toBe('P')
+    expect(decideCall(deal, [call('S', '1NT'), call('W', '2H')], 'N')).toMatchObject({ bid: '3NT', rule: 'Lebensohl: 3NT utan stopp' })
+    // Syd har stoppet (♥K84) → passar.
+    expect(decideCall(deal, [call('S', '1NT'), call('W', '2H'), call('N', '3NT'), call('E', 'P')], 'S').bid).toBe('P')
   })
 
   it('vår svaga 2♠ störs av takeout-X → svararen redubblar (värden, 10+)', () => {
