@@ -1024,7 +1024,7 @@ long suit, preemptive).
 | Pass | most common – no game |
 | raise (e.g. 3♥–4♥) | preemptive/sign-off, increases the pressure (ambiguous for the opponents) |
 | new suit | natural, 5+ suit, **forcing one round** |
-| 3NT | to play (stoppers in the side suits, counts on 9 tricks) |
+| 3NT | to play (stoppers in the side suits, counts on 9 tricks). **Over 3♣/3♦:** 16+ HCP, an honor (A/K/Q) and at least two cards in partner's suit, stoppers in all three side suits — otherwise pass |
 | 4NT | keycard ask (1430 RKC) with a big fitting hand |
 
 **Opener's rebid after a new suit (forcing):** rebid own suit = minimum/poor;
@@ -1036,6 +1036,17 @@ via 4NT (1430 RKC). A new suit = control/cuebid toward slam.
 **Rule of 2-3-4 (for opener):** dare to go down up to **2** tricks at unfavorable vulnerability,
 **3** at equal vulnerability, **4** at favorable vulnerability (doubled, weighed against the opponents' game).
 Governs how high you dare to preempt.
+
+**Suit quality at the 3 level (bug report #148, owner decision 2026-12-16).** In
+**first and second seat** partner is unlimited behind you and must be able to trust
+the suit: the preempt promises **two of the top three** (A/K/Q) **or three of the
+top five** honors (A/K/Q/J/10). *♥AJT8765* and *♦KQT9843* open; *♦Q986432*,
+*♣K976532* and *♥QT98632* pass. In **third seat** partner has already passed —
+there you preempt freely as before (one top honor is enough). Vulnerable still
+needs two top honors in every seat, and the 4 level (eight cards) is unchanged.
+The consequence for responder: over 3♣/3♦, **3NT** is bid only when the suit can
+be run — an honor and at least two cards in it — and all three side suits are
+stopped. Sources: bridgebum.com (Preempts), Larry Cohen (Preemptive openings).
 
 ## 5. Rebids (opener's second bid)
 Opener's second bid **describes the hand** – strength and shape – so that responder can
@@ -1077,6 +1088,13 @@ place the contract. Three strength levels govern the choice:
 - **1x–1y–2NT** = 18–19 HCP balanced (too strong for a 1NT opening).
 - In a **2/1 GF auction** the partnership is already committed to game – opener then bids
   naturally and at a calm pace (shows shape first, saves the strength message).
+
+**After 1♣/1♦–1NT.** Opener passes with a balanced minimum, bids 3NT with 18+
+balanced and jumps to **three of the minor** with 6+ cards and 16+ HCP (invitational).
+**A seven-card minor with a singleton or void never plays 1NT:** when the shape is
+worth an invitation (16+ starting points) opener jumps to 3m even below 16 HCP.
+*1♣–1NT with ♠— ♥K953 ♦KT ♣AKT8654 (13 HCP) → **3♣**.* **If they double the opening
+and partner responds 1NT (1m–(X)–1NT)** the same rebids apply as undisturbed.
 
 ### 5.1 After a semi-forcing 1NT (1♥–1NT / 1♠–1NT)
 Because 1NT is *semi*-forcing, opener may **pass** with a minimum balanced hand
@@ -1639,6 +1657,14 @@ suit the opponents have bid** (a bid in the overcaller's suit would be read as a
 cue-raise); only our own opening suit may be
 chosen, even when they have cuebid it.
 
+**Partner's preference over the reopening double.** If partner passed the overcall
+and bids your suit only after your reopening double (*1♥–(1♠)–P–(P)–X–(P)–2♥*), it is
+a **preference from a hand too weak to raise — at most 5 HCP** — not a competitive
+raise of 6–9. Game is never bid directly: **19+ HCP invite with 3M, otherwise pass.**
+Partner **accepts with three trumps and the top of the pass (4–5 HCP)**, otherwise
+passes. *♠AK8 ♥T6542 ♦AKQ ♣K3 (19 HCP) → **3♥**, not 4♥; partner with ♠QT ♥QJ7 ♦8543
+♣T952 raises to 4♥.*
+
 ### 5.10 Opener's notrump rebid when our MINOR has been raised in competition
 You open **1♣/1♦**, an opponent overcalls in a suit, and partner **raises your
 minor** (e.g. **1♦–(1♠)–2♦**). With a **strong hand suitable for notrump** (balanced or an own 6+
@@ -2018,6 +2044,11 @@ NMF's 3NT suggestion with a minor fit, or after an inverted minor), or if
 the bidder has already bid clubs twice themselves (1♣–1♥–3♣–3NT–4♣ is natural).
 Opener's 3-card support after fourth suit forcing sets no trump suit (§6.6) — a 4♣ over
 a later 3NT is Gerber.
+
+**Gerber is always answered.** Every 4♣ that is explained as Gerber gets its ace
+answer, even on routes where the computer itself does not ask — e.g.
+*2♣–2♦–2NT–3♦–3♥–3NT–**4♣***: responder with no ace bids **4♦**. The asker stops in
+4NT when two aces are missing, otherwise bids 6NT.
 
 ### 6.5 Exclusion Blackwood (five-level Voidwood) — *advanced/optional*
 When **a trump suit is agreed** in a slam-oriented auction, a **jump to the
@@ -2668,6 +2699,11 @@ one level higher. The room to pass in competition is explicit: at the **4 level*
   5♣.* Weak zone → pass (partner had nothing to say; it is not the overcaller's hand
   to bid on).
 
+**After the preference in competition.** If the opponents have bid in between
+(*(1♦)–2♦–(X)–2♥–(2♠)*), partner's choice is still only a choice between your two
+suits — it may be a singleton and zero points. The same threshold as undisturbed:
+**up to 14 HCP pass.** *♠KQJT52 ♥KQT96 ♦5 ♣8 (11 HCP) → **pass**, not 4♥.*
+
 ### 7.3 Takeout Double
 The takeout double is our most important double. It asks partner to **bid
 their best unbid suit**; it is a request for *information*, not a penalty. The
@@ -3035,6 +3071,17 @@ again; West ♠J63 ♥J8753 ♦J3 ♣J62 → 3♥ (five cards).*
   notrump with a stopper, an own 6+ suit or preference to responder's major.
   Responder's **game bids always stand**.
 
+**The support doubler when partner shows a second suit.** If the opponents bid on
+and partner shows a new suit after your support double (*1♣–1♠–(2♦)–X–(3♦)–3♥*),
+partner asks you to choose: **four cards in the new suit → raise it, otherwise
+preference back to the first suit at the lowest level** (3♠). You do not rebid your
+opening suit. *♠752 ♥K4 ♦AJ4 ♣AT872 → **3♠**.*
+
+**The negative doubler when partner's answer is doubled.** If opener picks the major
+you do not hold (at most two cards) you give preference back to the opening suit —
+and that holds **even when the opponents double** the answer.
+*1♦–(2♣)–X–P–2♠–(X) with ♠84 ♥QT986 ♦A74 ♣QJ7 → **3♦**.*
+
 ### 7.5 Our 1NT interfered with — systems on + stolen bid
 When partner has opened 1NT (15–17) and **RHO intervenes** — with a double or a
 bid at the 2-level, **natural or artificial makes no difference** — ONE
@@ -3046,14 +3093,14 @@ exactly the bid you wanted to make, **a double means "that bid"** (*stolen bid*)
 | **X** | The whole system as undisturbed: Stayman, transfers, 2♠ (Minor Suit Stayman), the 3-level, Texas, 4NT. **XX = values, 8+**, balanced hand — we own the deal. |
 | **2♣** | **X = Stayman** (stolen bid). 2♦/2♥ = transfers, 2♠ = MSS, Texas etc. as undisturbed. |
 | **2♦** | **X = transfer to hearts** (stolen bid, even with a weak hand). 2♥ = transfer to spades, 2♠ = MSS. Stayman is lost: a hand with a four-card major takes **the balanced route** (below). |
-| **2♥ / 2♠** | **X = values, 8+, with a four-card (other) major.** Five-card+ major and 8+ HCP → **transfer at the 3-level: 3♦ = hearts, 3♥ = spades**. **2♠ over their 2♥ = MSS.** A weak hand (0–7) **passes**. |
+| **2♥ / 2♠** | **Lebensohl** (see below): **2NT = relay to 3♣**, a direct suit at the 3-level = game forcing, **X = takeout, 8+**, 2♠ over 2♥ = sign-off. |
 | **3-level and higher** | X = penalty/values. |
 
 **Applies over all 2-level overcalls:**
 - **Texas** (4♦ = hearts, 4♥ = spades; 6+ cards, game values without slam interest)
   always stays on. *♠Q87 ♥KQT985 ♦Q2 ♣JT over 1NT–(2♣) → **4♦**,
   opener 4♥.*
-- **The balanced route** — balanced hand with values and no system bid: with a **likely stopper**
+- **The balanced route (over 2♣/2♦)** — balanced hand with values and no system bid: with a **likely stopper**
   in their suit **2NT (8–9) / 3NT (10+)**; **without a stopper pass first**, and **penalty X
   on the second round** if the bidding comes back — requires **8+ HCP and at least three
   cards in the suit they are playing**.
@@ -3069,13 +3116,6 @@ exactly the bid you wanted to make, **a double means "that bid"** (*stolen bid*)
   **4M with 3+ support**, otherwise pass. After Stayman (also X = stolen bid) +
   invitation: pass / game according to strength. *Example:
   1NT–(2♣)–2♥–2♠–2NT with ♠AT ♥AK98 ♦QT86 ♣Q95 (15 HCP, two spades) → **pass**.*
-- After **X = 8+ with a four-card major**: with a fit **always the lowest level** in that
-  major (2♠ or 3♥ respectively — says nothing about strength), without a fit **2NT (minimum) /
-  3NT (maximum)**. **Never a penalty pass** — responder places the contract: 4M with 10+, invitational
-  3♠ with 8–9 when there is room, otherwise pass; over 2NT, 3NT with 10+.
-- After **the transfer at the 3-level**: **always just 3M**. Responder passes with 8–9,
-  bids 3NT with five cards / 4M with six cards and 10+; opener corrects 3NT to 4M
-  with three-card support.
 - **Reopening** (1NT – 2x – pass – pass): opener **passes**, except with a
   **five-card major that can be bid at the 2-level**.
 - **The response to opener's reopening double** (1NT – 2x – pass – pass – **X** –
@@ -3086,6 +3126,50 @@ exactly the bid you wanted to make, **a double means "that bid"** (*stolen bid*)
   penalty pass, the same measure as §5.9). rebidz's own opener does not reopen with
   a double; the rule applies when you do it yourself. *Example:
   1NT–(2♦)–P–(P)–X–(P) with ♠84 ♥J95 ♦K5 ♣J98542 → **3♣**.*
+
+**Lebensohl over their 2♥/2♠.** Over a major there is no room for a sign-off, an
+invitation and a forcing bid all at the 2-level. The solution is that **2NT is not
+natural**: it asks opener to bid **3♣**, and responder then describes the hand. The
+same bid therefore means different things **directly** and **via 2NT**:
+
+| Responder's hand | Bid |
+|---|---|
+| **Weak (0–7) with a long suit** | **2♠ over their 2♥** = sign-off. Otherwise **2NT → 3♣ →** pass (clubs) or a suit **below theirs** = sign-off. Six cards, or five cards with 5–7 HCP. |
+| **Invitation (8–9) with 5+ spades over 2♥** | **2NT → 3♣ → 3♠** — the suit ranked above theirs, so it could have been a sign-off at the 2-level; via 2NT it is invitational. |
+| **8–9 otherwise** | **X = takeout double** (8+). With four cards in their suit responder passes instead. |
+| **Game forcing (10+) with a suit** | **Directly at the 3-level** = game forcing: a five-card major, or a six-card minor (five cards in an unbalanced hand). |
+| **10+ with four cards in the other major** | **The cue bid (3 of their suit) = Stayman.** Direct = **without** a stopper, via 2NT = **with** a stopper. |
+| **10+ otherwise** | **3NT.** Direct = **without** a stopper in their suit, via 2NT = **with** a stopper. |
+
+The rule of thumb is **"slow shows"**: if responder goes through 2NT he has a
+stopper in their suit; if he bids 3NT or the cue bid directly he does not.
+
+**Opener:**
+- **Over 2NT: always 3♣** — whatever the hand. Opener then **passes** a sign-off
+  even with a maximum. Over the invitational 3♠: **4♠ with 17 and three spades** (or
+  16 with four), 3NT with 17, two spades and a stopper, otherwise pass.
+- **Over X (takeout):** opener **may pass for penalty** with **four cards in their
+  suit, or three cards with two honors**. Otherwise: **four cards in the other
+  major** are bid as cheaply as possible (2♠ or 3♥); without them **2NT (minimum) /
+  3NT (17)** with a stopper; without a stopper **the longest minor at the 3-level**.
+  Responder places the contract: with four cards in the major, 9 HCP invites (3♠) or
+  goes to game (over 3♥), otherwise pass.
+- **Over a direct suit (game forcing):** a major with **three-card support → 4M**,
+  otherwise **3NT**. A minor: **3NT with a stopper**, otherwise a raise with
+  three-card support.
+- **Over the cue bid (Stayman):** four cards in the other major → **3♠ / 4♥**.
+  Otherwise 3NT — but after the **direct** cue bid only with a stopper of his own;
+  if neither has one, opener runs to the longest minor at the 4-level.
+- **Over a direct 3NT (no stopper):** pass with a stopper, otherwise **4 of the
+  longest minor**.
+
+*Example: 1NT–(2♠) with ♠53 ♥T97654 ♦T53 ♣AJ (5 HCP) → **2NT**, opener 3♣, **3♥** =
+sign-off that opener passes.*
+
+What **disappeared** over 2♥/2♠: the value double with a four-card major, the
+transfers at the 3-level, the natural 2NT invitation (that hand now doubles) and
+2♠ over 2♥ as Minor Suit Stayman. **Texas at the 4-level stays on.** Over X, 2♣
+and 2♦ nothing changes — systems on and stolen bid apply there.
 
 **Fourth hand intervenes after the transfer** —
 1NT–(pass/X/2x)–transfer–(**suit bid**), the same if 1NT itself was undisturbed:
@@ -3109,7 +3193,8 @@ exactly the bid you wanted to make, **a double means "that bid"** (*stolen bid*)
   18 with distribution − 2 for ♣Q = 16 → **4♠**.*
 
 > This structure replaced both the Lebensohl core (2NT relay, direct 3-level = forcing) and
-> the value double against DONT. Scope: the structure applies to overcalls in the **direct seat**;
+> the value double against DONT. **Lebensohl has since returned over 2♥/2♠**, where
+> systems on was not enough. Scope: the structure applies to overcalls in the **direct seat**;
 > if fourth hand also enters after responder's bid, the general
 > competitive rules take over.
 
@@ -3147,6 +3232,11 @@ play).
 Texas and after their notrump overcall) shows **length and honors in the doubled suit**.
 Not a takeout double, non-forcing. The same applies to X of the 2♦ response to Stayman. X of
 the completed transfer (1NT–P–2♥–P–2♠–**X**) is takeout: short in spades.
+
+**The DONT bidder after partner's choice.** Partner's 2♠ over your 2♥ (hearts +
+spades) is a **choice between your two suits and promises no points — you pass.**
+The same applies when partner's relay hits your higher suit (2♣ = clubs + diamonds,
+partner 2♦): pass, not 3♦. *♠AQ94 ♥Q9872 ♦43 ♣J5 after (1NT)–2♥–2♠ → **pass**.*
 
 ### 7.7 Against conventional and weak openings
 **Advancer over partner's 3-level overcall (not a jump) over their weak two**:
@@ -3517,8 +3607,46 @@ as possible**:
   (*2♣–3♦–(3♥)–**4♦***). **X is penalty and only without support.** Responder pulls X
   to **6NT with 11+ and a stopper** in their suit (33 combined), otherwise pass.
 
-Responder's **first** turn over the overcall (what pass, X and a new suit mean there) is
-not yet settled.
+**Responder's free suit bid over the overcall:** *2♣–(2♥)–3♣* is an **own suit, 5+
+cards, game forcing** — 2♣ is artificial, so the bid is never a raise. Opener bids on
+as after a positive response (support with 3+, otherwise an own suit or notrump) and
+**never passes**. *♠AJT65 ♥A ♦AKQJ ♣QJ9 after 2♣–(2♥)–3♣ → **4♣**.*
+
+**Responder's first turn over the overcall:** everything means what it looks like.
+- **An own suit** = five cards and **8+ HCP**, the same strength as a positive
+  response undisturbed. Game forcing. *♠73 ♥J985 ♦32 ♣AKT52 (8 HCP) over 2♣–(2♥) → **3♣**.*
+- **2NT** (3NT when 2NT is not available) = 8+ HCP, balanced **with a stopper** in
+  their suit.
+- **X = penalty:** at least four cards with two honors in their suit. Opener leaves
+  it in.
+- **Pass** = a weak hand, **or no good bid** (values without a five-card suit and
+  without a stopper). The pass never ends the auction — opener does not pass out the
+  overcall.
+- **Opener's suit bid after the pass is forcing for one round** (*2♣–(2♥)–P–(P)–2♠*).
+  When opener bids the suit as cheaply as possible, responder reads it exactly as
+  after the waiting bid 2♦: three-card support raises to game, an own five-card
+  suit is shown, and a bust (0–3) without support or a suit bids **2NT** (second
+  negative).
+
+### 7.10 Forcing pass — they bid over our game
+When **our side opened** and **bid game voluntarily**, and the opponents bid on,
+the deal is ours: **we never pass them out undoubled.**
+
+- **First hand** (the one sitting directly after their bid): **X = penalty** — at
+  least two cards in their suit and nothing that suggests bidding higher. **Pass =
+  forcing** — a singleton or void in their suit; leaves the choice to partner. **A
+  bid = wants to play higher** — a void in their suit and extra trump length.
+- **The last hand never passes** after partner's forcing pass: **X**, or **bids
+  on** with shortness (singleton/void) in their suit and **extra length** — one
+  card more than promised (six if I bid the suit first, four if I supported partner).
+- We bid on only at the **5-level** — never to slam on a guess.
+
+**Does not apply** when our game was a **preempt or a sacrifice**: after a
+preemptive opening or a weak two, after responder's direct jump to 4 of opener's
+major (*1♠–(2♥)–4♠*), or when the opponents bid game before we did.
+
+*Example: P–1♠–(3♦)–P–P–3♠–P–4♥–(5♦). West ♠KQJ943 ♥K9 ♦76 ♣AK5 (16 HCP, two
+diamonds) → **X**.*
 
 ## 8. Signals & leads
 > The defense's signals. We play count-heavy, low-ambiguity methods that
@@ -4028,3 +4156,11 @@ West, North overcalled 2♦):* North has ♦A-7-5-3-2, dummy ♦K-9-4. North cas
 partner has shown a void in trumps. Only honest information: your own hand and your own
 bids.
 
+### 8.15 Defense: as long as dummy
+When you must discard as a defender and dummy holds **three or more cards** in a suit
+where you hold **the same number** and can beat dummy's lowest card: **keep the suit**
+and discard from another one. Otherwise dummy's last card becomes a trick. If you are
+already shorter than dummy the rule does not apply, and a card that is the highest
+unplayed card of its suit is never discarded for the sake of the rule. *4♠ by North:
+dummy has ♥A73 left, West ♥QT4 and ♣K7. West discards clubs twice and keeps ♥QT4 — the
+queen of hearts takes a trick.* Only honest information: your own hand and dummy.

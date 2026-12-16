@@ -6,6 +6,8 @@
 /** Svenska regelnamnet → engelsk rubrik (när de stört vår öppning, §7.4/§7.8). */
 export const contestedOpeningRegler: Record<string, string> = {
   'pass': 'pass',
+  'stöddubblaren höjer den andra färgen': "support doubler raises the second suit",
+  'stöddubblarens preferens': "support doubler's preference",
   // Svararen när de stört öppningen
   'straffdubbling': 'penalty double',
   'konkurrenshöjning': 'competitive raise',

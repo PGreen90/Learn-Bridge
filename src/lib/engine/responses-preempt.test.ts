@@ -35,7 +35,9 @@ describe('respondToPreempt – svararens svar på spärr', () => {
   })
 
   it('3NT till spel med stopp i sidofärgerna (minorspärr)', () => {
-    expect(resp('S:AQ4 H:KQ3 D:KQ42 C:432', 'clubs', 3)).toBe('3NT') // 16 hp
+    // #148 (ägarbeslut 2026-12-16): tre små i partnerns klöver → färgen går inte.
+    expect(resp('S:AQ4 H:KQ3 D:KQ42 C:432', 'clubs', 3)).toBe('P') // 16 hp
+    expect(resp('S:AQ4 H:KQ3 D:KJ42 C:Q32', 'clubs', 3)).toBe('3NT') // 17 hp, ♣D
   })
 })
 

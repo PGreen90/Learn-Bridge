@@ -851,6 +851,16 @@ export function advancerCompetesToFit(hand: Hand, f: AuctionFacts): Kunskap | nu
   if (artificialAnswerToMy1NTOvercall(f)) return null
   if (f.history.some((c) => c.seat === f.seat && parseContractBid(c.bid)?.strain === partnerSuit.strain)) return null
 
+  // Felrapport #158: jag bjöd MICHAELS / ovanlig 2NT och partnern valde en av
+  // mina färger — en preferens som kan vara en singel och noll poäng, även när
+  // motståndarna bjudit emellan. "Fiten" är min egen visade färg, inte en färg
+  // partnern lovat: samma tröskel som ostört (§7.2, t.o.m. 14 hp pass). Förr
+  // 4♥ på 11 hp ur lagen om totala stick.
+  const mittFörsta = f.ourContractBids[0]
+  if (mittFörsta && mittFörsta.seat === f.seat && open.level === 1 && (mittFörsta.bid === `2${open.strain}` || mittFörsta.bid === '2NT') && f.ourContractBids.length === 2 && f.ourContractBids[1].seat === f.partner && hcp(hand) <= 14) {
+    return { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnerns ${prettyBid(f.ourContractBids[1].bid)} är bara ett val mellan mina två färger (kan vara en singel och noll poäng) — med ${hcp(hand)} hp finns ingen utgång → pass.`, en: `Partner's ${prettyBid(f.ourContractBids[1].bid)} is only a choice between my two suits (may be a singleton and zero points) — with ${hcp(hand)} HCP there is no game → Pass.` }) }
+  }
+
   const suit = SUIT_OF_LETTER[partnerSuit.strain]
   // Ägarbeslut 2026-10-08 (stödsvepet): var partnerns färg ett PÅTVINGAT svar
   // på min upplysningsdubbling ('färgbud', lovar bara 4 kort) kräver höjningen

@@ -374,19 +374,21 @@ describe('etapp 4 familj 6 – försvar mot 1NT: DONT, naturligt inkliv, Lebenso
   // Del 3 — störning över VÅRT 1NT (raden *vårt-1nt-stört*). Ägarens struktur
   // 2026-09-18: systems on + stulet bud mot ALLA inkliv — Lebensohl är riven, så
   // den svaga handen (6 hp, 5-5 i lågfärgerna) passar deras naturliga 2♠.
-  it('frö 20270003: 1NT–(2♠ naturligt)–?: svag hand passar (inget Lebensohl-relä längre)', () => {
+  // Ägarbeslut 2026-12-16 (felrapport #152): Lebensohl över 2♥/2♠ — den svaga
+  // handen med femkortsfärg och 5–7 hp tar reläet i stället för att passa.
+  it('frö 20270003: 1NT–(2♠ naturligt)–?: svag hand med lång lågfärg → 2NT (Lebensohl)', () => {
     const hist: ResolvedCall[] = [call('E', '1NT'), { seat: 'S', bid: '2S', rule: 'naturligt inkliv (1NT)' }]
     const t = decideCallTraced(dealFromSeed(20270003), hist, 'W')
     expect(t.källa).toBe('tabell:vårt-1nt-stört')
-    expect(t.call.bid).toBe('P')
+    expect(t.call.bid).toBe('2NT')
   })
-  // X över deras 2♥ = värden 8+ med fyrkorts spader (ägarens struktur 2026-09-18):
-  // öppnaren utan spaderfit svarar 2NT med minimum (förr: "värde-X, förnekar 5-kort").
-  it('frö 20270163: 1NT–(2♥)–X(8+, fyrkorts ♠)–P–?: öppnaren utan fit, minimum → 2NT', () => {
-    const hist: ResolvedCall[] = [call('N', '1NT'), { seat: 'E', bid: '2H', rule: 'DONT tvåfärg' }, { seat: 'S', bid: 'X', rule: 'värde-X med högfärg (stört 1NT)' }, call('W', 'P')]
+  // X över deras 2♥ = upplysningsdubbling 8+ (Lebensohl, ägarbeslut 2026-12-16):
+  // öppnaren med fyra kort i deras färg (♥A987) passar för straff (förr 2NT).
+  it('frö 20270163: 1NT–(2♥)–X(upplysning)–P–?: öppnaren med fyra hjärter → straffpass', () => {
+    const hist: ResolvedCall[] = [call('N', '1NT'), { seat: 'E', bid: '2H', rule: 'DONT tvåfärg' }, { seat: 'S', bid: 'X', rule: 'Lebensohl: upplysningsdubbling' }, call('W', 'P')]
     const t = decideCallTraced(dealFromSeed(20270163), hist, 'N')
     expect(t.källa).toBe('tabell:vårt-1nt-stört')
-    expect(t.call.bid).toBe('2NT')
+    expect(t.call).toMatchObject({ bid: 'P', rule: 'stört 1NT: straffpass' })
   })
 })
 
@@ -1355,10 +1357,11 @@ describe('etapp 4 familj 9 — betydelselagret på störda auktioner', () => {
 
   // (2NT över deras inkliv av VÅRT 1NT är sedan 2026-09-18 en NATURLIG inbjudan med
   // stopp — Lebensohl-reläet är rivet, ägarens struktur efter felrapport #77.)
-  it('2NT i konkurrens: Jordan (inbjudan+alert), ovanlig 2NT (krav+alert — partnern får inte passa ostört, 2026-09-21), 2NT över stört 1NT (naturlig inbjudan)', () => {
+  it('2NT i konkurrens: Jordan (inbjudan+alert), ovanlig 2NT (krav+alert — partnern får inte passa ostört, 2026-09-21), 2NT över stört 1NT (Lebensohl-relä över 2♥/2♠, naturlig inbjudan över 2♣/2♦)', () => {
     expect(m([call('E', '1S'), call('S', 'X'), call('W', '2NT')], 2)).toMatchObject({ rule: 'Jordan 2NT', forcing: 'inbjudan', alert: true })
     expect(m([call('S', 'P'), call('W', 'P'), call('N', 'P'), call('E', '1S'), call('S', '2NT')], 4)).toMatchObject({ rule: 'ovanlig 2NT', forcing: 'krav-1-rond', alert: true })
-    expect(m([call('E', '1NT'), call('S', '2S'), call('W', '2NT')], 2)).toMatchObject({ rule: '2NT inbjudan', forcing: 'inbjudan', alert: false })
+    expect(m([call('E', '1NT'), call('S', '2S'), call('W', '2NT')], 2)).toMatchObject({ rule: 'Lebensohl 2NT', forcing: 'krav-1-rond', alert: true })
+    expect(m([call('E', '1NT'), call('S', '2D'), call('W', '2NT')], 2)).toMatchObject({ rule: '2NT inbjudan', forcing: 'inbjudan', alert: false })
   })
 
   it('dubblingsfamiljen ur auktionen: negativ och upplysning = krav 1 rond + alert; kooperativ/straff = ej krav utan alert', () => {

@@ -242,6 +242,10 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
       const tops = topHonorCount(hand, suit)
       const need = level >= 4 ? (vulnerable ? 1 : 0) : vulnerable ? 2 : 1
       if (tops < need) break // för dålig färg för sårbarheten → ingen spärr
+      // Felrapport #148 (ägarbeslut 2026-12-16): på 3-läget i 1:a och 2:a hand
+      // sitter partnern obegränsad bakom → färgen ska hålla för hens beslut:
+      // två av de tre högsta ELLER tre av de fem högsta. 3:e hand spärrar fritt.
+      if (level === 3 && seatOrder <= 2 && tops < 2 && topFiveCount(hand, suit) < 3) break
       // Längd-LÖFTET per nivå (standard): 3-läget = 7 (åtta blir 4-läget),
       // 4-läget = 8+. Honnörsräkningen skrivs INTE ut (avslöjar vårt innehav).
       const lenPromise = level >= 4 ? '8+' : '7'
@@ -274,6 +278,12 @@ export function classifyOpening(hand: Hand, vulnerable = false, seatOrder: 1 | 2
 function topHonorCount(hand: Hand, suit: Suit): number {
   const ranks = hand.filter((c) => c.suit === suit).map((c) => c.rank)
   return (['A', 'K', 'Q'] as const).filter((r) => ranks.includes(r)).length
+}
+
+/** Antal av de fem högsta honnörerna (A/K/Q/J/10) i en färg (#148). */
+function topFiveCount(hand: Hand, suit: Suit): number {
+  const ranks = hand.filter((c) => c.suit === suit).map((c) => c.rank)
+  return (['A', 'K', 'Q', 'J', '10'] as const).filter((r) => ranks.includes(r)).length
 }
 
 /** Minor-regeln: längsta minorn; vid lika 4-4/5-5 → ruter, 3-3 → klöver. */

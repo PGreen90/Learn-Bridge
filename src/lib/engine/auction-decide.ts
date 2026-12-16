@@ -163,7 +163,8 @@ import { advancePartnerDONT, correctOwnDONTTwoSuiter, correctOwnDONTX, defendThe
 import { defendPreemptSeat, defendTheirPreempt, overcallNTSystemsOnSeat, preemptFollowUpSeat, respondInPreemptCompetition, respondToOvercallNTSystemsOn } from './preempt-defense-continuations'
 import { competitiveRKCPlace, competitiveSlamTry } from './competitive-slam'
 import { partnerShownTrumpLength, slamAnswerContinuation, slamAnswerSeat, slamAskTrump } from './slam-answer-continuations'
-import { answerStrong2cDouble, strong2cAnswersPenaltyX, strong2cDoubleToAnswer, strong2cOpenerActs, strong2cOpenerContestedSeat, strong2cOpenerSupports, strong2cPenaltyXSeat } from './strong-2c-contested'
+import { answerStrong2cDouble, strong2cAnswersPenaltyX, strong2cDoubleToAnswer, strong2cFreeBidToAnswer, strong2cOpenerActs, strong2cOpenerAfterFreeBid, strong2cOpenerContestedSeat, strong2cOpenerLeavesPenaltyX, strong2cOpenerSupports, strong2cPenaltyXSeat, strong2cResponderFirst, strong2cResponderFirstSeat, strong2cResponderPenaltyXSeat } from './strong-2c-contested'
+import { kravpassLäge, kravpassVal } from './kravpass'
 import { inklivEfter2cSvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstord } from './stort-som-ostort'
 import { stördInverteradEfterKontrollsvar, stördInverteradFrågarEss, stördInverteradKontrollhoppAttSvara, stördInverteradSvarPåKontrollhopp, stördInverteradBjuderUtgång, stördInverteradEfterNyFärg, stördInverteradSvarPåNyFärg, stördInverteradSvararen, stördInverteradSvararenBjuder, stördInverteradUtgångskravStår, stördInverteradÖppnaren, stördInverteradÖppnarenAvslutar, stördInverteradÖppnarenBjuder, stördInverteradÖppnarenIgen } from './inverted-minor-contested'
 import { legalCalls, prettyBid } from './auction-rules'
@@ -176,9 +177,9 @@ import { föraVidareRkcAvsikt, markeraRkcAvsikt, rkcAvsikt } from './rkc-avsikt'
 import { advanceStrongDoubleRebid, advancerAnswersCueRaise, advancerAnswersDouble, advancerAnswersSecondDouble, answerCueAfterDouble, answerStrongDoubleGameForce, doubleFamily, doublerAnswersAdvancers2NT, doublerDoublesAgain, doublerReopens, doublerPlacesAfterCueRaise, doublerWeighsAdvance, doubleSideCompetes, ownStrongDoubleRebid, responsiveDoublerWeighsAnswer, strongDoublerSecondRebid, strongDoublerWithoutSuit, takeoutDoubleOverbidToAnswer, takeoutDoubleToAnswer, takeoutOfResponseSeat } from './double-continuations'
 import { kontrollbudslage, naturligtBud } from './kontrollbud'
 import { openerInCueRaise, raiserInCueRaise } from './cue-raise-continuations'
-import { answerPartnersCue, cueRaiserContinues, negativeDoublerCue, openerAnswersCueRaise, openerAnswersFreeBidInvite, openerCompetesAfterRaise, openerContestedSeat, openerRaisesFreeBid, openerRebidsAfterFreeBid, openerReopensAfterPartnerPass, openerReopensBalancing, openerAfterCompetitiveRaise, openerRebidsAfterTheirDouble, openerRondTwoInCompetition, openerStrongNTAfterMinorRaise, responderAfterFreeBid, responderAfterFreeBidRaise, responderAnswersMaximal, responderAnswersNTInvite, responderAnswersReopeningDouble, responderContestedSeat, responderEscapesOverStrong2NT } from './contested-continuations'
+import { answerPartnersCue, cueRaiserContinues, negativeDoublerCue, openerAnswersCueRaise, openerAnswersFreeBidInvite, openerCompetesAfterRaise, openerContestedSeat, openerRaisesFreeBid, openerRebidsAfterFreeBid, openerReopensAfterPartnerPass, openerReopensBalancing, openerAfterCompetitiveRaise, openerRebidsAfterTheirDouble, openerRondTwoInCompetition, openerStrongNTAfterMinorRaise, responderAfterFreeBid, responderAfterFreeBidRaise, responderAnswersMaximal, responderAnswersNTInvite, responderAnswersReopeningDouble, responderAnswersReopeningInvite, responderContestedSeat, responderEscapesOverStrong2NT } from './contested-continuations'
 import { answerSupportRedouble, minorRedoublerContinues, minorRedoublerSeat, openerAfterMinorRedoubler, openerAfterMinorRedoublerSeat, openerAfterMinorXX, openerAfterMinorXXSeat, openerAfterSupportXX, openerAfterSupportXXSeat, openerSupportRedouble, supportRedoubleSeat, supportRedoubleToAnswer, supportRedoublerContinues, supportRedoublerRebid, supportRedoublerRebidSeat, supportRedoublerSeat } from './redubbling'
-import { negativeDoublerAnswersCue, negativeDoublerCueSeat, openerPreferenceSeat, openerShowsOtherMajorAfterPreference, answerJordan, answerNegativeDoubleOverTheirBid, answerPartnersNegativeDouble, answerPartnersSupportDouble, negativeDoubleOverbidToAnswer, showHandAfterOpenersDouble, showHandToAnswer, contestedResponse, contestedResponseSeat, jordanBidderAfterSignoff, jordanSignoffToAnswer, jordanToAnswer, negativeDoubleToAnswer, openerAfterRedoubler, openerAfterRedoublerSeat, redoublerContinues, negativeDoublerAnswersJump, negativeDoublerContinues, negativeDoublerJumpSeat, negativeDoublerSeat, openerAnswersNegativeInvit, openerSupportDouble, supportDoubleFollowUpToAnswer, supportDoubleSeat, supportDoubleToAnswer, supportDoublerContinues } from './contested-opening'
+import { negativeDoublerAnswersCue, negativeDoublerCueSeat, openerPreferenceSeat, openerShowsOtherMajorAfterPreference, answerJordan, answerNegativeDoubleOverTheirBid, answerPartnersNegativeDouble, answerPartnersSupportDouble, negativeDoubleOverbidToAnswer, showHandAfterOpenersDouble, showHandToAnswer, contestedResponse, contestedResponseSeat, jordanBidderAfterSignoff, jordanSignoffToAnswer, jordanToAnswer, negativeDoubleToAnswer, openerAfterRedoubler, openerAfterRedoublerSeat, redoublerContinues, negativeDoublerAnswersJump, negativeDoublerContinues, negativeDoublerJumpSeat, negativeDoublerSeat, openerAnswersNegativeInvit, openerSupportDouble, supportDoubleFollowUpToAnswer, supportDoubleSeat, supportDoubleToAnswer, supportDoublerContinues, supportDoublerPrefers } from './contested-opening'
 
 /** Ett beslutat bud. `uncertain` följer med från kunskapsfunktionen (manusets `AuctionTurn` visar den). */
 export interface DecidedCall extends ResolvedCall {
@@ -265,6 +266,24 @@ export function responseDecision(openCall: string, hand: Hand, responderPassed =
  * sangsystem (Stayman/transfer/NMF/Gerber) och lämnas åt dem. Returnerar
  * sangbudets nivå och partnerns VISADE minimum, annars null.
  */
+/**
+ * En pågående Gerber-dialog enligt BETYDELSELAGRET (felrapport #149): vår sidas
+ * senaste 4♣ läses som Gerber, motståndarna har bara passat sedan dess, och
+ * dialogen är högst fem bud lång. Returnerar frågaren och buden från 4♣.
+ */
+function gerberDialog(f: AuctionFacts): { asker: Seat; sofar: SlamBid[] } | null {
+  const ours = f.ourContractBids
+  let k = -1
+  for (let i = ours.length - 1; i >= 1; i--) if (ours[i].bid === '4C') { k = i; break }
+  if (k < 0 || ours.length - k > 5) return null
+  const idx = f.history.indexOf(ours[k])
+  if (f.history.slice(idx + 1).some((c) => side(c.seat) !== side(f.seat) && c.bid !== 'P')) return null
+  if (f.history.slice(idx + 1).some((c) => c.bid === 'X' || c.bid === 'XX')) return null
+  if (f.meaning(idx).rule !== 'Gerber') return null
+  const asker = ours[k].seat
+  return { asker, sofar: ours.slice(k).map((c) => ({ role: c.seat === asker ? 'svarare' : 'öppnare', call: c.bid })) }
+}
+
 export function gerberOverPartnerNT(f: AuctionFacts): { level: 2 | 3; shownMin: number } | null {
   const last = f.lastNonPass
   if (!last || last.seat !== f.partner || !(last.bid === '2NT' || last.bid === '3NT')) return null
@@ -2043,7 +2062,10 @@ function xOfOpeningWithNaturalResponse(f: AuctionFacts): ResolvedCall | null {
   const x = f.history.indexOf(marks[0])
   if (x !== open.index + 1 || f.history.indexOf(resp) !== x + 1) return null
   const rb = parseContractBid(resp.bid)
-  if (!rb || rb.level !== 1 || rb.strain === 'NT') return null
+  if (!rb || rb.level !== 1) return null
+  // 1NT-svaret räknas bara över en LÅGFÄRGSÖPPNING (felrapport #157): där är
+  // det samma naturliga 1NT som ostört. Över 1M är ostört 1NT semi-forcing.
+  if (rb.strain === 'NT' && open.strain !== 'C' && open.strain !== 'D') return null
   return marks[0]
 }
 /**
@@ -2091,6 +2113,17 @@ function partnerRedoubledToPlay(f: AuctionFacts): ResolvedCall | null {
 }
 
 const TABELL: Row[] = [
+  // KRAVPASS (felrapport #155, ägarbeslut 2026-12-16, §7.10): vi öppnade och
+  // bjöd utgång frivilligt, de bjuder över — vi passar aldrig ut dem odubblade.
+  // Först i tabellen: ingen annan rad får passa ut offringen.
+  {
+    id: 'kravpass',
+    läge: (f) => kravpassLäge(f.history, f.seat) !== null,
+    välj: ({ hand, facts }) => {
+      const k = kravpassVal(hand, facts.history, facts.seat)
+      return k ? asCall(facts.seat, k) : null
+    },
+  },
   // Partnerns redubbling på 3-läget+ = "vi spelar här" (ägarstruktur
   // 2026-11-16, förslag #128). Först i tabellen: ingen annan rad får bjuda
   // vidare (förr höjde kravsteget 4♠XX → 5♠ → 6♠ → 7♠).
@@ -2289,6 +2322,19 @@ const TABELL: Row[] = [
       if (floor >= 33 && legal.includes('4C')) return { seat: facts.seat, bid: '4C' as Bid, rule: 'Gerber', explanation: tx({ sv: `Sang är utgången och ${hcp(hand)} + partnerns visade ${g.shownMin} ≥ 33 → 4♣ (Gerber: frågar ess före slammen).`, en: `Notrump is the game and ${hcp(hand)} + partner's shown ${g.shownMin} ≥ 33 → 4♣ (Gerber: asks for aces before slam).` }) }
       if (floor >= 31 && legal.includes('4NT')) return { seat: facts.seat, bid: '4NT' as Bid, rule: 'kvantitativ 4NT', explanation: tx({ sv: `Sang är utgången och ${hcp(hand)} + partnerns visade ${g.shownMin} = ${floor} (31–32) → 4NT (kvantitativ: partnern bjuder 6NT med mer än minimum).`, en: `Notrump is the game and ${hcp(hand)} + partner's shown ${g.shownMin} = ${floor} (31–32) → 4NT (quantitative: partner bids 6NT with more than a minimum).` }) }
       return null
+    },
+  },
+  // Gerber-vakten (felrapport #149): säger BETYDELSELAGRET att vår sidas 4♣ är
+  // Gerber ska dialogen föras — svaret, frågarens placering, passet på den —
+  // även där raderna ovan inte själva frågar (t.ex. 2♣–2♦–2NT–3♦–3♥–3NT–4♣).
+  // Förr föll svaret till catch-allen: 5♣ "stöd för partnerns klöver".
+  {
+    id: 'gerber-vakt',
+    läge: (f) => gerberDialog(f) !== null,
+    välj: ({ hand, facts }) => {
+      const g = gerberDialog(facts)!
+      const t = gerberTurn(facts.seat === g.asker ? 'svarare' : 'öppnare', hand, 0, g.sofar)
+      return t ? { seat: facts.seat, bid: t.call as Bid, rule: t.rule, explanation: t.explanation } : null
     },
   },
   // Familj 1 — öppningen. Ingen har öppnat (inga kontraktsbud; X/XX kan inte
@@ -2791,6 +2837,45 @@ const TABELL: Row[] = [
       return k ? asCall(facts.seat, k) : null
     },
   },
+  // Felrapport #147: partnern visar en ANDRA färg efter min stöddubbling (de
+  // har bjudit vidare, så fönstret ovan är stängt) → preferens / höjning.
+  {
+    id: 'stöd-x-preferens',
+    läge: (f) => f.opening !== null && f.opening.seat === f.seat && f.lastNonPass !== null && f.lastNonPass.seat === f.partner,
+    välj: ({ hand, facts }) => {
+      const k = supportDoublerPrefers(hand, facts)
+      return k ? asCall(facts.seat, k) : null
+    },
+  },
+  // Störd stark 2♣, svararens FÖRSTA tur över inklivet (felrapport #151 resten,
+  // ägarbeslut 2026-12-16, §7.9): egen färg / sang / X = straff / pass — och
+  // öppnaren låter straffdubblingen stå. Förr "pass (ingen regel)" × 2.
+  {
+    id: 'stört-2♣-svararen',
+    läge: (f) => strong2cResponderFirstSeat(f) !== null,
+    välj: ({ hand, facts }) => {
+      const k = strong2cResponderFirst(hand, facts)
+      return k ? asCall(facts.seat, k) : null
+    },
+  },
+  {
+    id: 'stört-2♣-straff-x-står',
+    läge: (f) => strong2cResponderPenaltyXSeat(f) !== null,
+    välj: ({ facts }) => {
+      const k = strong2cOpenerLeavesPenaltyX(facts)
+      return k ? asCall(facts.seat, k) : null
+    },
+  },
+  // Störd stark 2♣, svararens FRIA färgbud över inklivet (felrapport #151):
+  // öppnaren bjuder vidare som efter ett positivt svar — aldrig pass.
+  {
+    id: 'stört-2♣-fritt-bud',
+    läge: (f) => strong2cFreeBidToAnswer(f) !== null,
+    välj: ({ hand, facts }) => {
+      const k = strong2cOpenerAfterFreeBid(hand, facts)
+      return k ? asCall(facts.seat, k) : null
+    },
+  },
   // Störd stark 2♣ (felrapport #127, ägarbeslut 2026-11-15, §7.9): öppnaren
   // passar aldrig ut inklivet — lång färg, sang med stopp, annars X — och
   // svararen bjuder alltid på den dubblingen. Förr "pass (ingen regel)".
@@ -2925,6 +3010,24 @@ const TABELL: Row[] = [
       return k ? asCall(facts.seat, k) : null
     },
   },
+  // Felrapport #146: de DUBBLADE partnerns svar på min negativa dubbling
+  // (1♦–(2♣)–X–P–2♠–(X)). Preferensen tillbaka till öppningsfärgen — "partnerns
+  // färg var inte min högfärg" — gäller då ännu mer; förr pass utan regel i
+  // 2♠ dubblat på två trumf. Bara den preferensen, inget annat ur raden ovan.
+  {
+    id: 'negativ-dubblaren-dubblad',
+    läge: (f) => f.lastNonPass !== null && f.lastNonPass.bid === 'X' && side(f.lastNonPass.seat) !== side(f.seat),
+    välj: ({ hand, facts, vulnerable }) => {
+      const x = facts.lastNonPass!
+      const i = facts.history.indexOf(x)
+      if (i < 1 || facts.history[i - 1].seat !== facts.partner || !parseContractBid(facts.history[i - 1].bid)) return null
+      const utan = facts.history.map((c) => (c === x ? ({ ...c, bid: 'P' } as ResolvedCall) : c))
+      const fU = auctionFacts(utan, facts.seat)
+      if (!negativeDoublerSeat(fU)) return null
+      const k = negativeDoublerContinues(hand, fU, vulnerable)
+      return k && k.rule === 'negativ-dubblarens preferens (visar andra högfärgen)' ? asCall(facts.seat, k) : null
+    },
+  },
   // Jordan 2NT över deras X av vår 1M-öppning: öppnaren svarar alltid (3M
   // minimum, 4M med 15+ stödpoäng); Jordan-bjudaren höjer 3M-avslutet med 13+.
   {
@@ -3000,6 +3103,8 @@ const TABELL: Row[] = [
       const k =
         // Felrapport #98: redubblarens andra bud (partnerns pass efter XX är inget minimum).
         redoublerContinues(hand, facts) ??
+        // Felrapport #153: öppnarens 3M-inbjudan efter min preferens på återöppningsdubblingen.
+        responderAnswersReopeningInvite(hand, facts) ??
         responderAnswersMaximal(hand, facts) ??
         responderAnswersReopeningDouble(hand, facts) ??
         responderAnswersNTInvite(hand, facts) ??

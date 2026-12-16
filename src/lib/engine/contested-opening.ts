@@ -673,6 +673,42 @@ export function supportDoublerContinues(hand: Hand, f: AuctionFacts): Kunskap | 
   return lawful(f, supportDoublerRebid(hand, s.myOpenedSuit, s.partnerMajor, s.theirSuit, s.partnerAnswer))
 }
 
+/**
+ * STÖDDUBBLAREN NÄR PARTNERN VISAR EN ANDRA FÄRG (felrapport #147):
+ * 1♣–1♠–(2♦)–X–(3♦)–3♥–? Min dubbling lovade exakt tre kort i partnerns
+ * högfärg; partnerns nya färg (efter att de bjudit vidare) visar två färger
+ * och ber mig välja. Fyra kort i den nya färgen → höj den; annars preferens
+ * tillbaka till den första färgen, billigast. Förr teg alla rader och
+ * kravvakten rebjöd öppningsfärgen (4♣ på ♣AT872).
+ */
+export function supportDoublerPrefers(hand: Hand, f: AuctionFacts): Kunskap | null {
+  const { history, seat } = f
+  const open = f.opening
+  if (!open || open.seat !== seat || open.level !== 1 || open.strain === 'NT') return null
+  const last = f.lastNonPass
+  if (!last || last.seat !== PARTNER[seat]) return null
+  const nyCb = parseContractBid(last.bid)
+  if (!nyCb || nyCb.strain === 'NT') return null
+  const mina = history.filter((c) => c.seat === seat && c.bid !== 'P')
+  if (mina.length !== 2 || mina[1].bid !== 'X') return null
+  const xIdx = history.indexOf(mina[1])
+  if (f.meaning(xIdx).rule !== 'stöddubbling') return null
+  const partners = f.ourContractBids.filter((c) => c.seat === PARTNER[seat])
+  if (partners.length !== 2 || partners[1] !== last) return null
+  const förstaCb = parseContractBid(partners[0].bid)!
+  if (nyCb.strain === förstaCb.strain || nyCb.strain === open.strain || f.theirStrains.has(nyCb.strain)) return null
+  const första = SUIT_OF_LETTER[förstaCb.strain]
+  const ny = SUIT_OF_LETTER[nyCb.strain]
+  const len = lengths(hand)
+  if (len[ny] >= 4) {
+    const bud = cheapestBidIn(history, seat, nyCb.strain)
+    if (bud) return lawful(f, { call: bud, rule: 'stöddubblaren höjer den andra färgen', explanation: tx({ sv: `Partnern visar en andra färg (${SUIT_SYM[ny]}) och jag har ${len[ny]} kort i den → ${prettyBid(bud)} (den längre fiten).`, en: `Partner shows a second suit (${SUIT_SYM[ny]}) and I hold ${len[ny]} cards in it → ${prettyBid(bud)} (the longer fit).` }) })
+  }
+  const bud = cheapestBidIn(history, seat, förstaCb.strain)
+  if (!bud) return null
+  return lawful(f, { call: bud, rule: 'stöddubblarens preferens', explanation: tx({ sv: `Partnern visar en andra färg (${SUIT_SYM[ny]}) och ber mig välja: tre ${SUIT_SYM[första]} (visade med stöddubblingen) och bara ${len[ny]} ${SUIT_SYM[ny]} → ${prettyBid(bud)} (preferens, lovar inget extra).`, en: `Partner shows a second suit (${SUIT_SYM[ny]}) and asks me to choose: three ${SUIT_SYM[första]} (shown by the support double) and only ${len[ny]} ${SUIT_SYM[ny]} → ${prettyBid(bud)} (preference, promises nothing extra).` }) })
+}
+
 // ============================================================================
 // Kunskap — den negativa dubblingen (raderna *negativ-x-öppnaren*, *negativ-dubblaren*)
 // ============================================================================

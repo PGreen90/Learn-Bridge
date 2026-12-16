@@ -63,46 +63,48 @@ describe('stulet bud – X = budet de tog (2♣ och 2♦)', () => {
   })
 })
 
-describe('deras 2♥/2♠ – X = 8+ med fyrkorts högfärg, överföring på 3-läget', () => {
-  it('X = värden 8+ med fyrkorts andra högfärg', () => {
-    expect(svar('S:KJ82 H:72 D:KT3 C:Q742', '2H')).toMatchObject({ call: 'X', rule: 'värde-X med högfärg (stört 1NT)' })
+// Ägarbeslut 2026-12-16 (felrapport #152): över deras 2♥/2♠ ersätts värde-X:et,
+// 3-lägesöverföringarna och den naturliga 2NT-inbjudan av LEBENSOHL. Hela
+// strukturen låses i auction-felrapport-152-lebensohl.test.ts; här står de
+// gamla typhänderna kvar med sina nya svar.
+describe('deras 2♥/2♠ – Lebensohl (ersatte värde-X och 3-lägesöverföringen 2026-12-16)', () => {
+  it('8–9 utan lång färg → X = upplysning (lovar inte längre fyrkorts högfärg)', () => {
+    expect(svar('S:KJ82 H:72 D:KT3 C:Q742', '2H')).toMatchObject({ call: 'X', rule: 'Lebensohl: upplysningsdubbling' })
     expect(svar('S:72 H:KJ82 D:KT3 C:Q742', '2S').call).toBe('X')
   })
-  it('femkorts högfärg och 8+ → överföring på 3-läget (3♦→♥, 3♥→♠)', () => {
-    expect(svar('S:72 H:KJ982 D:KT3 C:Q74', '2S').call).toBe('3D')
-    expect(svar('S:KJ982 H:72 D:KT3 C:Q74', '2H').call).toBe('3H')
+  it('femkorts högfärg och 8–9: över 2♥ inbjudan via 2NT, över 2♠ upplysningsdubbling', () => {
+    expect(svar('S:KJ982 H:72 D:KT3 C:Q74', '2H').call).toBe('2NT') // sedan 3♠ = inbjudan
+    expect(svar('S:72 H:KJ982 D:KT3 C:Q74', '2S').call).toBe('X') // hjärtern ligger under deras spader
   })
-  it('svag hand (0–7) med femkortsfärg passar', () => {
-    expect(svar('S:KJ982 H:72 D:T43 C:874', '2H').call).toBe('P')
+  it('svag hand (0–7) med fem spader över 2♥ → 2♠ (slutbud)', () => {
+    expect(svar('S:KJ982 H:72 D:T43 C:874', '2H')).toMatchObject({ call: '2S', rule: 'stört 1NT: slutbud' })
   })
-  it('2♠ över deras 2♥ = Minor Suit Stayman (systems on)', () => {
-    expect(svar('S:A2 H:7 D:KQJ82 C:AQ742', '2H')).toMatchObject({ call: '2S', rule: 'Minor Suit Stayman' })
+  it('stark tvåfärgshand i lågfärgerna visar sin färg direkt (2♠ är inte längre Minor Suit Stayman)', () => {
+    expect(svar('S:A2 H:7 D:KQJ82 C:AQ742', '2H')).toMatchObject({ call: '3D', rule: 'stört 1NT: utgångskrav i färg' })
   })
-  it('jämn hand: 2NT (8–9) / 3NT (10+) med stopp; utan stopp pass', () => {
-    expect(svar('S:Q82 H:KT7 D:QT43 C:J74', '2H').call).toBe('2NT') // 8 hp, stopp ♥KT7
-    expect(svar('S:Q82 H:KT7 D:KT43 C:Q74', '2H').call).toBe('3NT') // 10 hp
-    expect(svar('S:Q82 H:743 D:KT43 C:KJ4', '2H').call).toBe('P') // 9 hp, inget stopp
+  it('jämn hand: 8–9 → X; 10+ med stopp → 2NT (långsamt visar); 10+ utan stopp → direkt 3NT', () => {
+    expect(svar('S:Q82 H:KT7 D:QT43 C:J74', '2H').call).toBe('X') // 8 hp
+    expect(svar('S:Q82 H:KT7 D:KT43 C:Q74', '2H').call).toBe('2NT') // 10 hp, stopp ♥KT7
+    expect(svar('S:Q82 H:743 D:KT43 C:KJ4', '2H').call).toBe('X') // 9 hp, inget stopp
+    expect(svar('S:Q82 H:743 D:KT43 C:AJ4', '2H')).toMatchObject({ call: '3NT', rule: 'Lebensohl: 3NT utan stopp' }) // 10 hp
   })
-  it('öppnaren svarar värde-X: fit → lägsta nivå (2♠), aldrig straffpass', () => {
+  it('öppnaren svarar upplysningsdubblingen: fyra spader → 2♠', () => {
     const d = giv('S:Q982 H:72 D:AT3 C:Q742') // Nord har fyra spader
     const r = decideCall(d, [call('N', '1NT'), call('E', '2H'), call('S', 'X'), call('W', 'P')], 'N')
     expect(r.bid).toBe('2S')
   })
-  it('öppnaren svarar värde-X utan fit: 2NT minimum / 3NT maximum', () => {
-    const min = giv('S:Q982 H:72 D:AT3 C:Q742', 'S:K62 H:AJ6 D:KJ93 C:K84') // 15 hp, tre spader
+  it('öppnaren utan fyra spader: straffpass med tre hjärter och två honnörer, annars sang med stopp', () => {
+    const straff = giv('S:Q982 H:72 D:AT3 C:Q742', 'S:K62 H:AJ6 D:KJ93 C:K84') // ♥AJ6
+    expect(decideCall(straff, [call('N', '1NT'), call('E', '2H'), call('S', 'X'), call('W', 'P')], 'N')).toMatchObject({ bid: 'P', rule: 'stört 1NT: straffpass' })
+    const min = giv('S:Q982 H:72 D:AT3 C:Q742', 'S:K62 H:A96 D:KJ93 C:KJ4') // 15 hp, ♥A96
     expect(decideCall(min, [call('N', '1NT'), call('E', '2H'), call('S', 'X'), call('W', 'P')], 'N').bid).toBe('2NT')
-    const max = giv('S:Q982 H:72 D:AT3 C:Q742', 'S:K62 H:AJ6 D:KQ93 C:AJ4') // 17 hp
+    const max = giv('S:Q982 H:72 D:AT3 C:Q742', 'S:K62 H:A96 D:KQ93 C:AJ4') // 17 hp
     expect(decideCall(max, [call('N', '1NT'), call('E', '2H'), call('S', 'X'), call('W', 'P')], 'N').bid).toBe('3NT')
   })
-  it('öppnaren fullföljer 3-lägesöverföringen med BARA 3M — även med maximum och stöd', () => {
-    const d = giv('S:72 H:KJ982 D:KT3 C:Q74', 'S:K62 H:AQ6 D:KQ93 C:A84') // 17 hp, tre hjärter
-    expect(decideCall(d, [call('N', '1NT'), call('E', '2S'), call('S', '3D'), call('W', 'P')], 'N').bid).toBe('3H')
-  })
-  it('svararen efter 3M: pass med 8–9, 3NT med fem kort och 10+, 4M med sex', () => {
-    const h = [call('N', '1NT'), call('E', '2S'), call('S', '3D'), call('W', 'P'), call('N', '3H'), call('E', 'P')]
-    expect(decideCall(giv('S:72 H:KJ982 D:QT3 C:J74'), h, 'S').bid).toBe('P') // 8 hp
-    expect(decideCall(giv('S:72 H:KJ982 D:KT3 C:K74'), h, 'S').bid).toBe('3NT') // 11 hp, fem
-    expect(decideCall(giv('S:72 H:KJ9852 D:AT3 C:K7'), h, 'S').bid).toBe('4H') // sex kort (slamintresse-handen)
+  it('direkt 3♥ över deras 2♠ = utgångskrav: öppnaren höjer med tre stöd', () => {
+    const d = giv('S:72 H:KJ982 D:AT3 C:K74', 'S:K62 H:AQ6 D:KQ93 C:A84')
+    expect(decideCall(d, [call('N', '1NT'), call('E', '2S')], 'S').bid).toBe('3H')
+    expect(decideCall(d, [call('N', '1NT'), call('E', '2S'), call('S', '3H'), call('W', 'P')], 'N').bid).toBe('4H')
   })
 })
 

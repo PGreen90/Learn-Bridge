@@ -7,6 +7,7 @@
 export const contestedContinuationsRegler: Record<string, string> = {
   // Öppnaren
   'svar på cue-höjning': 'answer to cue raise',
+  'inbjudan efter återöppningsdubbling': "invitation after reopening double",
   'öppnaren bjuder utgång i konkurrens': 'opener bids game in competition',
   'maximal dubbling (game try)': 'maximal double (game try)',
   'öppnaren konkurrerar (6:e trumfen)': 'opener competes (6th trump)',
