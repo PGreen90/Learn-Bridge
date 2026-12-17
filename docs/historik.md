@@ -10,6 +10,37 @@
 
 ---
 
+## 2026-12-17 (felrapporter #160–#163 — v1.0.20, LIVE `3c9775b`)
+Fyra rapporter från en annan användare än ägaren, alla märkta "Felaktig budgivning"; tre
+gällde motspelet. **#160:** försvararen drar inte trumftoppar bakom bordets synliga honnör
+när en lägre trumf då blir stick. **#162:** regeln mot dubbelrenons (stöld och sak) gäller
+även sent i given, när bordet saknar trumf, och går före partnerns sak. **#163:** i sang
+spelas partnerns bjudna och spelade långfärg tillbaka; handbilden (`hand-model.ts`) läser
+överföringar över 1NT/2NT och Michaels som de färger de visar (förr lästes 1NT–2♦ som
+ruter). Bok §8.16, test `play-bot-felrapport-160-163.test.ts`. **#161 (ägarbeslut, tabell
+godkänd efter källkoll):** inklivarens återbud efter advancerns 1NT — pass jämnt · 2 i egen
+färg sex kort · 3 sex bra kort och 14–16 hp · 4♥/4♠ sju kort och 12+ hp · ny lägre färg
+fyra kort, inte krav. Bok §7.1, test `auction-felrapport-161-inklivare-1nt.test.ts`.
+**Egna detaljval, obekräftade av ägaren:** "bra" färg = två av ess/kung/dam · ny lägre färg
+bara med singel/renons (5-4-2-2 passar) · lång lågfärg med 14–16 hp bjuder in med 3♣/3♦ ·
+regeln gäller bara när motståndarna passar efter 1NT. **Stängda utan ändring (ägarens
+besked):** #150 (♦K från ♦K4 i partnerns färg är rätt utspel) och #156 (låg sak = lägre
+färgen enligt §8.2). **Öppen:** #159 (tyck-till, gick inte att återskapa). **Inte gjort:**
+användarnamn i rapporterna (ägarkrav 12-13).
+
+## 2026-12-16 (felrapporter #145–#158 — v1.0.19, LIVE `6ff79a2`)
+**Ägarbeslut efter källkoll (ett i taget):** **#148** 3-lägesspärr i första och andra hand
+lovar en bra färg (två av A/K/Q eller tre av de fem högsta), tredje hand spärrar fritt;
+3NT över partnerns 3♣/3♦ kräver honnör och två kort i färgen, stopp i sidofärgerna och 16+
+hp (§4.6). **#152** Lebensohl över deras 2♥/2♠ på vår 1NT (§7.5). **#155** kravpass när de
+bjuder över vår utgång (§7.10). **#151** stört 2♣: pass och dubbelt (§7.9). Övriga rapporter
+i spannet lagades som rena fel (bl.a. Gerber, DONT, preferens i störda lägen) — detaljen
+står i ändringsloggen §9 och i stängningskommentarerna. **Nyheterna:** taket höjt från fyra
+till fem punkter per post (ägarbeslut; `nyheter.test.ts`, `docs/arbetsrutiner.md`).
+**Obekräftade egna detaljval:** X över störd 2♣ kräver fyra kort med två honnörer ·
+svararens 2NT/3NT 8+ · Lebensohl-gränserna · kravpassets detaljer · sårbar spärr kräver
+fortfarande två topphonnörer (frågan ställd, inget svar).
+
 ## 2026-12-13 (stjärntävlingen: tredje handplockade veckan, 2026-12-21)
 **Källa:** Bridge Magazine februari 1975 (EM i Tel Aviv 1974 forts. · Reese · Maczek ·
 Pigot · Putley/Droitwich · North "Aunt Agatha" · Saunders · Fox · tre dubbeldummyproblem),
