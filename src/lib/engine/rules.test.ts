@@ -78,6 +78,8 @@ const ALL_ENGINE_RULES: string[] = [
   // Etapp 4 familj 1 (2026-09-08): inkliv och advance i tabellen (overcalls.ts, overcall-continuations.ts, competitive-slam.ts).
   'fit-jump', 'advance tvåfärg (preferens)', 
   'tvåfärgsinkliv: flykt', 'tvåfärgsinkliv: bjuder vidare (stark)', 'stöd åt advancern',
+  // Inklivarens återbud efter partnerns 1NT (felrapport #161)
+  'inklivaren efter 1NT: utgång', 'inklivaren efter 1NT: inbjudan', 'inklivaren efter 1NT: slutbud', 'inklivaren efter 1NT: ny färg',
   // Inklivaren efter advancerns enkla höjning (felrapport #85/#86)
   'inklivarens utgångsförsök (ny färg)', 'inklivarens utgångsinvit', 'inklivaren till utgång',
   'inklivaren passar höjningen', 'advancern accepterar utgångsförsöket', 'advancern avböjer utgångsförsöket',

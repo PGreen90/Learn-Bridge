@@ -12,6 +12,11 @@ export const overcallContinuationsRegler: Record<string, string> = {
   // Inklivarens andra tur
   'rättelse till inklivsfärgen': 'correction to the overcall suit',
   'stöd åt advancern': 'support for the advancer',
+  'inklivaren efter 1NT: utgång': 'overcaller after 1NT: game',
+  'inklivaren efter 1NT: inbjudan': 'overcaller after 1NT: invitation',
+  'inklivaren efter 1NT: slutbud': 'overcaller after 1NT: sign-off',
+  'inklivaren efter 1NT: ny färg': 'overcaller after 1NT: new suit',
+  'inklivaren efter 1NT: pass': 'overcaller after 1NT: pass',
   'inklivaren svarar cue-höjning (utgång)': 'overcaller answers cue raise (game)',
   'inklivaren svarar cue-höjning (minimum)': 'overcaller answers cue raise (minimum)',
   'andra cuen: inklivaren var svag': 'second cuebid: overcaller was weak',
