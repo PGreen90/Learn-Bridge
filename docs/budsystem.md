@@ -2479,6 +2479,23 @@ med 6+ kort, aldrig förbi utgång). Med 3+ kort i advancerns färg passar/höje
 inklivaren som förut (5-3 räcker). *Bricka 12: …–(1♥)–P–(1♠)–P → **2♥** med
 ♠53 ♥AT965 (förr pass, i 4-2:an).*
 
+**Inklivarens återbud efter advancerns 1NT (felrapport #161, ägarbeslut
+2026-12-17).** Efter 1x–(1y)–P–(1NT)–P har advancern visat **8–10 hp, jämn hand
+och stopp** i öppningsfärgen. Inklivaren bjuder naturligt:
+
+| Inklivarens bud | Betydelse |
+|---|---|
+| pass | jämn hand med femkortsfärg (även 5-4-2-2) |
+| 2 i egen färg | sex kort, minimum — slutbud |
+| 3 i egen färg | sex bra kort (två av ess/kung/dam) och 14–16 hp — inbjudan |
+| 4♥ / 4♠ | sju kort och 12+ hp |
+| ny lägre färg på 2-läget | fyra kort och en singel eller renons vid sidan — inte krav, advancern väljer färg |
+
+En tunn sexkortsfärg eller en sjukortsfärg under 12 hp nöjer sig med 2-läget.
+I lågfärg finns ingen utgång att hoppa till: den bra långa lågfärgen med 14–16 hp
+bjuder in med 3♣/3♦. *Rapportens hand: 1♣–(1♠)–P–(1NT)–P → **4♠** med ♠AKJ9832
+♥– ♦K742 ♣Q5 (regeln saknades — förr pass).*
+
 **Inklivaren efter advancerns enkla höjning (felrapport #85/#86, ägarens
 struktur 2026-09-26).** Efter 1x–(1M)–P–(2M) — även med deras dubbling emellan
 — lovar höjningen **6–9 med stöd**. Inklivaren (totalpoäng, som inklivsgolven):
@@ -4292,7 +4309,39 @@ sakas aldrig för regelns skull. *4♠ av Nord: bordet har ♥A73 kvar, Väst �
 (förr gick ♥4 och bordets ♥7 blev det tolfte sticket).* Bara ärlig information:
 egen hand och träkarlen.
 
+### 8.16 Motspel: tre regler ur felrapporterna #160, #162 och #163 (2026-12-16)
+**Vänta med trumftopparna bakom bordet (#160).** Har du trumfvinnare och
+dessutom en lägre trumf som bara slås av trumf som ligger **synliga på bordet**,
+drar du inte topparna — de springer inte bort. *Nord ♥AKT bakom bordets ♥J874:
+drar Nord ess och kung blir bordets knekt stick över tian. Väntar Nord måste
+spelföraren själv röra färgen och Nord får alla tre.*
+
+**Dubbelrenons även sent i given (#162).** §8.13 gäller i alla lägen: aldrig en
+färg där både träkarlen och spelföraren är renons. Det räknas också när bordet
+saknar trumf — då stjäl spelföraren i handen och bordet sakar en förlorare. Inte
+ens partnerns sak (Lavinthal) lyds in i en dubbelrenons.
+
+**Partnerns långfärg i sang spelas tillbaka (#163).** Har partnern **lovat fem
+kort** i en färg i budgivningen och själv **spelat färgen**, spelar du den
+tillbaka när du kommer in — före ett ensamt ess i en annan färg. Två kort kvar:
+det högsta först; tre eller fler: det lägsta. *Syd för över till hjärter, spelar
+♥2 till Nords dam: Nord spelar ♥T tillbaka, inte ♦A.*
+
+**Handbilden läser konstgjorda bud rätt.** Överföringen över 1NT/2NT visar fem
+kort i färgen ovanför (inte den bjudna), och Michaels-cuen visar 5-5. Förr lästes
+*1NT–2♦* som ruter, och bottarna räknade partnerns hand fel i motspelet.
+Facit: `play-bot-felrapport-160-163.test.ts`.
+
 ## 9. Ändringslogg
+- **2026-12-17 — inklivarens återbud efter advancerns 1NT (felrapport #161, §7.1):**
+  pass med jämn femkortsfärg · 2 i egen färg = sex kort, slutbud · 3 = sex bra kort
+  och 14–16 hp, inbjudan · 4♥/4♠ = sju kort och 12+ hp · ny lägre färg = fyra kort,
+  inte krav. Regeln saknades (♠AKJ9832 ♥– ♦K742 ♣Q5 passade 1NT).
+- **2026-12-16 — motspelet (felrapport #160, #162, #163, §8.16):** trumftoppar
+  bakom bordets synliga honnör dras inte · dubbelrenons undviks även sent i given
+  och när bordet saknar trumf · partnerns bjudna och spelade femkortsfärg i sang
+  spelas tillbaka · handbilden läser överföringar och Michaels som de färger de
+  visar.
 - **2026-12-16 — spärrens färgkvalitet (felrapport #148, §4.6):** 3-lägesspärr i
   första och andra hand kräver två av de tre högsta eller tre av de fem högsta
   honnörerna; tredje hand som förut. 3NT över 3♣/3♦ kräver honnör och två kort i

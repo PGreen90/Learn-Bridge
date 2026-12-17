@@ -427,6 +427,65 @@ export function overcallerCorrectsToOwnSuit(hand: Hand, f: AuctionFacts): Kunska
 }
 
 /**
+ * INKLIVARENS ÅTERBUD EFTER PARTNERNS 1NT (felrapport #161, ägarbeslut
+ * 2026-12-17, §7.1): mitt naturliga 1-lägesinkliv, partnern svarade 1NT
+ * (8–10 hp, balanserad med stopp) och de passade. Pass med jämn hand och
+ * femkortsfärg · 2 i egen färg = sex kort, minimum (slutbud) · 3 i egen färg =
+ * sex bra kort (två av A/K/Q) och 14+ hp (inbjudan) · 4♥/4♠ = sju kort och
+ * 12+ hp · ny lägre färg = fyra kort med kortfärg vid sidan (inte krav).
+ * Förr fanns ingen regel: ♠AKJ9832 ♥– ♦K742 ♣Q5 passade 1NT.
+ */
+export function overcallerAfterAdvancers1NT(hand: Hand, f: AuctionFacts): Kunskap | null {
+  const t = overcallerSecondTurn(f)
+  if (!t || t.adv.bid !== '1NT' || f.lastNonPass !== t.adv) return null
+  const mineCb = parseContractBid(t.mine.bid)!
+  if (mineCb.level !== 1) return null
+  const st = mineCb.strain
+  const mySuit = SUIT_OF_LETTER[st]
+  const len = lengths(hand)
+  const n = len[mySuit]
+  const p = hcp(hand)
+  const sym = SWE_SYM[st]
+  const legal = legalCalls(f.history, f.seat)
+  const tops = hand.filter((k) => k.suit === mySuit && (k.rank === 'A' || k.rank === 'K' || k.rank === 'Q')).length
+  if (n >= 7 && p >= 12 && isMajorStrain(st) && legal.includes(`4${st}` as Bid)) {
+    return {
+      call: `4${st}`, rule: 'inklivaren efter 1NT: utgång',
+      explanation: tx({ sv: `Partnerns 1NT visar 8–10 hp och stopp: med sju ${sym} och 12+ hp → 4${sym}.`, en: `Partner's 1NT shows 8–10 HCP and a stopper: with seven ${sym} and 12+ HCP → 4${sym}.` }),
+    }
+  }
+  if (n >= 6 && p >= 14 && tops >= 2 && legal.includes(`3${st}` as Bid)) {
+    return {
+      call: `3${st}`, rule: 'inklivaren efter 1NT: inbjudan',
+      explanation: tx({ sv: `Partnerns 1NT visar 8–10 hp: sex bra ${sym} och 14–16 hp → 3${sym}, inbjudan till utgång.`, en: `Partner's 1NT shows 8–10 HCP: six good ${sym} and 14–16 HCP → 3${sym}, inviting game.` }),
+    }
+  }
+  if (n >= 6 && legal.includes(`2${st}` as Bid)) {
+    return {
+      call: `2${st}`, rule: 'inklivaren efter 1NT: slutbud',
+      explanation: tx({ sv: `Sex ${sym} utan extra styrka → 2${sym} spelar bättre än 1NT (slutbud).`, en: `Six ${sym} without extra strength → 2${sym} plays better than 1NT (sign-off).` }),
+    }
+  }
+  // Fem-fyra (eller fem-fem) med singel/renons: den lägre färgen, partnern väljer.
+  const kort = Math.min(len.spades, len.hearts, len.diamonds, len.clubs)
+  if (kort <= 1) {
+    const andra = [...RANK_ORDER].reverse().find((s) => s !== mySuit && len[s] >= 4 && rankIdx(s) < rankIdx(mySuit) && !f.theirStrains.has(letterOfSuit(s)))
+    const bid = andra ? `2${letterOfSuit(andra)}` : null
+    if (andra && bid && legal.includes(bid as Bid)) {
+      const s2 = SWE_SYM[letterOfSuit(andra)]
+      return {
+        call: bid, rule: 'inklivaren efter 1NT: ny färg',
+        explanation: tx({ sv: `Ojämn hand med fem ${sym} och fyra ${s2} → 2${s2}, naturligt och inte krav (partnern väljer färg).`, en: `Unbalanced with five ${sym} and four ${s2} → 2${s2}, natural and non-forcing (partner picks the suit).` }),
+      }
+    }
+  }
+  return {
+    call: 'P', rule: 'inklivaren efter 1NT: pass',
+    explanation: tx({ sv: `Partnerns 1NT visar 8–10 hp och stopp: jämn hand utan sexkortsfärg → pass.`, en: `Partner's 1NT shows 8–10 HCP and a stopper: balanced hand without a six-card suit → Pass.` }),
+  }
+}
+
+/**
  * Har PARTNERN (advancern) avancerat MITT inkliv med en NY färg, så att jag
  * (inklivaren) ska visa stöd i stället för att passa (felrapport #15)? En ny
  * färg från advancern på 2-läget lovar en verklig 5+ färg, så mina 3-korts stöd

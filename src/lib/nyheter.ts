@@ -47,6 +47,48 @@ export const SISTA_ENBART_SVENSKA = '1.0.17'
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.20',
+    datum: '2026-12-17',
+    punkter: [
+      {
+        rubrik: 'Partnerns färg spelas tillbaka',
+        text: 'I sang spelar botten tillbaka den långfärg du bjudit och spelat ut.',
+      },
+      {
+        rubrik: 'Botten läser överföringar',
+        text: 'Överföring och Michaels räknas nu som de färger de visar, även i motspelet.',
+      },
+      {
+        rubrik: 'Ingen stöld och sak',
+        text: 'Försvaret spelar inte en färg där både bordet och spelföraren är renons.',
+      },
+      {
+        rubrik: 'Återbud efter partnerns 1NT',
+        text: 'Inklivaren bjuder 2 med sex kort, 3 som inbjudan och 4♥/4♠ med sju kort och 12+ hp.',
+      },
+    ],
+    oversattningar: {
+      en: [
+        {
+          rubrik: "Partner's suit is returned",
+          text: 'In notrump the bot returns the long suit you bid and led.',
+        },
+        {
+          rubrik: 'The bot reads transfers',
+          text: 'Transfers and Michaels now count as the suits they show, on defense too.',
+        },
+        {
+          rubrik: 'No ruff and discard',
+          text: 'The defense no longer leads a suit where both dummy and declarer are void.',
+        },
+        {
+          rubrik: "Rebid after partner's 1NT",
+          text: 'The overcaller bids 2 with six cards, 3 to invite and 4♥/4♠ with seven and 12+ HCP.',
+        },
+      ],
+    },
+  },
+  {
     version: '1.0.19',
     datum: '2026-12-16',
     punkter: [

@@ -2406,6 +2406,22 @@ suit is non-forcing — but with **at most two cards** there, the overcaller goe
 6+ cards, never past game). With 3+ cards in advancer's suit the overcaller passes or
 raises as usual (5-3 is enough). *…–(1♥)–P–(1♠)–P → **2♥** with ♠53 ♥AT965.*
 
+**The overcaller's rebid after advancer's 1NT.** After 1x–(1y)–P–(1NT)–P advancer
+has shown **8–10 HCP, a balanced hand and a stopper** in the opening suit. The
+overcaller bids naturally:
+
+| Overcaller's bid | Meaning |
+|---|---|
+| pass | balanced hand with a five-card suit (5-4-2-2 included) |
+| 2 of own suit | six cards, minimum — sign-off |
+| 3 of own suit | six good cards (two of ace/king/queen) and 14–16 HCP — invitation |
+| 4♥ / 4♠ | seven cards and 12+ HCP |
+| new lower suit at the 2 level | four cards and a singleton or void on the side — non-forcing, advancer picks the suit |
+
+A thin six-card suit, or a seven-card suit below 12 HCP, settles for the 2 level.
+In a minor there is no game to jump to: the good long minor with 14–16 HCP invites
+with 3♣/3♦. *1♣–(1♠)–P–(1NT)–P → **4♠** with ♠AKJ9832 ♥– ♦K742 ♣Q5.*
+
 **The overcaller after advancer's simple raise.** After 1x–(1M)–P–(2M) — even with
 their double in between — the raise promises **6–9 with support**. The overcaller
 (total points, as for the overcall floors):
@@ -4164,3 +4180,27 @@ already shorter than dummy the rule does not apply, and a card that is the highe
 unplayed card of its suit is never discarded for the sake of the rule. *4♠ by North:
 dummy has ♥A73 left, West ♥QT4 and ♣K7. West discards clubs twice and keeps ♥QT4 — the
 queen of hearts takes a trick.* Only honest information: your own hand and dummy.
+
+### 8.16 Defense: three rules from bug reports #160, #162 and #163 (2026-12-16)
+**Wait with the top trumps behind dummy (#160).** If you hold trump winners and
+also a lower trump that is beaten only by trumps **visible in dummy**, do not
+cash the tops — they will not run away. *North ♥AKT behind dummy's ♥J874: if
+North cashes ace and king, dummy's jack scores over the ten. If North waits,
+declarer must broach the suit and North takes all three.*
+
+**Ruff and discard, late in the hand too (#162).** §8.13 applies in every
+position: never a suit where both dummy and declarer are void. It also counts
+when dummy has no trumps — declarer ruffs in hand and dummy throws a loser. Not
+even partner's suit-preference discard (Lavinthal) is followed into a ruff and
+discard.
+
+**Partner's long suit at notrump is returned (#163).** When partner has
+**promised five cards** in a suit in the auction and has **led the suit**, you
+return it when you get in — before a lone ace in another suit. Two cards left:
+the higher first; three or more: the lowest. *South transfers to hearts and leads
+the ♥2 to North's queen: North returns the ♥T, not the ♦A.*
+
+**The hand picture reads artificial bids correctly.** A transfer over 1NT/2NT
+shows five cards in the suit above (not the suit bid), and the Michaels cuebid
+shows 5-5. Previously *1NT–2♦* was read as diamonds, and the bots miscounted
+partner's hand on defense. Tests: `play-bot-felrapport-160-163.test.ts`.

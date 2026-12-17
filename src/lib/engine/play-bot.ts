@@ -812,7 +812,9 @@ function ruffSluffSuits(state: PlayState, seat: Seat, partnerLength: Partial<Rec
   const declarer = state.contract.declarer
   if (trump === null || side(seat) === side(declarer)) return out
   const dummyHand = state.hands[dummyOf(state.contract)]
-  if (!dummyHand.some((c) => c.suit === trump)) return out
+  // Felrapport #162: har bordet ingen trumf kvar stjäl spelföraren i HANDEN och
+  // bordet sakar en förlorare — samma gåva. Då krävs bara att spelföraren inte
+  // visat renons i trumf (kollen strax nedan).
   const voids = shownVoids(state)
   if (voids[declarer].has(trump)) return out
   const played = playedCards(state)
@@ -2006,11 +2008,33 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
         if (first && side(first.seat) === side(seat)) attacked.add(first.card.suit)
       }
     }
-    const safeCash = defender
+    // Felrapport #160: TRUMFvinnare springer inte bort. Har jag dessutom en lägre
+    // trumf som bara slås av trumf som ligger SYNLIGA på bordet (♥AKT bakom
+    // bordets ♥J874) drar jag inte topparna — då blir bordets honnör stick över
+    // min lägre trumf. Väntar jag måste spelföraren själv röra färgen.
+    const trump = state.trump
+    const vantaMedTrumf = (() => {
+      if (!defender || trump === null) return false
+      const mina = legal.filter((c) => c.suit === trump)
+      const bordets = state.hands[dummyOf(state.contract)].filter((c) => c.suit === trump)
+      return mina.some((m) => {
+        if (isSureWinner(m, legal, played)) return false
+        let hogreUte = 0
+        for (let r = rankVal(m.rank) + 1; r < RANK_LOW_TO_HIGH.length; r++) {
+          const rank = RANK_LOW_TO_HIGH[r]
+          if (played.some((c) => c.suit === trump && c.rank === rank) || mina.some((c) => c.rank === rank)) continue
+          if (!bordets.some((c) => c.rank === rank)) return false // en högre trumf sitter dolt → ingen visshet
+          hogreUte++
+        }
+        return hogreUte > 0
+      })
+    })()
+    const safeCash = (defender
       ? cashable.filter(
           (c) => attacked.has(c.suit) || cashable.filter((w) => w.suit === c.suit).length >= 2,
         )
       : cashable
+    ).filter((c) => !(vantaMedTrumf && c.suit === trump))
     // OBS (speldiagnosen runda 6, 2026-09-01): en kandidatregel som lät
     // trumfdragningsplanen välja kortet här (lågt mot partnerns
     // honnörskombination i stället för toppcash, frö 20260758) byggdes,
@@ -2033,7 +2057,10 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
     // Går före fortsättningen av utspelsfärgen: partnern var ju renons i den.
     if (signalsOn) {
       const lav = defenderFollowsPartnerLavinthal(state, seat, legal, true)
-      if (lav) return lav
+      // Felrapport #162: saken lyds inte in i en dubbelrenons (stöld + sak, §8.13)
+      // när det finns något annat att spela.
+      const gava = defender ? new Set<Suit>([...ruffSluffSuits(state, seat, opts.partnerLength), ...shortHandRuffSuits(state, seat)]) : new Set<Suit>()
+      if (lav && !(gava.has(lav.card.suit) && legal.some((k) => !gava.has(k.suit)))) return lav
     }
     // Motspelets utspelfärg (trick 1, om den leddes av vår sida) fortsätts före
     // allt annat – partnerns honnörer sitter ofta bakom den.
@@ -2740,6 +2767,39 @@ export function botCardSmartReasoned(
   return avblockering(state, seat, choice.card, model) ?? choice
 }
 
+/**
+ * Felrapport #163 (§8.16): i SANG spelar försvararen tillbaka partnerns
+ * långfärg när partnern både LOVAT fem kort eller fler i budgivningen och själv
+ * SPELAT färgen. Går före att casha en vinnare i en annan färg — ett ensamt ess
+ * dit gör spelförarens kung stor, medan partnerns färg ger flera stick. Två
+ * kort kvar: det högsta först (avblockerar); tre eller fler: det lägsta.
+ * Ärlig information: egen hand, budgivningen och spelade kort.
+ */
+function defenderReturnsPartnersLongSuit(state: PlayState, seat: Seat, calls: ResolvedCall[]): CardChoice | null {
+  if (state.currentTrick.length !== 0 || state.trump !== null || calls.length === 0) return null
+  if (side(seat) === side(state.contract.declarer)) return null
+  const partner = PARTNER_SEAT[seat]
+  const lovat = buildHandModel(calls, {})[partner].length
+  const voids = shownVoids(state)
+  for (let i = state.completedTricks.length - 1; i >= 0; i--) {
+    const first = state.completedTricks[i].cards[0]
+    if (!first || first.seat !== partner) continue
+    const suit = first.card.suit
+    if (lovat[suit].min < 5 || voids[partner].has(suit)) continue
+    const mina = state.hands[seat].filter((k) => k.suit === suit)
+    if (mina.length === 0 || leadsUpToDummyStrength(state, seat, suit)) continue
+    const card = mina.length <= 2 ? highest(mina) : lowest(mina)
+    return {
+      card,
+      reason: tx({
+        sv: `Partnern har visat minst fem ${SUIT_GLYPH[suit]} i budgivningen och spelat färgen själv – jag spelar den tillbaka i stället för att öppna en annan färg.`,
+        en: `Partner has shown at least five ${SUIT_GLYPH[suit]} in the auction and led the suit – I return it instead of opening another suit.`,
+      }),
+    }
+  }
+  return null
+}
+
 export function botCardSmartBase(
   state: PlayState,
   seat: Seat,
@@ -2772,6 +2832,9 @@ export function botCardSmartBase(
   // människa tar betsticket när det finns: "sista chansen" innan det sakas bort.
   const cash = defenderCashesSettingTrick(state, seat)
   if (cash) return cash
+  // Felrapport #163: partnerns bjudna OCH spelade långfärg i sang spelas tillbaka.
+  const tillbaka = defenderReturnsPartnersLongSuit(state, seat, calls)
+  if (tillbaka) return tillbaka
 
   if (cardsLeft > maxCards) {
     // §8.13: tumregeln är budblind, men renons GENOM RÄKNING behöver partnerns
@@ -2843,6 +2906,17 @@ export function botCardSmartBase(
     rng: opts.rng,
   })
   if (!choice) return botCardReasoned(state, seat)
+  // Felrapport #162: §8.13 gäller även sent i given. Röstar bot-hjärnan på en
+  // färg till dubbelrenons (stöld + sak) och det finns något annat att spela,
+  // får tumregeln välja — den stryker de färgerna.
+  if (state.currentTrick.length === 0 && state.trump !== null && side(seat) !== side(state.contract.declarer)) {
+    const lovat = buildHandModel(calls, {})[PARTNER_SEAT[seat]].length
+    const partnerLength = { spades: lovat.spades.min, hearts: lovat.hearts.min, diamonds: lovat.diamonds.min, clubs: lovat.clubs.min }
+    const gava = new Set<Suit>([...ruffSluffSuits(state, seat, partnerLength), ...shortHandRuffSuits(state, seat)])
+    if (gava.has(choice.card.suit) && legal.some((k) => !gava.has(k.suit))) {
+      return botCardReasoned(state, seat, { partnerLength, motstandarfarger: analyzeAuctionForLead(calls, seat).oppSuits })
+    }
+  }
   // Avblockning gäller även bot-hjärnans val: på lead får ett stickekvivalent
   // DDS-kort aldrig krossa en synlig singel-honnör hos medspelaren (felrapport #17).
   const card = state.currentTrick.length === 0 ? unblockLead(state, seat, choice.card) : choice.card

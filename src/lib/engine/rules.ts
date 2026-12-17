@@ -418,6 +418,11 @@ const FORCING_BY_RULE: Record<string, Forcing> = {
   'störd överföring: till utgång': 'avslut',
   'tvåfärgsinkliv: bjuder vidare (stark)': 'ej-krav',
   'stöd åt advancern': 'ej-krav',
+  // Inklivarens återbud efter partnerns 1NT (felrapport #161, 2026-12-17)
+  'inklivaren efter 1NT: utgång': 'avslut',
+  'inklivaren efter 1NT: inbjudan': 'inbjudan',
+  'inklivaren efter 1NT: slutbud': 'avslut',
+  'inklivaren efter 1NT: ny färg': 'ej-krav',
   // Inklivaren efter advancerns enkla höjning (felrapport #85/#86, 2026-09-26)
   'inklivarens utgångsförsök (ny färg)': 'ej-krav',
   'inklivarens utgångsinvit': 'inbjudan',

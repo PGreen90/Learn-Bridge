@@ -165,6 +165,17 @@ export function buildHandModel(
     const suit = STRAIN_SUIT[p.strain]
     if (!suit) return // sang säger inget om en enskild färg här
     const prior = calls.slice(0, i)
+    // Felrapport #163/#162: KONSTGJORDA färgbud lovar inte den bjudna färgen.
+    // Överföringen över partnerns 1NT/2NT-öppning (2♦/2♥, 3♦/3♥ efter pass)
+    // visar fem kort i färgen OVANFÖR; Michaels-cuen (direkt 2 i deras
+    // öppningsfärg) visar 5-5: båda högfärgerna över en lågfärg, den andra
+    // högfärgen över en högfärg. Läses ur auktionens form — gäller även
+    // människans bud, som saknar regelnamn.
+    const konst = konstgjordLangd(calls, i, openerIdx)
+    if (konst) {
+      for (const s of konst) lenMin(model[c.seat], s, 5)
+      return
+    }
     if (bidSuitBefore(c.seat, suit, prior)) {
       // MC-urfallet fix 4 (2026-08-13): ett TVINGAT/billigaste återbud lovar
       // ingen sjätte kort — det lovar bara det förra budet lovade (svar på
@@ -190,6 +201,30 @@ export function buildHandModel(
 
   for (const seat of SEATS) clampFloor(model[seat])
   return model
+}
+
+/** Färgerna ett konstgjort färgbud lovar fem kort i (överföring / Michaels),
+ *  eller null om budet läses naturligt. Se anropet i `buildHandModel`. */
+function konstgjordLangd(calls: ResolvedCall[], i: number, openerIdx: number): Suit[] | null {
+  if (openerIdx < 0) return null
+  const opener = calls[openerIdx]
+  const op = parse(opener.bid)!
+  const c = calls[i]
+  const p = parse(c.bid)!
+  // Bara platsens FÖRSTA bud, direkt efter öppningen (i = öppningen + 1 eller + 2).
+  if (calls.slice(0, i).some((x) => x.seat === c.seat && x.bid !== 'P')) return null
+  if (op.strain === 'NT' && (op.level === 1 || op.level === 2)) {
+    if (c.seat !== PARTNER[opener.seat] || i !== openerIdx + 2 || calls[openerIdx + 1].bid !== 'P') return null
+    if (p.level !== op.level + 1) return null
+    if (p.strain === 'D') return ['hearts']
+    if (p.strain === 'H') return ['spades']
+    return null
+  }
+  if (op.level === 1 && op.strain !== 'NT' && i === openerIdx + 1 && p.level === 2 && p.strain === op.strain) {
+    if (op.strain === 'C' || op.strain === 'D') return ['hearts', 'spades']
+    return [op.strain === 'H' ? 'spades' : 'hearts']
+  }
+  return null
 }
 
 /** Öppningsbudets HP-spann + form. Del 1/2: 1NT/2NT/1-i-färg (säkra).
