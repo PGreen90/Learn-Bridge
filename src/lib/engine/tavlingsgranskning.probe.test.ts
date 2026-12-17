@@ -39,6 +39,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fronyckel, playSeedForBoard, seedForBoard } from '../../../api-src/_lib/seed'
+import type { Deal } from '../../types/bridge'
 import { dealFromSeed } from './deal'
 import { botCardSmart } from './play-bot'
 import { botBud } from './resonemang'
@@ -128,6 +129,7 @@ it.skipIf(!DATUM)('nattlig djupgranskning av tävlingsinskick', { timeout: 0 }, 
   let aterstallda = 0
   let ejJamforbara = 0
 
+  let givFor: (board: number) => Deal = (board) => dealFromSeed(seedForBoard(secret!, NYCKEL, board), board)
   if (!sets.length) {
     rader.push(`Ingen ${FORM === 'imp' ? 'IMP-tävling' : 'tävling'} den dagen — inget att granska.`)
   } else {
@@ -144,6 +146,18 @@ it.skipIf(!DATUM)('nattlig djupgranskning av tävlingsinskick', { timeout: 0 }, 
       inskick.push(...tidigare)
     }
 
+    // DEN LAGRADE GIVEN GÄLLER (2026-12-17): granskningen spelar om mot raderna
+    // i daily_deals — samma givar som inskicken validerades mot. En handplockad
+    // dag har andra givar än fröet; en vanlig dag är de identiska. Saknas en
+    // rad faller brickan tillbaka på fröet.
+    const lagrade = new Map<number, Deal>()
+    for (const r of (await rest(
+      `daily_deals?set_id=eq.${sets[0].id}&select=board,dealer,vulnerability,hands`,
+    )) as Array<{ board: number; dealer: Deal['dealer']; vulnerability: Deal['vulnerability']; hands: Deal['hands'] }>) {
+      lagrade.set(r.board, { id: `giv-${r.board}`, board: r.board, dealer: r.dealer, vulnerability: r.vulnerability, hands: r.hands })
+    }
+    givFor = (board) => lagrade.get(board) ?? dealFromSeed(seedForBoard(secret!, NYCKEL, board), board)
+
     const dds = await getDds()
     await laddaSnabbLosare() // lösarbytet 2026-11-15: samma kortval som i drift
     const budMotor = (d: Parameters<typeof botBud>[0], h: Parameters<typeof botBud>[1], s: Parameters<typeof botBud>[2]) =>
@@ -154,7 +168,7 @@ it.skipIf(!DATUM)('nattlig djupgranskning av tävlingsinskick', { timeout: 0 }, 
     const aterstall: string[] = []
     for (const rad of inskick) {
       granskade++
-      const deal = dealFromSeed(seedForBoard(secret!, NYCKEL, rad.board), rad.board)
+      const deal = givFor(rad.board)
       const playSeed = playSeedForBoard(secret!, NYCKEL, rad.board)
       // Buden först (tänkande bottar, 2026-09-24: det tänkta budet räknas om exakt),
       // sedan korten — båda mot DAGENS motor; avvikelse → omprov mot äldre versioner.
@@ -215,7 +229,9 @@ it.skipIf(!DATUM)('nattlig djupgranskning av tävlingsinskick', { timeout: 0 }, 
               // strängen rakt av, så MP (= datumet) och IMP ("datum#imp") går
               // båda att omprova i vilket arbetsträd som helst.
               datum: NYCKEL,
-              inskick: lista.map((i) => ({ id: i.id, board: i.board, payload: radPerId.get(i.id)!.payload })),
+              // `giv` (2026-12-17): den lagrade given följer med, så omprovet
+              // spelar om en handplockad dag på rätt kort.
+              inskick: lista.map((i) => ({ id: i.id, board: i.board, payload: radPerId.get(i.id)!.payload, giv: givFor(i.board) })),
             }),
           )
           const kor = (cmd: string) =>

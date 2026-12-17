@@ -1,7 +1,7 @@
 // Facit för inskicket till Veckans stjärntävling (2026-11-11): servern hittar
 // VECKANS set (måndagen), läser SIN EGEN lagrade giv och validerar mot den —
-// klienten kan varken byta giv eller hitta på ett resultat. Och de dagliga
-// tävlingarna rör aldrig den vägen.
+// klienten kan varken byta giv eller hitta på ett resultat. De dagliga
+// tävlingarna går samma väg sedan 2026-12-17.
 
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { Readable } from 'node:stream'
@@ -111,17 +111,18 @@ describe('skicka-in — guld-tävlingen', () => {
     expect(m.skrivet).toHaveLength(0)
   })
 
-  test('de dagliga tävlingarna läser ALDRIG daily_deals vid inskick (frövägen som förr)', async () => {
+  test('de dagliga tävlingarna går samma väg sedan 2026-12-17: dagens set, lagrad giv', async () => {
+    // Förr räknades dagens giv fram ur fröet här. Nu gäller den lagrade raden
+    // i alla former (facit: skicka-in-lagrad-giv.test.ts).
     const m = mockaFetch()
     vi.stubGlobal('fetch', m.fn)
     const { res, svar } = fakeRes()
     await handler(fakeReq({ ...ARLIGT, form: 'mp' }), res)
 
     expect(svar().status).toBe(200)
-    expect(m.anrop.some((u) => u.includes('daily_deals?'))).toBe(false)
     expect(m.anrop.some((u) => u.includes(`daily_sets?comp_date=eq.${stockholmDateISO()}&form=eq.mp`))).toBe(true)
-    // Inskicket spelades på en annan giv än dagens frögiv → avvisas, som förr.
-    expect(m.skrivet[0]).toMatchObject({ status: 'avvisad' })
+    expect(m.anrop.some((u) => u.includes(`daily_deals?set_id=eq.set-guld&board=eq.${BRICKA}`))).toBe(true)
+    expect(m.skrivet[0]).toMatchObject({ status: 'godkand' })
   })
 
   test('okänd form avvisas', async () => {
