@@ -27,7 +27,9 @@ it.skipIf(!IN || !UT)('omprov av inskick mot den här commitens motor', { timeou
   // "datum#imp" för IMP. seedForBoard hashar strängen rakt av i alla versioner.
   const { datum, inskick } = JSON.parse(readFileSync(IN, 'utf8')) as {
     datum: string
-    inskick: Array<{ id: string; board: number; payload: GranskadPayload | null }>
+    // `giv` (2026-12-17): den LAGRADE given — finns den spelas omprovet på den
+    // (handplockade dagar har andra givar än fröet); annars frögiven som förr.
+    inskick: Array<{ id: string; board: number; payload: GranskadPayload | null; giv?: ReturnType<typeof dealFromSeed> }>
   }
   // Budmotorn i DEN HÄR versionen: har den tänkande bottar (botBud, 2026-09-24)
   // räknas de tänkta buden om med DD; äldre versioner budar bara ur tabellen.
@@ -54,7 +56,7 @@ it.skipIf(!IN || !UT)('omprov av inskick mot den här commitens motor', { timeou
   }
   const resultat: Record<string, string[]> = {}
   for (const i of inskick) {
-    const deal = dealFromSeed(seedForBoard(secret, datum, i.board), i.board)
+    const deal = i.giv ?? dealFromSeed(seedForBoard(secret, datum, i.board), i.board)
     const playSeed = playSeedForBoard(secret, datum, i.board)
     resultat[i.id] = [...budAvvikelser(deal, i.payload, budMotor), ...botAvvikelser(deal, playSeed, i.payload, botCardSmart)]
   }

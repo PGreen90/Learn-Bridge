@@ -3,7 +3,7 @@
 // Klienten skickar en spelad tävlingsgiv (bricka + auktion + spelade kort +
 // stickantal) med sin inloggnings-token. Servern:
 //   1. verifierar token (vem är spelaren?),
-//   2. validerar inskicket mot dagens hemliga frö (validera.ts — "snabb" nivå),
+//   2. validerar inskicket mot serverns LAGRADE giv (validera.ts — "snabb" nivå),
 //   3. skriver resultatet med service-nyckeln (efter validering; klienten kan
 //      aldrig skriva direkt, radskyddet blockerar det).
 // Ett inskick per spelare och giv — det första står, ominskick avvisas (409).
@@ -125,22 +125,26 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     }
 
     // 5) Validera + skriv (service-nyckeln, efter validering).
-    //    Guld-tävlingens givar är utvalda och lagrade — där läser servern SIN
-    //    egen rad ur daily_deals och validerar mot den. De dagliga räknar fram
-    //    given ur fröet precis som förr.
+    //    DEN LAGRADE GIVEN GÄLLER (2026-12-17): servern läser SIN egen rad ur
+    //    daily_deals och validerar mot den — i alla tävlingsformer. Det är
+    //    samma giv som klienten fick visa (dagens-tavling.ts läser samma rad),
+    //    så en handplockad dag fungerar precis som en vanlig. En vanlig dag är
+    //    raden identisk med frögiven. Saknas raden: stjärntävlingen har ingen
+    //    annan källa (400); de dagliga faller tillbaka på fröet som förr.
     let v: Validering
-    if (form === 'guld') {
-      const givRad = (await restGet(
-        base,
-        key,
-        `daily_deals?set_id=eq.${setId}&board=eq.${inskick.board}&select=board,dealer,vulnerability,hands`,
-      )) as Array<{ board: number; dealer: Deal['dealer']; vulnerability: Deal['vulnerability']; hands: Deal['hands'] }>
-      if (!givRad.length) return json(400, felSvar('ogiltig-bricka'))
+    const givRad = (await restGet(
+      base,
+      key,
+      `daily_deals?set_id=eq.${setId}&board=eq.${inskick.board}&select=board,dealer,vulnerability,hands`,
+    )) as Array<{ board: number; dealer: Deal['dealer']; vulnerability: Deal['vulnerability']; hands: Deal['hands'] }>
+    if (givRad.length) {
       const r = givRad[0]
       v = valideraGiv(
-        { id: `guld-${r.board}`, board: r.board, dealer: r.dealer, vulnerability: r.vulnerability, hands: r.hands },
+        { id: `${form === 'guld' ? 'guld' : 'giv'}-${r.board}`, board: r.board, dealer: r.dealer, vulnerability: r.vulnerability, hands: r.hands },
         inskick,
       )
+    } else if (form === 'guld') {
+      return json(400, felSvar('ogiltig-bricka'))
     } else {
       v = validera(secret, fronyckel(today, form), inskick)
     }

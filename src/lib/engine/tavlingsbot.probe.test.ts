@@ -205,6 +205,17 @@ it.skipIf(!DATUM)('trebottarna spelar dagens tävling', { timeout: 0 }, async ()
   } else {
     const nummer = dailyNumber(new Date(`${DATUM}T12:00:00Z`))
     set = await sakerstallTavling(base!, key!, secret!, DATUM, nummer, FORM, { forsok: 6, pausMs: 1000 })
+    // DEN LAGRADE GIVEN GÄLLER (2026-12-17): även de dagliga tävlingarna spelas
+    // på raderna i daily_deals — en handplockad dag har andra givar än fröet,
+    // och skicka-in.ts validerar människornas inskick mot samma rader. En
+    // vanlig dag är raderna identiska med frögivarna. Saknas en rad faller
+    // brickan tillbaka på fröet (som förr).
+    const givRader = (await rest(
+      `daily_deals?set_id=eq.${set.id}&select=board,dealer,vulnerability,hands&order=board.asc`,
+    )) as Array<{ board: number; dealer: Deal['dealer']; vulnerability: Deal['vulnerability']; hands: Deal['hands'] }>
+    for (const r of givRader) {
+      guldGivar.set(r.board, { id: `giv-${r.board}`, board: r.board, dealer: r.dealer, vulnerability: r.vulnerability, hands: r.hands })
+    }
   }
   if (set.skapad) {
     console.log(
