@@ -10,6 +10,22 @@
 
 ---
 
+## 2026-12-17 (rapporterna bär avsändarens spelnamn — LIVE `d82677c`, tyst uppdatering)
+Ägarkravet från 12-11/12-13. **Bygget:** är användaren inloggad skickar appen med sessionens
+token (`src/lib/backend/rapport.ts`); servern (`api-src/rapport.ts`) slår själv upp
+spelnamnet och skriver `**Avsändare:** <spelnamn>` överst i ärendet. Utloggad, ogiltig
+session eller misslyckat uppslag → rapporten går fram märkt "ej inloggad"; inloggning krävs
+fortfarande inte. Namnet läses aldrig ur rapportens kropp, hålls på en rad utan
+@-omnämnanden och under ett längdtak (`medAvsandare` i `api-src/_lib/rapport-logik.ts`).
+**Ägarbeslut "öppet med besked":** ärendelistan är publik och integritetssidan lovade att
+namnet inte följde med — texten (sv/en) är omskriven och rapportdialogerna visar för
+inloggade "Ditt spelnamn (…) följer med rapporten". Alternativen privat ärendelista och
+frivillig kryssruta valdes bort. **Inte sett i appen:** dialograden (kräver inloggad
+session i förhandsvisningen). **Avvikelse:** committad direkt på main utan egen
+mergepunkt — backas med `git revert d82677c`. **Parallell session** ("Spelnamn för appen")
+byggde samtidigt lagrade givar i inskicksvägen (`api-src/skicka-in.ts`) i samma mapp; dess
+filer rördes inte. **/felrapporter läser nu avsändaren** ur ärendets första rad.
+
 ## 2026-12-17 (felrapporter #160–#163 — v1.0.20, LIVE `3c9775b`)
 Fyra rapporter från en annan användare än ägaren, alla märkta "Felaktig budgivning"; tre
 gällde motspelet. **#160:** försvararen drar inte trumftoppar bakom bordets synliga honnör
@@ -25,8 +41,8 @@ fyra kort, inte krav. Bok §7.1, test `auction-felrapport-161-inklivare-1nt.test
 bara med singel/renons (5-4-2-2 passar) · lång lågfärg med 14–16 hp bjuder in med 3♣/3♦ ·
 regeln gäller bara när motståndarna passar efter 1NT. **Stängda utan ändring (ägarens
 besked):** #150 (♦K från ♦K4 i partnerns färg är rätt utspel) och #156 (låg sak = lägre
-färgen enligt §8.2). **Öppen:** #159 (tyck-till, gick inte att återskapa). **Inte gjort:**
-användarnamn i rapporterna (ägarkrav 12-13).
+färgen enligt §8.2). **Öppen:** #159 (tyck-till, gick inte att återskapa). Användarnamn i
+rapporterna byggdes samma dag (posten ovan).
 
 ## 2026-12-16 (felrapporter #145–#158 — v1.0.19, LIVE `6ff79a2`)
 **Ägarbeslut efter källkoll (ett i taget):** **#148** 3-lägesspärr i första och andra hand
