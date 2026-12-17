@@ -97,6 +97,7 @@ export const sv = {
     somethingWrongRetry: 'Något gick fel. Försök igen.',
     mailUs: 'Fungerar det inte alls? Mejla {mejl}.',
     noPersonal: 'Skriv inget personligt: texten sparas i projektets öppna ärendelista.',
+    nameFollows: (p: { namn: string }) => `Ditt spelnamn (${p.namn}) följer med rapporten.`,
     honeypot: 'Webbplats',
   },
   competition: {

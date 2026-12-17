@@ -8,7 +8,7 @@ export const legalSv = {
     title: 'Integritetspolicy',
     intro:
       'Så här hanterar rebidz dina personuppgifter. Vi samlar in så lite som möjligt och säljer aldrig dina uppgifter.',
-    updated: 'Senast uppdaterad: 2026-12-10',
+    updated: 'Senast uppdaterad: 2026-12-17',
     whoTitle: 'Vem ansvarar',
     who: 'rebidz är ett litet, ideellt bridgeprojekt. Den som ansvarar för dina uppgifter (personuppgiftsansvarig) nås på {kontakt}.',
     dataTitle: 'Vilka uppgifter vi samlar in',
@@ -22,9 +22,9 @@ export const legalSv = {
       'Inget annat. Vi frågar aldrig efter födelsedatum, adress eller liknande. Ditt lösenord ser vi aldrig i klartext — det sköts krypterat av vår leverantör.',
     reportsTitle: 'Felrapporter och synpunkter',
     reports1:
-      'Du kan rapportera fel och lämna förslag utan konto. Det du skickar är texten du själv skriver och — för en felrapport — given du spelade (korten, buden och sticken). Varken ditt namn, din e-post eller ditt konto följer med.',
+      'Du kan rapportera fel och lämna förslag utan konto. Det du skickar är texten du själv skriver och — för en felrapport — given du spelade (korten, buden och sticken). Är du inloggad följer ditt spelnamn med, så att vi vet vem som rapporterat; din e-post följer aldrig med. Är du inte inloggad skickas rapporten utan avsändare.',
     reports2:
-      'Rapporterna sparas i projektets ärendelista, som är öppen att läsa för vem som helst. Skriv därför inget personligt i dem. För att stoppa missbruk räknar vi hur många rapporter som kommer från samma nätverksadress under ett dygn. Adressen sparas aldrig i läsbar form — bara som ett engångsmärke som byts varje dag och inte går att räkna tillbaka till dig.',
+      'Rapporterna sparas i projektets ärendelista, som är öppen att läsa för vem som helst — även spelnamnet syns där. Skriv därför inget personligt i dem. För att stoppa missbruk räknar vi hur många rapporter som kommer från samma nätverksadress under ett dygn. Adressen sparas aldrig i läsbar form — bara som ett engångsmärke som byts varje dag och inte går att räkna tillbaka till dig.',
     whyTitle: 'Varför vi behandlar uppgifterna',
     why: 'För att du ska kunna skapa ett konto, logga in, spela de dagliga tävlingarna och synas på topplistor. Den lagliga grunden är att uppfylla vårt avtal med dig (att tillhandahålla tjänsten) samt ditt samtycke som du ger vid registreringen.',
     whereTitle: 'Var uppgifterna lagras',
@@ -88,7 +88,7 @@ export const legalEn: typeof legalSv = {
     title: 'Privacy policy',
     intro:
       'How rebidz handles your personal data. We collect as little as possible and never sell your data.',
-    updated: 'Last updated: 2026-12-10',
+    updated: 'Last updated: 2026-12-17',
     whoTitle: 'Who is responsible',
     who: 'rebidz is a small, non-profit bridge project. The person responsible for your data (the data controller) can be reached at {kontakt}.',
     dataTitle: 'What data we collect',
@@ -102,9 +102,9 @@ export const legalEn: typeof legalSv = {
       'Nothing else. We never ask for your date of birth, address or the like. We never see your password in plain text — it is handled, encrypted, by our provider.',
     reportsTitle: 'Bug reports and feedback',
     reports1:
-      'You can report bugs and send suggestions without an account. What you send is the text you write yourself and — for a bug report — the deal you played (the cards, the bids and the tricks). Neither your name, your email nor your account is included.',
+      'You can report bugs and send suggestions without an account. What you send is the text you write yourself and — for a bug report — the deal you played (the cards, the bids and the tricks). If you are logged in, your player name is included so that we know who reported; your email is never included. If you are not logged in, the report is sent without a sender.',
     reports2:
-      "The reports are stored in the project's issue list, which anyone can read. So don't write anything personal in them. To stop abuse we count how many reports come from the same network address within a day. The address is never stored in readable form — only as a one-time token that changes every day and cannot be traced back to you.",
+      "The reports are stored in the project's issue list, which anyone can read — the player name is visible there too. So don't write anything personal in them. To stop abuse we count how many reports come from the same network address within a day. The address is never stored in readable form — only as a one-time token that changes every day and cannot be traced back to you.",
     whyTitle: 'Why we process the data',
     why: 'So that you can create an account, log in, play the daily tournaments and appear on leaderboards. The legal basis is performing our agreement with you (providing the service) and the consent you give when you sign up.',
     whereTitle: 'Where the data is stored',

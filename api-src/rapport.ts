@@ -12,6 +12,11 @@
 // (typ, rubrik, längd, lockfälla, @-omnämnanden) → anropskvot per avsändare
 // (hashad adress, aldrig sparad i klartext) → dygnstak för alla tillsammans.
 //
+// Avsändaren (ägarkrav 2026-12-11): skickar klienten med en inloggad sessions
+// token slår servern upp spelnamnet och skriver det överst i ärendet. Inloggning
+// krävs fortfarande INTE — utan token, eller om uppslaget misslyckas, går
+// rapporten fram märkt "ej inloggad".
+//
 // Miljövariabler (Vercel): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (kvoten),
 // DAILY_SEED_SECRET (salt till adress-hashen), GITHUB_RAPPORT_TOKEN (nyckel med
 // ENBART Issues: läs och skriv på ärende-repot). Valfri RAPPORT_REPO
@@ -21,10 +26,32 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { stockholmDateISO } from '../src/lib/engine/daily'
 import { kvotOk } from './_lib/kvot'
 import { lasJson } from './_lib/las-json'
-import { ALLA_RAPPORTER, anonymNyckel, granskaRapport, kallarIp } from './_lib/rapport-logik'
+import { ALLA_RAPPORTER, anonymNyckel, granskaRapport, kallarIp, medAvsandare } from './_lib/rapport-logik'
 import { felSvar, felSvarUrText } from './_lib/fel-svar'
 
 const STANDARD_REPO = 'PGreen90/Learn-Bridge'
+
+/** Spelnamnet för sessionen i Authorization-huvudet, eller null. Felöppen:
+ *  ett misslyckat uppslag får aldrig stoppa en rapport. */
+async function spelnamn(base: string, key: string, authz: string | undefined): Promise<string | null> {
+  const token = authz && authz.startsWith('Bearer ') ? authz.slice(7) : null
+  if (!token) return null
+  try {
+    const userRes = await fetch(`${base}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` } })
+    if (!userRes.ok) return null
+    const id = ((await userRes.json()) as { id?: string }).id
+    if (!id || !/^[\w-]+$/.test(id)) return null
+    const r = await fetch(`${base}/rest/v1/profiles?id=eq.${id}&select=display_name`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' },
+    })
+    if (!r.ok) return null
+    const rader = (await r.json()) as Array<{ display_name?: unknown }>
+    const namn = rader[0]?.display_name
+    return typeof namn === 'string' ? namn : null
+  } catch {
+    return null
+  }
+}
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const json = (status: number, data: unknown) => {
@@ -67,6 +94,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return json(429, felSvar('rapportladan-full'))
     }
 
+    const namn = await spelnamn(base, key, req.headers.authorization)
+
     const r = await fetch(`https://api.github.com/repos/${repo}/issues`, {
       method: 'POST',
       headers: {
@@ -76,7 +105,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         'Content-Type': 'application/json',
         'User-Agent': 'rebidz-rapport',
       },
-      body: JSON.stringify({ title: g.titel, body: g.text, labels: [g.etikett] }),
+      body: JSON.stringify({ title: g.titel, body: medAvsandare(g.text, namn), labels: [g.etikett] }),
     })
     if (r.status !== 201) {
       // Svaret från GitHub lämnas aldrig ut till klienten (kan nämna nyckeln

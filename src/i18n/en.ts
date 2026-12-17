@@ -87,6 +87,7 @@ export const en: Katalog = {
     somethingWrongRetry: 'Something went wrong. Please try again.',
     mailUs: "Still not working? Email {mejl}.",
     noPersonal: "Don't write anything personal: the text is stored in the project's public issue list.",
+    nameFollows: (p) => `Your player name (${p.namn}) is included in the report.`,
     honeypot: 'Website',
   },
   competition: {

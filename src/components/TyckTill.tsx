@@ -8,6 +8,7 @@ import { RAPPORT_KONTAKT } from './FelrapportDialog'
 import { aktivtSprak, t as katalog } from '../i18n/sprak'
 import { useT } from '../i18n/hooks'
 import { Rik } from '../i18n/Rik'
+import { useAuth } from './AuthProvider'
 
 /** Ägarens två frågor till användarna (2026-11-11). */
 /** De två frågorna på det aktiva språket (de följer med in i rapporten). */
@@ -30,6 +31,7 @@ type Status = 'idle' | 'sending' | 'sent' | 'error'
 export function TyckTillDialog({ onClose }: { onClose: () => void }) {
   const t = useT()
   const f = t.feedback
+  const { signedIn, profile } = useAuth()
   const fragor = [f.question1, f.question2]
   const [svar, setSvar] = useState<string[]>(fragor.map(() => ''))
   const [webbplats, setWebbplats] = useState('')
@@ -128,6 +130,7 @@ export function TyckTillDialog({ onClose }: { onClose: () => void }) {
 
       <p className="mt-2 text-xs leading-relaxed text-ink-muted">
         {t.common.noPersonal}
+        {signedIn && profile ? ` ${t.common.nameFollows({ namn: profile.display_name })}` : ''}
       </p>
 
       <div className="mt-3 flex justify-end gap-2">

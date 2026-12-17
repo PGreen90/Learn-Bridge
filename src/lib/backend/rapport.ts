@@ -1,9 +1,21 @@
 // Klientens väg till den öppna rapportmottagaren (/api/rapport, nästa nivå
 // etapp 1, 2026-11-11). Felrapporter, förslag och "Tyck till" skickas hit —
-// ingen inloggning och ingen nyckel i webbläsaren. Kastar ett Error med ett
+// ingen inloggning krävs och ingen nyckel finns i webbläsaren. Är användaren
+// inloggad följer sessionens token med, så servern kan skriva spelnamnet i
+// rapporten (ägarkrav 2026-12-11); namnet självt skickas aldrig härifrån. Kastar ett Error med ett
 // begripligt svenskt meddelande så dialogen kan visa det rakt av.
 
 import { t } from '../../i18n/sprak'
+import { getCurrentSession } from './auth'
+
+/** Den inloggades token, eller null. Felöppen: rapporten ska alltid gå att skicka. */
+async function token(): Promise<string | null> {
+  try {
+    return (await getCurrentSession())?.access_token ?? null
+  } catch {
+    return null
+  }
+}
 
 export type RapportTyp = 'felrapport' | 'forslag' | 'tycktill'
 
@@ -17,11 +29,12 @@ export interface Rapport {
 }
 
 export async function skickaRapport(rapport: Rapport): Promise<void> {
+  const tok = await token()
   let res: Response
   try {
     res = await fetch('/api/rapport', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) },
       body: JSON.stringify(rapport),
     })
   } catch {

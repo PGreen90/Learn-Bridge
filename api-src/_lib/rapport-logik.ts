@@ -66,6 +66,20 @@ export function granskaRapport(body: unknown): Granskad {
   return { ok: true, typ: typ as RapportTyp, etikett: regler.etikett, titel, text }
 }
 
+/** Längsta spelnamn som skrivs i ärendet. */
+export const MAX_AVSANDARE = 40
+
+/**
+ * Avsändarraden överst i ärendet (ägarkrav 2026-12-11): spelnamnet för en
+ * inloggad användare, annars "ej inloggad". Namnet kommer ur SERVERNS uppslag
+ * på sessionen (rapport.ts), aldrig ur rapportens kropp. Det hålls på en rad,
+ * utan @-omnämnanden och under ett längdtak — ärende-repot är publikt.
+ */
+export function medAvsandare(text: string, namn: string | null): string {
+  const rent = utanOmnamnanden(utanStyrtecken(namn ?? '').replace(/\s+/g, ' ').trim()).slice(0, MAX_AVSANDARE).trim()
+  return `**Avsändare:** ${rent || 'ej inloggad'}\n\n${text}`
+}
+
 /** Avsändarens adress ur Vercels proxy-huvuden. Används BARA som nyckel till
  *  anropskvoten och sparas aldrig i klartext (se anonymNyckel). */
 export function kallarIp(headers: Record<string, string | string[] | undefined>): string {

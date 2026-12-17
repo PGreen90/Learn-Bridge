@@ -3,7 +3,7 @@
 // granskningen på servern är enda skyddet mellan internet och ärendelistan.
 
 import { describe, expect, it } from 'vitest'
-import { anonymNyckel, granskaRapport, kallarIp, MAX_TEXT, MAX_TITEL } from './rapport-logik'
+import { anonymNyckel, granskaRapport, kallarIp, MAX_TEXT, MAX_TITEL, medAvsandare } from './rapport-logik'
 
 const bra = { typ: 'felrapport', titel: 'Felrapport: Felaktig budgivning (bricka 5, 3NT av N)', text: 'Nord borde inte öppnat 1NT.' }
 
@@ -60,6 +60,22 @@ describe('granskaRapport', () => {
     const g = granskaRapport({ ...bra, text: block })
     if (!g.ok || 'tyst' in g) throw new Error('skulle släppas igenom')
     expect(g.text).toBe(block)
+  })
+})
+
+describe('medAvsandare', () => {
+  it('spelnamnet läggs som första rad, texten följer orörd', () => {
+    expect(medAvsandare('Hej\nrad två', 'Gunnar52')).toBe('**Avsändare:** Gunnar52\n\nHej\nrad två')
+  })
+  it('utan namn → "ej inloggad"', () => {
+    expect(medAvsandare('Hej', null)).toBe('**Avsändare:** ej inloggad\n\nHej')
+    expect(medAvsandare('Hej', '   ')).toBe('**Avsändare:** ej inloggad\n\nHej')
+  })
+  it('namnet kan inte bryta raden, nämna någon eller bli hur långt som helst', () => {
+    const rad = medAvsandare('Hej', '@bob\n# Rubrik ' + 'x'.repeat(200)).split('\n')[0]
+    expect(rad).not.toMatch(/@\w/)
+    expect(rad).toContain('# Rubrik')
+    expect(rad.length).toBeLessThanOrEqual('**Avsändare:** '.length + 40)
   })
 })
 

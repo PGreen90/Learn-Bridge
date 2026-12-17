@@ -8,6 +8,7 @@ import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { useT } from '../i18n/hooks'
 import { Rik } from '../i18n/Rik'
+import { useAuth } from './AuthProvider'
 
 /** Standardtexten (Spela kort): hela given inklusive sticken följer med. */
 
@@ -50,6 +51,7 @@ export function FelrapportDialog({
 }) {
   const t = useT()
   const r = t.report
+  const { signedIn, profile } = useAuth()
   /** Kategorin VISAS på användarens språk men skickas som den svenska nyckeln. */
   const kategoriText = (c: string) => (r.categories as Record<string, string>)[c] ?? c
   const [category, setCategory] = useState<string>(categories[0])
@@ -181,6 +183,7 @@ export function FelrapportDialog({
 
         <p className="mt-2 text-xs leading-relaxed text-ink-muted">
           {r.sendsDirect} {t.common.noPersonal}
+          {signedIn && profile ? ` ${t.common.nameFollows({ namn: profile.display_name })}` : ''}
         </p>
 
         <div className="mt-3 flex justify-end gap-2">
