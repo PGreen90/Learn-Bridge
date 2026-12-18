@@ -10,6 +10,33 @@
 
 ---
 
+## 2026-12-18 (felrapporter #165–#172 + givmallen — LIVE `342019e` · `6928c3f` · `8c18fde` · `67c9644`)
+Åtta rapporter lagade och stängda i fyra deployer; ingen versionshöjning (tysta uppdateringar).
+- **#166–#168, #171, #172 (`342019e`):** motspelaren spelar partnerns bjudna färg vid
+  färgbyte (§8.17) · passad hand + sen höjning → öppnaren bjuder in bara med 19+ (§5.9) ·
+  Jacoby 2NT över inkliv: den som är i tur bjuder 4M (§4.1; extra styrka är öppen
+  ägarfråga, senare.md) · 4m i överenskommen lågfärg avslutar inte kontrollbudsläsningen
+  (§6.2) · advancern passar när partnern bjuder om en färg hen redan passat på (§7.3).
+- **#165 (`6928c3f`), ägarbeslut:** en förnekad kontroll stoppar slammen — partnern hoppade
+  över färgen med ett dyrare kontrollbud och kaptenen har varken kontroll eller kung där →
+  utgången står (§6.2). Avslut i utgång förnekar inget. Ändrar 2026-10-04-beslutet i just
+  det läget; låset frö 20260932 skrevs om (6♥ → 4♥).
+- **#169 (`8c18fde`), ägarbeslut:** ny §4.3c, inkliv över vår 2NT-öppning: X = fyrkorts
+  högfärg 5+ hp · 3♥/3♠ = femkort, krav · 3NT till spel · pass 0–4 · öppnaren väcker med X
+  (`stort-2nt.ts`, raden `stört-2nt`). **Obekräftade detaljval:** 3NT kräver inte stopp ·
+  svararen passar väckningen med fyra kort i deras färg · slamhänder saknar egen väg.
+  Inklivet 3♦ med 3 hp gick INTE att återskapa (motorn passar) — oförklarat.
+- **#170 (`67c9644`), ägarbeslut:** dubbling + egen färg är inte krav (§7.4). Utan stöd pass
+  under 6 hp; med stöd 0–3 pass · 4–7 inbjudan · 8+ utgång. Dubblaren hoppar en nivå med
+  20+ hp. Fyra äldre lås omskrivna (bl.a. #23). **Obekräftade detaljval:** "stöd" = tre
+  kort · hoppet till 3-läget görs även på femkortsfärg · advancerns gränser är desamma mot
+  hoppet. Ägarens värderingsresonemang i #170: ♣Q singel räknas inte, och honnörer bakom
+  öppnaren (maskarna går) höjer handens värde.
+- **Givmallen (ägardirektiv):** varje giv som visas för ägaren skrivs ut med
+  `node scripts/givmall.mjs <nr> --markera <bud>` — bordsdiagram, hp räknade av skriptet,
+  bud i Väst–Nord–Öst–Syd. Regeln 🃏 i arbetsrutiner.md + felrapport-rutinen.
+- **Öppet:** tyck-till #159 och #164 är olästa i den här sessionen.
+
 ## 2026-12-17 (rapporterna bär avsändarens spelnamn — LIVE `d82677c`, tyst uppdatering)
 Ägarkravet från 12-11/12-13. **Bygget:** är användaren inloggad skickar appen med sessionens
 token (`src/lib/backend/rapport.ts`); servern (`api-src/rapport.ts`) slår själv upp
