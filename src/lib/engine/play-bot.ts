@@ -2253,6 +2253,27 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
       const lav = defenderFollowsPartnerLavinthal(state, seat, legal, false)
       if (lav) return lav
     }
+    // §8.17 (felrapport #166, 2026-12-18): utspelsfärgen är död (§8.13) och
+    // PARTNERN har bjudit en färg (4+ lovade i hand-modellen). Bytet går dit
+    // — inte till min egen längsta sidofärg (förr ♦4 från Qxx in i bordets
+    // K10xxx, fast partnern klivit in med 2♥ och hjärtern gav två stick till bet).
+    // Inte om träkarlen är renons där med trumf kvar (då stjäl bordet).
+    if (bytt && state.trump !== null) {
+      const lovat = opts.partnerLength ?? {}
+      const bord = state.hands[dummyOf(state.contract)]
+      for (const suit of ['spades', 'hearts', 'diamonds', 'clubs'] as Suit[]) {
+        if ((lovat[suit] ?? 0) < 4 || suit === state.trump || (opts.motstandarfarger ?? []).includes(suit)) continue
+        const mina = pool.filter((c) => c.suit === suit)
+        if (mina.length === 0) continue
+        if (!bord.some((c) => c.suit === suit) && bord.some((c) => c.suit === state.trump)) continue
+        return {
+          card: leadFromSuit(mina),
+          reason:
+            dubbelrenonsText +
+            tx({ sv: `Jag byter till partnerns bjudna färg (${SUIT_GLYPH[suit]}): partnern lovade längd där i budgivningen, så det är vår bästa chans till stick (§8.17).`, en: `I switch to partner's bid suit (${SUIT_GLYPH[suit]}): partner promised length there in the auction, so it is our best chance of tricks (§8.17).` }),
+        }
+      }
+    }
     // Speldiagnosen S2 (frö 20260731): trumfled in i en KÄND gaffel undviks —
     // en show-out har placerat all kvarvarande trumf hos en motståndare, över
     // vår topp och minst lika lång. Välj då bland sidofärgerna i stället.

@@ -1867,6 +1867,19 @@ function slamSituationSpecifik(f: AuctionFacts): SlamSituation | null {
     return { kind: 'slam', captain, prefix: 4, setup: { trump: openerSuit, lastCall: first, ctx, partnerStarts: true }, sofar: sofarFrom(4) }
   }
 
+  // Felrapport #171 (2026-12-18): 2-över-1 i lågfärg, öppnaren höjer (1♥–2♦–3♦)
+  // och svararens 4m bekräftar trumfen. Öppnaren öppnar kontrollbudsronden
+  // (billigaste kontroll under 5m, annars 5m); kaptenen räknar mot visade 12.
+  // Förr fanns ingen gren: öppnaren föll till krav-minimibudet 4♥ och svararen
+  // passade — 36 hp med ruterfit spelade 4♥, och ett kontrollbud 4♠ passades.
+  {
+    const rs = suitOf(response.call)
+    if (response.rule === '2-över-1 GF' && rs && !isMajorSuit(rs) && rebid.call === `3${LETTER[rs]}` && first === `4${LETTER[rs]}`) {
+      const ctx: SlamContext = { partnerMin: 12, gameForcing: true }
+      return { kind: 'slam', captain, prefix: 4, setup: { trump: rs, lastCall: first, ctx, partnerStarts: true }, sofar: sofarFrom(4) }
+    }
+  }
+
   // Gerber över 1NT-återbudet (§5.7): 1m–1M–1NT–4♣. Och 4NT direkt över
   // sang-återbudet är KVANTITATIVT (den jämna 19–20-handen; standard-2/1) —
   // partnern dömer på sin hand mot visade 12–14 (familj 6, 2026-09-05).
@@ -3062,6 +3075,20 @@ const TABELL: Row[] = [
       return { seat: facts.seat, bid: r.call as Bid, rule: r.rule, explanation: r.explanation }
     },
   },
+  // Felrapport #168 (2026-12-18): 1M–2NT (Jacoby, utgångskrav med stöd) och
+  // motståndarna kliver in. Utgångskravet STÅR — ingen i paret stannar under
+  // 4M. Förr passade öppnaren inklivet ("ingen regel"), svararen bjöd ett
+  // "tävlande" 3♥ och öppnaren passade igen: 3♥ med 26 hp och nio trumf.
+  // Grundskyddet: den som är i tur under 4M bjuder utgången. (Vad pass, X och
+  // ny färg ska visa med EXTRA styrka är en öppen ägarfråga, docs/senare.md.)
+  {
+    id: 'stört-jacoby',
+    läge: (f) => jacobyStörd(f) !== null,
+    välj: ({ facts }) => {
+      const game = jacobyStörd(facts)!
+      return { seat: facts.seat, bid: game, rule: 'utgång', explanation: tx({ sv: `Jacoby 2NT är utgångskrav med trumfstöd – motståndarnas inkliv ändrar inte det → ${prettyBid(game)} (utgången bjuds, vi stannar aldrig lägre).`, en: `Jacoby 2NT is game forcing with trump support – the opponents' overcall does not change that → ${prettyBid(game)} (game is bid, we never stop lower).` }) }
+    },
+  },
   // Öppnarens senare turer när de stört. Ordningen är det gamla lagrets
   // (svaret på cue-höjningen låg efter straffdubblingen men kan aldrig
   // krocka med den: partnerns cue är senaste kontraktsbud). null → det gamla
@@ -3289,6 +3316,28 @@ const TABELL: Row[] = [
     välj: ({ hand, facts }) => forcedMinimumBid(hand, facts),
   },
 ]
+
+/**
+ * Vår 1M–2NT (Jacoby) som motståndarna stört med ett BUD efter 2NT, och ingen
+ * av oss har ännu bjudit utgång i högfärgen: returnerar 4M när det är lagligt
+ * (deras bud ligger under 4M), annars null. Läses bara ur auktionen.
+ */
+function jacobyStörd(f: AuctionFacts): Bid | null {
+  const open = f.opening
+  if (!open || !f.weOpened || open.level !== 1 || (open.strain !== 'H' && open.strain !== 'S')) return null
+  const ours = f.ourContractBids
+  if (ours.length < 2 || ours[1].bid !== '2NT' || ours[1].seat !== PARTNER[open.seat]) return null
+  const i2 = f.history.indexOf(ours[1])
+  if (f.history.slice(open.index + 1, i2).some((c) => c.bid !== 'P')) return null // ostört fram till 2NT
+  if (meaningOf(f.history, i2).rule !== 'Jacoby 2NT') return null
+  if (!f.theirContractBids.some((c) => f.history.indexOf(c) > i2)) return null
+  const game = `4${open.strain}` as Bid
+  // Bara medan paret inte bjudit något annat än högfärgen under utgång (3M):
+  // nya färger, sang och dubblingar från oss lämnas åt övriga rader.
+  if (ours.slice(2).some((c) => c.bid !== `3${open.strain}`)) return null
+  if (f.history.slice(i2 + 1).some((c) => (c.seat === f.seat || c.seat === PARTNER[f.seat]) && (c.bid === 'X' || c.bid === 'XX'))) return null
+  return legalCalls(f.history, f.seat).includes(game) ? game : null
+}
 
 /**
  * Är partnerns senaste bud (kontraktsbud/X/XX) ett KRAV enligt betydelselagret,

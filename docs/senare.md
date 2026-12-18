@@ -9,6 +9,13 @@
 
 ## ⚪ SENARE
 
+### Jacoby 2NT över inkliv — strukturen med extra styrka (felrapport #168, 2026-12-18)
+Grundskyddet är byggt (§4.1): efter *1M–2NT–(inkliv)* bjuder den som är i tur
+4M, så utgångskravet aldrig passas ut. Inte bestämt: vad öppnarens **pass**,
+**dubbling** och **ny färg** ska visa över inklivet (kortfärg? extra styrka?
+straff?), och hur slamintresse visas. I dag bjuder öppnaren 4M även med 18 hp.
+Nästa steg: källkoll + ägarfråga med typhänder.
+
 ### Attityd när träkarlen stjäl utspelet (iakttagelse 2026-12-05, motspelsträningen)
 Ur den första prototypen av attitydtemat: 5♣ av Väst (S:1♠ W:X N:2♠ E:3♠ S:X
 W:4♣ N:P E:4♠ S:X W:5♣), Nord spelar ut ♠kn ur kn-10-9, träkarlen (Öst,

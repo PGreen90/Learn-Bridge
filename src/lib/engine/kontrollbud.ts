@@ -119,6 +119,7 @@ export function kontrollbudslage(history: ResolvedCall[], seat: Seat): Kontrollb
     const cb = parseContractBid(history[i].bid)
     if (vi.has(history[i].seat) && cb && (cb.strain === 'H' || cb.strain === 'S') && naturligt(meaningOf(history, i))) egnaHogfarger.add(cb.strain)
   }
+  let fyraITrumf = false
   for (let i = satt.index + 1; i < history.length; i++) {
     const c = history[i]
     if (!vi.has(c.seat)) continue
@@ -127,9 +128,12 @@ export function kontrollbudslage(history: ResolvedCall[], seat: Seat): Kontrollb
     // Utgång i vår högfärg är normalt en placering (1♦–1♠–2♣–2♦–2♥–4♥) — men
     // ett 4♥ i EGEN färg efter partnerns trumfsättande 4m är ett kontrollbud
     // (felrapport #108: 1♥–1NT–3♦–4♦–4♥). Betydelselagret avgör, en sanning.
-    if (cb.level === 4 && egnaHogfarger.has(cb.strain) && !/cue|kontrollbud/i.test(meaningOf(history, i).rule ?? '')) return null
+    if (cb.level === 4 && egnaHogfarger.has(cb.strain) && !fyraITrumf && !/cue|kontrollbud/i.test(meaningOf(history, i).rule ?? '')) return null
     if ((cb.strain === 'H' || cb.strain === 'S') && naturligt(meaningOf(history, i))) egnaHogfarger.add(cb.strain)
     if (cb.strain === 'NT' || cb.strain === letter) {
+      // 4m i den satta lågfärgen är INTE utgång (felrapport #171: 1♥–2♦–3♦–4♦–4♠
+      // passades) — budet bekräftar trumfen, och kontrollbudsronden kommer efter.
+      if (cb.strain === letter && cb.level === 4 && rank(c.bid) < gameRank(satt.trump)) { fyraITrumf = true; continue }
       if (cb.level >= 4) return null // 4NT/utgång före något kontrollbud → ingen kontrollbudsrond att läsa här
       continue
     }

@@ -1109,6 +1109,18 @@ export function openerAfterCompetitiveRaise(hand: Hand, f: AuctionFacts): Kunska
     }
     return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `Partnern passade inklivet och gav bara preferens på min dubbling (högst 5 hp) → pass, delkontraktet står.`, en: `Partner passed the overcall and only gave preference over my double (at most 5 HCP) → Pass, the partscore stands.` }) }
   }
+  // Felrapport #172 (ägarbeslut 2026-12-18): partnern PASSADE min öppning och
+  // höjde först i nästa rond (1♠–P–P–(2♥)–P–(P)–2♠). Passet visade under 6 hp —
+  // höjningen tävlar bara om delkontraktet. Samma dom som efter #153: utgång
+  // bjuds aldrig direkt; 19+ bjuder in (3M), annars pass. (Förr 4♠ på 15 hp:
+  // "18+ stödpoäng mittemot 6–9".)
+  if (partnerPassadeFörst) {
+    const invit = `3${open.strain}` as Bid
+    if ((open.strain === 'H' || open.strain === 'S') && hcp(hand) >= 19 && legal.includes(invit)) {
+      return { call: invit, rule: 'inbjudan mot passad höjning', explanation: tx({ sv: `Partnern passade min öppning (under 6 hp) och tävlar bara med höjningen — utgång bjuds inte direkt. ${hcp(hand)} hp → ${prettyBid(invit)} (inbjudan: partnern höjer med toppen av sitt pass och tre trumf).`, en: `Partner passed my opening (fewer than 6 HCP) and is only competing with the raise — game is not bid directly. ${hcp(hand)} HCP → ${prettyBid(invit)} (invitation: partner raises with the top of the pass and three trumps).` }) }
+    }
+    return { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `Partnern passade min öppning (under 6 hp) och tävlar bara med höjningen → pass, delkontraktet står.`, en: `Partner passed my opening (fewer than 6 HCP) and is only competing with the raise → Pass, the partscore stands.` }) }
+  }
   const pass: Kunskap = { call: 'P', rule: 'rebid: pass', explanation: tx({ sv: `Under utgångsvärden mittemot partnerns konkurrenshöjning (6–9, ej krav) → pass (delkontraktet står).`, en: `Below game values opposite partner's competitive raise (6–9, non-forcing) → Pass (the partscore stands).` }) }
   if (open.strain === 'H' || open.strain === 'S') {
     const { points: bp } = pointsWithFloor(hand, suit, 'bergen')
@@ -1146,7 +1158,8 @@ export function responderAnswersReopeningInvite(hand: Hand, f: AuctionFacts): Ku
   if (ours[1].bid !== `2${open.strain}` || ours[2].bid !== `3${open.strain}` || f.lastNonPass !== ours[2]) return null
   const prefIdx = history.indexOf(ours[1])
   const mellan = history.slice(open.index + 1, prefIdx)
-  if (!mellan.some((c) => c.seat === seat && c.bid === 'P') || !mellan.some((c) => c.seat === PARTNER[seat] && c.bid === 'X')) return null
+  // Jag passade först (högst 5 hp) — med eller utan partnerns återöppningsdubbling (#172).
+  if (!mellan.some((c) => c.seat === seat && c.bid === 'P')) return null
   const suit = SUIT_OF_LETTER[open.strain]
   const game = `4${open.strain}` as Bid
   const p = hcp(hand)

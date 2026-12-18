@@ -3003,6 +3003,9 @@ function minorTrumpSetAt4(u: Undisturbed): boolean {
   const b = u.bids
   if (b.length < 4) return false
   const [open, resp, reb, four] = b.map((x) => x.cb)
+  // 2-över-1 i lågfärg + öppnarens höjning + svararens 4m (felrapport #171:
+  // 1♥–2♦–3♦–4♦): trumfen är satt, 4-lägesbuden under 5m är kontrollbud.
+  if (open.level === 1 && open.strain !== 'NT' && resp.level === 2 && isMinor(resp.strain) && resp.strain !== open.strain && reb.level === 3 && reb.strain === resp.strain && b[3].seat === u.responder && four.level === 4 && four.strain === resp.strain) return true
   if (open.level !== 1 || open.strain === 'NT' || resp.level !== 1 || reb.strain === 'NT') return false
   if (b[3].seat !== u.responder || four.level !== 4 || !isMinor(four.strain)) return false
   const jumpOwnMinor = isMinor(open.strain) && reb.strain === open.strain && reb.level === 3 && resp.strain !== 'NT'
