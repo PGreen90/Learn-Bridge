@@ -854,6 +854,28 @@ bara 4M, 4♦ och kvantitativ 4NT.
 *Historik:* 3♣ var vanlig Stayman (4-korts) med Smolen från 2026-07-01 till
 2026-09-15. Facit: `puppet-stayman.test.ts`, `responses-2nt.test.ts`.
 
+### 4.3c Inkliv över vår 2NT-öppning
+
+Kliver motståndaren in med ett färgbud på 3-läget direkt över vår 2NT
+(felrapport #169, ägarbeslut 2026-12-18) gäller inte Puppet Stayman längre.
+Svararen bjuder så här:
+
+- **Pass** = 0–4 hp.
+- **X** = minst en fyrkorts högfärg och 5+ hp. Inte straff – dubblingen
+  ersätter Stayman. Öppnaren bjuder sin fyrkorts högfärg (hjärter före spader),
+  annars 3NT. Bjuder öppnaren 3♥ och svararen bara har spader, rättar svararen
+  till 3♠; öppnaren höjer med fyra spader, annars 3NT.
+- **3♥ / 3♠** = femkortsfärg och 5+ hp, krav. Öppnaren höjer till utgång med
+  tre kort, annars 3NT.
+- **3NT** = till spel, 5+ hp utan högfärg att visa.
+
+Är inklivet en högfärg lovar X den andra högfärgen. Över deras 3♠ finns 3♥
+inte kvar: sex hjärter bjuder 4♥ direkt, fem går via X.
+
+**Öppnaren väcker.** Passas inklivet runt till öppnaren dubblar öppnaren.
+Svararen (0–4 hp) tar ut i sin längsta färg – en fyrkorts högfärg går före –
+eller passar för straff med fyra kort i deras färg. Öppnaren passar uttaget.
+
 ### 4.4 Svar på 2♣ (stark, konstgjord)
 2♣ lovar **stark balanserad** (22+ hp) eller **stark obalanserad** som klarar
 substanskraven (2026-08-31): **minst 9 spelstick** om längsta färgen är en
@@ -4373,6 +4395,10 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-18 — inkliv över vår 2NT-öppning (felrapport #169, ny §4.3c,
+  ägarbeslut):** 2NT–(3♦) passades ut med 30 hp – regeln saknades. Nu: X =
+  fyrkorts högfärg 5+ hp, 3♥/3♠ = femkortsfärg och krav, 3NT till spel, pass
+  0–4 hp, och öppnaren väcker med X.
 - **2026-12-18 — en förnekad kontroll stoppar slammen (felrapport #165, §6.2,
   ägarbeslut):** kaptenen frågade 4NT på poängen även när partnern hoppat över
   en färg i kontrollbudsronden och kaptenen själv saknade kontroll där. Nu
