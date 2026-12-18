@@ -335,6 +335,12 @@ trumps → 3 of trumps):
   with a minimum balanced hand (§5.1). The only difference from an unpassed hand is that
   1NT cannot hide a 3-card limit raise — that goes through Drury (§6.7).
 
+**The opponents overcall Jacoby 2NT.** The game force stands: neither partner
+stops below 4M. Whoever is to act below game bids **4M** — opener directly over
+the overcall, responder if opener passed, opener again if responder only bid 3M.
+*1♥–2NT–(3♦)–**4♥**.* What pass, double and a new suit should show with extra
+strength has not been decided yet.
+
 ### 4.2 Responses to 1♣ / 1♦
 *(Unpassed hand, no interference. Passed hand: see "Passed hand" at the end of the section;
 competition is covered later.)*
@@ -1665,6 +1671,12 @@ Partner **accepts with three trumps and the top of the pass (4–5 HCP)**, other
 passes. *♠AK8 ♥T6542 ♦AKQ ♣K3 (19 HCP) → **3♥**, not 4♥; partner with ♠QT ♥QJ7 ♦8543
 ♣T952 raises to 4♥.*
 
+**A raise from the hand that passed the opening.** If partner passed your opening
+and raises only in the next round (*1♠–P–P–(2♥)–P–(P)–2♠*), the pass showed **fewer
+than 6 HCP** — the raise only competes for the partscore. Same verdict as above:
+**19+ HCP invite with 3M, otherwise pass**; partner accepts with three trumps and
+4–5 HCP. *♠KQJ82 ♥KQ763 ♦– ♣AT2 (15 HCP) passes 2♠.*
+
 ### 5.10 Opener's notrump rebid when our MINOR has been raised in competition
 You open **1♣/1♦**, an opponent overcalls in a suit, and partner **raises your
 minor** (e.g. **1♦–(1♠)–2♦**). With a **strong hand suitable for notrump** (balanced or an own 6+
@@ -1858,6 +1870,10 @@ natural but shows a **control**:
   count.
 - Controls are shown **cheapest first** and upward.
 - Skipping a suit denies a control there – so partner sees where the leak is.
+- **Four of the agreed minor is not game:** after *1♥–2♦–3♦–4♦* diamonds are
+  trumps and **every new suit at the four level is a control bid** — even in a
+  suit you have bid yourself (4♥). Opener shows the cheapest control; a control
+  bid is never passed.
 - **Always ask as much as the bidding allows, and preferably make control bids before
   the keycard ask.**
 - **The trump suit is set first when the control bids wouldn't fit otherwise**: after
@@ -2894,6 +2910,12 @@ again; West ♠J63 ♥J8753 ♦J3 ♣J62 → 3♥ (five cards).*
   advancer's maximum (3M/3NT) is not yet part of the system.* *Example:* South
   ♠AQJ9 ♥Q8 ♦KQ63 ♣AK3 (21 HCP) doubles 1♣, North advances 1♠, South cuebids
   **2♣**; North (4 spades, 6 HCP) answers **2♠** and South raises to **4♠**.
+
+**Partner rebids a suit you have already passed.** If you passed partner's suit
+(you have said "minimum") and partner then merely **rebids the same suit** in
+competition, the rebid competes for the partscore — it shows nothing new. You
+**pass**; no jump to game.
+*(1♦)–X–(1♥)–1♠–(P)–P–(2♦)–2♠–(P)–**pass** with ♠K62 ♥QT87 ♦K ♣KJ543.*
 
 ### 7.4 Other doubles (negative, responsive, support)
 - **The negative doubler with slam values** opposite opener's suit answer:
@@ -4204,3 +4226,12 @@ the ♥2 to North's queen: North returns the ♥T, not the ♦A.*
 shows five cards in the suit above (not the suit bid), and the Michaels cuebid
 shows 5-5. Previously *1NT–2♦* was read as diamonds, and the bots miscounted
 partner's hand on defense. Tests: `play-bot-felrapport-160-163.test.ts`.
+
+### 8.17 Defense: the switch goes to partner's bid suit
+When the led suit is dead under §8.13 and you have to switch: if **partner has
+bid a suit** in the auction you lead **that** — not your own longest side suit.
+Exceptions: the opponents have bid the suit too, or dummy is void there with
+trumps left. *3♣ by North, East overcalled 2♥: West has won two spade tricks and
+dummy is void in spades. West leads the ♥T (from ♥T9) through declarer's ♥K8 —
+two heart tricks and down one.* Honest information only: your own hand, dummy and
+the bidding.

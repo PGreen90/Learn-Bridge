@@ -910,6 +910,21 @@ export function advancerCompetesToFit(hand: Hand, f: AuctionFacts): Kunskap | nu
   if (artificialAnswerToMy1NTOvercall(f)) return null
   if (f.history.some((c) => c.seat === f.seat && parseContractBid(c.bid)?.strain === partnerSuit.strain)) return null
 
+  // Felrapport #167 (2026-12-18): partnern bjöd färgen, jag PASSADE på den, och
+  // partnern bjuder nu bara om samma färg i konkurrens (1♦–X–1♥–1♠–P–P–2♦–2♠).
+  // Ombudet kämpar om delkontraktet och visar inget nytt — handen som redan
+  // sagt "minimum" med sitt pass hoppar inte till utgång. Förr 4♠ på 12 hp.
+  {
+    const partnersBud = f.history.map((c, i) => ({ c, i })).filter(({ c }) => c.seat === PARTNER[f.seat] && parseContractBid(c.bid)?.strain === partnerSuit.strain)
+    if (partnersBud.length >= 2) {
+      const [första, sista] = [partnersBud[0].i, partnersBud[partnersBud.length - 1].i]
+      const mellan = f.history.slice(första + 1, sista).filter((c) => c.seat === f.seat)
+      if (mellan.length > 0 && mellan.every((c) => c.bid === 'P')) {
+        return { call: 'P', rule: 'pass', explanation: tx({ sv: `Jag passade redan på partnerns ${SWE_SYM[partnerSuit.strain]} (minimum) – ombudet ${prettyBid(f.history[sista].bid)} kämpar bara om delkontraktet och visar inget nytt → pass.`, en: `I already passed partner's ${SWE_SYM[partnerSuit.strain]} (minimum) – the rebid ${prettyBid(f.history[sista].bid)} only competes for the partscore and shows nothing new → Pass.` }) }
+      }
+    }
+  }
+
   // Felrapport #158: jag bjöd MICHAELS / ovanlig 2NT och partnern valde en av
   // mina färger — en preferens som kan vara en singel och noll poäng, även när
   // motståndarna bjudit emellan. "Fiten" är min egen visade färg, inte en färg

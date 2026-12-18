@@ -344,6 +344,12 @@ trumf → 3 i trumf):
   (§5.1). Skillnaden mot ohöjd hand är bara att 1NT inte kan dölja någon
   3-korts limithöjning — den går via Drury (§6.7).
 
+**Motståndarna kliver in över Jacoby 2NT (felrapport #168, 2026-12-18).**
+Utgångskravet står kvar: ingen i paret stannar under 4M. Den som är i tur under
+utgången bjuder **4M** — öppnaren direkt över inklivet, svararen om öppnaren
+passat, öppnaren igen om svararen bara bjudit 3M. *1♥–2NT–(3♦)–**4♥**.* Vad pass,
+dubbling och ny färg ska visa med extra styrka är inte bestämt än (ägarfråga).
+
 ### 4.2 Svar på 1♣ / 1♦
 *(Ohöjd hand, ingen störning. Passad hand: se "Passad hand" sist i avsnittet;
 konkurrens tas senare.)*
@@ -1723,6 +1729,13 @@ direkt: **19+ hp bjuder in med 3M, annars pass.** Partnern **accepterar med tre
 trumf och toppen av sitt pass (4–5 hp)**, annars pass. *♠AK8 ♥T6542 ♦AKQ ♣K3
 (19 hp) → **3♥**, inte 4♥; partnern med ♠QT ♥QJ7 ♦8543 ♣T952 höjer till 4♥.*
 
+**Höjning från den som passade öppningen (felrapport #172, ägarbeslut 2026-12-18).**
+Passade partnern din öppning och höjer först i nästa rond
+(*1♠–P–P–(2♥)–P–(P)–2♠*) visade passet **under 6 hp** — höjningen tävlar bara om
+delkontraktet. Samma dom som ovan: **19+ hp bjuder in med 3M, annars pass**;
+partnern accepterar med tre trumf och 4–5 hp. *♠KQJ82 ♥KQ763 ♦– ♣AT2 (15 hp)
+passar 2♠ (förr 4♠).*
+
 ### 5.10 Öppnarens sang-återbud när vår MINOR höjts i konkurrens
 Du öppnar **1♣/1♦**, en motståndare kliver in med en färg, och partnern **höjer din
 minor** (t.ex. **1♦–(1♠)–2♦**). Med en **stark, sangduglig hand** (jämn eller egen 6+
@@ -1919,6 +1932,10 @@ naturligt utan visar en **kontroll**:
   tillsammans, singel eller renons**. En ensam kung räknas inte.
 - Kontrollerna visas **billigaste först** och uppåt.
 - Att hoppa över en färg förnekar kontroll där – så partnern ser var det läcker.
+- **4 i den satta lågfärgen är inte utgång** (felrapport #171, 2026-12-18): efter
+  *1♥–2♦–3♦–4♦* är ruter trumf och **varje ny färg på 4-läget ett kontrollbud**
+  — även i en färg man själv bjudit (4♥). Öppnaren visar sin billigaste
+  kontroll; ett kontrollbud passas aldrig.
 - **Fråga alltid så mycket som budgivningen tillåter, och gärna kontrollbud före
   essfrågan** (ägaren 2026-10-04).
 - **Trumfen sätts först när kontrollbuden annars inte ryms** (ägarbeslut
@@ -2976,6 +2993,12 @@ färg bjuds den; ingen sang. *Öst ♠A8 ♥AT2 ♦AKT9 ♣AQ43 (21 hp) → X ig
   bjuds ännu inte — SENARE (`docs/bevaka.md`).* *Exempel (Bricka 9):* Syd ♠AQJ9
   ♥Q8 ♦KQ63 ♣AK3 (21 hp) dubblar 1♣, Nord advancerar 1♠, Syd cue:ar **2♣**;
   Nord (4 spader, 6 hp) svarar **2♠** och Syd höjer till **4♠**.
+
+**Partnern bjuder om en färg du redan passat på (felrapport #167, 2026-12-18).**
+Har du passat partnerns färg (du har sagt minimum) och partnern sedan bara
+**bjuder om samma färg** i konkurrens, kämpar ombudet om delkontraktet — det
+visar inget nytt. Du **passar**; inget hopp till utgång.
+*(1♦)–X–(1♥)–1♠–(P)–P–(2♦)–2♠–(P)–**pass** med ♠K62 ♥QT87 ♦K ♣KJ543 (förr 4♠).*
 
 ### 7.4 Övriga dubblingar (negativ, responsiv, stöd)
 - **Negativ-dubblaren med slamstyrka** mot öppnarens färgsvar: **4NT** (essfråga i
@@ -4332,7 +4355,28 @@ kort i färgen ovanför (inte den bjudna), och Michaels-cuen visar 5-5. Förr l�
 *1NT–2♦* som ruter, och bottarna räknade partnerns hand fel i motspelet.
 Facit: `play-bot-felrapport-160-163.test.ts`.
 
+### 8.17 Motspel: färgbytet går till partnerns bjudna färg (2026-12-18, felrapport #166)
+När utspelsfärgen är död enligt §8.13 och du måste byta färg: har **partnern
+bjudit en färg** i budgivningen spelar du **den** — inte din egen längsta
+sidofärg. Undantag: motståndarna har också bjudit färgen, eller träkarlen är
+renons där och har trumf kvar. *3♣ av Nord, Öst klev in med 2♥: Väst har vunnit
+två spaderstick och bordet är renons i spader. Väst spelar ♥T (från ♥T9) genom
+spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 in i bordets
+♦KT832).* Bara ärlig information: egen hand, träkarlen och buden.
+Facit: `play-bot-felrapport-166.test.ts`.
+
 ## 9. Ändringslogg
+- **2026-12-18 — fem felrapporter (#166, #167, #168, #171, #172):** (1) **#171,
+  §6.2:** 4 i den satta lågfärgen lästes som "utgång", så kontrollbudet efter
+  *1♥–2♦–3♦–4♦* passades och bottarna stannade i 4♥ med 36 hp — nu öppnar
+  öppnaren kontrollbudsronden och 4-lägesbuden är kontrollbud. (2) **#172, §5.9
+  (ägarbeslut):** höjning från den som passade öppningen visar under 6 hp —
+  19+ bjuder in, annars pass. (3) **#167, §7.3:** partnerns ombud av en färg jag
+  passat på är kämpande, inget hopp till utgång. (4) **#168, §4.1:** Jacoby 2NT
+  är utgångskrav även över inkliv — 4M bjuds (strukturen med extra styrka är en
+  öppen ägarfråga). (5) **#166, §8.17:** försvararens färgbyte går till
+  partnerns bjudna färg. Facit `auction-felrapport-167-172.test.ts`,
+  `play-bot-felrapport-166.test.ts`.
 - **2026-12-17 — inklivarens återbud efter advancerns 1NT (felrapport #161, §7.1):**
   pass med jämn femkortsfärg · 2 i egen färg = sex kort, slutbud · 3 = sex bra kort
   och 14–16 hp, inbjudan · 4♥/4♠ = sju kort och 12+ hp · ny lägre färg = fyra kort,
