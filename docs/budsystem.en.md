@@ -2838,6 +2838,14 @@ before the overcall.
   opening alone. The continuation is the same as above (forced response, the
   strong rebid, the support steps). *Ex:* (1♦)–(P)–(1♥)–**X**, then **2♠**
   over partner's forced 2♣.
+- **Double followed by an own suit is strong but not forcing** (bug report
+  #170, owner decision 2026-12-18). The advancer answers the strong rebid as
+  follows: **without support** (at most two cards in the doubler's suit) always
+  pass with **fewer than 6 HCP** and bid on only with 6+. **With support** (3+
+  cards): **0–3 HCP pass**, **4–7 HCP invite** (jump raise), **8+ HCP game**.
+  *Ex:* P–(1♣)–X–(P)–1♦–(P)–1♥ with ♠T72 ♥Q7 ♦J962 ♣5432 → **pass**. Because the rebid can
+  be passed, **the doubler jumps one level with 20+ HCP** (never beyond game);
+  with 17–19 the suit is bid at the lowest level.
 - The advancer **never responds in one of their bid suits**.
 - The whole situation is an ordinary decision from your own hand: rebidz
   doubles with 4-4 in the unbid suits from 10 HCP in every auction.

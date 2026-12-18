@@ -614,9 +614,21 @@ export function ownStrongDoubleRebid(hand: Hand, f: AuctionFacts): Kunskap | nul
   // den starka handen; game/delkontrakt avgörs på nästa varv utifrån partnerns svar.
   const bid = cheapestBidIn(history, seat, letter)
   if (!bid || !legal.includes(bid)) return null
+  // Ägarbeslut 2026-12-18 (felrapport #170): återbudet är INTE krav — partnern
+  // passar med under 6 hp utan stöd. Med 20+ hp hoppar dubblaren därför EN nivå
+  // för att vara på det säkra (aldrig förbi utgång).
+  const p = hcp(hand)
+  const hopp = `${Number(bid[0]) + 1}${letter}` as Bid
+  const utgång = suit === 'hearts' || suit === 'spades' ? 4 : 5
+  if (p >= 20 && Number(hopp[0]) <= utgång && legal.includes(hopp)) {
+    return {
+      call: hopp, rule: 'starkt återbud (hopp)',
+      explanation: tx({ sv: `${p} hp – jag hoppar en nivå i min egna ${SWE_SYM[letter]} över dubblingen (20+: partnern får passa ett enkelt återbud, så hoppet håller budgivningen vid liv).`, en: `${p} HCP – I jump one level in my own ${SWE_SYM[letter]} after the double (20+: partner may pass a simple rebid, so the jump keeps the auction alive).` }),
+    }
+  }
   return {
     call: bid, rule: 'starkt återbud',
-    explanation: tx({ sv: `17+ hp – jag bjuder min egna ${SWE_SYM[letter]} över dubblingen (för stark för ett enkelt inkliv, rondkrav – game avgörs nästa varv).`, en: `17+ HCP – I bid my own ${SWE_SYM[letter]} after the double (too strong for a simple overcall, forcing one round – game is decided next round).` }),
+    explanation: tx({ sv: `17+ hp – jag bjuder min egna ${SWE_SYM[letter]} över dubblingen (för stark för ett enkelt inkliv; starkt men inte krav – partnern passar bara med under 6 hp utan stöd).`, en: `17+ HCP – I bid my own ${SWE_SYM[letter]} after the double (too strong for a simple overcall; strong but not forcing – partner passes only with fewer than 6 HCP and no support).` }),
   }
 }
 
@@ -666,20 +678,25 @@ export function advanceStrongDoubleRebid(hand: Hand, f: AuctionFacts): Kunskap |
     return legal.includes(b) ? b : null
   }
 
+  // Dubbling + egen färg är INTE krav (ägarbeslut 2026-12-18, felrapport #170):
+  // utan stöd passar advancern alltid med under 6 hp; med stöd passar 0–3 hp.
+  if (support < 3 && p < 6) return { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnerns dubbling + egen färg är stark men inte krav; ${p} hp utan stöd i ${SWE_SYM[letter]} → pass.`, en: `Partner's double followed by an own suit is strong but not forcing; ${p} HCP without support for ${SWE_SYM[letter]} → Pass.` }) }
+  if (support >= 3 && p < 4) return { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnerns dubbling + egen färg är stark men inte krav; stöd i ${SWE_SYM[letter]} men bara ${p} hp → pass.`, en: `Partner's double followed by an own suit is strong but not forcing; support for ${SWE_SYM[letter]} but only ${p} HCP → Pass.` }) }
+
   if (support >= 3) {
-    // Stödstege (hp): 0–3 enkel höjning, 4–6 hopphöjning, 7–9 utgång, 10+ cue.
+    // Stödstege (hp): 0–3 pass (ovan), 4–7 hopphöjning, 8–9 utgång, 10+ cue.
     if (p >= 10) {
       const cue = cheapestBidIn(history, seat, ctx.openStrain)
       if (cue && legal.includes(cue)) {
         return { call: cue, rule: 'stöd-cue (slamintresse)', explanation: tx({ sv: `Utgångsvärden + 3+ stöd i ${SWE_SYM[letter]} → cue i deras färg = utgång + slamintresse.`, en: `Game values + 3+ support for ${SWE_SYM[letter]} → cuebid in their suit = game + slam interest.` }) }
       }
     }
-    const target = p >= 7 ? gameLevel : p >= 4 ? Math.min(shownLevel + 2, gameLevel) : Math.min(shownLevel + 1, gameLevel)
+    const target = p >= 8 ? gameLevel : p >= 4 ? Math.min(shownLevel + 2, gameLevel) : Math.min(shownLevel + 1, gameLevel)
     const bid = bidAt(target) ?? bidAt(shownLevel + 1)
     if (bid) {
       const label = target >= gameLevel ? 'utgång' : p >= 4 ? 'hopphöjning (inbjudan)' : 'enkel höjning (minimum)'
       const labelEn = target >= gameLevel ? 'game' : p >= 4 ? 'jump raise (invitational)' : 'simple raise (minimum)'
-      return { call: bid, rule: `stödhöjning – ${label}`, explanation: tx({ sv: `3+ stöd → ${prettyBid(bid)} (${label}; tvunget svar på det starka återbudet).`, en: `3+ support → ${prettyBid(bid)} (${labelEn}; forced response to the strong rebid).` }) }
+      return { call: bid, rule: `stödhöjning – ${label}`, explanation: tx({ sv: `3+ stöd → ${prettyBid(bid)} (${label}; svar på det starka återbudet).`, en: `3+ support → ${prettyBid(bid)} (${labelEn}; answer to the strong rebid).` }) }
     }
   }
 

@@ -137,17 +137,19 @@ describe('raden *x-advancern*: advancerns senare bud', () => {
     expect(t.källa).toBe('tabell:x-advancern')
     expect(t.call).toMatchObject({ bid: '3S', rule: 'svar på dubblarens cue' })
   })
-  it('stödstegen på det starka återbudet (tvång) kommer ur tabellen', () => {
+  // Ägarbeslut 2026-12-18 (felrapport #170): dubbling + egen färg är inte krav —
+  // stöd men 0–3 hp passar (förr enkel höjning 3♠ som tvång).
+  it('svaret på det starka återbudet kommer ur tabellen: stöd men 0 hp → pass', () => {
     const d = dealOf('N', {
       N: 'S:972 H:K84 D:AQJ52 C:K6',
-      E: 'S:T65 H:T92 D:T4 C:97432', // 0 hp, 3 spader → enkel höjning
+      E: 'S:T65 H:T92 D:T4 C:97432', // 0 hp, 3 spader → pass
       S: 'S:83 H:QJ765 D:963 C:A85',
       W: 'S:AKQJ4 H:A3 D:K87 C:QJT', // 20 hp → X, sedan 2♠
     })
     const hist = [call('N', '1D'), call('E', 'P'), call('S', '1H'), call('W', 'X'), call('N', 'P'), call('E', '2C'), call('S', 'P'), call('W', '2S'), call('N', 'P')]
     const t = decideCallTraced(d, hist, 'E')
     expect(t.källa).toBe('tabell:x-advancern')
-    expect(t.call).toMatchObject({ bid: '3S', rule: 'stödhöjning – enkel höjning (minimum)' })
+    expect(t.call).toMatchObject({ bid: 'P', rule: 'pass' })
   })
 })
 

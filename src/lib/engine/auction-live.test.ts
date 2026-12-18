@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { hcp } from './hand'
 import type { Deal, Seat } from '../../types/bridge'
 import type { ResolvedCall } from '../bidding'
 import { parseHand } from '../bidding'
@@ -1281,16 +1282,18 @@ describe('Felrapport #23 – 17+ stark enfärgshand: upplysningsdubbling + stark
     expect(s.rule).toBe('starkt återbud')
   })
 
-  it('Nord tvångssvarar 2♦ (utan spaderstöd, näst längsta objudna) på 1♠', () => {
-    // … 1♠ (starkt återbud) P → Nord igen. Nord: 2 spader (inget stöd), ingen
-    // 5-färg (H/D är 4-4), klöver är deras → näst längsta objudna = ruter (tvång).
+  it('Nord passar 1♠ (5 hp utan spaderstöd — ägarbeslut 2026-12-18, felrapport #170)', () => {
+    // … 1♠ (starkt återbud) P → Nord igen. Nord: 2 spader (inget stöd) och 5 hp.
+    // Dubbling + egen färg är inte krav: under 6 hp utan stöd passar alltid
+    // (förr tvångssvar 2♦ i näst längsta objudna).
+    expect(hcp(deal.hands.N)).toBe(5)
     const n = decideCall(
       deal,
       [call('N', 'P'), call('E', '1C'), call('S', 'X'), call('W', 'P'), call('N', '1H'), call('E', 'P'), call('S', '1S'), call('W', 'P')],
       'N',
     )
-    expect(n.bid).toBe('2D')
-    expect(n.rule).toBe('tvångssvar (utan stöd)')
+    expect(n.bid).toBe('P')
+    expect(n.rule).toBe('pass')
   })
 
   // Sedan redubblingens struktur (2026-11-16) bjuder Väst (8 hp, fem hjärter)
@@ -1369,7 +1372,9 @@ describe('Stark upplysningsdubbling – flerronds-fortsättning', () => {
     W: 'S:T652 H:QT642 D:A4 C:62',
   })
 
-  it('Syd bjuder starkt återbud 1♠ (rond 1)', () => {
+  // Ägarbeslut 2026-12-18 (felrapport #170): återbudet är inte krav, så 20+ hp
+  // hoppar en nivå (förr 1♠ med 21 hp).
+  it('Syd hoppar till 2♠ med 21 hp (rond 1)', () => {
     const s = decideCall(bigDeal, [call('N', 'P'), call('E', '1C')], 'S')
     expect(s.bid).toBe('X')
     const s2 = decideCall(
@@ -1377,7 +1382,8 @@ describe('Stark upplysningsdubbling – flerronds-fortsättning', () => {
       [call('N', 'P'), call('E', '1C'), call('S', 'X'), call('W', 'P'), call('N', '1H'), call('E', 'P')],
       'S',
     )
-    expect(s2.bid).toBe('1S')
+    expect(s2.bid).toBe('2S')
+    expect(s2.rule).toBe('starkt återbud (hopp)')
   })
 
   it('Syd HOPPAR till 3♠ (utgångskrav) med 24 TP efter Nords tvångssvar', () => {

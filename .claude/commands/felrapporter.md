@@ -25,6 +25,12 @@ som innehåller HELA given maskinläsbart. Din uppgift: läs rapporterna,
    Står där "_(inte angivet)_" (eller rapporten är äldre än fältet): fråga
    ägaren vad rätt bud/kort är innan facit skrivs — gissa aldrig.
 
+   **GIVMALLEN — alltid, och bara den** (ägardirektiv 2026-12-18): varje giv
+   som visas för ägaren skrivs ut med `node scripts/givmall.mjs <nummer>
+   --markera <budnummer>` och klistras in ordagrant i ett kodblock (bordsdiagram
+   med Nord uppe, hp räknade av skriptet, bud i kolumnerna Väst–Nord–Öst–Syd,
+   ◄ på det ifrågasatta budet). Inga egna tabeller. `--spel` lägger till sticken.
+
 3. **FACIT FÖRE FIX — alltid.** Återskapa given som ett test INNAN du rör
    någon kod:
    - **Poäng och kortantal räknas med KOD, aldrig i huvudet** (ägarkrav

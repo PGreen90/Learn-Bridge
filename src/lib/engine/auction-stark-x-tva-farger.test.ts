@@ -65,14 +65,16 @@ describe('F6/C5: stark 17+ enfärg efter två bjudna färger — kanoniska linje
     expect(e.bid).toBe('2C')
   })
 
-  it('det starka återbudet: Väst visar sedan sin spader billigast (2♠, rondkrav)', () => {
+  // Ägarbeslut 2026-12-18 (felrapport #170): återbudet är inte krav, så Väst
+  // (20 hp) hoppar en nivå — 3♠ (förr 2♠).
+  it('det starka återbudet: Väst (20 hp) hoppar en nivå i sin spader (3♠)', () => {
     const history = [
       call('N', '1D'), call('E', 'P'), call('S', '1H'), call('W', 'X'),
       call('N', 'P'), call('E', '2C'), call('S', 'P'),
     ]
     const w = decideCall(STARK, history, 'W')
-    expect(w.bid).toBe('2S')
-    expect(w.rule).toBe('starkt återbud')
+    expect(w.bid).toBe('3S')
+    expect(w.rule).toBe('starkt återbud (hopp)')
   })
 })
 
