@@ -678,7 +678,8 @@ const FORCING_BY_RULE: Record<string, Forcing> = {
   'dubblaren accepterar inbjudan': 'avslut',
   'dubblaren bjuder utgång': 'avslut',
   'dubblarens svar på cue': 'utgangskrav',
-  'starkt återbud': 'krav-1-rond',
+  'starkt återbud': 'ej-krav', // ägarbeslut 2026-12-18 (#170): stark men inte krav
+  'starkt återbud (hopp)': 'ej-krav', // 20+ hp: hopp en nivå (ägarbeslut 2026-12-18, #170)
   'starkt återbud (lägsta)': 'krav-1-rond',
   'tvångssvar (utan stöd)': 'krav-1-rond',
   'svar på tvåfärgs-cue': 'utgangskrav',

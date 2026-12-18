@@ -2923,6 +2923,14 @@ nedan prövas före inklivet.
   öppningen. Fortsättningen är densamma som ovan (tvunget svar, det starka
   återbudet, stödstegen). *Ex:* (1♦)–(P)–(1♥)–**X**, sedan **2♠** över partnerns
   framtvingade 2♣.
+- **Dubbling + egen färg är stark men inte krav** (felrapport #170, ägarbeslut
+  2026-12-18). Advancern svarar på det starka återbudet så här: **utan stöd**
+  (högst två kort i dubblarens färg) passar hen alltid med **under 6 hp** och
+  bjuder vidare först med 6+. **Med stöd** (3+ kort): **0–3 hp pass**, **4–7 hp
+  inbjudan** (hopphöjning), **8+ hp utgång**. *Ex:* P–(1♣)–X–(P)–1♦–(P)–1♥ med
+  ♠T72 ♥Q7 ♦J962 ♣5432 → **pass**. Eftersom återbudet kan passas **hoppar
+  dubblaren en nivå med 20+ hp** (aldrig förbi utgång); med 17–19 bjuds färgen
+  på lägsta nivå.
 - Advancern svarar **aldrig i en av deras bjudna färger**.
 - **Sedan 2026-09-08 (motorbytet etapp 4 familj 2)** är hela sitsen ett vanligt
   beslut ur egen hand: bottarna dubblar med 4-4 i de objudna från 10 hp även i
@@ -4395,6 +4403,10 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-18 — dubbling + egen färg är inte krav (felrapport #170, §7.4,
+  ägarbeslut):** advancern bjöd 1♠ på tre små och 3 hp över P–(1♣)–X–(P)–1♦–(P)–1♥.
+  Nu: utan stöd pass med under 6 hp; med stöd 0–3 pass, 4–7 inbjudan, 8+ utgång
+  (förr enkel höjning 0–3 och utgång från 7). Dubblaren hoppar en nivå med 20+ hp.
 - **2026-12-18 — inkliv över vår 2NT-öppning (felrapport #169, ny §4.3c,
   ägarbeslut):** 2NT–(3♦) passades ut med 30 hp – regeln saknades. Nu: X =
   fyrkorts högfärg 5+ hp, 3♥/3♠ = femkortsfärg och krav, 3NT till spel, pass

@@ -25,6 +25,7 @@ export const doubleContinuationsRegler: Record<string, string> = {
   'accepterar utgång': 'accepts game',
   'starkt återbud (utgångskrav)': 'strong rebid (game forcing)',
   'starkt återbud (lägsta)': 'strong rebid (lowest)',
+  'starkt återbud (hopp)': 'strong rebid (jump)',
   'utgång (1–2 korts stöd)': 'game (1–2-card support)',
   'nekar stöd (3NT)': 'denies support (3NT)',
   'cue-advancerns dom (utgång)': "cuebidding advancer's verdict (game)",

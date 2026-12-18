@@ -64,6 +64,15 @@ felbud) ska Claude **inte** föreslå en egen färdig struktur. Claude ska:
 ville ha systems on + stulet bud. Ägaren: "du borde fråga mig om hur jag vill
 bygga detaljer".)*
 
+## 🃏 Regel: givar visas ALLTID i givmallen (2026-12-18)
+En giv som visas för ägaren skrivs ut med `node scripts/givmall.mjs <issuenummer>`
+(eller `--fil <felrapport-block>` för en egen exempelgiv) och klistras in ordagrant
+i ett kodblock: bordsdiagram med Nord uppe och Syd nere, hp räknade av skriptet,
+budgivningen i kolumnerna Väst–Nord–Öst–Syd, `--markera N` sätter ◄ på bud N.
+Samma mall varje session — inga egna tabeller. *(Ägaren 2026-12-18 om en tabell
+med en rad per hand: "nästan omöjligt för en människa att greppa, måste kännas
+mer som att jag är vid bordet".)*
+
 ## 🔢 Regel: händer som visas för ägaren räknas med KOD (2026-09-28)
 Poäng och kortantal för en hand som visas för ägaren (felrapporter, exempelgivar,
 budtabeller) räknas **aldrig i huvudet och ärvs aldrig från ett tidigare svar** —
