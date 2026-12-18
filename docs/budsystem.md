@@ -1932,6 +1932,13 @@ naturligt utan visar en **kontroll**:
   tillsammans, singel eller renons**. En ensam kung räknas inte.
 - Kontrollerna visas **billigaste först** och uppåt.
 - Att hoppa över en färg förnekar kontroll där – så partnern ser var det läcker.
+- **En förnekad kontroll stoppar slammen** (felrapport #165, ägarbeslut
+  2026-12-18): har partnern hoppat över en färg med ett dyrare kontrollbud och
+  kaptenen själv har **varken kontroll eller kungen** i den färgen, frågar
+  kaptenen inte 4NT — utgången står. Egna kontrollbud under utgång visas ändå.
+  Med kungen frågar kaptenen som förut (partnern kan ha damen). Ett **avslut**
+  i utgång förnekar ingenting. *Hjärter trumf: partnern bjuder 4♦ och hoppar
+  över 4♣. Med ♣J72 → 4♥; med ♣A72 eller ♣K72 → 4NT.*
 - **4 i den satta lågfärgen är inte utgång** (felrapport #171, 2026-12-18): efter
   *1♥–2♦–3♦–4♦* är ruter trumf och **varje ny färg på 4-läget ett kontrollbud**
   — även i en färg man själv bjudit (4♥). Öppnaren visar sin billigaste
@@ -4366,6 +4373,14 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-18 — en förnekad kontroll stoppar slammen (felrapport #165, §6.2,
+  ägarbeslut):** kaptenen frågade 4NT på poängen även när partnern hoppat över
+  en färg i kontrollbudsronden och kaptenen själv saknade kontroll där. Nu
+  stannar kaptenen i utgång utan kontroll eller kung i den förnekade färgen.
+  Ändrar "man behöver inte ha alla kontroller för att bjuda 4NT" (2026-10-04) i
+  just det läget; ett avslut i utgång förnekar ingenting. Det gamla låset frö
+  20260932 (♣T3 mot förnekad klöver) bjuder nu 4♥ i stället för 6♥. Facit
+  `auction-felrapport-165-nekad-kontroll.test.ts`.
 - **2026-12-18 — fem felrapporter (#166, #167, #168, #171, #172):** (1) **#171,
   §6.2:** 4 i den satta lågfärgen lästes som "utgång", så kontrollbudet efter
   *1♥–2♦–3♦–4♦* passades och bottarna stannade i 4♥ med 36 hp — nu öppnar
