@@ -1870,6 +1870,13 @@ natural but shows a **control**:
   count.
 - Controls are shown **cheapest first** and upward.
 - Skipping a suit denies a control there – so partner sees where the leak is.
+- **A denied control stops the slam:** if partner skipped a suit with a more
+  expensive control bid and the captain has **neither a control nor the king**
+  in that suit, the captain does not ask with 4NT — game stands. Own control
+  bids below game are still shown. With the king the captain asks as before
+  (partner may hold the queen). A **sign-off** in game denies nothing. *Hearts
+  are trumps: partner bids 4♦, skipping 4♣. With ♣J72 → 4♥; with ♣A72 or ♣K72
+  → 4NT.*
 - **Four of the agreed minor is not game:** after *1♥–2♦–3♦–4♦* diamonds are
   trumps and **every new suit at the four level is a control bid** — even in a
   suit you have bid yourself (4♥). Opener shows the cheapest control; a control

@@ -457,6 +457,57 @@ function isCueCall(call: string, trump: Suit): boolean {
 }
 
 /**
+ * FÖRNEKADE KONTROLLER (felrapport #165, ägarbeslut 2026-12-18): kontrollbuden
+ * visas billigaste först, så varje sidofärg partnern HOPPADE ÖVER med ett
+ * kontrollbud — budet var ledigt men partnern visade en dyrare kontroll —
+ * saknar kontroll hos partnern. Ett AVSLUT i utgång förnekar ingenting (det kan
+ * vara ett minimum; kaptenen i slamzon frågar som förut). Läses bara ur buden
+ * (ärlig inferens). Färger
+ * som redan visats av någon räknas inte (ingen visar samma kontroll igen), och
+ * en färg partnern senare ändå visar stryks. `tak` = första rang som inte
+ * längre är ett kontrollbud (utgången, eller `cueTak` + 1).
+ */
+function nekadeAvPartnern(setup: SlamSetup, sofar: SlamBid[], tak: number): Set<Suit> {
+  const { trump } = setup
+  const visade = new Set<Suit>()
+  const nekade = new Set<Suit>()
+  let prev = setup.lastCall ? bidRank(setup.lastCall) : -1
+  sofar.forEach((b) => {
+    const m = b.call.match(/^([1-7])(C|D|H|S)$/)
+    const cue = m && isCueCall(b.call, trump) ? SUIT_OF_LETTER_[m[2]] : null
+    if (b.role !== CAPTAIN && cue) {
+      const upp = bidRank(b.call)
+      for (const s of RANK_ORDER) {
+        if (s === trump || s === cue || visade.has(s)) continue
+        const billigast = cheapestBidInSuit(s, prev)
+        if (billigast && bidRank(billigast) < upp && bidRank(billigast) < tak) nekade.add(s)
+      }
+      nekade.delete(cue)
+    }
+    if (cue) visade.add(cue)
+    if (b.call !== 'P') prev = bidRank(b.call)
+  })
+  return nekade
+}
+
+/**
+ * De förnekade färger där kaptenen själv varken har kontroll eller KUNGEN — där
+ * kan motståndarna ta två raka stick. Kungen räknas här som halv gard: partnern
+ * har förnekat ess, kung-dam och korthet men kan ha damen (K mot D håller andra
+ * ronden), så kaptenen med kungen frågar som förut (låset "bara klövern
+ * okontrollerad → 4NT", motorbyte-facit §5b beslut 3: ♣K63 mot ♣Q4).
+ */
+function läckor(hand: Hand, setup: SlamSetup, sofar: SlamBid[], tak: number): Suit[] {
+  return [...nekadeAvPartnern(setup, sofar, tak)].filter((s) => !hasRealControl(hand, s) && !hand.some((c) => c.suit === s && c.rank === 'K'))
+}
+
+const läckText = (läcker: Suit[]): Flersprak => {
+  const f = läcker.map((s) => SYM[s]).join(' och ')
+  const e = läcker.map((s) => SYM[s]).join(' and ')
+  return { sv: `partnern förnekade kontroll i ${f} (hoppade över färgen) och jag har varken kontroll eller kung där – motståndarna kan ta två raka stick`, en: `partner denied a control in ${e} (skipped the suit) and I have neither a control nor the king there – the opponents can take two quick tricks` }
+}
+
+/**
  * Cue-ronden, en tur i taget: kaptenen (svararen) och partnern (öppnaren) visar
  * i tur och ordning billigaste NYA första-rondskontroll under utgång. När en
  * hand inte har fler gratis-cue:ar avgör kaptenen: högst EN sidofärg utan
@@ -514,6 +565,24 @@ function cuePhaseTurn(role: SlamRole, hand: Hand, setup: SlamSetup, floor: numbe
   const cueCap = ctx.cueTak ? Math.min(gameRank, bidRank(ctx.cueTak) + 1) : gameRank
   const game4NT = '4NT'
 
+  // #165: en förnekad kontroll som kaptenen själv saknar → ingen essfråga och
+  // ingen slam på kontrollerna. Kontrollbud under utgång visas som förut (de är
+  // gratis, och partnern kan vara den som driver); först när inget sådant finns
+  // stannar kaptenen i utgång (eller billigaste trumfbud).
+  const läcker = role === CAPTAIN ? läckor(hand, setup, sofar, cueCap) : []
+  const cueUnderLäcka = läcker.length > 0 ? cheapestFreeCue(hand, trump, lastRank, cueCap, controlled) : null
+  if (cueUnderLäcka) return cueTurn(role, cueUnderLäcka)
+  if (läcker.length > 0) {
+    const v = läckText(läcker)
+    const gameL = gameCallFor(trump)
+    if (bidRank(gameL) > lastRank) return { role: 'svarare', call: gameL, rule: 'cue: avslut', explanation: tx({ sv: `${v.sv} → utgång (${gameL[0]}${SYM[trump]}).`, en: `${v.en} → game (${gameL[0]}${SYM[trump]}).` }) }
+    const sistL = sofar[sofar.length - 1].call.match(/^([1-7])(C|D|H|S)$/)
+    if (sistL && SUIT_OF_LETTER_[sistL[2]] !== trump) {
+      const stopp = [5, 6].map((l) => `${l}${LETTER[trump]}`).find((b) => bidRank(b) > lastRank)!
+      return { role: 'svarare', call: stopp, rule: 'cue: avslut', explanation: tx({ sv: `${v.sv} → ${stopp[0]}${SYM[trump]}.`, en: `${v.en} → ${stopp[0]}${SYM[trump]}.` }) }
+    }
+    return { role: 'svarare', call: 'P', rule: 'cue: avslut', explanation: tx({ sv: `${v.sv} → passar (${gameL} står).`, en: `${v.en} → passes (${gameL} stands).` }) }
+  }
   const cue = cheapestFreeCue(hand, trump, lastRank, cueCap, controlled)
   // Kontrollbuden är till för att hinnas med FÖRE essfrågan — de får aldrig
   // stänga ute den (ägaren 2026-10-04: "man behöver inte ha alla kontroller för

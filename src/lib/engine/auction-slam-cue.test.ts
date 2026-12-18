@@ -16,23 +16,23 @@ import { slamInvestigation } from './slam-auction'
 describe('slamInvestigation – GF cue-rond (frö 20260932: 1♣–1♥–1NT–2♦–3♥)', () => {
   // Slamsidan i frö 20260932. Öppnaren (Nord) visade fördröjt 3-kortsstöd (3♥);
   // svararen (Syd, 18) captainar. Hjärter är trumf. Cue: Syd ♠A (3♠), Nord ♦A
-  // (4♦, förnekar klöver genom att hoppa över den), Syd vet att bara klöver
-  // saknar första-rondskontroll → 4NT RKC; Nord 1 nyckelkort (♦A) → 5♣; 4 av 5
-  // nyckelkort ihop, bara ♣A saknas → 6♥.
+  // (4♦, förnekar klöver genom att hoppa över den). Syd har ♣T3: varken kontroll
+  // eller kung i den förnekade färgen → 4♥ (felrapport #165, ägarbeslut
+  // 2026-12-18). Förr 4NT–5♣–6♥ ("bara klöver saknas"); slammen på den här given
+  // står på att ♣A sitter framför Nords ♣K — en 50 %-slam som inte längre bjuds.
   const opener = parseHand('S:K74 H:JT5 D:AK2 C:K542') // Nord, 13
   const responder = parseHand('S:AQ5 H:AKQ72 D:QJ9 C:T3') // Syd, 18
 
-  it('cue-driv → 6♥ via 3♠–4♦–4NT–5♣–6♥', () => {
+  it('3♠–4♦–4♥: partnern förnekade klöver och kaptenen har ♣T3 → utgång (#165)', () => {
     const turns = slamInvestigation(opener, responder, 'hearts', '3H', {
       partnerMin: 13,
       gameForcing: true,
     })!
     expect(turns).not.toBeNull()
-    expect(turns.map((t) => t.call)).toEqual(['3S', '4D', '4NT', '5C', '6H'])
+    expect(turns.map((t) => t.call)).toEqual(['3S', '4D', '4H'])
     expect(turns[0].rule).toBe('cue-bid')
     expect(turns[1].rule).toBe('cue-bid')
-    expect(turns[2].rule).toBe('1430 RKC')
-    expect(turns[turns.length - 1].call).toBe('6H')
+    expect(turns[2].rule).toBe('cue: avslut')
   })
 })
 
@@ -59,7 +59,7 @@ describe('slamInvestigation – GF cue-rond: minimum cue:ar men LANDAR i utgång
 })
 
 describe('buildAuction – NMF-support-slam växer fram (hål C, frö 20260932)', () => {
-  it('1♣–1♥–1NT–2♦–3♥–3♠–4♦–4NT–5♣–6♥: 5-3-fit agreed → cue-slam on-book', () => {
+  it('1♣–1♥–1NT–2♦–3♥–3♠–4♦–4♥: 5-3-fit agreed, kontrollbudsronden, klövern förnekad → utgång (#165)', () => {
     const deal: Deal = {
       id: 'nmf-slam-932',
       dealer: 'N',
@@ -73,7 +73,7 @@ describe('buildAuction – NMF-support-slam växer fram (hål C, frö 20260932)'
       },
     }
     const a = buildAuction(deal)!
-    expect(a.turns.slice(0, 10).map((t) => t.call)).toEqual(['1C', '1H', '1NT', '2D', '3H', '3S', '4D', '4NT', '5C', '6H'])
+    expect(a.turns.slice(0, 8).map((t) => t.call)).toEqual(['1C', '1H', '1NT', '2D', '3H', '3S', '4D', '4H'])
     expect(a.turns.filter((t) => t.rule === 'cue-bid').map((t) => t.call)).toEqual(['3S', '4D'])
   })
 })
