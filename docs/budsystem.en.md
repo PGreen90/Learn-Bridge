@@ -829,6 +829,29 @@ invitation from 9, slam from 11). **Over the 2NT overcall** there are no suit-sl
 (the opponents have opened): the trump-setting 3♠/4♥ and 4♣ are not used there —
 only 4M, 4♦ and quantitative 4NT.
 
+### 4.3c Overcalls of our 2NT opening
+
+When an opponent overcalls in a suit at the three level directly over our 2NT
+(bug report #169, owner decision 2026-12-18), Puppet Stayman no longer applies.
+Responder bids as follows:
+
+- **Pass** = 0–4 HCP.
+- **Double** = at least one four-card major and 5+ HCP. Not penalty – the
+  double replaces Stayman. Opener bids a four-card major (hearts before
+  spades), else 3NT. If opener bids 3♥ and responder only has spades, responder
+  corrects to 3♠; opener raises with four spades, else 3NT.
+- **3♥ / 3♠** = five-card suit and 5+ HCP, forcing. Opener raises to game with
+  three cards, else 3NT.
+- **3NT** = to play, 5+ HCP with no major to show.
+
+If the overcall is in a major, the double promises the other major. Over their
+3♠ there is no 3♥ left: six hearts bid 4♥ directly, five go through the double.
+
+**Opener reopens.** If the overcall is passed round to opener, opener doubles.
+Responder (0–4 HCP) takes out into the longest suit – a four-card major comes
+first – or passes for penalty with four cards in their suit. Opener passes the
+takeout.
+
 ### 4.4 Responses to 2♣ (strong, artificial)
 2♣ promises a **strong balanced** hand (22+ HCP) or a **strong unbalanced** hand that meets
 the substance requirements: **at least 9 playing tricks** if the longest suit is a

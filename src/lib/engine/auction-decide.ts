@@ -165,6 +165,7 @@ import { competitiveRKCPlace, competitiveSlamTry } from './competitive-slam'
 import { partnerShownTrumpLength, slamAnswerContinuation, slamAnswerSeat, slamAskTrump } from './slam-answer-continuations'
 import { answerStrong2cDouble, strong2cAnswersPenaltyX, strong2cDoubleToAnswer, strong2cFreeBidToAnswer, strong2cOpenerActs, strong2cOpenerAfterFreeBid, strong2cOpenerContestedSeat, strong2cOpenerLeavesPenaltyX, strong2cOpenerSupports, strong2cPenaltyXSeat, strong2cResponderFirst, strong2cResponderFirstSeat, strong2cResponderPenaltyXSeat } from './strong-2c-contested'
 import { kravpassLäge, kravpassVal } from './kravpass'
+import { stört2NT, stört2NTLäge } from './stort-2nt'
 import { inklivEfter2cSvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstord } from './stort-som-ostort'
 import { stördInverteradEfterKontrollsvar, stördInverteradFrågarEss, stördInverteradKontrollhoppAttSvara, stördInverteradSvarPåKontrollhopp, stördInverteradBjuderUtgång, stördInverteradEfterNyFärg, stördInverteradSvarPåNyFärg, stördInverteradSvararen, stördInverteradSvararenBjuder, stördInverteradUtgångskravStår, stördInverteradÖppnaren, stördInverteradÖppnarenAvslutar, stördInverteradÖppnarenBjuder, stördInverteradÖppnarenIgen } from './inverted-minor-contested'
 import { legalCalls, prettyBid } from './auction-rules'
@@ -2349,6 +2350,14 @@ const TABELL: Row[] = [
       const t = gerberTurn(facts.seat === g.asker ? 'svarare' : 'öppnare', hand, 0, g.sofar)
       return t ? { seat: facts.seat, bid: t.call as Bid, rule: t.rule, explanation: t.explanation } : null
     },
+  },
+  // Inkliv över VÅR 2NT-öppning (felrapport #169, ägarbeslut 2026-12-18, §4.3c):
+  // X = fyrkorts högfärg 5+ hp · 3♥/3♠ = femkortsfärg, krav · 3NT · pass 0–4 ·
+  // öppnaren väcker med X. Förr passades inklivet ut med 30 hp (regeln saknades).
+  {
+    id: 'stört-2nt',
+    läge: (f) => stört2NTLäge(f.history, f.seat) !== null,
+    välj: ({ hand, facts }) => stört2NT(hand, facts.history, facts.seat),
   },
   // Familj 1 — öppningen. Ingen har öppnat (inga kontraktsbud; X/XX kan inte
   // komma före ett bud), så stolen är i öppningsposition. Positionen styr

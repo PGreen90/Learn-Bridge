@@ -82,6 +82,7 @@ const ALERT_RULE_PREFIXES: string[] = [
   'responsiv dubbling',
   'stöddubbling',
   'Jordan 2NT',
+  'stört 2NT: X', // X = fyrkorts högfärg över deras inkliv på vår 2NT-öppning (§4.3c)
   'stulet bud', // X = budet motståndaren tog (Stayman/överföring) över vårt 1NT
   'Lebensohl', // 2NT-reläet, 3♣-svaret, "långsamt visar stopp" och upplysningsdubblingen över deras 2♥/2♠
   'DONT',
@@ -683,6 +684,15 @@ const FORCING_BY_RULE: Record<string, Forcing> = {
   'svar på tvåfärgs-cue': 'utgangskrav',
   // Naturliga inkliv / höjningar / avslut:
   // Systems on efter vårt 1NT i konkurrens (ägarens spec 2026-09-18, §7.5):
+  // Inkliv över vår 2NT-öppning (ägarbeslut 2026-12-18, felrapport #169, §4.3c):
+  'stört 2NT: X visar högfärg': 'krav-1-rond',
+  'stört 2NT: femkorts högfärg': 'krav-1-rond',
+  'stört 2NT: rättar till spader': 'krav-1-rond',
+  'stört 2NT: svar på X': 'ej-krav',
+  'stört 2NT: väckning': 'ej-krav',
+  'stört 2NT: uttag': 'avslut',
+  'stört 2NT: utgång': 'avslut',
+  'stört 2NT: 3NT': 'avslut',
   'stulet bud: Stayman': 'krav-1-rond',
   'stulet bud: överföring': 'krav-1-rond',
   'straff-X (andra ronden)': 'ej-krav',

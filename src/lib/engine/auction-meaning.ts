@@ -30,6 +30,7 @@ import { cueRaiseSequenceIn, cueRaiseSteg } from './cue-raise-sequence'
 import { tx, type Flersprak } from '../../i18n/tx'
 import { aktivtSprak } from '../../i18n/sprak'
 import { regelRubrik } from './regelnamn'
+import { stört2NTLäge } from './stort-2nt'
 
 /** Hur säker tolkningen är. Visas för användaren så hen vet hur mycket att lita på. */
 export type Confidence = 'säker' | 'trolig' | 'gissning'
@@ -200,6 +201,35 @@ function interpretLebensohl(call: ResolvedCall, opener: Seat, T: string, rest: R
         : R('stört 1NT: slutbud', { sv: `3${SYMBOL[cb.strain]} via 2 sang — slutbud: lång ${NAME[cb.strain]} och svag hand. Partnern passar.`, en: `3${SYMBOL[cb.strain]} via 2NT — sign-off: long ${NAME_EN[cb.strain]} and a weak hand. Partner passes.` }, 'avslut')
     }
   }
+  return null
+}
+
+/**
+ * INKLIV ÖVER VÅR 2NT-ÖPPNING (ägarbeslut 2026-12-18, felrapport #169, §4.3c):
+ * deras färgbud på 3-läget direkt över 2NT, sedan tysta. X = fyrkorts högfärg
+ * 5+ hp · 3♥/3♠ = femkortsfärg, krav · 3NT till spel · öppnaren väcker med X.
+ * null = utanför strukturen (pass, senare placeringar) → övriga lager.
+ */
+function interpretOur2NTContested(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
+  const l = stört2NTLäge(prior, call.seat)
+  if (!l || call.bid === 'P') return null
+  const t = `3${SYMBOL[l.their]}`
+  const key = l.ours.join(' ')
+  const cb = parseBid(call.bid)
+  if (call.seat === l.responder) {
+    if (key === '') {
+      if (call.bid === 'X') return R('stört 2NT: X visar högfärg', { sv: `Dubbling — visar minst en fyrkorts högfärg och 5+ hp över deras ${t} på vårt 2 sang. Inte straff; partnern bjuder sin fyrkorts högfärg, annars 3 sang.`, en: `Double — shows at least one four-card major and 5+ HCP over their ${t} on our 2NT. Not penalty; partner bids a four-card major, else 3NT.` })
+      if (cb && cb.level === 3 && isMajor(cb.strain)) return R('stört 2NT: femkorts högfärg', { sv: `3${SYMBOL[cb.strain]} — 5+ ${NAME[cb.strain]} och 5+ hp över deras ${t}. Krav: partnern höjer med tre kort, annars 3 sang.`, en: `3${SYMBOL[cb.strain]} — 5+ ${NAME_EN[cb.strain]} and 5+ HCP over their ${t}. Forcing: partner raises with three cards, else 3NT.` })
+      if (call.bid === '3NT') return R('stört 2NT: 3NT', { sv: `3 sang — till spel: 5+ hp och ingen högfärg att visa över deras ${t}.`, en: `3NT — to play: 5+ HCP and no major to show over their ${t}.` })
+      return null
+    }
+    if (key === 'X 3H' && call.bid === '3S') return R('stört 2NT: rättar till spader', { sv: `3♠ — min fyrkorts högfärg är spader, inte hjärter. Partnern höjer med fyra spader, annars 3 sang.`, en: `3♠ — my four-card major is spades, not hearts. Partner raises with four spades, else 3NT.` })
+    if (key === 'P X' && cb) return R('stört 2NT: uttag', { sv: `${cb.level}${SYMBOL[cb.strain]} — uttag på partnerns väckningsdubbling: svag hand (0–4 hp), längsta färgen.`, en: `${cb.level}${SYMBOL[cb.strain]} — takeout of partner's reopening double: weak hand (0–4 HCP), longest suit.` })
+    return null
+  }
+  if (key === 'P' && call.bid === 'X') return R('stört 2NT: väckning', { sv: `Dubbling — väckning: deras ${t} passades runt till 2 sang-öppnaren. Partnern (0–4 hp) tar ut i sin längsta färg, eller passar med längd i deras färg.`, en: `Double — reopening: their ${t} was passed round to the 2NT opener. Partner (0–4 HCP) takes out into the longest suit, or passes with length in their suit.` })
+  if (key === 'X' && cb && isMajor(cb.strain)) return R('stört 2NT: svar på X', { sv: `${cb.level}${SYMBOL[cb.strain]} — svar på partnerns dubbling: fyra (eller fem) ${NAME[cb.strain]}.`, en: `${cb.level}${SYMBOL[cb.strain]} — answer to partner's double: four (or five) ${NAME_EN[cb.strain]}.` })
+  if (key === 'X' && call.bid === '3NT') return R('stört 2NT: 3NT', { sv: `3 sang — ingen fyrkorts högfärg att visa på partnerns dubbling.`, en: `3NT — no four-card major to show over partner's double.` })
   return null
 }
 
@@ -659,6 +689,8 @@ function deriveMeaning(call: ResolvedCall, prior: ResolvedCall[]): CallInterpret
   if (hopp) return hopp
   const disturbed = interpretDisturbedTransfer(call, prior)
   if (disturbed) return disturbed
+  const stort2nt = interpretOur2NTContested(call, prior)
+  if (stort2nt) return stort2nt
   const contested = interpretOur1NTContested(call, prior)
   if (contested) return contested
   const weakTwo = interpretOurWeakTwoContested(call, prior)
