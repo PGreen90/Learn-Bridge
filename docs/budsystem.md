@@ -1919,6 +1919,10 @@ frågade:
 tio ihop — partnern svarar då "med dam" på essfrågan (5♠) och "ja" på damfrågan,
 även utan damen. *Kända trumf* = din egen längd + partnerns **visade** längd (öppnad
 högfärg 5, egen bjuden färg 4 — 5 efter stark 2♣ — höjning 3, Jacoby 4).
+**En essfråga i din färg utan höjning visar ingen längd** (felrapport #174,
+2026-12-21): 4NT gäller den senast äkta bjudna färgen men lovar inget stöd —
+då räknas bara din egen längd. *1♥–1♠–3♥–4NT med ♥AKJ9762: sju kända trumf,
+svaret är 5♥ (två utan dam), inte 5♠.*
 
 **Svar (1430-varianten):**
 | Svar | Nyckelkort |
@@ -4458,6 +4462,11 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-21 — essvaret räknar bara VISAD trumflängd (felrapport #174, §6.1):**
+  1♥–1♠–3♥–4NT besvarades 5♠ ("med trumfdam") utan dam: partnerns längd
+  räknades som 3 fast hjärtern aldrig höjts, och sju egna blev "tio kända".
+  Golvet 3 gäller nu bara när partnern höjt färgen eller trumfen är
+  överenskommen; annars 0 (`partnerShownTrumpLength`).
 - **2026-12-21 — reservraden höjer inte en avgjord auktion (felrapport #181,
   #182; §7.1, §7.8):** (1) partnerns utgångsbud i färg höjs aldrig ur
   reservraden `partner-färg` — beslutat pass, även dubblat (Nord bjöd 5♠ över

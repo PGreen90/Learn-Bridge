@@ -1859,6 +1859,10 @@ open 1♠ and partner responds Jacoby 2NT with five trumps, you have
 ten together — partner then answers "with the queen" to the keycard ask (5♠) and "yes" to
 the queen ask, even without the queen. *Known trumps* = your own length + partner's
 **shown** length (opened major 5, own bid suit 4 — 5 after strong 2♣ — raise 3, Jacoby 4).
+**A keycard ask in your suit without a raise shows no length** (bug report #174,
+2026-12-21): 4NT refers to the last genuinely bid suit but promises no support —
+only your own length counts. *1♥–1♠–3♥–4NT with ♥AKJ9762: seven known trumps,
+the answer is 5♥ (two without the queen), not 5♠.*
 
 **Responses (1430 version):**
 | Response | Keycards |
