@@ -31,6 +31,8 @@ import { tx, type Flersprak } from '../../i18n/tx'
 import { aktivtSprak } from '../../i18n/sprak'
 import { regelRubrik } from './regelnamn'
 import { stört2NTLäge } from './stort-2nt'
+import { transferPreferensLäge } from './transfer-preferens'
+import { dubbladÖverföringLäge, DUBBLAD_ÖVERFÖRING_MIN } from './dubblad-overforing'
 
 /** Hur säker tolkningen är. Visas för användaren så hen vet hur mycket att lita på. */
 export type Confidence = 'säker' | 'trolig' | 'gissning'
@@ -210,6 +212,44 @@ function interpretLebensohl(call: ResolvedCall, opener: Seat, T: string, rest: R
  * 5+ hp · 3♥/3♠ = femkortsfärg, krav · 3NT till spel · öppnaren väcker med X.
  * null = utanför strukturen (pass, senare placeringar) → övriga lager.
  */
+/**
+ * ÖVERFÖRING + ANDRA FÄRG I KONKURRENS (felrapport #183, ägarbeslut 2026-12-21, §4.3):
+ * svararen passade den fullföljda överföringen och bjuder efter deras balansering
+ * en andra färg på 3-läget; öppnaren ger preferens. null = inte det läget.
+ */
+function interpretTransferPreference(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
+  const cb = parseBid(call.bid)
+  if (!cb) return null
+  const efter = transferPreferensLäge([...prior, call], call.seat)
+  if (efter?.andra && efter.andraIndex === prior.length + 1 && call.seat === efter.responder) {
+    const m = efter.major, a = efter.andra
+    return R('transfer: andra färg i konkurrens', { sv: `3${SYMBOL[a]} — fem ${NAME[m]} (överföringen) och fyra+ ${NAME[a]}, svag hand som passade 2${SYMBOL[m]}. Inte krav: partnern väljer 3${SYMBOL[m]} med minst lika många ${NAME[m]}, annars pass.`, en: `3${SYMBOL[a]} — five ${NAME_EN[m]} (the transfer) and four+ ${NAME_EN[a]}, a weak hand that passed 2${SYMBOL[m]}. Not forcing: partner picks 3${SYMBOL[m]} with at least as many ${NAME_EN[m]}, else passes.` })
+  }
+  const l = transferPreferensLäge(prior, call.seat)
+  if (l?.andra && call.seat === l.opener && prior.length === l.andraIndex! + 1 && call.bid === `3${l.major}`) {
+    return R('transfer: preferens', { sv: `3${SYMBOL[l.major]} — preferens till partnerns visade femkortsfärg: minst lika många ${NAME[l.major]} som ${NAME[l.andra]}. Ingen inbjudan.`, en: `3${SYMBOL[l.major]} — preference for partner's shown five-card suit: at least as many ${NAME_EN[l.major]} as ${NAME_EN[l.andra]}. Not an invitation.` })
+  }
+  return null
+}
+
+/**
+ * DUBBLAD ÖVERFÖRING efter deras balanserande 2NT över vår svaga tvåa (felrapport
+ * #173, ägarbeslut 2026-12-21, §7.7): dubblingen visar värden, öppnaren bjuder om
+ * sin färg av skyldighet. null = inte det läget.
+ */
+function interpretDubbladÖverföring(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
+  const l = dubbladÖverföringLäge(prior)
+  if (!l) return null
+  const överf = l.target === 'H' ? '3♦' : '3♥'
+  if (prior.length === l.t + 1 && call.seat === l.partner && call.bid === 'X') {
+    return R('dubblad överföring: värden', { sv: `Dubbling — av deras konstgjorda ${överf} (överföring till ${NAME[l.target]}): visar värden (${DUBBLAD_ÖVERFÖRING_MIN}+ hp) mot partnerns svaga tvåa, inte färgen. Partnern är skyldig att bjuda om sin ${NAME[l.our]}.`, en: `Double — of their artificial ${överf} (transfer to ${NAME_EN[l.target]}): shows values (${DUBBLAD_ÖVERFÖRING_MIN}+ HCP) opposite partner's weak two, not the suit. Partner is obliged to rebid ${NAME_EN[l.our]}.` })
+  }
+  if (prior.length === l.t + 3 && prior[l.t + 1].bid === 'X' && call.seat === l.opener && call.bid === `3${l.our}`) {
+    return R('dubblad överföring: öppnarens återbud', { sv: `3${SYMBOL[l.our]} — skyldighet efter partnerns värdedubbling: öppnaren bjuder om sin färg. Lovar varken extra längd eller styrka.`, en: `3${SYMBOL[l.our]} — an obligation after partner's value-showing double: the opener rebids the suit. Promises neither extra length nor strength.` })
+  }
+  return null
+}
+
 function interpretOur2NTContested(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
   const l = stört2NTLäge(prior, call.seat)
   if (!l || call.bid === 'P') return null
@@ -689,6 +729,10 @@ function deriveMeaning(call: ResolvedCall, prior: ResolvedCall[]): CallInterpret
   if (hopp) return hopp
   const disturbed = interpretDisturbedTransfer(call, prior)
   if (disturbed) return disturbed
+  const transferPref = interpretTransferPreference(call, prior)
+  if (transferPref) return transferPref
+  const dubbladT = interpretDubbladÖverföring(call, prior)
+  if (dubbladT) return dubbladT
   const stort2nt = interpretOur2NTContested(call, prior)
   if (stort2nt) return stort2nt
   const contested = interpretOur1NTContested(call, prior)
@@ -2499,20 +2543,33 @@ function interpretOvercallNTSystemsOn(seat: Seat, cb: ParsedBid, prior: Resolved
   if (!open || open.cb.strain === 'NT' || SIDE[open.seat] === SIDE[seat]) return null
   const theirPreempt = open.cb.level >= 3 || (open.cb.level === 2 && open.cb.strain !== 'C')
   if (!theirPreempt) return null
-  if (prior.some((c) => c.bid === 'X' || c.bid === 'XX')) return null
+  if (prior.some((c) => c.bid === 'XX')) return null
+  if (prior.filter((c) => SIDE[c.seat] !== SIDE[seat] && parseBid(c.bid)).length !== 1) return null // de bara öppnade
   const ourBids = prior.filter((c) => SIDE[c.seat] === SIDE[seat] && parseBid(c.bid))
   if (ourBids.length === 0 || ourBids[0].bid !== '2NT') return null
   const openingIdx = prior.findIndex((c) => parseBid(c.bid))
-  if (prior.indexOf(ourBids[0]) !== openingIdx + 1) return null // bara det direkta 15–18-inklivet, ej balansering
+  // Direkt (15–18) eller balansering (12–15); de får ha dubblat 2NT direkt
+  // (då bara överföringarna, som flykt) — ägarbeslut 2026-12-21, felrapport #173.
+  const ntIdx = prior.indexOf(ourBids[0])
+  const balancing = ntIdx === openingIdx + 3 && prior[openingIdx + 1].bid === 'P' && prior[openingIdx + 2].bid === 'P'
+  if (ntIdx !== openingIdx + 1 && !balancing) return null
+  const xs = prior.map((c, k) => (c.bid === 'X' ? k : -1)).filter((k) => k >= 0)
+  // De får också ha dubblat vår överföring — inklivaren fullföljer ändå.
+  const tIdx = ourBids[1] && /^3[DH]$/.test(ourBids[1].bid) ? prior.indexOf(ourBids[1]) : -1
+  const transferDoubled = xs.length === 1 && tIdx >= 0 && xs[0] === tIdx + 1
+  if (xs.length > 1 || (xs.length === 1 && xs[0] !== ntIdx + 1 && !transferDoubled)) return null
+  const doubled = xs.length === 1 && xs[0] === ntIdx + 1
+  const spann = balancing ? '12–15' : '15–18'
   const overcaller = ourBids[0].seat
   const advancer = PARTNER[overcaller]
 
   // Advancerns svar på 2NT-inklivet.
   if (ourBids.length === 1 && seat === advancer) {
-    if (same(cb, 3, 'C')) return R(PUPPET.ask, { sv: `3♣ — Puppet Stayman över partnerns 2NT-inkliv: frågar efter en 5-korts högfärg (svar 3♥/3♠), i andra hand en 4-korts (3♦ = minst en, 3NT = ingen). Utgångsvärden mot 15–18 och minst en 3-korts högfärg. Säger inget om klöver.`, en: `3♣ — Puppet Stayman over partner's 2NT overcall: asks for a 5-card major (answers 3♥/3♠), secondly a 4-card one (3♦ = at least one, 3NT = none). Game values opposite 15–18 and at least one 3-card major. Says nothing about clubs.` })
+    if (doubled && !same(cb, 3, 'D') && !same(cb, 3, 'H')) return null // dubblat: bara överföringarna
+    if (same(cb, 3, 'C')) return R(PUPPET.ask, { sv: `3♣ — Puppet Stayman över partnerns 2NT-inkliv: frågar efter en 5-korts högfärg (svar 3♥/3♠), i andra hand en 4-korts (3♦ = minst en, 3NT = ingen). Utgångsvärden mot ${spann} och minst en 3-korts högfärg. Säger inget om klöver.`, en: `3♣ — Puppet Stayman over partner's 2NT overcall: asks for a 5-card major (answers 3♥/3♠), secondly a 4-card one (3♦ = at least one, 3NT = none). Game values opposite ${spann} and at least one 3-card major. Says nothing about clubs.` })
     if (same(cb, 3, 'D')) return R('2NT-inkliv: transfer', { sv: `3♦ — transfer till hjärter (5+ ♥): systems on över partnerns 2NT-inkliv. Partnern bjuder 3♥.`, en: `3♦ — transfer to hearts (5+ ♥): systems on over partner's 2NT overcall. Partner bids 3♥.` })
     if (same(cb, 3, 'H')) return R('2NT-inkliv: transfer', { sv: `3♥ — transfer till spader (5+ ♠): systems on över partnerns 2NT-inkliv. Partnern bjuder 3♠.`, en: `3♥ — transfer to spades (5+ ♠): systems on over partner's 2NT overcall. Partner bids 3♠.` })
-    if (same(cb, 3, 'NT')) return R('2NT-inkliv: till spel', { sv: `3 sang — till spel: balanserad utan 3-korts högfärg mittemot partnerns 15–18.`, en: `3NT — to play: balanced without a 3-card major opposite partner's 15–18.` })
+    if (same(cb, 3, 'NT')) return R('2NT-inkliv: till spel', { sv: `3 sang — till spel: balanserad utan 3-korts högfärg mittemot partnerns ${spann}.`, en: `3NT — to play: balanced without a 3-card major opposite partner's ${spann}.` })
     return null
   }
   const puppet = same(parseBid(ourBids[1]?.bid ?? '') ?? { level: 0, strain: 'NT' }, 3, 'C')
@@ -2524,15 +2581,17 @@ function interpretOvercallNTSystemsOn(seat: Seat, cb: ParsedBid, prior: Resolved
     const target = t.strain === 'D' ? 'H' : 'S'
     const tname = target === 'H' ? 'hjärter' : 'spader'
     const tnameEn = target === 'H' ? 'hearts' : 'spades'
-    if (same(cb, 3, target)) return R('2NT-inkliv: fullföljd transfer', { sv: `3${SYMBOL[target]} — fullföljer transfern till ${tname}.`, en: `3${SYMBOL[target]} — completes the transfer to ${tnameEn}.` })
-    if (same(cb, 4, target)) return R('2NT-inkliv: super-accept', { sv: `4${SYMBOL[target]} — super-accept: maximum (17–18) med 3-korts stöd → hopp till utgång.`, en: `4${SYMBOL[target]} — super-accept: maximum (17–18) with 3-card support → jump to game.` })
+    if (same(cb, 3, target)) return R('2NT-inkliv: fullföljd transfer', transferDoubled
+      ? { sv: `3${SYMBOL[target]} — fullföljer transfern till ${tname}, även dubblad: sangbjudaren fullföljer alltid. Säger inget om stödet.`, en: `3${SYMBOL[target]} — completes the transfer to ${tnameEn}, even doubled: the notrump bidder always completes. Says nothing about support.` }
+      : { sv: `3${SYMBOL[target]} — fullföljer transfern till ${tname}.`, en: `3${SYMBOL[target]} — completes the transfer to ${tnameEn}.` })
+    if (!balancing && !doubled && !transferDoubled && same(cb, 4, target)) return R('2NT-inkliv: super-accept', { sv: `4${SYMBOL[target]} — super-accept: maximum (17–18) med 3-korts stöd → hopp till utgång.`, en: `4${SYMBOL[target]} — super-accept: maximum (17–18) with 3-card support → jump to game.` })
     return null
   }
   // Advancerns rebud efter Puppet-svaret / efter enkel fullföljning (3♥/3♠).
   if (ourBids.length === 3 && seat === advancer) {
     const c = parseBid(ourBids[2].bid)
     if (!c) return null
-    if (puppet) return puppetContinuationMeaning(cb, c, '15–18')
+    if (puppet) return puppetContinuationMeaning(cb, c, spann)
     if (c.level !== 3 || (c.strain !== 'H' && c.strain !== 'S')) return null
     if (same(cb, 3, 'NT')) return R('2NT-inkliv: inbjudan', { sv: `3 sang — inbjudan med stopp i deras färg: partnern väljer 3 sang eller utgång i högfärgen.`, en: `3NT — invitation with a stopper in their suit: partner chooses 3NT or game in the major.` })
     if (same(cb, 4, c.strain)) return R('2NT-inkliv: utgång', { sv: `4${SYMBOL[c.strain]} — utgång: 6-korts ${c.strain === 'H' ? 'hjärter' : 'spader'}.`, en: `4${SYMBOL[c.strain]} — game: 6-card ${c.strain === 'H' ? 'heart' : 'spade'} suit.` })

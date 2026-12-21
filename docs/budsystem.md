@@ -86,6 +86,13 @@ När partnern redan passat är öppningskraven lägre (svaret är begränsat och
   under öppningsgolvet – det finns ingen kvar att spärra mot.
 Källa: bridgebum.com (Pearson points; third seat openings).
 
+**Spärröppnaren är tyst tills partnern bjudit** (ägarbeslut 2026-12-21,
+felrapport #173): den som öppnat med en svag tvåa eller en spärr på tre- eller
+fyrläget har beskrivit sin hand och vet ingenting om partnerns. Så länge
+partnern bara passat bjuder spärröppnaren inte igen på eget initiativ — varken
+dubbling eller nytt bud. Partnern, som känner båda händerna, avgör. När
+partnern bjudit något (höjning, fråga, dubbling, redubbling) är öppnaren med igen.
+
 ### 3.1 Gambling 3NT (ägarbeslut 2026-09-14)
 **Öppningsbudet 3NT är Gambling** — inte en stor balanserad hand (25–27 öppnar
 2♣ och rebjuder 3NT, §4.4). Stilen är den **aggressiva** (ägarens val av de tre
@@ -686,6 +693,16 @@ mitt i en Stayman-hittad hjärterfit.)
 | Stayman utan fit: 2NT | pass | 3NT |
 | Transfer + 3♥/3♠ (6+ färg) | pass | 4♥/4♠ |
 | Transfer + 2NT (5-korts hf, jämn) | pass; med 3-korts stöd → 3M (preferens, 5-3-fiten spelar bättre) | 4M med 3-korts stöd, annars 3NT |
+
+**Överföring + andra färg i konkurrens (felrapport #183, ägarbeslut 2026-12-21).**
+Svararen passade den fullföljda överföringen (svag hand), motståndarna
+balanserar, och svararen bjuder en **andra färg på 3-läget**
+(*1NT–2♦–2♥–P–(2♠)–P–P–3♣*): fem kort i överföringsfärgen och fyra+ i den nya.
+Budet är inte krav. Öppnaren ger **preferens**: med **minst lika många kort i
+överföringsfärgen** som i andra färgen → 3 i överföringsfärgen (5-3 eller 5-2 i
+den visade femkortsfärgen); med **fler kort i andra färgen** → pass. Öppnaren
+hoppar aldrig, inte ens med maximum — svararen har redan begränsat sig. Samma
+regel efter överföring till spader. *Med ♠AKT4 ♥A32 ♦K75 ♣K63 → 3♥.*
 
 **"Bra 15" i SANG** (ägarbeslut 2026-07-24): mot en **sanginbjudan** (2NT, med
 eller utan Stayman/transfer före) räknar öppnaren **sangpoäng** i stället för rå
@@ -3408,8 +3425,8 @@ efter (1NT)–2♥–2♠ → **pass** (förr 4♠).*
 4-läget), 12+ hp, tydligt avslag från partnerns färg** (högst 2 kort), krav en
 rond. **Inklivaren svarar:** stopp i deras färg → **3NT**; 3+ stöd i advancerns
 färg → **utgång** där; annars rebud av egen 6+ färg, sist pass. **Partnerns
-balanserande 2NT** (12–15) besvaras: 11+ → 3NT, 6+ högfärg med 8+ → 4M, annars
-pass. Efter partnerns **svaga hoppinkliv** och deras höjning (1♦–2♠–3♦) passar
+balanserande 2NT** (12–15) besvaras med **systems on** (ägarbeslut 2026-12-21,
+se nedan): överföringar, 3♣ Puppet och 3NT från 11 hp, annars pass. Efter partnerns **svaga hoppinkliv** och deras höjning (1♦–2♠–3♦) passar
 advancern utan 15+ (ägarbeslut samma dag).
 
 > **Takeout-dubblingen** mot deras svaga tvåor och spärrar beskrivs i sin helhet i
@@ -3433,8 +3450,31 @@ advancern utan 15+ (ägarbeslut samma dag).
   högfärgen**, eller **super-accept 4 i högfärgen** med maximum (17–18) och
   3-korts stöd. Efter en enkel fullföljning bjuder advancern om: **pass** (~6–8,
   stannar i 3-läget), **3NT** (~9–10, lovar stopp i deras färg → inklivaren väljer
-  3 sang eller utgång i högfärgen) eller **4 i högfärgen** (lovar 6 kort). Gäller
-  bara det DIREKTA inklivet; balanseringen (12–15) har för lite för systemet.
+  3 sang eller utgång i högfärgen) eller **4 i högfärgen** (lovar 6 kort och 5+ hp).
+  **Även det balanserande 2NT:t (12–15) och även dubblat (felrapport #173,
+  ägarbeslut 2026-12-21):** samma struktur gäller efter *(2♠)–P–P–2NT*, med
+  gränserna tre hp högre: 3♣ Puppet och 3NT från **11 hp**, sexkortsfärg till
+  utgång från **8 hp** (direkt 5 hp). Överföringen bjuds med femkorts högfärg
+  **oavsett styrka**. Inklivaren fullföljer då alltid enkelt — ingen
+  super-accept i balansering. **Dubblar de 2NT** (direkt eller i balansering)
+  gäller bara överföringarna, som **flykt**: femkorts högfärg → överföring,
+  annars pass (med värden står 2NT dubblat); ingen super-accept.
+  *♠93 ♥KJT732 ♦Q98 ♣94 efter (2♠)–P–P–2NT–(X): 3♦, partnern 3♥, pass.*
+  **Dubblas överföringen (ägarbeslut 2026-12-21, felrapport #173):**
+  sangbjudaren **fullföljer alltid**, även dubblad och med bara två kort — den
+  som bjudit sang lyder partnern ända till slutkontraktet. Pass hade betytt
+  "jag spelar hellre det dubblade budet". Ingen super-accept. Bjuder de sedan
+  något över den fullföljda färgen passar advancern utan utgångsvärden
+  (sexkortsfärg + poängen ovan → 4M): överföringen har redan visat handen.
+- **Vår svaga tvåa, deras balanserande 2NT och överföring (ägarbeslut
+  2026-12-21, felrapport #173):** efter *2♠–(P)–P–(2NT)–P–(3♦)* sitter
+  öppnarens partner bakom överföringen. **Dubbling = värden, 12+ hp** — av det
+  konstgjorda budet, säger inget om färgen. Öppnaren är då **skyldig att bjuda
+  om sin färg på 3-läget** (lovar varken extra längd eller styrka — "vi har
+  bara tävlat hit"), och dubblaren passar: värdena räckte inte till utgång.
+  Ryms inte öppnarens färg på 3-läget finns ingen skyldighet. Utan dubblingen
+  är spärröppnaren tyst (§3).
+  *♠52 ♥A84 ♦KJT7 ♣AJ72 efter 2♠–(P)–P–(2NT)–P–(3♦): X. Sedan (3♥)–3♠–pass runt.*
 - **Balansering mot svaga tvåor (fel färg-spåret fix 5a):** passas den svaga
   tvåan runt till utpassningsläget (t.ex. 2♥–P–P–?) gäller **"låna en kung"**
   (§7.1) även här — förr fanns bara takeout-X:et där och 2♥–P–P–P såldes:
@@ -4409,6 +4449,28 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-21 — dubblad överföring efter 2NT-inklivet (felrapport #173, §7.7,
+  ägarbeslut):** sangbjudaren fullföljer alltid, även dubblad (förr saknades
+  regel och 3♦ dubblat kunde passas ut). Spärröppnarens partner dubblar deras
+  överföring med 12+ hp = värden; öppnaren bjuder då om sin färg på 3-läget av
+  skyldighet och dubblaren passar. Advancern "höjer" inte längre den fullföljda
+  färgen över deras bud (Nord bjöd 4♥ på 6 hp). Ny modul `dubblad-overforing.ts`.
+- **2026-12-21 — spärröppnaren är tyst tills partnern bjudit (felrapport #173,
+  §3, ägarbeslut):** Väst dubblade 2NT på eget initiativ efter sin svaga 2♠.
+  Budet kom ur resonemangslagret, inte ur en regel. Lagret tänker inte längre åt
+  den som öppnat med svag tvåa eller spärr på tre-/fyrläget så länge partnern
+  bara passat (`vardAttTanka` i `resonemang.ts`).
+- **2026-12-21 — systems on även efter balanserande och dubblat 2NT-inkliv
+  (felrapport #173, §7.7, ägarbeslut):** Nord satt kvar i 2NT dubblat med sex
+  hjärter – systems on gällde bara det direkta, odubblade inklivet. Nu gäller
+  överföringarna även i balansering (12–15) och som flykt efter dubbling;
+  Puppet/3NT från 11 hp i balansering. Sexkortsfärg till utgång kräver nu poäng
+  (5+ direkt, 8+ balansering; förr 4M oavsett). Den gamla regeln "11+ → 3NT"
+  mot balanserande 2NT ersätts (12 hp med trekorts högfärg går via 3♣).
+- **2026-12-21 — preferens efter överföring + andra färg (felrapport #183, §4.3,
+  ägarbeslut):** efter 1NT–2♦–2♥–P–(2♠)–P–P–3♣ passade öppnaren med tre hjärter
+  mot visade fem – regeln saknades. Nu 3 i överföringsfärgen med minst lika
+  många kort där, annars pass.
 - **2026-12-21 — inbjudan i öppnarens andra färg (tyck till #159, §5.2):** efter
   1♣–1♥–1♠–3♠ bjöd öppnaren 3NT på 13 hp – regeln saknades. Nu antar öppnaren
   med 14+ stödpoäng (4♠), annars pass.

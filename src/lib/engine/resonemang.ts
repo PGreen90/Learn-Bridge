@@ -117,7 +117,14 @@ function stammer(d: Deal, history: ResolvedCall[], me: Seat): boolean {
   for (let i = 0; i < history.length; i++) {
     const seat = history[i].seat
     if (seat === me) continue
-    if (decideCall(d, history.slice(0, i), seat).bid !== history[i].bid) return false
+    const fore = history.slice(0, i)
+    const t = decideCallTraced(d, fore, seat)
+    if (t.call.bid === history[i].bid) continue
+    // Ett bud som tabellen inte ger kan vara ett TÄNKT bud (lagrets eget, eller en
+    // människas naturliga): stämmer när tabellen saknar regel för handen och budet
+    // är ett som systemet tillåter med den (felrapport #173/#175/#183).
+    if (t.källa === 'pass (ingen regel)' && systemKandidater(d.hands[seat], fore, seat).includes(history[i].bid)) continue
+    return false
   }
   return true
 }
@@ -353,6 +360,15 @@ export function kandidatRad(k: Kandidat[]): string {
 
 export { SUIT_OF_LETTER }
 
+/** Öppnade `me` budgivningen med ett spärrbud (svag två i ♦/♥/♠, färg på tre- eller fyrläget)? */
+function oppnadeMedSparr(history: ResolvedCall[], me: Seat): boolean {
+  const first = history.find((c) => c.bid !== 'P')
+  if (!first || first.seat !== me) return false
+  const cb = parseContractBid(first.bid)
+  if (!cb || cb.strain === 'NT') return false
+  return cb.level === 2 ? cb.strain !== 'C' : cb.level === 3 || cb.level === 4
+}
+
 /**
  * Är läget värt att tänka på? Gaten för bordet (steg 3): resonemangslagret körs
  * bara när ingen tabellrad träffade OCH handen har något att fundera över —
@@ -372,6 +388,10 @@ export function vardAttTanka(deal: Deal, history: ResolvedCall[], me: Seat): boo
   if (game && side(last.seat) === side(me)) return false // vi står i utgång+
   if (game && p < 14) return false // de står i utgång och jag är inte stark
   const partnerBid = history.some((c) => c.seat === PARTNER[me] && c.bid !== 'P')
+  // Spärröppnaren är tyst (ägarbeslut 2026-12-21, #173): den som öppnat med ett
+  // spärrbud har beskrivit sin hand och vet inget om partnerns — inget eget
+  // tänkt bud förrän partnern bjudit något annat än pass.
+  if (!partnerBid && oppnadeMedSparr(history, me)) return false
   return p >= 10 || longest >= 6 || (partnerBid && p >= 6)
 }
 

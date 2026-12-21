@@ -86,6 +86,13 @@ When partner has already passed, the opening requirements are lower (the respons
   below opening strength – there is no one left to preempt.
 Source: bridgebum.com (Pearson points; third seat openings).
 
+**The preempter stays silent until partner has bid** (owner decision 2026-12-21,
+bug report #173): whoever opened with a weak two or a preempt at the three or
+four level has described the hand and knows nothing about partner's. As long as
+partner has only passed, the preempter does not bid again on their own — neither
+a double nor a new bid. Partner, who knows both hands, decides. Once partner has
+bid something (a raise, an ask, a double, a redouble) the opener is back in.
+
 ### 3.1 Gambling 3NT
 **The 3NT opening is Gambling** — not a big balanced hand (25–27 opens
 2♣ and rebids 3NT, §4.4). The style is the **aggressive** one (of the three
@@ -666,6 +673,16 @@ ruffing value).
 | Stayman without fit: 2NT | pass | 3NT |
 | Transfer + 3♥/3♠ (6+ suit) | pass | 4♥/4♠ |
 | Transfer + 2NT (5-card major, balanced) | pass; with 3-card support → 3M (preference, the 5-3 fit plays better) | 4M with 3-card support, otherwise 3NT |
+
+**Transfer + second suit in competition.**
+Responder passed the completed transfer (a weak hand), the opponents balance,
+and responder bids a **second suit at the three level**
+(*1NT–2♦–2♥–P–(2♠)–P–P–3♣*): five cards in the transfer suit and four+ in the new one.
+The bid is not forcing. Opener gives **preference**: with **at least as many cards in
+the transfer suit** as in the second suit → three of the transfer suit (5-3 or 5-2 in
+the shown five-card suit); with **more cards in the second suit** → pass. Opener
+never jumps, not even with a maximum — responder has already limited the hand. The
+same rule applies after a transfer to spades. *With ♠AKT4 ♥A32 ♦K75 ♣K63 → 3♥.*
 
 **"Good 15" in NOTRUMP:** against a **notrump invitation** (2NT, with
 or without Stayman/transfer first) opener counts **notrump points** instead of raw
@@ -3326,8 +3343,8 @@ partner 2♦): pass, not 3♦. *♠AQ94 ♥Q9872 ♦43 ♣J5 after (1NT)–2♥�
 4-level), 12+ HCP, a clear denial of partner's suit** (at most 2 cards), forcing one
 round. **The overcaller responds:** stopper in their suit → **3NT**; 3+ support for advancer's
 suit → **game** there; otherwise a rebid of their own 6+ suit, last of all pass. **Partner's
-balancing 2NT** (12–15) is answered: 11+ → 3NT, 6+ major with 8+ → 4M, otherwise
-pass. After partner's **weak jump overcall** and their raise (1♦–2♠–3♦),
+balancing 2NT** (12–15) is answered with **systems on** (see below):
+transfers, 3♣ Puppet and 3NT from 11 HCP, otherwise pass. After partner's **weak jump overcall** and their raise (1♦–2♠–3♦),
 advancer passes without 15+.
 
 > **The takeout double** against their weak twos and preempts is described in full in
@@ -3351,8 +3368,32 @@ advancer passes without 15+.
   major**, or **super-accepts with 4 of the major** with a maximum (17–18) and
   3-card support. After a simple completion, advancer rebids: **pass** (~6–8,
   stays at the 3-level), **3NT** (~9–10, promises a stopper in their suit → the overcaller chooses
-  3NT or game in the major) or **4 of the major** (promises 6 cards). Applies
-  only to the DIRECT overcall; the balancing one (12–15) has too little for the system.
+  3NT or game in the major) or **4 of the major** (promises 6 cards and 5+ HCP).
+  **Also the balancing 2NT (12–15), and also when doubled:** the same structure
+  applies after *(2♠)–P–P–2NT*, with the thresholds three HCP higher: 3♣ Puppet
+  and 3NT from **11 HCP**, a six-card suit to game from **8 HCP** (5 HCP when
+  direct). The transfer is bid with a five-card major **at any strength**. The
+  overcaller then always completes simply — no super-accept when balancing.
+  **If they double 2NT** (direct or balancing) only the transfers apply, as an
+  **escape**: five-card major → transfer, otherwise pass (with values 2NT
+  doubled stands); no super-accept.
+  *♠93 ♥KJT732 ♦Q98 ♣94 after (2♠)–P–P–2NT–(X): 3♦, partner 3♥, pass.*
+  **If the transfer is doubled (owner decision 2026-12-21, bug report #173):**
+  the notrump bidder **always completes**, even doubled and with only two
+  cards — whoever bid notrump obeys partner all the way to the final contract.
+  A pass would have meant "I would rather play the doubled bid". No
+  super-accept. If they then bid over the completed suit, the advancer passes
+  without game values (six-card suit + the points above → 4M): the transfer has
+  already shown the hand.
+- **Our weak two, their balancing 2NT and transfer (owner decision 2026-12-21,
+  bug report #173):** after *2♠–(P)–P–(2NT)–P–(3♦)* the opener's partner sits
+  behind the transfer. **Double = values, 12+ HCP** — of the artificial bid,
+  saying nothing about the suit. The opener is then **obliged to rebid the suit
+  at the three level** (promising neither extra length nor strength — "we have
+  only competed this far"), and the doubler passes: the values were not enough
+  for game. If the opener's suit does not fit at the three level there is no
+  obligation. Without the double the preempter stays silent (§3).
+  *♠52 ♥A84 ♦KJT7 ♣AJ72 after 2♠–(P)–P–(2NT)–P–(3♦): X. Then (3♥)–3♠–passed out.*
 - **Balancing against weak twos:** if the weak
   two is passed around to the pass-out seat (e.g. 2♥–P–P–?), **"borrow a king"**
   (§7.1) applies here too:

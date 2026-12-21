@@ -1842,10 +1842,12 @@ describe('sunt förnuft-svepet 2026-09-25 – hål 1, 3 och 4', () => {
     // Öppnaren får inte passa det fria budet (rondkrav).
     expect(decideCall(deal, [...hist, c, call('N', 'P')], 'E').bid).not.toBe('P')
   })
-  it('hål 3 – partnerns balanserande 2NT över deras svaga tvåa besvaras: 12 hp → 3NT', () => {
+  // Systems on även efter det balanserande 2NT:t (ägarbeslut 2026-12-21, #173):
+  // 12 hp med trekorts högfärg går via 3♣ Puppet i stället för direkt 3NT.
+  it('hål 3 – partnerns balanserande 2NT över deras svaga tvåa besvaras: 12 hp → 3♣ Puppet (utgångskrav)', () => {
     const deal = dealFromSeed(20291006) // Nord ♠K963 ♥KJ2 ♦KQ6 ♣954
     const hist = [call('W', '2S'), call('N', 'P'), call('E', 'P'), call('S', '2NT'), call('W', 'P')]
-    expect(decideCall(deal, hist, 'N').bid).toBe('3NT')
+    expect(decideCall(deal, hist, 'N').bid).toBe('3C')
   })
   it('hål 4a – dubblaren återöppnar med 16 hp när deras höjning passas runt: 1♠–X–2♠–P–P → 3♦', () => {
     const deal = dealFromSeed(20290022) // Väst ♠– ♥AKT3 ♦KJ962 ♣AJ43
