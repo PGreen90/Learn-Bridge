@@ -1583,6 +1583,12 @@ invitation 3M** (opener accepts with 14+ support points), otherwise pass. *Examp
 The same 3-card rule applies in the table above when they compete over the free
 major-suit bid.
 
+**Invitation in opener's second suit (uncontested, feedback #159, 2026-12-21):**
+when responder jump-raises the major opener showed with the rebid
+(1♣–1♥–1♠–**3♠**) it is an invitation — with game values responder would have
+gone through fourth suit forcing. Opener **accepts with 14+ support points
+(4♠), otherwise passes**. *Ex:* ♠Q652 ♥KJ ♦K72 ♣A852 (13 HCP) → pass.
+
 **When partner's free MINOR-suit bid at the 2-level stands:**
 the bid promises 5+ and 10+ HCP, so opener raises with 3-card support —
 **12–13 → 3m** (simple raise, partner goes on with extra), **14+ → 3NT with a

@@ -1637,6 +1637,12 @@ inbjudan 3M** (öppnaren antar med 14+ stödpoäng), annars pass. *Giv 2:
 Samma 3-korts-regel gäller i tabellen ovan när de konkurrerar över det fria
 högfärgsbudet.
 
+**Inbjudan i öppnarens andra färg (ostört, tyck till #159, 2026-12-21):**
+hopphöjer svararen högfärgen öppnaren visade i återbudet (1♣–1♥–1♠–**3♠**) är
+det en inbjudan — med utgångsvärden hade svararen gått via fjärde färg.
+Öppnaren **antar med 14+ stödpoäng (4♠), annars pass**. *Ex:* ♠Q652 ♥KJ ♦K72
+♣A852 (13 hp) → pass.
+
 **Står partnerns fria LÅGFÄRGSBUD på 2-läget kvar (pliktsvepet K5,
 2026-09-02):** budet lovar 5+ och 10+ hp, så öppnaren höjer på 3-korts stöd —
 **12–13 → 3m** (enkel höjning, partnern går vidare med extra), **14+ → 3NT med
@@ -4403,6 +4409,9 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-21 — inbjudan i öppnarens andra färg (tyck till #159, §5.2):** efter
+  1♣–1♥–1♠–3♠ bjöd öppnaren 3NT på 13 hp – regeln saknades. Nu antar öppnaren
+  med 14+ stödpoäng (4♠), annars pass.
 - **2026-12-18 — dubbling + egen färg är inte krav (felrapport #170, §7.4,
   ägarbeslut):** advancern bjöd 1♠ på tre små och 3 hp över P–(1♣)–X–(P)–1♦–(P)–1♥.
   Nu: utan stöd pass med under 6 hp; med stöd 0–3 pass, 4–7 inbjudan, 8+ utgång

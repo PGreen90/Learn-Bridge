@@ -1124,6 +1124,17 @@ export function openerThirdDecision(openCall: string, response: ResponseResult, 
     return null
   }
 
+  // Inbjudan i min ANDRA färg (1m–1♥–1♠–3♠; tyck till #159, 2026-12-21):
+  // partnern hopphöjer högfärgen jag visade i återbudet. Regeln saknades — 3NT
+  // kom ur reservraden. Samma gräns som §5.2 (ägarbeslut 2026-08-07): 14+
+  // stödpoäng antar, annars pass.
+  if (second.rule === 'hopphöjning (inbjudan)') {
+    const mine = suitOf(rebid.call)
+    if (mine && isMajorSuit(mine) && mine !== openerSuit && mine !== respSuit && second.call === `3${LETTER[mine]}`) {
+      return openerThirdBidAfterOwnRaise(hand, mine)
+    }
+  }
+
   // 2NT-öppningen: efter svararens placering väljer öppnaren — Smolen (4 i
   // 5-färgen med 3+ stöd, annars 3NT) och 3NT-erbjudandet efter transfer
   // (4M med 3+ stöd). Annat är redan placerat.

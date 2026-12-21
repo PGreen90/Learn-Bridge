@@ -497,6 +497,10 @@ stod kvar som stale. Sedan 2026-08-08 låst med linjebyggstest
 > **Användarsynpunkt #132 (tyck-till 2026-11-24, startsidan):** "Det är för ljust i det ljusa
 > läget." En röst hittills. Att pröva när det ljusa temat ses över: bakgrundens och kortens
 > vithet och kontrasten mot emerald (läs de verkliga färgerna i `src/index.css`).
+>
+> **Användarsynpunkt #164 (tyck-till 2026-12-16, tävlingssidan):** "Större text , kanske
+> svårt att få plats med allt". Säger inte vilken text (kort, bud, topplista, förklaringar).
+> Att pröva ihop med tävlingsöversiktens mobil-layout: fråga ägaren vilken yta det gäller.
 Parkerad 2026-07-20, **väckt av ägaren 2026-07-29** som del av konkurrensspåret
 (`docs/konkurrensplan.md` Fas 1 — första intrycket görs bara en gång, före
 lanseringen av "Dagens givar"). **PÅBÖRJAD 2026-07-31, en yta i taget** (ägarbeslut):
