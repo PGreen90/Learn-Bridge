@@ -128,7 +128,12 @@ export function partnerShownTrumpLength(f: AuctionFacts, trump: Suit): number {
   if (först && först.seat === partner) {
     return open && open.seat === partner && open.level === 2 && open.strain === 'C' ? 5 : 4
   }
-  return 3 // partnern har agreed trumf (höjning) → golv 3
+  // Partnern har HÖJT färgen (bjudit den efter mig) eller trumfen är överenskommen
+  // → golv 3. Annars har partnern inte visat någon längd alls: en essfråga i min
+  // färg ("4NT gäller den senast äkta bjudna färgen") lovar inget stöd
+  // (felrapport #174: 1♥–1♠–3♥–4NT med renons — svaret visade en dam på "tio trumf").
+  const höjt = f.history.some((c) => c.seat === partner && parseContractBid(c.bid)?.strain === L)
+  return höjt || f.agreedTrump === trump ? 3 : 0
 }
 
 export function answerRKC(hand: Hand, f: AuctionFacts): Kunskap | null {
