@@ -250,6 +250,57 @@ function interpretDubbladÖverföring(call: ResolvedCall, prior: ResolvedCall[])
   return null
 }
 
+/**
+ * DEN STARKA DUBBLARENS ÅTERBUD (felrapport #178, §7.3): (1x)–X–(P)–svar–(P)–?
+ * med partnerns svar billigast i färg. Sang med stopp = 17–19 / 20–21 / 22+
+ * (`strongDoublerContinues`), egen färg billigast = 17+ och inte krav, hopp en
+ * nivå = 20+ (ägarbeslut 2026-12-18, #170). Förr gav budlådan de allmänna
+ * reservtexterna ("1NT 6–11 hp", "hoppbud 7–10 hp"). null = inte det läget.
+ */
+function interpretStrongDoublerRebid(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
+  const cb = parseBid(call.bid)
+  if (!cb) return null
+  const o = prior.findIndex((c) => c.bid !== 'P')
+  if (o < 0 || prior.length !== o + 5) return null
+  const open = parseBid(prior[o].bid)
+  if (!open || open.level !== 1 || open.strain === 'NT' || SIDE[prior[o].seat] === SIDE[call.seat]) return null
+  if (prior[o + 1].seat !== call.seat || prior[o + 1].bid !== 'X' || prior[o + 2].bid !== 'P' || prior[o + 4].bid !== 'P') return null
+  const adv = parseBid(prior[o + 3].bid)
+  if (!adv || adv.strain === 'NT' || adv.strain === open.strain) return null
+  // Partnerns svar på billigaste nivån (ett hopp visar 9–11 och har egna regler).
+  const RANG: Record<string, number> = { C: 0, D: 1, H: 2, S: 3 }
+  const billigast = RANG[adv.strain] > RANG[open.strain] ? 1 : 2
+  if (adv.level !== billigast) return null
+  const deras = NAME[open.strain]
+  const derasEn = NAME_EN[open.strain]
+  if (cb.strain === 'NT') {
+    if (cb.level > 3) return null
+    const billigasteSang = adv.level === 1 ? 1 : 2
+    const spann = cb.level === 3 ? '22+' : cb.level === billigasteSang ? (billigasteSang === 2 ? '17–21' : '17–19') : '20–21'
+    return R('stark dubblare: fortsätter', {
+      sv: `${cb.level} sang — stark dubbling utan egen femkortsfärg: ${spann} hp, jämn hand med stopp i deras ${deras}. Inte krav — partnerns svar var tvingat och kan vara mycket svagt.`,
+      en: `${cb.level}NT — a strong double without a five-card suit: ${spann} HCP, balanced with a stopper in their ${derasEn}. Not forcing — partner's answer was forced and may be very weak.`,
+    }, 'ej-krav')
+  }
+  if (cb.strain === open.strain || cb.strain === adv.strain) return null
+  const billigastEgen = RANG[cb.strain] > RANG[adv.strain] ? adv.level : adv.level + 1
+  const utgång = cb.strain === 'H' || cb.strain === 'S' ? 4 : 5
+  const namn = NAME[cb.strain], namnEn = NAME_EN[cb.strain], sym = SYMBOL[cb.strain]
+  if (cb.level === billigastEgen) {
+    return R('starkt återbud', {
+      sv: `${cb.level}${sym} — dubbling och sedan egen färg: 17+ hp och 5+ ${namn}, för stark för ett enkelt inkliv. Starkt men inte krav — partnern passar bara med under 6 hp utan stöd.`,
+      en: `${cb.level}${sym} — a double followed by a suit of one's own: 17+ HCP and 5+ ${namnEn}, too strong for a simple overcall. Strong but not forcing — partner passes only with fewer than 6 HCP and no support.`,
+    })
+  }
+  if (cb.level === billigastEgen + 1 && cb.level <= utgång) {
+    return R('starkt återbud (hopp)', {
+      sv: `${cb.level}${sym} — dubbling och sedan hopp i egen färg: 20+ hp och 5+ ${namn}. Hoppet håller budgivningen vid liv, eftersom ett enkelt återbud får passas.`,
+      en: `${cb.level}${sym} — a double followed by a jump in one's own suit: 20+ HCP and 5+ ${namnEn}. The jump keeps the auction alive, since a simple rebid may be passed.`,
+    })
+  }
+  return null
+}
+
 function interpretOur2NTContested(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
   const l = stört2NTLäge(prior, call.seat)
   if (!l || call.bid === 'P') return null
@@ -733,6 +784,8 @@ function deriveMeaning(call: ResolvedCall, prior: ResolvedCall[]): CallInterpret
   if (transferPref) return transferPref
   const dubbladT = interpretDubbladÖverföring(call, prior)
   if (dubbladT) return dubbladT
+  const starkX = interpretStrongDoublerRebid(call, prior)
+  if (starkX) return starkX
   const stort2nt = interpretOur2NTContested(call, prior)
   if (stort2nt) return stort2nt
   const contested = interpretOur1NTContested(call, prior)

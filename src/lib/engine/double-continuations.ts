@@ -1026,7 +1026,7 @@ export function strongDoublerWithoutSuit(hand: Hand, f: AuctionFacts): Kunskap |
   if (!cheapestNT) return null
   const nt: Bid = p >= 22 ? '3NT' : p >= 20 ? (cheapestNT === '3NT' ? '3NT' : '2NT') : cheapestNT
   if (!legal.includes(nt)) return null
-  const shows: Flersprak = nt === '3NT' ? { sv: '22+ (eller utgång ihop)', en: '22+ (or game values together)' } : nt === '2NT' ? { sv: '20–21', en: '20–21' } : { sv: '18–19', en: '18–19' }
+  const shows: Flersprak = nt === '3NT' ? { sv: '22+ (eller utgång ihop)', en: '22+ (or game values together)' } : nt === '2NT' ? { sv: '20–21', en: '20–21' } : { sv: '17–19', en: '17–19' }
   return {
     call: nt, rule, explanation: tx({ sv: `Stark dubbling utan egen färg: jämn hand med stopp i deras färg → ${prettyBid(nt)} (${shows.sv} hp, ej krav — partnern höjer med värden).`, en: `Strong double without a suit of its own: balanced hand with a stopper in their suit → ${prettyBid(nt)} (${shows.en} HCP, non-forcing — partner raises with values).` }),
   }
