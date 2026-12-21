@@ -635,6 +635,9 @@ const FORCING_BY_RULE: Record<string, Forcing> = {
   // samma nivå ur den nakna auktionen (auction-meaning.probe.test.ts vaktar).
   // Dubblingsfamiljen:
   'svar på negativ dubbling': 'ej-krav',
+  'svar på negativ dubbling: 2NT': 'ej-krav',
+  'svar på negativ dubbling: egen färg': 'ej-krav',
+  'negativ-dubblaren tar ut 2NT': 'ej-krav',
   'upplysningsdubbling (stark)': 'krav-1-rond',
   'fritt svar på upplysningsdubbling': 'ej-krav',
   'upprepad upplysningsdubbling': 'krav-1-rond', // partnern får aldrig passa (2026-10-08)

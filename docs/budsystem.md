@@ -3575,6 +3575,12 @@ och sedan deras 3♥ — "varför bjuder inte Nord?"):
   **Dubblaren passar svaret, även när de dubblar det** (felrapport #181,
   2026-12-21): svaret är ej krav och kan vara på två kort, så det höjs inte.
   *2♦–(2♠)–X–P–3♣–(X): pass, inte 5♣.*
+  **Högst två kort i båda partnerns färger** (ägarbeslut 2026-12-21, felrapport
+  #181): öppnaren bjuder **2 sang med stopp i deras färg** (naturligt, ej krav),
+  annars **sin egen färg igen** (3x, ej krav) — sex kort mot partnerns ett är
+  bättre än en 4-2. Dubblaren **tar ut 2 sang med en femkortsfärg** (lika långa
+  → den billigare) och passar annars; öppnaren passar uttaget.
+  *2♦–(2♠)–X med ♠QJ6 ♥J5 ♦AJ9874 ♣94: 2 sang. Utan spaderstopp: 3♦.*
 - **Exakt två kort i vår färg** (som annars hade dubblat): **3x = tävlande
   höjning, ej krav** — dubblingen förnekar stöd, så tvåkortsstödet visas här.
 - Annars **fortsatt spärr**: höj vår färg ett steg med fit (svag tvåa kräver
@@ -4462,6 +4468,11 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-21 — öppnarens svar med 2-2 i partnerns färger (felrapport #181,
+  §7.8, ägarbeslut):** efter partnerns upplysningsdubbling över deras
+  2-lägesinkliv bjuder öppnaren 2NT med stopp, annars egen färg igen, i stället
+  för 3♣ på två kort. Dubblaren tar ut 2NT med femkortsfärg. Budlådan
+  förklarade 2NT som "18–19 balanserad".
 - **2026-12-21 — essvaret räknar bara VISAD trumflängd (felrapport #174, §6.1):**
   1♥–1♠–3♥–4NT besvarades 5♠ ("med trumfdam") utan dam: partnerns längd
   räknades som 3 fast hjärtern aldrig höjts, och sju egna blev "tio kända".

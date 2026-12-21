@@ -10,6 +10,36 @@
 
 ---
 
+## 2026-12-21 (felrapporter #173–#183 — v1.0.21, LIVE `f1e5829` · `1166137` · `0ec7c0c` · `a2e4c9d` + sessionsslutet)
+Tolv rapporter kom in på en dag (elva från ThomasS45, en från Oliver). Sex stängda, tre delvis lagade.
+- **#173 (`f1e5829`), fyra ägarbeslut:** (1) resonemangslagret läser sina egna tänkta bud
+  (`stammer`). (2) Systems on efter 2NT-inklivet över en svag tvåa även i balansering
+  (12–15) och dubblat (§7.7) — den gamla regeln "11+ → 3NT" är borta. (3) Spärröppnaren är
+  tyst tills partnern bjudit (§3, `vardAttTanka`). (4) Dubblad överföring: sangbjudaren
+  fullföljer alltid; spärröppnarens partner dubblar med 12+ = värden, öppnaren bjuder om
+  sin färg på 3-läget av skyldighet (`dubblad-overforing.ts`).
+- **#183 (`f1e5829`), ägarbeslut:** öppnarens preferens efter överföring + svararens andra
+  färg i konkurrens (§4.3, `transfer-preferens.ts`).
+- **#181, #182 (`1166137`):** reservraden `partner-färg` höjer aldrig partnerns
+  utgångsbud · hopp till utgång i egen färg är ingen fit-jump · dubblaren passar svaret på
+  upplysningsdubblingen även dubblat (§7.1, §7.8).
+- **#174 (`0ec7c0c`, Oliver):** essvaret räknar bara VISAD trumflängd — golvet 3 kräver
+  att partnern höjt (§6.1).
+- **#178 (`a2e4c9d`):** budförklaringar för den starka dubblarens återbud (17–19 / 20–21 /
+  22+, hopp 20+). Ingen regel ändrad.
+- **#181 del 2 (sessionsslutet), ägarbeslut:** öppnaren med högst två kort i båda partnerns
+  färger svarar 2NT med stopp, annars egen färg igen; dubblaren tar ut med femkortsfärg (§7.8).
+- **#179 stängd utan ändring:** ovanlig 2NT med 23 hp följer boken (svag eller stark).
+- **Ägarbesked om rapportörer:** ThomasS45 och Green är experter, övriga nybörjare/medel.
+  ThomasS45 spelar ett annat system — hans systemåsikter vägs mot boken.
+- **Obekräftade detaljval:** balanserande 2NT: utgångsvärden 11+, sexkortsfärg 8+ ·
+  värdedubblingen av överföringen 12+ oavsett fördelning, dubblaren passar alltid 3M ·
+  öppnarens skyldighet bara när färgen ryms på 3-läget · spärren gäller inte Gambling 3NT
+  eller svaga hoppinkliv · dubblaren tar ut 2NT i den billigare vid lika längd.
+- **Öppet:** kortspelet i #175, #176, #177, #178, #180, #184 · olästa #185, #186, #187 ·
+  lagret kan inte läsa en människas bud utanför systemet (#183) · Östs motdrag direkt över
+  2NT (utan överföring) passar fortfarande med 13 hp.
+
 ## 2026-12-18 (felrapporter #165–#172 + givmallen — LIVE `342019e` · `6928c3f` · `8c18fde` · `67c9644`)
 Åtta rapporter lagade och stängda i fyra deployer; ingen versionshöjning (tysta uppdateringar).
 - **#166–#168, #171, #172 (`342019e`):** motspelaren spelar partnerns bjudna färg vid

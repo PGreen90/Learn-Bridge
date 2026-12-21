@@ -47,6 +47,56 @@ export const SISTA_ENBART_SVENSKA = '1.0.17'
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.21',
+    datum: '2026-12-21',
+    punkter: [
+      {
+        rubrik: 'Systems on efter 2 sang',
+        text: 'Efter 2 sang över en svag tvåa gäller överföringar, även i balansering och dubblat.',
+      },
+      {
+        rubrik: 'Spärröppnaren är tyst',
+        text: 'Den som öppnat med spärr bjuder inte igen själv förrän partnern har bjudit.',
+      },
+      {
+        rubrik: 'Utgång höjs inte',
+        text: 'Botten höjer inte partnerns utgångsbud och passar ett tvingat svar, även dubblat.',
+      },
+      {
+        rubrik: 'Essvaret räknar rätt',
+        text: 'Trumfdam visas på tio trumf bara när partnern faktiskt har höjt färgen.',
+      },
+      {
+        rubrik: 'Rätt budförklaringar',
+        text: 'Dubblarens återbud förklaras rätt: 1 sang 17–19, 2 sang 20–21, hopp 20+.',
+      },
+    ],
+    oversattningar: {
+      en: [
+        {
+          rubrik: 'Systems on after 2NT',
+          text: 'After 2NT over a weak two, transfers apply, also when balancing and doubled.',
+        },
+        {
+          rubrik: 'The preempter stays silent',
+          text: 'Whoever opened with a preempt does not bid again alone until partner has bid.',
+        },
+        {
+          rubrik: 'Game is not raised',
+          text: "The bot no longer raises partner's game bid and passes a forced answer, even doubled.",
+        },
+        {
+          rubrik: 'Keycard answer counts right',
+          text: 'The trump queen is shown on ten trumps only when partner has actually raised.',
+        },
+        {
+          rubrik: 'Correct bid explanations',
+          text: "The doubler's rebids are explained right: 1NT 17–19, 2NT 20–21, a jump 20+.",
+        },
+      ],
+    },
+  },
+  {
     version: '1.0.20',
     datum: '2026-12-17',
     punkter: [

@@ -275,7 +275,7 @@ function answerOurWeakTwoCue(hand: Hand, f: AuctionFacts, s: { ourSuit: Suit; th
  * (bara pass efter). Tre fall: öppnaren svarar Ogust · öppnaren svarar partnerns
  * nya färg · svararen placerar efter öppnarens Ogust-svar.
  */
-function ourWeakTwoSystemsOnSeat(f: AuctionFacts): { kind: 'ogust' | 'nyfärg' | 'placering' | 'x-svar' | 'x-passa'; ourSuit: Suit; theirStrain?: string } | null {
+function ourWeakTwoSystemsOnSeat(f: AuctionFacts): { kind: 'ogust' | 'nyfärg' | 'placering' | 'x-svar' | 'x-passa' | 'x-2nt' | 'x-2nt-pass'; ourSuit: Suit; theirStrain?: string } | null {
   const { history, seat } = f
   const open = f.opening
   if (!open || open.level !== 2 || open.strain === 'C' || open.strain === 'NT' || side(open.seat) !== side(seat)) return null
@@ -293,6 +293,19 @@ function ourWeakTwoSystemsOnSeat(f: AuctionFacts): { kind: 'ogust' | 'nyfärg' |
   // jag (öppnaren) bjuder min längsta av de två objudna färgerna.
   if (seat === open.seat && ours.length === 1 && ov.level === 2 && f.lastNonPass?.seat === PARTNER[seat] && f.lastNonPass.bid === 'X') {
     return { kind: 'x-svar', ourSuit: SUIT_OF_LETTER[open.strain]!, theirStrain: ov.strain }
+  }
+  // Öppnaren svarade 2NT (högst två kort i båda mina färger, stopp i deras —
+  // felrapport #181 del 2): dubblaren tar ut med en femkortsfärg, annars pass.
+  const minX = history.find((c) => c.seat === seat && c.bid === 'X')
+  if (seat === PARTNER[open.seat] && ours.length === 2 && ov.level === 2 && minX && history.indexOf(minX) === history.indexOf(theirs[0]) + 1 &&
+      ours[1].seat === open.seat && ours[1].bid === '2NT' && f.lastNonPass === ours[1]) {
+    return { kind: 'x-2nt', ourSuit: SUIT_OF_LETTER[open.strain]!, theirStrain: ov.strain }
+  }
+  // … och öppnaren passar uttaget.
+  const partnersX = history.find((c) => c.seat === PARTNER[seat] && c.bid === 'X')
+  if (seat === open.seat && ours.length === 3 && ov.level === 2 && partnersX && history.indexOf(partnersX) === history.indexOf(theirs[0]) + 1 &&
+      ours[1].seat === seat && ours[1].bid === '2NT' && ours[2].seat === PARTNER[seat] && f.lastNonPass === ours[2]) {
+    return { kind: 'x-2nt-pass', ourSuit: SUIT_OF_LETTER[open.strain]! }
   }
   // Dubblaren efter öppnarens svar på upplysningsdubblingen: svaret är ej krav → pass
   // (annars hittade catch-allen på en höjning till utgång på 10 hp).
@@ -330,13 +343,27 @@ const OGUST_RULE: Record<string, string> = {
   '3C': 'Ogust: min/dålig', '3D': 'Ogust: min/bra', '3H': 'Ogust: max/dålig', '3S': 'Ogust: max/bra', '3NT': 'Ogust: max/utmärkt',
 }
 
-function answerOurWeakTwoSystemsOn(hand: Hand, f: AuctionFacts, s: { kind: 'ogust' | 'nyfärg' | 'placering' | 'x-svar' | 'x-passa'; ourSuit: Suit; theirStrain?: string }): ResolvedCall | null {
+function answerOurWeakTwoSystemsOn(hand: Hand, f: AuctionFacts, s: { kind: 'ogust' | 'nyfärg' | 'placering' | 'x-svar' | 'x-passa' | 'x-2nt' | 'x-2nt-pass'; ourSuit: Suit; theirStrain?: string }): ResolvedCall | null {
   const { history, seat } = f
   const legal = legalCalls(history, seat)
   if (s.kind === 'x-svar') {
     // Längsta av de två objudna färgerna; lika → den som kan bjudas billigast.
     const len = lengths(hand)
     const unbid: string[] = SUIT_STRAINS.filter((st) => st !== LETTER_OF_SUIT[s.ourSuit] && st !== s.theirStrain)
+    // HÖGST TVÅ kort i båda partnerns färger (ägarbeslut 2026-12-21, felrapport
+    // #181): 2NT med stopp i deras färg, annars egen färg igen — sex kort mot
+    // partnerns ett är bättre än en 4-2. Förr: "längsta" = 3♣ på två kort.
+    if (unbid.every((st) => len[SUIT_OF_LETTER[st]!] <= 2)) {
+      const deras = SWE_SYM[s.theirStrain!]
+      const egen = LETTER_OF_SUIT[s.ourSuit]
+      if (hasStopperIn(hand, SUIT_OF_LETTER[s.theirStrain!]!) && legal.includes('2NT' as Bid)) {
+        return { seat, bid: '2NT' as Bid, rule: 'svar på negativ dubbling: 2NT', explanation: tx({ sv: `Högst två kort i båda partnerns färger, men stopp i deras ${deras} → 2 sang (naturligt, ej krav).`, en: `At most two cards in each of partner's suits, but a stopper in their ${deras} → 2NT (natural, non-forcing).` }) }
+      }
+      const om = cheapestBidIn(history, seat, egen)
+      if (om && legal.includes(om) && parseContractBid(om)!.level === 3) {
+        return { seat, bid: om, rule: 'svar på negativ dubbling: egen färg', explanation: tx({ sv: `Högst två kort i båda partnerns färger och inget stopp i deras ${deras} → ${prettyBid(om)}, min egen färg igen (ej krav).`, en: `At most two cards in each of partner's suits and no stopper in their ${deras} → ${prettyBid(om)}, my own suit again (non-forcing).` }) }
+      }
+    }
     const cands: { st: string; bid: Bid; n: number }[] = []
     for (const st of unbid) {
       const bid = cheapestBidIn(history, seat, st)
@@ -346,6 +373,20 @@ function answerOurWeakTwoSystemsOn(hand: Hand, f: AuctionFacts, s: { kind: 'ogus
     const c = cands[0]
     if (!c) return null
     return { seat, bid: c.bid, rule: 'svar på negativ dubbling', explanation: tx({ sv: `Partnerns upplysningsdubbling bad om min längsta av de objudna färgerna → ${prettyBid(c.bid)} (${c.n} kort i ${SWE_SYM[c.st]}). Ej krav.`, en: `Partner's takeout double asked for my longer unbid suit → ${prettyBid(c.bid)} (${c.n} cards in ${SWE_SYM[c.st]}). Non-forcing.` }) }
+  }
+  if (s.kind === 'x-2nt') {
+    // Femkortsfärg → ta ut i den längre (lika → den billigare); 4-4 → pass.
+    const len = lengths(hand)
+    const mina: string[] = SUIT_STRAINS.filter((st) => st !== LETTER_OF_SUIT[s.ourSuit] && st !== s.theirStrain)
+    const lång = mina.filter((st) => len[SUIT_OF_LETTER[st]!] >= 5).sort((a, b) => len[SUIT_OF_LETTER[b]!] - len[SUIT_OF_LETTER[a]!] || (SUIT_STRAINS as readonly string[]).indexOf(a) - (SUIT_STRAINS as readonly string[]).indexOf(b))[0]
+    const bid = lång ? cheapestBidIn(history, seat, lång) : null
+    if (lång && bid && legal.includes(bid) && parseContractBid(bid)!.level === 3) {
+      return { seat, bid, rule: 'negativ-dubblaren tar ut 2NT', explanation: tx({ sv: `Partnerns 2 sang nekade stöd för båda mina färger. Med ${len[SUIT_OF_LETTER[lång]!]} kort i ${SWE_SYM[lång]} tar jag ut i ${prettyBid(bid)} (ej krav).`, en: `Partner's 2NT denied support for both my suits. With ${len[SUIT_OF_LETTER[lång]!]} cards in ${SWE_SYM[lång]} I take out to ${prettyBid(bid)} (non-forcing).` }) }
+    }
+    return { seat, bid: 'P', rule: 'pass', explanation: tx({ sv: 'Partnerns 2 sang är naturligt med stopp i deras färg och ej krav. Utan femkortsfärg passar jag.', en: `Partner's 2NT is natural with a stopper in their suit and non-forcing. Without a five-card suit I pass.` }) }
+  }
+  if (s.kind === 'x-2nt-pass') {
+    return { seat, bid: 'P', rule: 'pass', explanation: tx({ sv: 'Partnern tog ut mitt 2 sang i sin långa färg (ej krav) — jag passar.', en: `Partner took out my 2NT into the long suit (non-forcing) — I pass.` }) }
   }
   if (s.kind === 'x-passa') {
     return { seat, bid: 'P', rule: 'pass', explanation: tx({ sv: 'Partnern svarade på min upplysningsdubbling med sin längsta färg (ej krav, kan vara två kort) — jag passar, även om de dubblar.', en: `Partner answered my takeout double with the longest suit (non-forcing, may be two cards) — I pass, even if they double.` }) }
