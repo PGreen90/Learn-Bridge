@@ -667,6 +667,16 @@ ruffing value).
 | Transfer + 3♥/3♠ (6+ suit) | pass | 4♥/4♠ |
 | Transfer + 2NT (5-card major, balanced) | pass; with 3-card support → 3M (preference, the 5-3 fit plays better) | 4M with 3-card support, otherwise 3NT |
 
+**Transfer + second suit in competition.**
+Responder passed the completed transfer (a weak hand), the opponents balance,
+and responder bids a **second suit at the three level**
+(*1NT–2♦–2♥–P–(2♠)–P–P–3♣*): five cards in the transfer suit and four+ in the new one.
+The bid is not forcing. Opener gives **preference**: with **at least as many cards in
+the transfer suit** as in the second suit → three of the transfer suit (5-3 or 5-2 in
+the shown five-card suit); with **more cards in the second suit** → pass. Opener
+never jumps, not even with a maximum — responder has already limited the hand. The
+same rule applies after a transfer to spades. *With ♠AKT4 ♥A32 ♦K75 ♣K63 → 3♥.*
+
 **"Good 15" in NOTRUMP:** against a **notrump invitation** (2NT, with
 or without Stayman/transfer first) opener counts **notrump points** instead of raw
 HCP — a 15 with quality plays like a 16 and accepts:

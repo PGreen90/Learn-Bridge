@@ -31,6 +31,7 @@ import { tx, type Flersprak } from '../../i18n/tx'
 import { aktivtSprak } from '../../i18n/sprak'
 import { regelRubrik } from './regelnamn'
 import { stört2NTLäge } from './stort-2nt'
+import { transferPreferensLäge } from './transfer-preferens'
 
 /** Hur säker tolkningen är. Visas för användaren så hen vet hur mycket att lita på. */
 export type Confidence = 'säker' | 'trolig' | 'gissning'
@@ -210,6 +211,26 @@ function interpretLebensohl(call: ResolvedCall, opener: Seat, T: string, rest: R
  * 5+ hp · 3♥/3♠ = femkortsfärg, krav · 3NT till spel · öppnaren väcker med X.
  * null = utanför strukturen (pass, senare placeringar) → övriga lager.
  */
+/**
+ * ÖVERFÖRING + ANDRA FÄRG I KONKURRENS (felrapport #183, ägarbeslut 2026-12-21, §4.3):
+ * svararen passade den fullföljda överföringen och bjuder efter deras balansering
+ * en andra färg på 3-läget; öppnaren ger preferens. null = inte det läget.
+ */
+function interpretTransferPreference(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
+  const cb = parseBid(call.bid)
+  if (!cb) return null
+  const efter = transferPreferensLäge([...prior, call], call.seat)
+  if (efter?.andra && efter.andraIndex === prior.length + 1 && call.seat === efter.responder) {
+    const m = efter.major, a = efter.andra
+    return R('transfer: andra färg i konkurrens', { sv: `3${SYMBOL[a]} — fem ${NAME[m]} (överföringen) och fyra+ ${NAME[a]}, svag hand som passade 2${SYMBOL[m]}. Inte krav: partnern väljer 3${SYMBOL[m]} med minst lika många ${NAME[m]}, annars pass.`, en: `3${SYMBOL[a]} — five ${NAME_EN[m]} (the transfer) and four+ ${NAME_EN[a]}, a weak hand that passed 2${SYMBOL[m]}. Not forcing: partner picks 3${SYMBOL[m]} with at least as many ${NAME_EN[m]}, else passes.` })
+  }
+  const l = transferPreferensLäge(prior, call.seat)
+  if (l?.andra && call.seat === l.opener && prior.length === l.andraIndex! + 1 && call.bid === `3${l.major}`) {
+    return R('transfer: preferens', { sv: `3${SYMBOL[l.major]} — preferens till partnerns visade femkortsfärg: minst lika många ${NAME[l.major]} som ${NAME[l.andra]}. Ingen inbjudan.`, en: `3${SYMBOL[l.major]} — preference for partner's shown five-card suit: at least as many ${NAME_EN[l.major]} as ${NAME_EN[l.andra]}. Not an invitation.` })
+  }
+  return null
+}
+
 function interpretOur2NTContested(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
   const l = stört2NTLäge(prior, call.seat)
   if (!l || call.bid === 'P') return null
@@ -689,6 +710,8 @@ function deriveMeaning(call: ResolvedCall, prior: ResolvedCall[]): CallInterpret
   if (hopp) return hopp
   const disturbed = interpretDisturbedTransfer(call, prior)
   if (disturbed) return disturbed
+  const transferPref = interpretTransferPreference(call, prior)
+  if (transferPref) return transferPref
   const stort2nt = interpretOur2NTContested(call, prior)
   if (stort2nt) return stort2nt
   const contested = interpretOur1NTContested(call, prior)

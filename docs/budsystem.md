@@ -687,6 +687,16 @@ mitt i en Stayman-hittad hjärterfit.)
 | Transfer + 3♥/3♠ (6+ färg) | pass | 4♥/4♠ |
 | Transfer + 2NT (5-korts hf, jämn) | pass; med 3-korts stöd → 3M (preferens, 5-3-fiten spelar bättre) | 4M med 3-korts stöd, annars 3NT |
 
+**Överföring + andra färg i konkurrens (felrapport #183, ägarbeslut 2026-12-21).**
+Svararen passade den fullföljda överföringen (svag hand), motståndarna
+balanserar, och svararen bjuder en **andra färg på 3-läget**
+(*1NT–2♦–2♥–P–(2♠)–P–P–3♣*): fem kort i överföringsfärgen och fyra+ i den nya.
+Budet är inte krav. Öppnaren ger **preferens**: med **minst lika många kort i
+överföringsfärgen** som i andra färgen → 3 i överföringsfärgen (5-3 eller 5-2 i
+den visade femkortsfärgen); med **fler kort i andra färgen** → pass. Öppnaren
+hoppar aldrig, inte ens med maximum — svararen har redan begränsat sig. Samma
+regel efter överföring till spader. *Med ♠AKT4 ♥A32 ♦K75 ♣K63 → 3♥.*
+
 **"Bra 15" i SANG** (ägarbeslut 2026-07-24): mot en **sanginbjudan** (2NT, med
 eller utan Stayman/transfer före) räknar öppnaren **sangpoäng** i stället för rå
 hp — en 15:a med kvalitet spelar som en 16:a och accepterar:
@@ -4409,6 +4419,10 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-21 — preferens efter överföring + andra färg (felrapport #183, §4.3,
+  ägarbeslut):** efter 1NT–2♦–2♥–P–(2♠)–P–P–3♣ passade öppnaren med tre hjärter
+  mot visade fem – regeln saknades. Nu 3 i överföringsfärgen med minst lika
+  många kort där, annars pass.
 - **2026-12-21 — inbjudan i öppnarens andra färg (tyck till #159, §5.2):** efter
   1♣–1♥–1♠–3♠ bjöd öppnaren 3NT på 13 hp – regeln saknades. Nu antar öppnaren
   med 14+ stödpoäng (4♠), annars pass.

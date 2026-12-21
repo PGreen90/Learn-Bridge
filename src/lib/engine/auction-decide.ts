@@ -166,6 +166,7 @@ import { partnerShownTrumpLength, slamAnswerContinuation, slamAnswerSeat, slamAs
 import { answerStrong2cDouble, strong2cAnswersPenaltyX, strong2cDoubleToAnswer, strong2cFreeBidToAnswer, strong2cOpenerActs, strong2cOpenerAfterFreeBid, strong2cOpenerContestedSeat, strong2cOpenerLeavesPenaltyX, strong2cOpenerSupports, strong2cPenaltyXSeat, strong2cResponderFirst, strong2cResponderFirstSeat, strong2cResponderPenaltyXSeat } from './strong-2c-contested'
 import { kravpassLäge, kravpassVal } from './kravpass'
 import { stört2NT, stört2NTLäge } from './stort-2nt'
+import { transferPreferens } from './transfer-preferens'
 import { inklivEfter2cSvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstord } from './stort-som-ostort'
 import { stördInverteradEfterKontrollsvar, stördInverteradFrågarEss, stördInverteradKontrollhoppAttSvara, stördInverteradSvarPåKontrollhopp, stördInverteradBjuderUtgång, stördInverteradEfterNyFärg, stördInverteradSvarPåNyFärg, stördInverteradSvararen, stördInverteradSvararenBjuder, stördInverteradUtgångskravStår, stördInverteradÖppnaren, stördInverteradÖppnarenAvslutar, stördInverteradÖppnarenBjuder, stördInverteradÖppnarenIgen } from './inverted-minor-contested'
 import { legalCalls, prettyBid } from './auction-rules'
@@ -2369,6 +2370,14 @@ const TABELL: Row[] = [
     id: 'stört-2nt',
     läge: (f) => stört2NTLäge(f.history, f.seat) !== null,
     välj: ({ hand, facts }) => stört2NT(hand, facts.history, facts.seat),
+  },
+  // Öppnarens preferens efter överföring + svararens andra färg i konkurrens
+  // (felrapport #183, ägarbeslut 2026-12-21, §4.3): minst lika många kort i
+  // överföringsfärgen → 3 i den, annars pass. Förr saknades regeln (pass).
+  {
+    id: 'transfer-preferens',
+    läge: (f) => f.opening !== null,
+    välj: ({ hand, facts }) => transferPreferens(hand, facts.history, facts.seat),
   },
   // Familj 1 — öppningen. Ingen har öppnat (inga kontraktsbud; X/XX kan inte
   // komma före ett bud), så stolen är i öppningsposition. Positionen styr

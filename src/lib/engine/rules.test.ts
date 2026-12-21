@@ -154,6 +154,7 @@ const ALL_ENGINE_RULES: string[] = [
   'svar på cue (svag tvåa): minimum', 'svar på cue (svag tvåa): utgång', 'svar på cue (svag tvåa): 3NT',
   'starkt återbud (hopp)',
   'stört 2NT: X visar högfärg', 'stört 2NT: femkorts högfärg', 'stört 2NT: rättar till spader', 'stört 2NT: svar på X', 'stört 2NT: väckning', 'stört 2NT: uttag', 'stört 2NT: utgång', 'stört 2NT: 3NT',
+  'transfer: andra färg i konkurrens', 'transfer: preferens',
   'stulet bud: Stayman', 'stulet bud: överföring', 'Lebensohl 2NT', 'Lebensohl: relä 3♣', 'Lebensohl: upplysningsdubbling', 'Lebensohl: Stayman utan stopp', 'Lebensohl: Stayman med stopp', 'Lebensohl: 3NT utan stopp', 'Lebensohl: 3NT med stopp', 'stört 1NT: slutbud', 'stört 1NT: inbjudan via 2NT', 'stört 1NT: utgångskrav i färg', 'stört 1NT: straffpass', 'stört 1NT: svar på upplysningsdubblingen', 'stört 1NT: svar på Stayman-överbudet', 'stört 1NT: flyr 3NT utan stopp', 'stört 1NT: höjer kravfärgen', 'stört 1NT: 3NT på kravfärgen', 'placerar efter upplysningsdubblingen', 'stört 2♣: svararens pass', 'stört 2♣: straffdubbling', 'stört 2♣: svararens sang', 'kravpass', 'kravpass: straffdubbling', 'kravpass: bjuder vidare', 'straff-X (andra ronden)', 'återöppning med högfärg (1NT)', 'utgångsval: rättar till högfärgen', 'naturligt inkliv (1NT)', '2NT-inkliv (12–15)',
   'stödhöjning – utgång', 'stödhöjning – enkel höjning (minimum)', 'stödhöjning – hopphöjning (inbjudan)',
   'accepterar (minimum)', 'accepterar utgång', 'cue-advancerns dom (3NT)',
