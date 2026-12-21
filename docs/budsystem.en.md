@@ -3489,6 +3489,12 @@ split (value X against DONT, Lebensohl against natural overcalls) is gone.
   **The doubler passes the answer, even when they double it** (bug report #181,
   2026-12-21): the answer is non-forcing and may be on two cards, so it is not raised.
   *2♦–(2♠)–X–P–3♣–(X): pass, not 5♣.*
+  **At most two cards in each of partner's suits** (owner decision 2026-12-21,
+  bug report #181): the opener bids **2NT with a stopper in their suit** (natural,
+  non-forcing), otherwise **rebids the suit** (3x, non-forcing) — six cards
+  opposite partner's one beats a 4-2. The doubler **takes out 2NT with a five-card
+  suit** (equal length → the cheaper) and otherwise passes; the opener passes the
+  takeout. *2♦–(2♠)–X with ♠QJ6 ♥J5 ♦AJ9874 ♣94: 2NT. Without a spade stopper: 3♦.*
 - **Exactly two cards in our suit** (a hand that would otherwise have doubled): **3x = competitive
   raise, non-forcing** — the double denies support, so two-card support is shown here.
 - Otherwise **continue the preempt**: raise our suit one step with a fit (a weak two requires

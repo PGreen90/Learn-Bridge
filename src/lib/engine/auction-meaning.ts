@@ -1013,6 +1013,15 @@ function interpretOurWeakTwoContested(call: ResolvedCall, prior: ResolvedCall[])
   if (!cb) return null
   // Öppnarens svar på partnerns upplysningsdubbling: längsta objudna färgen.
   const lastOurs = [...prior].reverse().find((c) => SIDE[c.seat] === SIDE[call.seat] && c.bid !== 'P')
+  if (call.seat === open.seat && ours.length === 1 && lastOurs?.bid === 'X' && ov.level === 2 && call.bid === '2NT') {
+    return R('svar på negativ dubbling: 2NT', { sv: `2 sang — svar på partnerns upplysningsdubbling: högst två kort i både ${NAME[unbid[0]]} och ${NAME[unbid[1]]}, men stopp i deras ${tname}. Naturligt, ej krav (svag tvåa, 6–11 hp).`, en: `2NT — answer to partner's takeout double: at most two cards in both ${NAME_EN[unbid[0]]} and ${NAME_EN[unbid[1]]}, but a stopper in their ${tnameEn}. Natural, non-forcing (weak two, 6–11 HCP).` })
+  }
+  if (call.seat === open.seat && ours.length === 1 && lastOurs?.bid === 'X' && ov.level === 2 && cb.strain === open.cb.strain && cb.level === 3) {
+    return R('svar på negativ dubbling: egen färg', { sv: `3${SYMBOL[cb.strain]} — svar på partnerns upplysningsdubbling: högst två kort i både ${NAME[unbid[0]]} och ${NAME[unbid[1]]} och inget stopp i deras ${tname}; bjuder om sin egen färg. Ej krav.`, en: `3${SYMBOL[cb.strain]} — answer to partner's takeout double: at most two cards in both ${NAME_EN[unbid[0]]} and ${NAME_EN[unbid[1]]} and no stopper in their ${tnameEn}; rebids the suit. Non-forcing.` })
+  }
+  if (call.seat === responder && ours.length === 2 && ours[1].bid === '2NT' && ours[1].seat === open.seat && ov.level === 2 && cb.level === 3 && unbid.includes(cb.strain) && prior.some((c) => c.seat === responder && c.bid === 'X')) {
+    return R('negativ-dubblaren tar ut 2NT', { sv: `3${SYMBOL[cb.strain]} — tar ut partnerns 2 sang: minst fem ${NAME[cb.strain]}. Ej krav.`, en: `3${SYMBOL[cb.strain]} — takes out partner's 2NT: at least five ${NAME_EN[cb.strain]}. Non-forcing.` })
+  }
   if (call.seat === open.seat && ours.length === 1 && lastOurs?.bid === 'X' && unbid.includes(cb.strain)) {
     return R('svar på negativ dubbling', { sv: `${cb.level}${SYMBOL[cb.strain]} — svar på partnerns upplysningsdubbling: min längsta av ${NAME[unbid[0]]}/${NAME[unbid[1]]}. Ej krav.`, en: `${cb.level}${SYMBOL[cb.strain]} — answer to partner's takeout double: my longer of ${NAME_EN[unbid[0]]}/${NAME_EN[unbid[1]]}. Non-forcing.` })
   }

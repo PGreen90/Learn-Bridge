@@ -146,7 +146,7 @@ const ALL_ENGINE_RULES: string[] = [
   'straffpass (återöppningsdubbling)',
   // Etapp 4 familj 9 (2026-09-10): störda regler som fick kravnivå i registret
   // (betydelsesvepet stört; auction-meaning.probe.test.ts).
-  'svar på negativ dubbling', 'upplysningsdubbling (stark)', 'fritt svar på upplysningsdubbling',
+  'svar på negativ dubbling', 'svar på negativ dubbling: 2NT', 'svar på negativ dubbling: egen färg', 'negativ-dubblaren tar ut 2NT', 'upplysningsdubbling (stark)', 'fritt svar på upplysningsdubbling',
   'straff/värden', 
   'redubbling (värden)', 'svar på stöddubbling', 'dubblaren höjer (inbjudan)',
   'dubblaren accepterar inbjudan', 'dubblaren bjuder utgång', 'dubblarens svar på cue',
