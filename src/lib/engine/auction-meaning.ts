@@ -32,6 +32,7 @@ import { aktivtSprak } from '../../i18n/sprak'
 import { regelRubrik } from './regelnamn'
 import { stört2NTLäge } from './stort-2nt'
 import { transferPreferensLäge } from './transfer-preferens'
+import { dubbladÖverföringLäge, DUBBLAD_ÖVERFÖRING_MIN } from './dubblad-overforing'
 
 /** Hur säker tolkningen är. Visas för användaren så hen vet hur mycket att lita på. */
 export type Confidence = 'säker' | 'trolig' | 'gissning'
@@ -227,6 +228,24 @@ function interpretTransferPreference(call: ResolvedCall, prior: ResolvedCall[]):
   const l = transferPreferensLäge(prior, call.seat)
   if (l?.andra && call.seat === l.opener && prior.length === l.andraIndex! + 1 && call.bid === `3${l.major}`) {
     return R('transfer: preferens', { sv: `3${SYMBOL[l.major]} — preferens till partnerns visade femkortsfärg: minst lika många ${NAME[l.major]} som ${NAME[l.andra]}. Ingen inbjudan.`, en: `3${SYMBOL[l.major]} — preference for partner's shown five-card suit: at least as many ${NAME_EN[l.major]} as ${NAME_EN[l.andra]}. Not an invitation.` })
+  }
+  return null
+}
+
+/**
+ * DUBBLAD ÖVERFÖRING efter deras balanserande 2NT över vår svaga tvåa (felrapport
+ * #173, ägarbeslut 2026-12-21, §7.7): dubblingen visar värden, öppnaren bjuder om
+ * sin färg av skyldighet. null = inte det läget.
+ */
+function interpretDubbladÖverföring(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
+  const l = dubbladÖverföringLäge(prior)
+  if (!l) return null
+  const överf = l.target === 'H' ? '3♦' : '3♥'
+  if (prior.length === l.t + 1 && call.seat === l.partner && call.bid === 'X') {
+    return R('dubblad överföring: värden', { sv: `Dubbling — av deras konstgjorda ${överf} (överföring till ${NAME[l.target]}): visar värden (${DUBBLAD_ÖVERFÖRING_MIN}+ hp) mot partnerns svaga tvåa, inte färgen. Partnern är skyldig att bjuda om sin ${NAME[l.our]}.`, en: `Double — of their artificial ${överf} (transfer to ${NAME_EN[l.target]}): shows values (${DUBBLAD_ÖVERFÖRING_MIN}+ HCP) opposite partner's weak two, not the suit. Partner is obliged to rebid ${NAME_EN[l.our]}.` })
+  }
+  if (prior.length === l.t + 3 && prior[l.t + 1].bid === 'X' && call.seat === l.opener && call.bid === `3${l.our}`) {
+    return R('dubblad överföring: öppnarens återbud', { sv: `3${SYMBOL[l.our]} — skyldighet efter partnerns värdedubbling: öppnaren bjuder om sin färg. Lovar varken extra längd eller styrka.`, en: `3${SYMBOL[l.our]} — an obligation after partner's value-showing double: the opener rebids the suit. Promises neither extra length nor strength.` })
   }
   return null
 }
@@ -712,6 +731,8 @@ function deriveMeaning(call: ResolvedCall, prior: ResolvedCall[]): CallInterpret
   if (disturbed) return disturbed
   const transferPref = interpretTransferPreference(call, prior)
   if (transferPref) return transferPref
+  const dubbladT = interpretDubbladÖverföring(call, prior)
+  if (dubbladT) return dubbladT
   const stort2nt = interpretOur2NTContested(call, prior)
   if (stort2nt) return stort2nt
   const contested = interpretOur1NTContested(call, prior)
@@ -2533,8 +2554,11 @@ function interpretOvercallNTSystemsOn(seat: Seat, cb: ParsedBid, prior: Resolved
   const balancing = ntIdx === openingIdx + 3 && prior[openingIdx + 1].bid === 'P' && prior[openingIdx + 2].bid === 'P'
   if (ntIdx !== openingIdx + 1 && !balancing) return null
   const xs = prior.map((c, k) => (c.bid === 'X' ? k : -1)).filter((k) => k >= 0)
-  if (xs.length > 1 || (xs.length === 1 && xs[0] !== ntIdx + 1)) return null
-  const doubled = xs.length === 1
+  // De får också ha dubblat vår överföring — inklivaren fullföljer ändå.
+  const tIdx = ourBids[1] && /^3[DH]$/.test(ourBids[1].bid) ? prior.indexOf(ourBids[1]) : -1
+  const transferDoubled = xs.length === 1 && tIdx >= 0 && xs[0] === tIdx + 1
+  if (xs.length > 1 || (xs.length === 1 && xs[0] !== ntIdx + 1 && !transferDoubled)) return null
+  const doubled = xs.length === 1 && xs[0] === ntIdx + 1
   const spann = balancing ? '12–15' : '15–18'
   const overcaller = ourBids[0].seat
   const advancer = PARTNER[overcaller]
@@ -2557,8 +2581,10 @@ function interpretOvercallNTSystemsOn(seat: Seat, cb: ParsedBid, prior: Resolved
     const target = t.strain === 'D' ? 'H' : 'S'
     const tname = target === 'H' ? 'hjärter' : 'spader'
     const tnameEn = target === 'H' ? 'hearts' : 'spades'
-    if (same(cb, 3, target)) return R('2NT-inkliv: fullföljd transfer', { sv: `3${SYMBOL[target]} — fullföljer transfern till ${tname}.`, en: `3${SYMBOL[target]} — completes the transfer to ${tnameEn}.` })
-    if (!balancing && !doubled && same(cb, 4, target)) return R('2NT-inkliv: super-accept', { sv: `4${SYMBOL[target]} — super-accept: maximum (17–18) med 3-korts stöd → hopp till utgång.`, en: `4${SYMBOL[target]} — super-accept: maximum (17–18) with 3-card support → jump to game.` })
+    if (same(cb, 3, target)) return R('2NT-inkliv: fullföljd transfer', transferDoubled
+      ? { sv: `3${SYMBOL[target]} — fullföljer transfern till ${tname}, även dubblad: sangbjudaren fullföljer alltid. Säger inget om stödet.`, en: `3${SYMBOL[target]} — completes the transfer to ${tnameEn}, even doubled: the notrump bidder always completes. Says nothing about support.` }
+      : { sv: `3${SYMBOL[target]} — fullföljer transfern till ${tname}.`, en: `3${SYMBOL[target]} — completes the transfer to ${tnameEn}.` })
+    if (!balancing && !doubled && !transferDoubled && same(cb, 4, target)) return R('2NT-inkliv: super-accept', { sv: `4${SYMBOL[target]} — super-accept: maximum (17–18) med 3-korts stöd → hopp till utgång.`, en: `4${SYMBOL[target]} — super-accept: maximum (17–18) with 3-card support → jump to game.` })
     return null
   }
   // Advancerns rebud efter Puppet-svaret / efter enkel fullföljning (3♥/3♠).

@@ -3460,6 +3460,21 @@ advancern utan 15+ (ägarbeslut samma dag).
   gäller bara överföringarna, som **flykt**: femkorts högfärg → överföring,
   annars pass (med värden står 2NT dubblat); ingen super-accept.
   *♠93 ♥KJT732 ♦Q98 ♣94 efter (2♠)–P–P–2NT–(X): 3♦, partnern 3♥, pass.*
+  **Dubblas överföringen (ägarbeslut 2026-12-21, felrapport #173):**
+  sangbjudaren **fullföljer alltid**, även dubblad och med bara två kort — den
+  som bjudit sang lyder partnern ända till slutkontraktet. Pass hade betytt
+  "jag spelar hellre det dubblade budet". Ingen super-accept. Bjuder de sedan
+  något över den fullföljda färgen passar advancern utan utgångsvärden
+  (sexkortsfärg + poängen ovan → 4M): överföringen har redan visat handen.
+- **Vår svaga tvåa, deras balanserande 2NT och överföring (ägarbeslut
+  2026-12-21, felrapport #173):** efter *2♠–(P)–P–(2NT)–P–(3♦)* sitter
+  öppnarens partner bakom överföringen. **Dubbling = värden, 12+ hp** — av det
+  konstgjorda budet, säger inget om färgen. Öppnaren är då **skyldig att bjuda
+  om sin färg på 3-läget** (lovar varken extra längd eller styrka — "vi har
+  bara tävlat hit"), och dubblaren passar: värdena räckte inte till utgång.
+  Ryms inte öppnarens färg på 3-läget finns ingen skyldighet. Utan dubblingen
+  är spärröppnaren tyst (§3).
+  *♠52 ♥A84 ♦KJT7 ♣AJ72 efter 2♠–(P)–P–(2NT)–P–(3♦): X. Sedan (3♥)–3♠–pass runt.*
 - **Balansering mot svaga tvåor (fel färg-spåret fix 5a):** passas den svaga
   tvåan runt till utpassningsläget (t.ex. 2♥–P–P–?) gäller **"låna en kung"**
   (§7.1) även här — förr fanns bara takeout-X:et där och 2♥–P–P–P såldes:
@@ -4434,6 +4449,12 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-21 — dubblad överföring efter 2NT-inklivet (felrapport #173, §7.7,
+  ägarbeslut):** sangbjudaren fullföljer alltid, även dubblad (förr saknades
+  regel och 3♦ dubblat kunde passas ut). Spärröppnarens partner dubblar deras
+  överföring med 12+ hp = värden; öppnaren bjuder då om sin färg på 3-läget av
+  skyldighet och dubblaren passar. Advancern "höjer" inte längre den fullföljda
+  färgen över deras bud (Nord bjöd 4♥ på 6 hp). Ny modul `dubblad-overforing.ts`.
 - **2026-12-21 — spärröppnaren är tyst tills partnern bjudit (felrapport #173,
   §3, ägarbeslut):** Väst dubblade 2NT på eget initiativ efter sin svaga 2♠.
   Budet kom ur resonemangslagret, inte ur en regel. Lagret tänker inte längre åt

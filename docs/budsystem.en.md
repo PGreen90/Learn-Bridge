@@ -3378,6 +3378,22 @@ advancer passes without 15+.
   **escape**: five-card major → transfer, otherwise pass (with values 2NT
   doubled stands); no super-accept.
   *♠93 ♥KJT732 ♦Q98 ♣94 after (2♠)–P–P–2NT–(X): 3♦, partner 3♥, pass.*
+  **If the transfer is doubled (owner decision 2026-12-21, bug report #173):**
+  the notrump bidder **always completes**, even doubled and with only two
+  cards — whoever bid notrump obeys partner all the way to the final contract.
+  A pass would have meant "I would rather play the doubled bid". No
+  super-accept. If they then bid over the completed suit, the advancer passes
+  without game values (six-card suit + the points above → 4M): the transfer has
+  already shown the hand.
+- **Our weak two, their balancing 2NT and transfer (owner decision 2026-12-21,
+  bug report #173):** after *2♠–(P)–P–(2NT)–P–(3♦)* the opener's partner sits
+  behind the transfer. **Double = values, 12+ HCP** — of the artificial bid,
+  saying nothing about the suit. The opener is then **obliged to rebid the suit
+  at the three level** (promising neither extra length nor strength — "we have
+  only competed this far"), and the doubler passes: the values were not enough
+  for game. If the opener's suit does not fit at the three level there is no
+  obligation. Without the double the preempter stays silent (§3).
+  *♠52 ♥A84 ♦KJT7 ♣AJ72 after 2♠–(P)–P–(2NT)–P–(3♦): X. Then (3♥)–3♠–passed out.*
 - **Balancing against weak twos:** if the weak
   two is passed around to the pass-out seat (e.g. 2♥–P–P–?), **"borrow a king"**
   (§7.1) applies here too:

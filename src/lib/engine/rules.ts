@@ -696,6 +696,8 @@ const FORCING_BY_RULE: Record<string, Forcing> = {
   'stört 2NT: 3NT': 'avslut',
   'transfer: andra färg i konkurrens': 'ej-krav',
   'transfer: preferens': 'avslut',
+  'dubblad överföring: värden': 'krav-1-rond',
+  'dubblad överföring: öppnarens återbud': 'ej-krav',
   'stulet bud: Stayman': 'krav-1-rond',
   'stulet bud: överföring': 'krav-1-rond',
   'straff-X (andra ronden)': 'ej-krav',
