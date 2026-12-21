@@ -36,6 +36,9 @@ export function partnerJumpOvercalled(
     const cb = parseContractBid(c.bid)
     if (!cb) continue
     if (c.seat === PARTNER[seat] && cb.strain === partnerSuit.strain) {
+      // Ett INKLIV är vår sidas första bud. Partnerns hopp EFTER mitt eget inkliv
+      // (felrapport #182: 2♦ … 4♠) är ett eget bud, ingen spärr att höja.
+      if (f.ourContractBids[0] !== c) return false
       // Hopp = budet ligger en hel nivå över det billigaste lagliga i färgen.
       let minLevel = 1
       while (bidValue(minLevel, cb.strain) <= prevValue) minLevel++

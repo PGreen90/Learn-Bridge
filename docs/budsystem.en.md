@@ -2582,6 +2582,12 @@ return** to the overcall suit (non-forcing) — if that return is at the game le
 is bid anyway, since the fit-jump is invitational+. *After 1♠–(2♥)–P–4♦–P the
 overcaller returns to 4♥, not 5♦.*
 
+**A jump to game in one's own suit is to play, not a fit-jump** (bug report
+#182, 2026-12-21): the advancer's **4♥/4♠** (or 5m) over partner's overcall places
+the contract. The overcaller **passes** — the game bid is not raised, not even
+when they double (5♥/5♠ is never an invitation, §6). *1♣–(2♦)–X–4♠–(X): the
+overcaller passes with ♠T32 ♥K7 ♦QJ8652 ♣42, not 5♠.*
+
 **3-card support opposite a 1-level overcall = 8 trumps → raise to the 2 level.**
 The overcall promises 5+, so three cards are a fit: advancer **makes a simple raise
 from 6 HCP** — even when the opponents have already raised
@@ -3476,6 +3482,9 @@ split (value X against DONT, Lebensohl against natural overcalls) is gone.
   (at most 1 card), 10+ HCP; asks partner to bid the **longer** of them (opener
   responds at the lowest level, non-forcing). *2♦–(2♥)–X with ♠KQ84 ♥9532 ♦7 ♣AJ86;
   opener with ♠T94 ♣A7 responds 2♠.*
+  **The doubler passes the answer, even when they double it** (bug report #181,
+  2026-12-21): the answer is non-forcing and may be on two cards, so it is not raised.
+  *2♦–(2♠)–X–P–3♣–(X): pass, not 5♣.*
 - **Exactly two cards in our suit** (a hand that would otherwise have doubled): **3x = competitive
   raise, non-forcing** — the double denies support, so two-card support is shown here.
 - Otherwise **continue the preempt**: raise our suit one step with a fit (a weak two requires
