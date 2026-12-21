@@ -283,8 +283,12 @@ function ourWeakTwoSystemsOnSeat(f: AuctionFacts): { kind: 'ogust' | 'nyfärg' |
   if (theirs.length !== 1) return null
   const ov = parseContractBid(theirs[0].bid)
   if (!ov || ov.strain === 'NT') return null
-  if (history.some((c) => side(c.seat) !== side(seat) && (c.bid === 'X' || c.bid === 'XX'))) return null
   const ours = f.ourContractBids
+  const deras = history.filter((c) => side(c.seat) !== side(seat) && (c.bid === 'X' || c.bid === 'XX'))
+  // Deras dubbling av öppnarens SVAR på min upplysningsdubbling ändrar inget:
+  // svaret är ej krav och kan vara två kort → pass (felrapport #181: 5♣ över 3♣ X).
+  const svarDubblat = deras.length === 1 && deras[0].bid === 'X' && ours.length === 2 && history.indexOf(deras[0]) > history.indexOf(ours[1]) && f.lastNonPass === deras[0]
+  if (deras.length > 0 && !svarDubblat) return null
   // Partnerns upplysningsdubbling av deras 2-lägesinkliv (ägarbeslut 2026-09-25):
   // jag (öppnaren) bjuder min längsta av de två objudna färgerna.
   if (seat === open.seat && ours.length === 1 && ov.level === 2 && f.lastNonPass?.seat === PARTNER[seat] && f.lastNonPass.bid === 'X') {
@@ -294,9 +298,10 @@ function ourWeakTwoSystemsOnSeat(f: AuctionFacts): { kind: 'ogust' | 'nyfärg' |
   // (annars hittade catch-allen på en höjning till utgång på 10 hp).
   const myX = history.find((c) => c.seat === seat && c.bid === 'X')
   if (seat === PARTNER[open.seat] && ours.length === 2 && ov.level === 2 && myX && history.indexOf(myX) > history.indexOf(theirs[0]) &&
-      ours[1].seat === open.seat && f.lastNonPass === ours[1] && history.indexOf(ours[1]) > history.indexOf(myX)) {
+      ours[1].seat === open.seat && (f.lastNonPass === ours[1] || svarDubblat) && history.indexOf(ours[1]) > history.indexOf(myX)) {
     return { kind: 'x-passa', ourSuit: SUIT_OF_LETTER[open.strain]! }
   }
+  if (svarDubblat) return null
   const last = ours[ours.length - 1]
   if (!last || last.seat !== PARTNER[seat]) return null
   const ourSuit = SUIT_OF_LETTER[open.strain]!
@@ -343,7 +348,7 @@ function answerOurWeakTwoSystemsOn(hand: Hand, f: AuctionFacts, s: { kind: 'ogus
     return { seat, bid: c.bid, rule: 'svar på negativ dubbling', explanation: tx({ sv: `Partnerns upplysningsdubbling bad om min längsta av de objudna färgerna → ${prettyBid(c.bid)} (${c.n} kort i ${SWE_SYM[c.st]}). Ej krav.`, en: `Partner's takeout double asked for my longer unbid suit → ${prettyBid(c.bid)} (${c.n} cards in ${SWE_SYM[c.st]}). Non-forcing.` }) }
   }
   if (s.kind === 'x-passa') {
-    return { seat, bid: 'P', rule: 'pass', explanation: tx({ sv: 'Partnern svarade på min upplysningsdubbling med sin längsta färg (ej krav) — jag passar.', en: `Partner answered my takeout double with the longest suit (non-forcing) — I pass.` }) }
+    return { seat, bid: 'P', rule: 'pass', explanation: tx({ sv: 'Partnern svarade på min upplysningsdubbling med sin längsta färg (ej krav, kan vara två kort) — jag passar, även om de dubblar.', en: `Partner answered my takeout double with the longest suit (non-forcing, may be two cards) — I pass, even if they double.` }) }
   }
   const last = f.ourContractBids[f.ourContractBids.length - 1]
   let r: ResponseResult | null = null

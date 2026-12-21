@@ -699,6 +699,9 @@ export function overcallerAnswersFitJump(hand: Hand, f: AuctionFacts): Kunskap |
   const advCb = parseContractBid(t.adv.bid)!
   if (advCb.strain === 'NT' || advCb.strain === mineCb.strain || f.theirStrains.has(advCb.strain)) return null
   if (!isJump(f.history, t.adv)) return null
+  // Ett hopp till UTGÅNG i egen färg (4♥/4♠/5m) är till spel, ingen fit-jump
+  // (felrapport #182: 2♦ … 4♠ lästes som ruterstöd och inklivaren bjöd 5♦).
+  if (advCb.level >= (isMajorStrain(advCb.strain) ? 4 : 5)) return null
   if (f.history.slice(f.history.indexOf(t.adv) + 1).some((c) => c.bid !== 'P')) return null
 
   const strain = mineCb.strain

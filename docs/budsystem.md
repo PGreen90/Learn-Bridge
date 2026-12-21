@@ -2662,6 +2662,12 @@ inklivsfärgen** (lågfärg: 3NT med stopp i deras färg om det ryms, annars 5m)
 utan extra **billigaste återgång** i inklivsfärgen (ej krav) — blir den
 återgången utgångsnivån bjuds den ändå, fit-jumpen är inbjudande+.
 
+**Ett hopp till utgång i egen färg är till spel, ingen fit-jump** (felrapport
+#182, 2026-12-21): advancerns **4♥/4♠** (eller 5m) över partnerns inkliv placerar
+kontraktet. Inklivaren **passar** — utgången höjs inte, inte heller när de
+dubblar (5♥/5♠ är aldrig inbjudan, §6). *1♣–(2♦)–X–4♠–(X): inklivaren passar
+med ♠T32 ♥K7 ♦QJ8652 ♣42, inte 5♠.*
+
 **3-korts stöd mot ett 1-lägesinkliv = 8 trumf → höj till 2-läget (pliktsvepet
 K3, ägarbeslut 2026-09-02).** Inklivet lovar 5+, så tre kort är fit: advancern
 **höjer enkelt från 6 hp** — även när motståndarna hunnit höja
@@ -3562,6 +3568,9 @@ och sedan deras 3♥ — "varför bjuder inte Nord?"):
   (högst 1 kort), 10+ hp; ber partnern bjuda sin **längsta** av dem (öppnaren
   svarar på lägsta nivå, ej krav). *2♦–(2♥)–X med ♠KQ84 ♥9532 ♦7 ♣AJ86;
   öppnaren med ♠T94 ♣A7 svarar 2♠.*
+  **Dubblaren passar svaret, även när de dubblar det** (felrapport #181,
+  2026-12-21): svaret är ej krav och kan vara på två kort, så det höjs inte.
+  *2♦–(2♠)–X–P–3♣–(X): pass, inte 5♣.*
 - **Exakt två kort i vår färg** (som annars hade dubblat): **3x = tävlande
   höjning, ej krav** — dubblingen förnekar stöd, så tvåkortsstödet visas här.
 - Annars **fortsatt spärr**: höj vår färg ett steg med fit (svag tvåa kräver
@@ -4449,6 +4458,13 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-21 — reservraden höjer inte en avgjord auktion (felrapport #181,
+  #182; §7.1, §7.8):** (1) partnerns utgångsbud i färg höjs aldrig ur
+  reservraden `partner-färg` — beslutat pass, även dubblat (Nord bjöd 5♠ över
+  4♠ X). (2) Advancerns hopp till utgång i egen färg är till spel, ingen
+  fit-jump (inklivaren bjöd 5♦ över 4♠). (3) `partnerJumpOvercalled` gäller bara
+  vår sidas första bud. (4) Dubblaren passar öppnarens svar på
+  upplysningsdubblingen även när de dubblar det (Nord bjöd 5♣ över 3♣ X).
 - **2026-12-21 — dubblad överföring efter 2NT-inklivet (felrapport #173, §7.7,
   ägarbeslut):** sangbjudaren fullföljer alltid, även dubblad (förr saknades
   regel och 3♦ dubblat kunde passas ut). Spärröppnarens partner dubblar deras

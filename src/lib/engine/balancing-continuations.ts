@@ -18,7 +18,7 @@
 import type { Bid, Hand } from '../../types/bridge'
 import type { ResolvedCall } from '../bidding'
 import { parseContractBid, SUIT_OF_LETTER, SUIT_STRAINS, type AuctionFacts } from './auction-facts'
-import { cheapestBidIn, legalCalls, SWE_SYM } from './auction-rules'
+import { cheapestBidIn, legalCalls, prettyBid, SWE_SYM } from './auction-rules'
 import { answerReopeningDoubleCore } from './contested-continuations'
 import { partnerBalanced, raiseWithFit } from './fit-raise'
 import { hcp, isBalanced, lengths } from './hand'
@@ -137,6 +137,18 @@ export function partnerSuitResponse(hand: Hand, f: AuctionFacts, vulnerable = fa
   if (outstandingArtificialForce(f)) return null
   const partnerSuit = f.partnerLastSuit
   if (!partnerSuit) return null // partnern har inte visat en färg → vi hittar inte på något
+  // Partnerns UTGÅNGSBUD i färg höjs aldrig ur reservraden (felrapport #182: Nord
+  // höjde partnerns 4♠ dubblat till 5♠ efter sitt eget svaga hoppinkliv). Den som
+  // bjöd utgången har placerat kontraktet; 5♥/5♠ är aldrig inbjudan (ägarbeslut
+  // 2026-10-10) och slamvägarna har egna rader ovanför. Ett BESLUTAT pass.
+  const utgång = partnerSuit.strain === 'H' || partnerSuit.strain === 'S' ? 4 : 5
+  if (partnerSuit.strain !== 'NT' && partnerSuit.level >= utgång && f.lastContract?.seat === f.partner) {
+    const b = prettyBid(f.lastContract.bid as Bid)
+    return {
+      seat: f.seat, bid: 'P' as Bid, rule: 'pass',
+      explanation: tx({ sv: `Partnern har själv bjudit utgång (${b}) och placerat kontraktet → pass. Utgången höjs inte, inte heller när de dubblar.`, en: `Partner has bid game (${b}) and placed the contract → Pass. The game bid is not raised, not even when they double.` }),
+    }
+  }
   return raiseWithFit(hand, f, partnerSuit, { vulnerable }) ?? advancerFitPass(hand, f, partnerSuit) ?? respondWithoutFit(hand, f, partnerSuit)
 }
 
