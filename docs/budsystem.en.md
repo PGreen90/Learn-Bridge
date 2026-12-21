@@ -86,6 +86,13 @@ When partner has already passed, the opening requirements are lower (the respons
   below opening strength – there is no one left to preempt.
 Source: bridgebum.com (Pearson points; third seat openings).
 
+**The preempter stays silent until partner has bid** (owner decision 2026-12-21,
+bug report #173): whoever opened with a weak two or a preempt at the three or
+four level has described the hand and knows nothing about partner's. As long as
+partner has only passed, the preempter does not bid again on their own — neither
+a double nor a new bid. Partner, who knows both hands, decides. Once partner has
+bid something (a raise, an ask, a double, a redouble) the opener is back in.
+
 ### 3.1 Gambling 3NT
 **The 3NT opening is Gambling** — not a big balanced hand (25–27 opens
 2♣ and rebids 3NT, §4.4). The style is the **aggressive** one (of the three

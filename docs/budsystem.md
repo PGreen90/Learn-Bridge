@@ -86,6 +86,13 @@ När partnern redan passat är öppningskraven lägre (svaret är begränsat och
   under öppningsgolvet – det finns ingen kvar att spärra mot.
 Källa: bridgebum.com (Pearson points; third seat openings).
 
+**Spärröppnaren är tyst tills partnern bjudit** (ägarbeslut 2026-12-21,
+felrapport #173): den som öppnat med en svag tvåa eller en spärr på tre- eller
+fyrläget har beskrivit sin hand och vet ingenting om partnerns. Så länge
+partnern bara passat bjuder spärröppnaren inte igen på eget initiativ — varken
+dubbling eller nytt bud. Partnern, som känner båda händerna, avgör. När
+partnern bjudit något (höjning, fråga, dubbling, redubbling) är öppnaren med igen.
+
 ### 3.1 Gambling 3NT (ägarbeslut 2026-09-14)
 **Öppningsbudet 3NT är Gambling** — inte en stor balanserad hand (25–27 öppnar
 2♣ och rebjuder 3NT, §4.4). Stilen är den **aggressiva** (ägarens val av de tre
@@ -4427,6 +4434,11 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-21 — spärröppnaren är tyst tills partnern bjudit (felrapport #173,
+  §3, ägarbeslut):** Väst dubblade 2NT på eget initiativ efter sin svaga 2♠.
+  Budet kom ur resonemangslagret, inte ur en regel. Lagret tänker inte längre åt
+  den som öppnat med svag tvåa eller spärr på tre-/fyrläget så länge partnern
+  bara passat (`vardAttTanka` i `resonemang.ts`).
 - **2026-12-21 — systems on även efter balanserande och dubblat 2NT-inkliv
   (felrapport #173, §7.7, ägarbeslut):** Nord satt kvar i 2NT dubblat med sex
   hjärter – systems on gällde bara det direkta, odubblade inklivet. Nu gäller
