@@ -3418,8 +3418,8 @@ efter (1NT)–2♥–2♠ → **pass** (förr 4♠).*
 4-läget), 12+ hp, tydligt avslag från partnerns färg** (högst 2 kort), krav en
 rond. **Inklivaren svarar:** stopp i deras färg → **3NT**; 3+ stöd i advancerns
 färg → **utgång** där; annars rebud av egen 6+ färg, sist pass. **Partnerns
-balanserande 2NT** (12–15) besvaras: 11+ → 3NT, 6+ högfärg med 8+ → 4M, annars
-pass. Efter partnerns **svaga hoppinkliv** och deras höjning (1♦–2♠–3♦) passar
+balanserande 2NT** (12–15) besvaras med **systems on** (ägarbeslut 2026-12-21,
+se nedan): överföringar, 3♣ Puppet och 3NT från 11 hp, annars pass. Efter partnerns **svaga hoppinkliv** och deras höjning (1♦–2♠–3♦) passar
 advancern utan 15+ (ägarbeslut samma dag).
 
 > **Takeout-dubblingen** mot deras svaga tvåor och spärrar beskrivs i sin helhet i
@@ -3443,8 +3443,16 @@ advancern utan 15+ (ägarbeslut samma dag).
   högfärgen**, eller **super-accept 4 i högfärgen** med maximum (17–18) och
   3-korts stöd. Efter en enkel fullföljning bjuder advancern om: **pass** (~6–8,
   stannar i 3-läget), **3NT** (~9–10, lovar stopp i deras färg → inklivaren väljer
-  3 sang eller utgång i högfärgen) eller **4 i högfärgen** (lovar 6 kort). Gäller
-  bara det DIREKTA inklivet; balanseringen (12–15) har för lite för systemet.
+  3 sang eller utgång i högfärgen) eller **4 i högfärgen** (lovar 6 kort och 5+ hp).
+  **Även det balanserande 2NT:t (12–15) och även dubblat (felrapport #173,
+  ägarbeslut 2026-12-21):** samma struktur gäller efter *(2♠)–P–P–2NT*, med
+  gränserna tre hp högre: 3♣ Puppet och 3NT från **11 hp**, sexkortsfärg till
+  utgång från **8 hp** (direkt 5 hp). Överföringen bjuds med femkorts högfärg
+  **oavsett styrka**. Inklivaren fullföljer då alltid enkelt — ingen
+  super-accept i balansering. **Dubblar de 2NT** (direkt eller i balansering)
+  gäller bara överföringarna, som **flykt**: femkorts högfärg → överföring,
+  annars pass (med värden står 2NT dubblat); ingen super-accept.
+  *♠93 ♥KJT732 ♦Q98 ♣94 efter (2♠)–P–P–2NT–(X): 3♦, partnern 3♥, pass.*
 - **Balansering mot svaga tvåor (fel färg-spåret fix 5a):** passas den svaga
   tvåan runt till utpassningsläget (t.ex. 2♥–P–P–?) gäller **"låna en kung"**
   (§7.1) även här — förr fanns bara takeout-X:et där och 2♥–P–P–P såldes:
@@ -4419,6 +4427,13 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-21 — systems on även efter balanserande och dubblat 2NT-inkliv
+  (felrapport #173, §7.7, ägarbeslut):** Nord satt kvar i 2NT dubblat med sex
+  hjärter – systems on gällde bara det direkta, odubblade inklivet. Nu gäller
+  överföringarna även i balansering (12–15) och som flykt efter dubbling;
+  Puppet/3NT från 11 hp i balansering. Sexkortsfärg till utgång kräver nu poäng
+  (5+ direkt, 8+ balansering; förr 4M oavsett). Den gamla regeln "11+ → 3NT"
+  mot balanserande 2NT ersätts (12 hp med trekorts högfärg går via 3♣).
 - **2026-12-21 — preferens efter överföring + andra färg (felrapport #183, §4.3,
   ägarbeslut):** efter 1NT–2♦–2♥–P–(2♠)–P–P–3♣ passade öppnaren med tre hjärter
   mot visade fem – regeln saknades. Nu 3 i överföringsfärgen med minst lika

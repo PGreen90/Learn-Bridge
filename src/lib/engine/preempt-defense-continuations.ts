@@ -373,36 +373,6 @@ function answerOurWeakTwoSystemsOn(hand: Hand, f: AuctionFacts, s: { kind: 'ogus
 }
 
 /**
- * Advancern svarar partnerns BALANSERANDE 2NT (12–15, "lånad kung") över deras
- * svaga tvåa: (2x)–P–P–2NT–(P)–? (sunt förnuft-svepet 2026-09-25, frö 20291006:
- * Nord med 12 hp passade). 11+ → 3NT; 6+ högfärg med 8+ → 4M; annars pass.
- */
-function balancing2NTAdvanceSeat(f: AuctionFacts): boolean {
-  const open = f.opening
-  if (!open || open.level !== 2 || open.strain === 'C' || open.strain === 'NT' || side(open.seat) === side(f.seat)) return false
-  const h = f.history
-  const i = open.index
-  return (
-    h.length === i + 5 &&
-    h[i + 1].seat === f.seat && h[i + 1].bid === 'P' &&
-    h[i + 2].bid === 'P' &&
-    h[i + 3].seat === PARTNER[f.seat] && h[i + 3].bid === '2NT' &&
-    h[i + 4].bid === 'P'
-  )
-}
-
-function answerBalancing2NT(hand: Hand, f: AuctionFacts): ResolvedCall {
-  const { seat } = f
-  const p = hcp(hand)
-  const len = lengths(hand)
-  if (p >= 11) return { seat, bid: '3NT', rule: 'till spel', explanation: tx({ sv: `11+ hp mot partnerns balanserande 2NT (12–15) → 3NT (till spel).`, en: `11+ HCP opposite partner's balancing 2NT (12–15) → 3NT (to play).` }) }
-  for (const m of ['spades', 'hearts'] as Suit[]) {
-    if (len[m] >= 6 && p >= 8) return { seat, bid: `4${m === 'spades' ? 'S' : 'H'}` as Bid, rule: 'till spel', explanation: tx({ sv: `6+ ${SWE_SYM[m === 'spades' ? 'S' : 'H']} och 8+ hp mot partnerns balanserande 2NT → utgång i färgen.`, en: `6+ ${SWE_SYM[m === 'spades' ? 'S' : 'H']} and 8+ HCP opposite partner's balancing 2NT → game in the suit.` }) }
-  }
-  return { seat, bid: 'P', rule: 'pass', explanation: tx({ sv: `Under 11 hp mot partnerns balanserande 2NT (12–15) → pass.`, en: `Under 11 HCP opposite partner's balancing 2NT (12–15) → Pass.` }) }
-}
-
-/**
  * ADVANCERN ÖVER PARTNERNS 3-LÄGESINKLIV (ej hopp) ÖVER DERAS SVAGA TVÅA (ägarbeslut
  * 2026-09-25, sunt förnuft-svepet frö 20290669: Väst 2♠, Nord 3♣, Öst pass, Syd
  * ♠Q98 ♥AJT853 ♦AJ72 ♣– med 12 hp passade): ny färg = naturlig 5+ (6+ på
@@ -490,7 +460,7 @@ function overcallerAnswersAdvance(hand: Hand, f: AuctionFacts, s: { ourSuit: Sui
 
 /** Vår sidas läge i preempt-konkurrensens fortsättningar (advancerns cue-svar / svararen efter störning / öppnarens svar på partnerns cue / systems on / balanserande 2NT / advancern över 3-lägesinkliv). */
 export function preemptFollowUpSeat(f: AuctionFacts): boolean {
-  return partnerWeakTwoCueSeat(f) !== null || ownPreemptInterferenceSeat(f) !== null || ourWeakTwoCueSeat(f) !== null || ourWeakTwoSystemsOnSeat(f) !== null || balancing2NTAdvanceSeat(f) || advanceOver3LevelOvercallSeat(f) !== null || overcallerAnswersAdvanceSeat(f) !== null
+  return partnerWeakTwoCueSeat(f) !== null || ownPreemptInterferenceSeat(f) !== null || ourWeakTwoCueSeat(f) !== null || ourWeakTwoSystemsOnSeat(f) !== null || advanceOver3LevelOvercallSeat(f) !== null || overcallerAnswersAdvanceSeat(f) !== null
 }
 
 /**
@@ -509,8 +479,6 @@ export function respondInPreemptCompetition(hand: Hand, f: AuctionFacts): Resolv
 
   const systemsOn = ourWeakTwoSystemsOnSeat(f)
   if (systemsOn) return answerOurWeakTwoSystemsOn(hand, f, systemsOn)
-
-  if (balancing2NTAdvanceSeat(f)) return answerBalancing2NT(hand, f)
 
   const adv3 = advanceOver3LevelOvercallSeat(f)
   if (adv3) {
@@ -555,20 +523,27 @@ function hasStopperIn(hand: Hand, suit: Suit): boolean {
   return has('A') || (has('K') && n >= 2) || (has('Q') && n >= 3) || (has('J') && n >= 4)
 }
 
-/** Vår sidas DIREKTA naturliga 2NT-inkliv (15–18) över deras svaga tvåa/spärr,
- *  ostört. Bara det direkta inklivet (2NT direkt efter deras öppning) — det
- *  balanserande 2NT:t (12–15, "lånad kung") har lägre styrka och andra trösklar,
- *  så systems-on gäller det inte (ägarspecen var 15–18). Returnerar inklivarens
- *  stol, annars null. */
-function ourNTOvercallOfPreempt(f: AuctionFacts): Seat | null {
+/** Vår sidas naturliga 2NT-inkliv över deras svaga tvåa: direkt (15–18) eller i
+ *  balansering (12–15, deras öppning passad runt). De får ha dubblat 2NT direkt
+ *  (då gäller bara överföringarna, som flykt) men annars vara tysta (ägarbeslut
+ *  2026-12-21, felrapport #173; förr bara det direkta odubblade inklivet). */
+interface NTOvercall { seat: Seat; balancing: boolean; doubled: boolean }
+function ourNTOvercallOfPreempt(f: AuctionFacts): NTOvercall | null {
   const open = theirPreemptOpening(f)
   if (!open) return null
-  if (f.history.some((c) => c.bid === 'X' || c.bid === 'XX')) return null
   if (f.theirContractBids.length !== 1) return null // bara deras öppning
   const ours = f.ourContractBids
   if (ours.length < 1 || ours[0].bid !== '2NT') return null
-  if (f.history.indexOf(ours[0]) !== f.opening!.index + 1) return null // direkt, ej balansering
-  return ours[0].seat
+  const h = f.history
+  const i = h.indexOf(ours[0])
+  const o = f.opening!.index
+  const direct = i === o + 1
+  const balancing = i === o + 3 && h[o + 1].bid === 'P' && h[o + 2].bid === 'P'
+  if (!direct && !balancing) return null
+  if (h.some((c) => c.bid === 'XX')) return null
+  const xs = h.map((c, k) => (c.bid === 'X' ? k : -1)).filter((k) => k >= 0)
+  if (xs.length > 1 || (xs.length === 1 && xs[0] !== i + 1)) return null
+  return { seat: ours[0].seat, balancing, doubled: xs.length === 1 }
 }
 
 /**
@@ -579,11 +554,12 @@ function ourNTOvercallOfPreempt(f: AuctionFacts): Seat | null {
  * Allt ostört. null = ingen.
  */
 export function overcallNTSystemsOnSeat(f: AuctionFacts): 'advance' | 'complete' | 'rebid' | 'choose' | null {
-  const overcaller = ourNTOvercallOfPreempt(f)
-  if (overcaller === null) return null
+  const ov = ourNTOvercallOfPreempt(f)
+  if (ov === null) return null
+  const overcaller = ov.seat
   const advancer = PARTNER[overcaller]
   const ours = f.ourContractBids
-  if (ours.length === 1 && f.seat === advancer && f.lastNonPass === ours[0]) return 'advance'
+  if (ours.length === 1 && f.seat === advancer && f.history.length === f.history.indexOf(ours[0]) + 2) return 'advance'
   const puppet = ours.length >= 2 && ours[1].seat === advancer && ours[1].bid === '3C'
   if (ours.length === 2 && f.seat === overcaller && ours[1].seat === advancer && f.lastNonPass === ours[1]) {
     if (puppet) return 'complete'
@@ -610,8 +586,10 @@ function puppetPlacementRule(bid: string): string | null {
   }
 }
 
-/** Advancern räknar mot inklivets 15–18 som mot 16: utgång från 9 hp (ägarspec 2026-09-11). */
+/** Advancern räknar mot inklivets 15–18 som mot 16: utgång från 9 hp (ägarspec 2026-09-11).
+ *  Mot det balanserande inklivet (12–15) som mot 14: utgång från 11 hp. */
 const OVERCALL_NT_MIN = 16
+const BALANCING_NT_MIN = 14
 
 /**
  * Systems-on-budet efter vårt 2NT-inkliv, ur EGEN hand + auktionsläget. null när
@@ -630,16 +608,23 @@ export function respondToOvercallNTSystemsOn(hand: Hand, f: AuctionFacts): Resol
   const len = lengths(hand)
   const ours = f.ourContractBids
   const puppetAsk: ResponseResult = { call: '3C', rule: PUPPET.ask, explanation: '' }
+  const ov = ourNTOvercallOfPreempt(f)!
+  const min = ov.balancing ? BALANCING_NT_MIN : OVERCALL_NT_MIN
+  const spann = ov.balancing ? '12–15' : '15–18'
+  const utgång = 25 - min // 9 hp mot det direkta inklivet, 11 mot det balanserande
+  const flykt = ov.doubled ? tx({ sv: ' Gäller även efter deras dubbling (flykt).', en: ' Also applies after their double (escape).' }) : ''
 
   if (phase === 'advance') {
     if (len.hearts >= 5 && len.hearts >= len.spades)
-      return mk('3D', '2NT-inkliv: transfer', tx({ sv: 'Transfer till hjärter (5+ ♥) – systems on över partnerns 2NT-inkliv.', en: `Transfer to hearts (5+ ♥) – systems on over partner's 2NT overcall.` }))
+      return mk('3D', '2NT-inkliv: transfer', tx({ sv: 'Transfer till hjärter (5+ ♥) – systems on över partnerns 2NT-inkliv.', en: `Transfer to hearts (5+ ♥) – systems on over partner's 2NT overcall.` }) + flykt)
     if (len.spades >= 5)
-      return mk('3H', '2NT-inkliv: transfer', tx({ sv: 'Transfer till spader (5+ ♠) – systems on över partnerns 2NT-inkliv.', en: `Transfer to spades (5+ ♠) – systems on over partner's 2NT overcall.` }))
-    if (hcp(hand) >= 25 - OVERCALL_NT_MIN && (len.spades >= 3 || len.hearts >= 3))
-      return mk('3C', PUPPET.ask, tx({ sv: 'Utgångsvärden mot 15–18 och minst en 3-korts högfärg → 3♣ (Puppet Stayman: frågar efter partnerns 5-korts högfärg, i andra hand en 4-korts).', en: `Game values opposite 15–18 and at least one 3-card major → 3♣ (Puppet Stayman: asks for partner's 5-card major, otherwise a 4-card one).` }))
-    if (hcp(hand) >= 25 - OVERCALL_NT_MIN)
-      return mk('3NT', '2NT-inkliv: till spel', tx({ sv: 'Till spel: 9+ hp balanserad utan 3-korts högfärg mittemot partnerns 15–18.', en: `To play: 9+ HCP balanced without a 3-card major opposite partner's 15–18.` }))
+      return mk('3H', '2NT-inkliv: transfer', tx({ sv: 'Transfer till spader (5+ ♠) – systems on över partnerns 2NT-inkliv.', en: `Transfer to spades (5+ ♠) – systems on over partner's 2NT overcall.` }) + flykt)
+    // Dubblat 2NT: bara överföringarna (flykt). Med värden står 2NT dubblat.
+    if (ov.doubled) return null
+    if (hcp(hand) >= utgång && (len.spades >= 3 || len.hearts >= 3))
+      return mk('3C', PUPPET.ask, tx({ sv: `Utgångsvärden mot ${spann} och minst en 3-korts högfärg → 3♣ (Puppet Stayman: frågar efter partnerns 5-korts högfärg, i andra hand en 4-korts).`, en: `Game values opposite ${spann} and at least one 3-card major → 3♣ (Puppet Stayman: asks for partner's 5-card major, otherwise a 4-card one).` }))
+    if (hcp(hand) >= utgång)
+      return mk('3NT', '2NT-inkliv: till spel', tx({ sv: `Till spel: ${utgång}+ hp balanserad utan 3-korts högfärg mittemot partnerns ${spann}.`, en: `To play: ${utgång}+ HCP balanced without a 3-card major opposite partner's ${spann}.` }))
     return null // för svag → pass
   }
 
@@ -651,7 +636,8 @@ export function respondToOvercallNTSystemsOn(hand: Hand, f: AuctionFacts): Resol
     const t = parseContractBid(ours[1].bid)!
     const tgt = TRANSFER_TARGET[t.strain]
     if (!tgt) return null
-    if (hcp(hand) >= 17 && len[tgt.suit] >= 3)
+    // Super-accept bara efter det direkta, odubblade inklivet (15–18).
+    if (!ov.balancing && !ov.doubled && hcp(hand) >= 17 && len[tgt.suit] >= 3)
       return mk(`4${tgt.letter}`, '2NT-inkliv: super-accept', tx({ sv: `Maximum (17–18) med 3-korts stöd i ${SWE_SYM[tgt.letter]} → hopp till utgång (super-accept).`, en: `Maximum (17–18) with 3-card support for ${SWE_SYM[tgt.letter]} → jump to game (super-accept).` }))
     return mk(`3${tgt.letter}`, '2NT-inkliv: fullföljd transfer', tx({ sv: `Fullföljer transfern till ${SWE_SYM[tgt.letter]}.`, en: `Completes the transfer to ${SWE_SYM[tgt.letter]}.` }))
   }
@@ -659,7 +645,7 @@ export function respondToOvercallNTSystemsOn(hand: Hand, f: AuctionFacts): Resol
   if (phase === 'rebid' && ours[1].bid === '3C') {
     const answer: ResponseResult = { call: ours[2].bid, rule: ours[2].bid === '3NT' ? PUPPET.answerNone : PUPPET.answer, explanation: '' }
     // Inga färgslamvägar över inklivet (motståndarna har öppnat — slamraden gäller ostört): bara kvantitativt 4NT.
-    const r = responderRebidIn2NTAuction(puppetAsk, answer, hand, OVERCALL_NT_MIN, false)
+    const r = responderRebidIn2NTAuction(puppetAsk, answer, hand, min, false)
     if (!r) return null
     if (r.call === 'P') return { seat: f.seat, bid: 'P', rule: r.rule, explanation: r.explanation }
     return mk(r.call, r.rule, r.explanation)
@@ -668,7 +654,7 @@ export function respondToOvercallNTSystemsOn(hand: Hand, f: AuctionFacts): Resol
   if (phase === 'choose') {
     const rule = puppetPlacementRule(ours[3].bid)
     if (!rule) return null
-    const c = openerChoosesAfterSystemsOn(hand, puppetAsk, { call: ours[3].bid, rule, explanation: '' }, 18)
+    const c = openerChoosesAfterSystemsOn(hand, puppetAsk, { call: ours[3].bid, rule, explanation: '' }, ov.balancing ? 15 : 18)
     if (!c) return null
     if (c.call === 'P') return { seat: f.seat, bid: 'P', rule: c.rule, explanation: c.explanation }
     return mk(c.call, c.rule, c.explanation)
@@ -678,9 +664,12 @@ export function respondToOvercallNTSystemsOn(hand: Hand, f: AuctionFacts): Resol
   const compl = parseContractBid(ours[2].bid)!
   const major: Suit = compl.strain === 'H' ? 'hearts' : 'spades'
   const theirSuit = theirPreemptOpening(f)?.suit
-  if (len[major] >= 6)
-    return mk(`4${compl.strain}`, '2NT-inkliv: utgång', tx({ sv: `6+ ${SWE_SYM[compl.strain]} → utgång 4${SWE_SYM[compl.strain]}.`, en: `6+ ${SWE_SYM[compl.strain]} → game, 4${SWE_SYM[compl.strain]}.` }))
-  if (hcp(hand) >= 9 && theirSuit && hasStopperIn(hand, theirSuit))
+  // Sexkortsfärg till utgång kräver poäng (ägarbeslut 2026-12-21): 5+ hp mot det
+  // direkta inklivet, 8+ mot det balanserande. Förr 4M oavsett poäng.
+  const sexMin = ov.balancing ? 8 : 5
+  if (len[major] >= 6 && hcp(hand) >= sexMin)
+    return mk(`4${compl.strain}`, '2NT-inkliv: utgång', tx({ sv: `6+ ${SWE_SYM[compl.strain]} och ${sexMin}+ hp mot partnerns ${spann} → utgång 4${SWE_SYM[compl.strain]}.`, en: `6+ ${SWE_SYM[compl.strain]} and ${sexMin}+ HCP opposite partner's ${spann} → game, 4${SWE_SYM[compl.strain]}.` }))
+  if (hcp(hand) >= utgång && theirSuit && hasStopperIn(hand, theirSuit))
     return mk('3NT', '2NT-inkliv: inbjudan', tx({ sv: `Inbjudan med stopp i deras ${SWE_SYM[LETTER_OF_SUIT[theirSuit]]} → 3NT; partnern väljer 3NT eller utgång i högfärgen.`, en: `Invitation with a stopper in their ${SWE_SYM[LETTER_OF_SUIT[theirSuit]]} → 3NT; partner chooses 3NT or game in the major.` }))
   // Svag → stanna i utgångsfärgen (explicit pass; annars höjer en catch-all fiten).
   return { seat: f.seat, bid: 'P', rule: '2NT-inkliv: stannar', explanation: tx({ sv: `Minimum efter transfern → stannar i 3${SWE_SYM[compl.strain]}.`, en: `Minimum after the transfer → stop in 3${SWE_SYM[compl.strain]}.` }) }

@@ -30,14 +30,16 @@ const auktion = (dealer: Seat, bud: string): ResolvedCall[] =>
   bud.split(' ').map((b, i) => ({ seat: seatAt(dealer, i), bid: b as Bid }) as ResolvedCall)
 
 describe('lagret läser sina egna bud (felrapport #173, #175)', () => {
-  it('#173: Nord tar ut partnerns dubblade 2NT till 3♥ med sex hjärter', () => {
+  // Nord har sedan samma dag en TABELLREGEL här (systems on efter 2NT-inklivet,
+  // 3♦ = överföring) och tänker inte längre i det här läget. Kvar att låsa för
+  // lagret: Västs tänkta dubbling går att läsa — händer som stämmer hittas.
+  it('#173: Västs tänkta dubbling av 2NT går att läsa (händer hittas)', () => {
     const deal = giv('W', 'ns', {
       N: 'S:93 H:KJT732 D:Q98 C:94', E: 'S:52 H:A84 D:KJT7 C:AJ72',
       S: 'S:KJ4 H:Q9 D:A652 C:Q653', W: 'S:AQT876 H:65 D:43 C:KT8',
     })
     const r = resoneraBot(deal, auktion('W', '2S P P 2NT X'), 'N', oracle)
     expect(r.hander).toBeGreaterThan(0)
-    expect(r.val).toBe('3H')
   }, 120_000)
 
   it('#175: Öst låter inte 3♥ redubblat spelas — 3♠ i den höjda färgen', () => {

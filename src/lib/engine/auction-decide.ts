@@ -2709,7 +2709,9 @@ const TABELL: Row[] = [
       !f.weOpened &&
       f.ourContractBids.length >= 1 &&
       f.ourContractBids[0].seat === f.partner &&
-      !ourSideDoubled(f),
+      !ourSideDoubled(f) &&
+      // Systems on efter partnerns 2NT-inkliv (även dubblat) har sin egen rad.
+      overcallNTSystemsOnSeat(f) === null,
     välj: ({ hand, facts }) => {
       const k =
         penaltyDoubleFirst(hand, facts) ??

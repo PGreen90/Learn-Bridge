@@ -3336,8 +3336,8 @@ partner 2♦): pass, not 3♦. *♠AQ94 ♥Q9872 ♦43 ♣J5 after (1NT)–2♥�
 4-level), 12+ HCP, a clear denial of partner's suit** (at most 2 cards), forcing one
 round. **The overcaller responds:** stopper in their suit → **3NT**; 3+ support for advancer's
 suit → **game** there; otherwise a rebid of their own 6+ suit, last of all pass. **Partner's
-balancing 2NT** (12–15) is answered: 11+ → 3NT, 6+ major with 8+ → 4M, otherwise
-pass. After partner's **weak jump overcall** and their raise (1♦–2♠–3♦),
+balancing 2NT** (12–15) is answered with **systems on** (see below):
+transfers, 3♣ Puppet and 3NT from 11 HCP, otherwise pass. After partner's **weak jump overcall** and their raise (1♦–2♠–3♦),
 advancer passes without 15+.
 
 > **The takeout double** against their weak twos and preempts is described in full in
@@ -3361,8 +3361,16 @@ advancer passes without 15+.
   major**, or **super-accepts with 4 of the major** with a maximum (17–18) and
   3-card support. After a simple completion, advancer rebids: **pass** (~6–8,
   stays at the 3-level), **3NT** (~9–10, promises a stopper in their suit → the overcaller chooses
-  3NT or game in the major) or **4 of the major** (promises 6 cards). Applies
-  only to the DIRECT overcall; the balancing one (12–15) has too little for the system.
+  3NT or game in the major) or **4 of the major** (promises 6 cards and 5+ HCP).
+  **Also the balancing 2NT (12–15), and also when doubled:** the same structure
+  applies after *(2♠)–P–P–2NT*, with the thresholds three HCP higher: 3♣ Puppet
+  and 3NT from **11 HCP**, a six-card suit to game from **8 HCP** (5 HCP when
+  direct). The transfer is bid with a five-card major **at any strength**. The
+  overcaller then always completes simply — no super-accept when balancing.
+  **If they double 2NT** (direct or balancing) only the transfers apply, as an
+  **escape**: five-card major → transfer, otherwise pass (with values 2NT
+  doubled stands); no super-accept.
+  *♠93 ♥KJT732 ♦Q98 ♣94 after (2♠)–P–P–2NT–(X): 3♦, partner 3♥, pass.*
 - **Balancing against weak twos:** if the weak
   two is passed around to the pass-out seat (e.g. 2♥–P–P–?), **"borrow a king"**
   (§7.1) applies here too:
