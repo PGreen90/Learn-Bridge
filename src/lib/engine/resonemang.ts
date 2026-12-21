@@ -117,7 +117,14 @@ function stammer(d: Deal, history: ResolvedCall[], me: Seat): boolean {
   for (let i = 0; i < history.length; i++) {
     const seat = history[i].seat
     if (seat === me) continue
-    if (decideCall(d, history.slice(0, i), seat).bid !== history[i].bid) return false
+    const fore = history.slice(0, i)
+    const t = decideCallTraced(d, fore, seat)
+    if (t.call.bid === history[i].bid) continue
+    // Ett bud som tabellen inte ger kan vara ett TÄNKT bud (lagrets eget, eller en
+    // människas naturliga): stämmer när tabellen saknar regel för handen och budet
+    // är ett som systemet tillåter med den (felrapport #173/#175/#183).
+    if (t.källa === 'pass (ingen regel)' && systemKandidater(d.hands[seat], fore, seat).includes(history[i].bid)) continue
+    return false
   }
   return true
 }
