@@ -143,7 +143,8 @@ första försvarslinjen. Den ersätter inte heller Windows eget virusskydd.
 **Spärren `scripts/skills-sparr.mjs`** stoppar själva installationskommandot
 (`npx skills add`, `claude plugin install`, `claude mcp add` m.fl.) innan det
 körs. Den är en lokal hook och gäller först när den är inkopplad i den ospårade
-`.claude/settings.json` på datorn — raden att lägga in står överst i skriptet.
+inställningsfilen settings.json under `.claude/` på datorn — raden att lägga in
+står överst i skriptet.
 Markören `SKILL_GRANSKAD=ja` är ägarens ja efter granskning och sätts aldrig
 utan det. Beteendet är låst av `src/skills-sparr.test.ts`.
 
