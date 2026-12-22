@@ -56,9 +56,9 @@ export function PlayReplay({
    *  och resultatrutan i mitten syns samtidigt. */
   historia?: { text: string; onStang: () => void }
   /** Honnörspoängen per hand (ägarönskan 2026-12-22) — PROVLÄGE med två
-   *  utseenden av brickan vid varje hand tills ägaren valt: 'bricka' = mörk
-   *  bricka med guldkant, 'guld' = rund guldmedaljong, 'text' = diskret
-   *  guldtext utan bakgrund. */
+   *  utseenden av den diskreta guldtexten vid varje hand tills ägaren valt:
+   *  'enkel' = "9 HP", 'vader' = "N · 9 HP", 'serif' = stort tal i
+   *  rubrikstilen mellan två tunna guldstreck. */
   hp?: HpStil
 }) {
   const t = useT()
@@ -190,7 +190,7 @@ export function PlayReplay({
       )}
 
       {/* Svarta listen: kontraktet som chip + ställningen. */}
-      <div className={`flex justify-center ${hp ? (hp === 'guld' ? 'pb-9' : 'pb-5') : 'pb-2'}`}>
+      <div className={`flex justify-center ${hp ? 'pb-5' : 'pb-2'}`}>
         <div className="flex items-center gap-2 rounded-lg bg-slate-900/85 px-3 py-1 shadow">
           <BidChip bid={`${contract.level}${STRAIN_CODE[contract.strain]}`} />
           {contract.doubled && <span className="text-sm font-bold text-red-400">{contract.doubled}</span>}
@@ -206,7 +206,7 @@ export function PlayReplay({
           marginal (hemindikatorn) nu när duken går edge-to-edge. */}
       <div className="relative border-t border-emerald-100/10 bg-emerald-950/25 px-2 pt-3 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
         {hp && (
-          <div className={`absolute inset-x-0 z-10 flex justify-center ${hp === 'guld' ? '-top-7' : '-top-3'}`}>
+          <div className={`absolute inset-x-0 z-10 flex justify-center ${hp === 'serif' ? '-top-3.5' : '-top-3'}`}>
             {bricka('S')}
           </div>
         )}
@@ -226,36 +226,41 @@ export function PlayReplay({
   )
 }
 
-export type HpStil = 'bricka' | 'guld' | 'text'
+export type HpStil = 'enkel' | 'vader' | 'serif'
 
-/** Poängbrickan vid en hand: handens honnörspoäng, i tre provutseenden. */
+const HP_SKUGGA = '[text-shadow:0_1px_2px_rgb(0_0_0/0.5)]'
+
+/** Poängen vid en hand: diskret guldtext direkt på duken (ingen bakgrund),
+ *  i tre provutseenden. */
 function HpBricka({ stil, seat, n }: { stil: HpStil; seat: Seat; n: number }) {
   const t = useT()
   const enhet = t.table.points.hcp({ n: 0 }).replace(/^0\s*/, '')
-  if (stil === 'guld') {
-    // Rund guldmedaljong: bara talet, enheten liten under.
+  const etikett = `${t.bridge.seatLetters[seat]} ${t.table.points.hcp({ n })}`
+  if (stil === 'serif') {
     return (
-      <span
-        aria-label={`${t.bridge.seatLetters[seat]} ${t.table.points.hcp({ n })}`}
-        className="flex h-9 w-9 flex-col items-center justify-center rounded-full bg-gradient-to-b from-gold-200 to-gold-500 leading-none shadow-md ring-1 ring-gold-700/60"
-      >
-        <span className="text-[15px] font-bold tabular-nums text-emerald-950">{n}</span>
-        <span className="text-[8px] font-bold uppercase tracking-wide text-emerald-950/75">{enhet}</span>
+      <span aria-label={etikett} className={`flex items-center gap-1.5 whitespace-nowrap ${HP_SKUGGA}`}>
+        <span aria-hidden="true" className="h-px w-3 bg-gold-300/60" />
+        <span className="flex items-baseline gap-1">
+          <span className="font-brand text-lg leading-none tabular-nums text-gold-200">{n}</span>
+          <span className="text-[9px] font-semibold uppercase tracking-widest text-gold-200/75">{enhet}</span>
+        </span>
+        <span aria-hidden="true" className="h-px w-3 bg-gold-300/60" />
       </span>
     )
   }
-  if (stil === 'text') {
-    // Diskret: guldtext direkt på duken, ingen bakgrund.
+  if (stil === 'vader') {
     return (
-      <span className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-gold-200 [text-shadow:0_1px_2px_rgb(0_0_0/0.5)]">
-        {t.table.points.hcp({ n })}
+      <span className={`flex items-baseline gap-1 whitespace-nowrap text-[13px] tabular-nums ${HP_SKUGGA}`}>
+        <span className="font-brand text-gold-300">{t.bridge.seatLetters[seat]}</span>
+        <span aria-hidden="true" className="text-gold-300/60">·</span>
+        <span className="font-semibold text-white">{n}</span>
+        <span className="text-[11px] font-semibold text-emerald-50/75">{enhet}</span>
       </span>
     )
   }
   return (
-    <span className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-950/85 px-2.5 text-xs shadow ring-1 ring-gold-400/60">
-      <span className="font-brand text-gold-300">{t.bridge.seatLetters[seat]}</span>
-      <span className="font-semibold tabular-nums text-white">{t.table.points.hcp({ n })}</span>
+    <span aria-label={etikett} className={`whitespace-nowrap text-[13px] font-semibold tabular-nums text-gold-200 ${HP_SKUGGA}`}>
+      {t.table.points.hcp({ n })}
     </span>
   )
 }
