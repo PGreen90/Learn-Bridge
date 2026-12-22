@@ -64,6 +64,26 @@ felbud) ska Claude **inte** föreslå en egen färdig struktur. Claude ska:
 ville ha systems on + stulet bud. Ägaren: "du borde fråga mig om hur jag vill
 bygga detaljer".)*
 
+## ⚖️ Regel: beslutsunderlaget för en felrapport (2026-12-22)
+Innan ägaren får en fråga om en rapport ska tre saker finnas i svaret:
+1. **Hela kommentaren ordagrant** — användarens text fullständigt, ord för ord,
+   med avsändaren. En sammanfattning får stå bredvid, aldrig i stället.
+2. **Orsaken bekräftad i koden** — läget återskapat mot dagens motor, och varje
+   påstående om VARFÖR motorn gjorde så läst i koden (fil + rad) eller visat med
+   en sond. Obekräftat skrivs ut som "inte bekräftat" och bär inget beslut.
+3. **Rapportörens åsikt utmanad mot källa** — alla rapportörer, också experterna
+   och ägaren. ThomasS45 är proffs och vi litar på hans omdöme, men han kommer
+   från en bredare bakgrund och ett annat system: ett resonemang kan vara rätt
+   där och fel i vårt. Stäm av mot systemboken och mot en källa på nätet (i
+   första hand bridgebum.com), ange källan och säg var den håller med eller emot.
+
+*(Bakgrund: kortspelspaketet #175–#184. Claude gav ägaren en orsak som inte var
+läst i koden — "markeringen tog kortet före avblockeringen" (#184) — och den var
+fel: avblockeringen körde, men kräver att kortet aldrig är sämre på någon
+fördelning. Kommentarerna var dessutom sammanfattade, inte citerade. Ägaren: "vi
+tar inga beslut utan check mot kod" och "jag kan inte ta rätt beslut utan rätt
+förutsättningar". Regeln står också i `.claude/commands/felrapporter.md`.)*
+
 ## 🃏 Regel: givar visas ALLTID i givmallen (2026-12-18)
 En giv som visas för ägaren skrivs ut med `node scripts/givmall.mjs <issuenummer>`
 (eller `--fil <felrapport-block>` för en egen exempelgiv) och klistras in ordagrant

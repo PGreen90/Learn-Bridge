@@ -4032,6 +4032,24 @@ längsta-färg-doktrin oförändrat (ess-underspel/4:e bästa är då normalt). 
 ess-regel gäller även när boten kommer in mitt i given** och leder ur längsta
 färgen (inte bara på själva utspelet).
 
+**Också i partnerns färg (felrapport #175, ägarbeslut 2026-12-22).** Har jag esset
+i partnerns bjudna färg mot ett trumfkontrakt leder jag **esset**, inte ett lågt
+kort under det. Exempel: ♠A965 i partnerns spader mot 3♥ → **♠A** (♠6 gav
+spelförarens ♠D ett stick).
+
+**Mot slam i sang leds passivt (felrapport #180, ägarbeslut 2026-12-22).** Mot
+6 sang och 7 sang har spelföraren stickna — ett utspel från en honnör ger bort
+det tolfte. Ordningen: partnerns bjudna färg om jag håller den, annars toppen av
+en sekvens, annars den **längsta färgen utan honnör** (knekt eller högre), och
+först sist färgen med lägst topphonnör. Exempel: ♠D82 ♥A53 ♦854 ♣9763 mot 6 sang
+→ en klöver, aldrig ♥3 från esset. *(Källor: Karen Walker, Funbridge, Advancing
+in Bridge.)*
+
+**Konstgjorda sangsvar är ingen bjuden färg.** Stayman, Puppet, överföringar och
+Texas — och nej-svaret 2♦/3♦ — visar inte färgen som bjuds. De räknas därför
+inte som "motståndarnas färg" när utspelet väljs: efter 2 sang–3♣–3 sang får
+klövern ledas som vilken annan färg som helst.
+
 **Mot NT väljs "längst OCH starkast".** Längden är primär (sang är ett lopp att
 etablera en lång färg); vid lika längd väljs störst honnörsstyrka, och vid lika
 styrka en **högfärg** (motståndarna stannar oftare för att kolla högfärgerna).
@@ -4231,6 +4249,14 @@ fram spelförarens honnör men slösar aldrig en högre än nödvändigt:
 - **Bara hackor** (ingen honnör att promovera) → tredje-hand-högt hoppas över, den
   gamla regeln (billigaste vinnaren) står kvar.
 
+**Högt över en osedd lucka (felrapport #175, ägarbeslut 2026-12-22).** Ett lägre
+kort än mitt högsta är rätt bara i två fall: korten är **likvärdiga**
+(sammanhängande, K-D → D) eller det lägre kortet är en **mask mot en honnör som
+ligger på bordet** (K-kn över bordets dam → kn). Ligger kortet emellan **osett**
+är den lägre honnören ingen mask — den förlorar mot spelförarens dolda kort — och
+jag lägger det höga. Exempel: ♠KJ843, partnern leder ♠6, bordets singel-sjua är
+lagd och damen syns inte → **♠K**. *(Källor: Larry Cohen, Pavlicek, BridgeHands.)*
+
 Regeln gäller **bara mot den dolda spelföraren**. Ligger den öppna **träkarlen**
 bakom mig sköts kortvalet av den vanliga regeln (billigaste vinnaren som bordet
 inte går över, §ovan) – och kan bordets ess ta allt jag har är honnören ändå död,
@@ -4280,6 +4306,11 @@ alternativ (på #101-given var ♥7 "lika bra" som ♣Q men byggde på att
 spelföraren inte kunde undkomma klöverförloraren; en låg klöver gav hemgång).
 Exempel (4♠ av Öst, sex stick spelade, försvaret har tre): Nord ♥Q97 ♦Q ♣Q62,
 ♣A och ♣K borta, träkarlen har klöver → **♣Q** direkt.
+
+**Flera säkra stick (felrapport #177, ägarbeslut 2026-12-22).** Regeln gäller
+också när det fattas mer än ett stick: **räcker mina säkra stick till bet tar jag
+dem**, ett i taget. Exempel (3NT av Väst, försvaret har tre stick): Nord är inne
+med ♠D (mästare), ♠2 och ♥A → ♠D, ♠2 och ♥A — två bet i stället för hemgång.
 
 **Hårddragningen (ägaren 2026-10-07):** ser försvararen att träkarlen har **bara
 ett kort kvar** i en färg där hon själv håller mästaren, är det **förbjudet att
@@ -4359,6 +4390,14 @@ valet lämnar åt motståndarna (hold-up, ducka och mask avgörs av sina egna re
 §8.6–§8.9) — och **aldrig i trumffärgen** (trumfen är också värd stöld i andra
 färger). Kan räkningen inte utesluta att mitt kort är ett stopp, till exempel
 när partnern inte har bjudit färgen och spelföraren kan ha tian, behåller jag kortet.
+**Partnern tar sitt stick i sin visade långfärg (felrapport #184, ägarbeslut
+2026-12-22).** I sang, när partnern just nu vinner sticket i en färg där
+budgivningen visat att han har fler kort än jag får kvar, är blockeringen den
+stora risken. Då räcker det att det högre kortet **vinner i summa och är sämre på
+högst vart fjärde läge** — kravet "aldrig färre stick" gäller inte här. Exempel:
+partnern öppnade svaga 2♥ och tar ♥A, jag har ♥J6 kvar och bordet är renons →
+**♥J** (bara spelförarens ensamma tia straffar). Utan visad längd hos partnern
+står huvudregeln kvar. *(Källor: bridgebum.com/unblocking_play.php, ACBL, Pavlicek.)*
 *Bakgrund (Dagens tävling 2026-10-10 bricka 7, 1NT av Öst efter 1♣–1♠–1NT): Syd
 ♠J865 spelade ut ♠6, Nord ♠K och ♠A, sedan ♠4 till Östs ♠Q — Syd la ♠8 och
 behöll kneckten. Nord har fem spader (inklivet), träkarlen hade en, Syd fyra →
@@ -4501,7 +4540,30 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 ♦KT832).* Bara ärlig information: egen hand, träkarlen och buden.
 Facit: `play-bot-felrapport-166.test.ts`.
 
+### 8.18 Motspel: esset i andra hand mot lillslam (2026-12-22, felrapport #180)
+Spelföraren leder ur handen mot träkarlen, jag sitter näst med esset, och **alla
+honnörer i färgen (K–10) syns eller är spelade** — mina, bordets eller redan
+fallna. Då har spelföraren inget att gissa: att krypa vinner inget stick, det ger
+bara bort ett till. Mot **lillslam** tar jag esset. Finns en osedd honnör (damen
+dold bakom bordets K-kn) står "andra hand lågt" kvar, och regeln gäller varken
+mot utgång eller i trumffärgen. *6 sang av Väst: Väst spelar ♥6 mot bordets
+♥KJ104, damen föll i första sticket. Nord med ♥A5 tar esset — tolv stick i
+stället för tretton.* Regeln saknar direkt källstöd (Larry Cohen: esset i andra
+hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför bara
+när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
+
 ## 9. Ändringslogg
+- **2026-12-22 — mot slam: utspelet och esset (felrapport #180, §8.3, §8.18,
+  ägarbeslut).** Mot 6/7 sang leds passivt, aldrig från en honnör om en färg utan
+  finns · konstgjorda sangsvar (Stayman, överföring, Texas) räknas inte som
+  motståndarnas färg vid utspelet · mot lillslam tar försvararen esset i andra
+  hand när alla honnörer i färgen syns eller är spelade.
+- **2026-12-22 — motspelet: fyra regler ur felrapporterna #175, #177 och #184
+  (§8.3, §8.6, §8.7, §8.10, ägarbeslut).** Esset leds också i partnerns färg mot
+  trumfkontrakt · tredje hand lägger högt över en osedd lucka (K-kn → K när
+  damen inte ligger på bordet) · försvararen tar sina säkra stick när de räcker
+  till bet, inte bara när ett fattas · avblockering under partnerns vinnare i
+  hans visade långfärg i sang räcker att vinna på klart flest fördelningar.
 - **2026-12-22 — de flyr efter vårt straffpass (felrapport #187, §5.9,
   ägarbeslut):** varje senare dubbling är straff, pass i första hand är krav
   t.o.m. 3-läget, sista hand passar aldrig. Första hand dubblar med fyra kort

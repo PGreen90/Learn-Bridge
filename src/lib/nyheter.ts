@@ -47,6 +47,56 @@ export const SISTA_ENBART_SVENSKA = '1.0.17'
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.23',
+    datum: '2026-12-22',
+    punkter: [
+      {
+        rubrik: 'Tar betstickarna',
+        text: 'Försvararen tar sina säkra stick när de räcker till bet.',
+      },
+      {
+        rubrik: 'Avblockerar honnören',
+        text: 'Botten lägger knekten under partnerns ess i hans långa färg.',
+      },
+      {
+        rubrik: 'Kungen och esset',
+        text: 'Tredje hand lägger kungen från K-kn, och esset leds även i partnerns färg.',
+      },
+      {
+        rubrik: 'Passivt mot slam i sang',
+        text: 'Inget utspel från en honnör mot 6 sang, och esset tas i tid.',
+      },
+      {
+        rubrik: 'Tack till Thomas med flera',
+        text: 'Era felrapporter gör bottarna bättre. Fortsätt rapportera det som känns fel.',
+      },
+    ],
+    oversattningar: {
+      en: [
+        {
+          rubrik: 'Cashes the setting tricks',
+          text: 'The defender takes the sure tricks when they are enough to set the contract.',
+        },
+        {
+          rubrik: 'Unblocks the honor',
+          text: "The bot drops the jack under partner's ace in partner's long suit.",
+        },
+        {
+          rubrik: 'The king and the ace',
+          text: "Third hand plays the king from K-J, and the ace is led in partner's suit too.",
+        },
+        {
+          rubrik: 'Passive against notrump slams',
+          text: 'No lead from an honor against 6NT, and the ace is taken in time.',
+        },
+        {
+          rubrik: 'Thanks to Thomas and others',
+          text: 'Your bug reports make the bots better. Keep reporting what feels wrong.',
+        },
+      ],
+    },
+  },
+  {
     version: '1.0.22',
     datum: '2026-12-22',
     punkter: [

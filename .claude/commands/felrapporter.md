@@ -31,6 +31,24 @@ som innehåller HELA given maskinläsbart. Din uppgift: läs rapporterna,
    med Nord uppe, hp räknade av skriptet, bud i kolumnerna Väst–Nord–Öst–Syd,
    ◄ på det ifrågasatta budet). Inga egna tabeller. `--spel` lägger till sticken.
 
+   **BESLUTSUNDERLAGET — tre krav innan ägaren får en fråga** (ägardirektiv
+   2026-12-22: "jag kan inte ta rätt beslut utan rätt förutsättningar"):
+   - **Hela kommentaren ordagrant.** Användarens text citeras FULLSTÄNDIGT, ord
+     för ord, med avsändaren — aldrig bara en sammanfattning eller ett utdrag.
+     Sammanfattningen får stå bredvid, inte i stället.
+   - **Orsaken bekräftad i koden.** Varje påstående om VARFÖR motorn gjorde som
+     den gjorde ska vara läst i koden (fil + rad) eller visat med en sond — och
+     läget ska vara återskapat mot dagens motor. Det som inte är bekräftat skrivs
+     ut som "inte bekräftat" och får inte ligga till grund för ett beslut. Inga
+     beslut utan koll mot koden.
+   - **Rapportörens åsikt utmanas mot källa.** Gäller ALLA rapportörer, också
+     experterna (ThomasS45, Green) och ägaren själv: ThomasS45 är proffs och vi
+     litar på hans omdöme, men han kommer från en bredare bakgrund och ett annat
+     system, så ett resonemang kan vara rätt där och fel i vårt. Stäm av varje
+     sakpåstående mot `docs/budsystem.md` och mot en källa på nätet (i första
+     hand bridgebum.com), ange källan, och säg tydligt var källan håller med
+     och var den säger emot.
+
 3. **FACIT FÖRE FIX — alltid.** Återskapa given som ett test INNAN du rör
    någon kod:
    - **Poäng och kortantal räknas med KOD, aldrig i huvudet** (ägarkrav
