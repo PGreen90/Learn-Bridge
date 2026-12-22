@@ -47,6 +47,40 @@ export const SISTA_ENBART_SVENSKA = '1.0.17'
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.24',
+    datum: '2026-12-22',
+    punkter: [
+      {
+        rubrik: 'Poäng vid varje hand',
+        text: 'Genomgången efter en giv visar honnörspoängen vid varje hand.',
+      },
+      {
+        rubrik: 'Parens poäng',
+        text: 'Under bricknumret står summan för Nord–Syd och Öst–Väst.',
+      },
+      {
+        rubrik: 'Tack till Oskar',
+        text: 'Idén kom från Oskar, som kallar appen "bidz". Tack för bidraget!',
+      },
+    ],
+    oversattningar: {
+      en: [
+        {
+          rubrik: 'Points at every hand',
+          text: 'The review after a deal shows the high-card points at each hand.',
+        },
+        {
+          rubrik: 'Pair totals',
+          text: 'Below the board number you see the totals for North–South and East–West.',
+        },
+        {
+          rubrik: 'Thanks to Oskar',
+          text: 'The idea came from Oskar, who calls the app "bidz". Thanks for the contribution!',
+        },
+      ],
+    },
+  },
+  {
     version: '1.0.23',
     datum: '2026-12-22',
     punkter: [
