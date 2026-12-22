@@ -53,6 +53,18 @@ Tio rapporter stängda (nio från ThomasS45, en från Green). Kön #173–#187 �
 - **Öppet:** olästa felrapporter #188–#193 · `bok §8.6` säger fortfarande "A-D-10 → 10",
   men koden tar mästaren i det läget (inte undersökt).
 
+## 2026-12-22 (skills-genomgången + skills-vakten — efter larmet om falska skills på skills.sh)
+Ägaren skickade ett inlägg om tusentals falska agent-skills (stal lösenord, cookies,
+plånböcker på Windows). Genomgång av repot och ägarens dator (`.claude`, `.codex`,
+`AppData`, `H:\Claude projekt`, `Bridge`): inget främmande hittat. `impeccable` laddar
+ner sin motor från upphovspersonens GitHub-releaser mot kontrollsumma; de 17 lokala,
+ospårade `emilkowalski/skills` är ren text utan skript. **Byggt:** `skills-godkanda.json`
+(godkännandelista, `impeccable` med låst hash) + vakten `src/skills-vakt.test.ts` i
+deploygrinden + regeln "nya skills granskas FÖRE installation" i `docs/arbetsrutiner.md`.
+Spärren `scripts/skills-sparr.mjs` (hook som nekar installationskommandon) är byggd
+och testad. **Kvar (kräver ägarens dator):** koppla in den i den ospårade
+`.claude/settings.json` och kör skills-vakten lokalt mot de 17 emil-skillsen.
+
 ## 2026-12-21 (felrapporter #173–#183 — v1.0.21, LIVE `f1e5829` · `1166137` · `0ec7c0c` · `a2e4c9d` + sessionsslutet)
 Tolv rapporter kom in på en dag (elva från ThomasS45, en från Oliver). Sex stängda, tre delvis lagade.
 - **#173 (`f1e5829`), fyra ägarbeslut:** (1) resonemangslagret läser sina egna tänkta bud
