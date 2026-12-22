@@ -11,8 +11,8 @@ svarar på vad).
 > visa återstående punkter (regeln i `docs/arbetsrutiner.md`) och låt ägaren välja.
 
 > **NÄSTA SESSION BÖRJAR MED** (2026-12-21): /felrapporter (kortspelet #175–#178, #180, #184; olästa #185–#187); obekräftade detaljval (historik 12-16/17/18/21); NU = väljs av ägaren (engelskan KLAR & LIVE 12-10); stjärnveckan 12-21: se Givens historia; ägarfråga motspel: träkarlen stjäl utspelet (senare.md, förslag färgpreferens); kolla nattkedjan (`gh run list
-> --limit 6`) — botspelet ska ha en `workflow_dispatch`-körning strax efter 23:05 UTC (väckningen, historik 12-02). Öppna ägarfrågor: 19+ efter cue-höjningen via andra cuen (§7.1) · sen cue efter 3m (§7.2) · stört 2♣ (§7.9): svararens första tur + är öppnarens färgbud krav · störd inverterad (§4.2): 3-läget · damfråga i lågfärgstrumf (§6.1) · stört MSS utan stopp · färgbytet (historik 11-24) · 1NT-svar med ♠AKJ6 (historik 11-26) · iakttagelserna i historik 11-15/11-22. Design-skills (`impeccable`,
-> `emilkowalski/skills`) ligger i `.agents/skills/` — se FACELIFTEN i senare.md.
+> --limit 6`) — botspelet ska ha en `workflow_dispatch`-körning strax efter 23:05 UTC (väckningen, historik 12-02). Öppna ägarfrågor: 19+ efter cue-höjningen via andra cuen (§7.1) · sen cue efter 3m (§7.2) · stört 2♣ (§7.9): svararens första tur + är öppnarens färgbud krav · störd inverterad (§4.2): 3-läget · damfråga i lågfärgstrumf (§6.1) · stört MSS utan stopp · färgbytet (historik 11-24) · 1NT-svar med ♠AKJ6 (historik 11-26) · iakttagelserna i historik 11-15/11-22. Skills (`.agents/skills/`): nya ALDRIG utan
+> granskning + ägarens ja — regeln i arbetsrutiner.md.
 
 ### 🔵 NU — väljs av ägaren (ur NÄST)
 **Projekt engelska KLART & LIVE 2026-12-10** (v1.0.18 `78aaaac`, etapp 0–7,

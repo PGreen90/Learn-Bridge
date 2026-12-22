@@ -1,0 +1,30 @@
+{
+  "_lasmig": "Godkännandelistan för skills. Vakten src/skills-vakt.test.ts gör testsviten röd om en skill-mapp saknas här, om en låst hash inte stämmer, eller om en olåst skill innehåller annat än text. Regeln: docs/arbetsrutiner.md, 'nya skills granskas FÖRE installation'. Raden läggs till FÖRST efter granskning och ägarens ja.",
+  "skills": {
+    "impeccable": {
+      "kalla": "pbakaus/impeccable",
+      "granskad": "2026-12-22",
+      "hash": "8d8a50b1cadbe08a45fb8cae5dfa576d4653476e97f0a1d4bb3f4dc273cd82eb"
+    },
+    "deploy-verifiering": { "kalla": "egen", "granskad": "2026-12-22", "hash": null },
+    "lagga-till-traningstema": { "kalla": "egen", "granskad": "2026-12-22", "hash": null },
+    "animate": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "animation-performance": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "animation-vocabulary": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "apple-design": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "ask-emil": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "break-ui": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "choreograph": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "emil-design-eng": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "find-animation-opportunities": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "gestures": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "improve-animations": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "learn-taste": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "mobile-native": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "pick-ui-library": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "prototype": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "remove-animations": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
+    "review-animations": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null }
+  },
+  "hemmappen": ["session-start-hook", "synced"]
+}
