@@ -56,9 +56,10 @@ export function PlayReplay({
    *  och resultatrutan i mitten syns samtidigt. */
   historia?: { text: string; onStang: () => void }
   /** Honnörspoängen per hand (ägarönskan 2026-12-22) — PROVLÄGE med två
-   *  utseenden tills ägaren valt: 'brickor' = en liten bricka vid varje hand,
-   *  'kompass' = en samlad poängruta nere till höger. */
-  hp?: 'brickor' | 'kompass'
+   *  utseenden av brickan vid varje hand tills ägaren valt: 'bricka' = mörk
+   *  bricka med guldkant, 'guld' = rund guldmedaljong, 'text' = diskret
+   *  guldtext utan bakgrund. */
+  hp?: HpStil
 }) {
   const t = useT()
   // `played` = antal färdigvisade stick. `anim` = hur många kort i NÄSTA stick
@@ -112,7 +113,7 @@ export function PlayReplay({
     S: hcp(deal.hands.S),
     W: hcp(deal.hands.W),
   }
-  const bricka = (seat: Seat) => (hp === 'brickor' ? <HpBricka seat={seat} n={poang[seat]} /> : null)
+  const bricka = (seat: Seat) => (hp ? <HpBricka stil={hp} seat={seat} n={poang[seat]} /> : null)
 
   const suits = handSuitsTrumpFirst(contract.strain)
   const handCards = (seat: Seat): Card[] =>
@@ -182,17 +183,14 @@ export function PlayReplay({
         <GivBubbla text={historia.text} onStang={historia.onStang} />
       ) : (
         /* Bricka + zon nere till vänster (Synrey). */
-        <div className="flex items-end justify-between px-3 pb-2 text-xs leading-tight text-emerald-50/90">
-          <div>
-            <div>{t.table.common.board({ n: deal.board })}</div>
-            <div>{t.table.common.vulnerability[deal.vulnerability]}</div>
-          </div>
-          {hp === 'kompass' && <HpKompass poang={poang} />}
+        <div className="px-3 pb-2 text-xs leading-tight text-emerald-50/90">
+          <div>{t.table.common.board({ n: deal.board })}</div>
+          <div>{t.table.common.vulnerability[deal.vulnerability]}</div>
         </div>
       )}
 
       {/* Svarta listen: kontraktet som chip + ställningen. */}
-      <div className={`flex justify-center ${hp === 'brickor' ? 'pb-5' : 'pb-2'}`}>
+      <div className={`flex justify-center ${hp ? (hp === 'guld' ? 'pb-9' : 'pb-5') : 'pb-2'}`}>
         <div className="flex items-center gap-2 rounded-lg bg-slate-900/85 px-3 py-1 shadow">
           <BidChip bid={`${contract.level}${STRAIN_CODE[contract.strain]}`} />
           {contract.doubled && <span className="text-sm font-bold text-red-400">{contract.doubled}</span>}
@@ -207,8 +205,10 @@ export function PlayReplay({
           i stället OVANPÅ radens hörn (z-10) tills handen krympt. Säker botten-
           marginal (hemindikatorn) nu när duken går edge-to-edge. */}
       <div className="relative border-t border-emerald-100/10 bg-emerald-950/25 px-2 pt-3 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
-        {hp === 'brickor' && (
-          <div className="absolute inset-x-0 -top-3 flex justify-center">{bricka('S')}</div>
+        {hp && (
+          <div className={`absolute inset-x-0 z-10 flex justify-center ${hp === 'guld' ? '-top-7' : '-top-3'}`}>
+            {bricka('S')}
+          </div>
         )}
         <Fan cards={handCards('S')} />
         {played > 0 && (
@@ -226,46 +226,37 @@ export function PlayReplay({
   )
 }
 
-/** Poängbrickan vid en hand: väderstreck i guld + handens honnörspoäng. */
-function HpBricka({ seat, n }: { seat: Seat; n: number }) {
+export type HpStil = 'bricka' | 'guld' | 'text'
+
+/** Poängbrickan vid en hand: handens honnörspoäng, i tre provutseenden. */
+function HpBricka({ stil, seat, n }: { stil: HpStil; seat: Seat; n: number }) {
   const t = useT()
+  const enhet = t.table.points.hcp({ n: 0 }).replace(/^0\s*/, '')
+  if (stil === 'guld') {
+    // Rund guldmedaljong: bara talet, enheten liten under.
+    return (
+      <span
+        aria-label={`${t.bridge.seatLetters[seat]} ${t.table.points.hcp({ n })}`}
+        className="flex h-9 w-9 flex-col items-center justify-center rounded-full bg-gradient-to-b from-gold-200 to-gold-500 leading-none shadow-md ring-1 ring-gold-700/60"
+      >
+        <span className="text-[15px] font-bold tabular-nums text-emerald-950">{n}</span>
+        <span className="text-[8px] font-bold uppercase tracking-wide text-emerald-950/75">{enhet}</span>
+      </span>
+    )
+  }
+  if (stil === 'text') {
+    // Diskret: guldtext direkt på duken, ingen bakgrund.
+    return (
+      <span className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-gold-200 [text-shadow:0_1px_2px_rgb(0_0_0/0.5)]">
+        {t.table.points.hcp({ n })}
+      </span>
+    )
+  }
   return (
     <span className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-950/85 px-2.5 text-xs shadow ring-1 ring-gold-400/60">
       <span className="font-brand text-gold-300">{t.bridge.seatLetters[seat]}</span>
       <span className="font-semibold tabular-nums text-white">{t.table.points.hcp({ n })}</span>
     </span>
-  )
-}
-
-/** Poängkompassen: alla fyra händers honnörspoäng samlade i ett kors, med
- *  parens summor under. */
-function HpKompass({ poang }: { poang: Record<Seat, number> }) {
-  const t = useT()
-  const cell = (seat: Seat) => (
-    <span className="flex items-baseline justify-center gap-1">
-      <span className="font-brand text-[11px] text-gold-300">{t.bridge.seatLetters[seat]}</span>
-      <span className="text-sm font-semibold tabular-nums text-white">{poang[seat]}</span>
-    </span>
-  )
-  return (
-    <div className="rounded-xl bg-emerald-950/85 px-2.5 py-1.5 shadow ring-1 ring-gold-400/60">
-      <div className="grid grid-cols-3 gap-x-2 leading-tight">
-        <span />
-        {cell('N')}
-        <span />
-        {cell('W')}
-        <span className="self-center text-center text-[9px] font-semibold uppercase tracking-wider text-emerald-100/60">
-          {t.table.points.hcp({ n: 0 }).replace(/^0\s*/, '')}
-        </span>
-        {cell('E')}
-        <span />
-        {cell('S')}
-        <span />
-      </div>
-      <div className="mt-1 border-t border-emerald-100/15 pt-1 text-center text-[11px] tabular-nums text-emerald-50/85">
-        {t.bridge.pairs.NS} {poang.N + poang.S} · {t.bridge.pairs.EW} {poang.E + poang.W}
-      </div>
-    </div>
   )
 }
 
