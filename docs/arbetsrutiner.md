@@ -105,8 +105,11 @@ npx vitest run src/lib/engine/tmp-hp.test.ts >/dev/null 2>&1; rm src/lib/engine/
 
 Före varje publicering av något **användaren märker** FRÅGAR Claude ägaren:
 *"Ska det här kommuniceras?"* — och visar förslaget på text. Aldrig på eget
-bevåg, aldrig överhoppat. (Rena rättningar, dokument och inre städning: nej
-utan fråga.)
+bevåg, aldrig överhoppat. Frågan ställs i SAMMA meddelande som push-frågan,
+även för rena rättningar (ägarkrav 2026-12-22; bara dokument och inre städning
+är "nej" utan förslag). **Push-spärren** (`.claude/hooks/nyhetsfraga.mjs`, lokal
+hook) stoppar varje `git push` som saknar markören `NYHET=ja`/`NYHET=nej` —
+markören är ägarens svar och sätts aldrig utan det.
 
 Om ja, i samma ändring:
 1. Höj sista siffran i `version` i `package.json` (och de två översta i

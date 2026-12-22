@@ -1774,6 +1774,14 @@ direkt: **19+ hp bjuder in med 3M, annars pass.** Partnern **accepterar med tre
 trumf och toppen av sitt pass (4–5 hp)**, annars pass. *♠AK8 ♥T6542 ♦AKQ ♣K3
 (19 hp) → **3♥**, inte 4♥; partnern med ♠QT ♥QJ7 ♦8543 ♣T952 höjer till 4♥.*
 
+**Sen dubbling av deras utgång är straff (felrapport #186, 2026-12-22).** Har
+öppnaren redan **passat en gång** efter öppningen och motståndarna sedan bjuder
+utgång, är dubblingen **straff, ingen återöppning** — den som ville tävla hade
+bjudit tidigare. Partnern **passar**. *1♦–(2♣)–P–(2♦)–P–(3♣)–P–(5♣)–X: partnern
+med ♠T432 ♥T876 ♦J853 ♣3 passar, tar inte ut i 5♥.* Dubblar öppnaren deras utgång
+**direkt**, utan att ha passat (*1♥–(4♠)–P–(P)–X*), är det fortfarande en
+återöppningsdubbling.
+
 **Höjning från den som passade öppningen (felrapport #172, ägarbeslut 2026-12-18).**
 Passade partnern din öppning och höjer först i nästa rond
 (*1♠–P–P–(2♥)–P–(P)–2♠*) visade passet **under 6 hp** — höjningen tävlar bara om
@@ -4477,6 +4485,10 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-22 — öppnarens sena dubbling av deras utgång = straff (felrapport
+  #186, §7.4):** 1♦–(2♣)–P–(2♦)–P–(3♣)–P–(5♣)–X lästes som återöppningsdubbling
+  med krav, så partnern tog ut i 5♥ på 1 hp. Har öppnaren redan passat en gång
+  och de bjuder utgång är dubblingen straff och partnern passar.
 - **2026-12-22 — öppnarens dubbling = "välj högfärg" (felrapport #185, §7.4,
   ägarbeslut):** efter 1m–(y)–X–(z) dubblar öppnaren med 4-4 i högfärgerna i
   stället för att bjuda den ena. Negativ-dubblaren svarar med fyrkorts högfärg

@@ -75,6 +75,8 @@ som innehåller HELA given maskinläsbart. Din uppgift: läs rapporterna,
    `gh issue close <nummer> --repo PGreen90/Learn-Bridge --comment "..."`
    — vad som var fel, vad som ändrades, vilket test som låser det.
    OBS: stäng först när fixen är pushad (fråga ägaren före push, som alltid).
+   Push-frågan innehåller ALLTID nyhetsfrågan ("Ska det kommuniceras som en
+   nyhet?" + textförslag) — push-spärren stoppar annars (`NYHET=ja/nej`).
 
 6. **Flera rapporter?** Ta nästa. Sammanfatta till ägaren när alla är klara.
 

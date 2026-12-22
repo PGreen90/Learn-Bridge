@@ -1717,6 +1717,13 @@ Partner **accepts with three trumps and the top of the pass (4–5 HCP)**, other
 passes. *♠AK8 ♥T6542 ♦AKQ ♣K3 (19 HCP) → **3♥**, not 4♥; partner with ♠QT ♥QJ7 ♦8543
 ♣T952 raises to 4♥.*
 
+**A late double of their game is penalty.** If opener has already **passed once**
+after opening and the opponents then bid game, the double is **penalty, not a
+reopening double** — a hand that wanted to compete would have bid earlier. Partner
+**passes**. *1♦–(2♣)–P–(2♦)–P–(3♣)–P–(5♣)–X: partner with ♠T432 ♥T876 ♦J853 ♣3
+passes and does not pull to 5♥.* If opener doubles their game **directly**, without
+having passed (*1♥–(4♠)–P–(P)–X*), it is still a reopening double.
+
 **A raise from the hand that passed the opening.** If partner passed your opening
 and raises only in the next round (*1♠–P–P–(2♥)–P–(P)–2♠*), the pass showed **fewer
 than 6 HCP** — the raise only competes for the partscore. Same verdict as above:

@@ -2859,9 +2859,14 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
 
   // (3) ÅTERÖPPNINGSDUBBLING — jag öppnade, motståndarna klev in och partnern
   //     passade; det kom tillbaka till mig. Takeout, extra värden, säljer inte billigt.
+  //     UNDANTAG (felrapport #186): har jag redan PASSAT en gång efter öppningen
+  //     och de sedan bjuder utgång, är dubblingen straff (fall 6) — ville jag
+  //     tävla hade jag bjudit tidigare.
+  const passatEfterÖppningen = prior.slice(prior.findIndex((c) => !!parseBid(c.bid)) + 1).some((c) => c.seat === seat && c.bid === 'P')
   if (
     open && open.seat === seat && ours.length === 1 &&
     doubledIsOpp && last.cb.strain !== 'NT' &&
+    !(isGameLevel(last.cb) && passatEfterÖppningen) &&
     prior.some((c) => c.seat === partner && c.bid === 'P')
   ) {
     return R(
