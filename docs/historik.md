@@ -10,6 +10,38 @@
 
 ---
 
+## 2026-12-22 (felrapporter #175–#187 — v1.0.22 + v1.0.23, LIVE `a92d52a` · `a2ad95f` · `9dab1ff` · `f15408b`)
+Tio rapporter stängda (nio från ThomasS45, en från Green). Kön #173–#187 är tom.
+- **#185 (`a92d52a`, Green), ägarbeslut:** öppnarens dubbling med 4-4 i högfärgerna ber
+  partnern välja högfärg. Del 1 (öppna 1♦ med handen) stängd som avvikelse: 15- och
+  20-regeln finns, "människans beslut behöver inte finnas i kod".
+- **#186 (`a2ad95f`):** öppnarens sena dubbling av deras utgång är straff (§7.4).
+- **#187 (`9dab1ff`), ägarbeslut efter källkoll:** de flyr efter vårt straffpass (§5.9,
+  `efter-straffpass.ts`) — varje dubbling från oss är straff, pass är krav till och med
+  3-läget, sista hand passar aldrig, partnern sitter kvar.
+- **Kortspelspaketet (`f15408b`), ägarbeslut per rapport:** #177 försvararen tar sina säkra
+  stick när de räcker till bet (§8.7) · #184 avblockering under partnerns vinnare i hans
+  visade långfärg i sang räcker att vinna på klart flest fördelningar (§8.10) · #175 esset
+  leds också i partnerns färg mot trumf, tredje hand lägger högt över en osedd lucka
+  (§8.3, §8.6) · #180 konstgjorda sangsvar är ingen bjuden färg vid utspelet, passivt
+  utspel mot slam i sang, esset i andra hand mot lillslam (§8.3, ny §8.18).
+- **Stängda utan ändring:** #176 (färgbytet efter avskräckning — ägarens beslut 11-24
+  står) · #178 (förklaringarna lagade 12-21; försvaret utan utpekat fel).
+- **Push-spärren:** efter en push utan nyhetsfråga byggdes en lokal hook
+  (`.claude/hooks/nyhetsfraga.mjs`, ej i git) som nekar `git push` utan `NYHET=ja|nej` —
+  markören är ägarens svar.
+- **Ny rutin — beslutsunderlaget (⚖️ i arbetsrutiner.md):** före varje ägarfråga om en
+  rapport: hela kommentaren ordagrant, orsaken bekräftad i koden, rapportörens åsikt
+  utmanad mot källa (också experternas). Bakgrund: en orsak för #184 som inte var läst i
+  koden visade sig fel.
+- **Obekräftade detaljval:** #187: egen färg i stället för dubbling kräver sex kort och
+  högst singel i flyktfärgen · regeln gäller bara efter vår 1-öppning och flykt till färg ·
+  sista hand dubblar hellre än bjuder på 4-läget. #184: "sämre på högst vart fjärde läge".
+  #175: esset leds (inte "välj annan färg"). #180: esset i andra hand byggdes på tolkningen
+  av "bygg båda".
+- **Öppet:** olästa felrapporter #188–#193 · `bok §8.6` säger fortfarande "A-D-10 → 10",
+  men koden tar mästaren i det läget (inte undersökt).
+
 ## 2026-12-21 (felrapporter #173–#183 — v1.0.21, LIVE `f1e5829` · `1166137` · `0ec7c0c` · `a2e4c9d` + sessionsslutet)
 Tolv rapporter kom in på en dag (elva från ThomasS45, en från Oliver). Sex stängda, tre delvis lagade.
 - **#173 (`f1e5829`), fyra ägarbeslut:** (1) resonemangslagret läser sina egna tänkta bud
