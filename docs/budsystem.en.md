@@ -3041,6 +3041,15 @@ competition, the rebid competes for the partscore — it shows nothing new. You
   **Six cards in an opened minor are rebid even at the four level:**
   *1♦–(1♥)–X–(3♥)–? with ♠— ♥Q76 ♦AJT876 ♣A963 → **4♦**, not X* — with only
   five diamonds it is still X.
+  **Four-four in both unbid majors → X = "pick a major"** (owner decision
+  2026-12-22, bug report #185): bidding one of them risks a 4-3 fit when partner
+  holds the other. The double therefore has two meanings, and the doubler
+  answers both the same way: **a four-card major before notrump and other
+  suits** (the longer; equal → the cheaper), also when the opponents redouble.
+  With four or more cards in the opening suit, that suit is raised first (#88). The opener passes the answer
+  with three or more cards (four-card support and 15+ HCP → game) and returns
+  to the opening suit with two or fewer. *1♦–(2♣)–X–(3♣)–? with ♠AJ75 ♥Q865
+  ♦A765 ♣9: X; partner with ♠Q843 ♥J93 bids 3♠.*
   **The doubler shows the hand over the X** (opener may be minimum — never
   blast to game): 4+ support for the opening suit → cheapest raise (major: 4M
   from 13 support points, void/singleton counted); otherwise an own 5+ unbid

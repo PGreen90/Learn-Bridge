@@ -763,6 +763,13 @@ export function answerNegativeDoubleOverTheirBid(hand: Hand, f: AuctionFacts): K
   const legal = legalCalls(history, seat)
   const theirSuits = new Set([parseBid(n.theirOvercall).suit, parseBid(n.theirLast).suit])
   const lowEnough = (bid: string) => parseContractBid(bid)!.level <= 3
+  // FYRA-FYRA i båda objudna högfärgerna → X = "välj högfärg" (ägarbeslut
+  // 2026-12-22, felrapport #185): 3♥ riskerar en 4-3 när partnern har spadern.
+  const bådaObjudna = (['hearts', 'spades'] as Suit[]).every((m) => m !== n.ourOpen && !theirSuits.has(m))
+  if (bådaObjudna && len.hearts === 4 && len.spades === 4 && legal.includes('X' as Bid) && parseContractBid(n.theirLast)!.level <= 3) return {
+    call: 'X', rule: 'öppnarens dubbling (visa din hand)',
+    explanation: tx({ sv: `Partnerns negativa dubbling ber om svar; med fyra kort i båda högfärgerna dubblar jag → X (välj högfärg).`, en: `Partner's negative double asks for an answer; with four cards in both majors I double → X (pick a major).` }),
+  }
   for (const m of ['hearts', 'spades'] as Suit[]) {
     if (m === n.ourOpen || theirSuits.has(m) || len[m] < 4) continue
     const bid = cheapestBidIn(history, seat, LETTER[m])
@@ -806,7 +813,10 @@ export function showHandToAnswer(f: AuctionFacts): { ourOpen: Suit; theirSuits: 
   if (f.ourContractBids.length !== 1) return null
   const myCalls = history.filter((c) => c.seat === seat && c.bid !== 'P')
   if (myCalls.length !== 1 || myCalls[0].bid !== 'X') return null
-  const last = f.lastNonPass
+  // Partnerns X är senaste besked — eller deras redubbling direkt på den
+  // (felrapport #185: förr pass utan regel → deras kontrakt redubblat stod).
+  const sista = f.lastNonPass
+  const last = sista && sista.bid === 'XX' && side(sista.seat) !== side(seat) ? history[history.indexOf(sista) - 1] : sista
   if (!last || last.seat !== PARTNER[seat] || last.bid !== 'X') return null
   const theirBids = f.theirContractBids
   if (theirBids.length !== 2) return null
@@ -847,6 +857,14 @@ export function showHandAfterOpenersDouble(hand: Hand, f: AuctionFacts): Kunskap
     const raise = cheapestBidIn(history, seat, LETTER[n.ourOpen])
     if (ok(raise)) return { call: raise, rule, explanation: tx({ sv: `Öppnaren bad mig visa handen: 4+ stöd i ${SUIT_SYM[n.ourOpen]} → ${prettyBid(raise)} (höjning, ej krav — öppnaren kan vara minimum).`, en: `Opener asked me to show my hand: 4+ support in ${SUIT_SYM[n.ourOpen]} → ${prettyBid(raise)} (raise, non-forcing — opener may be minimum).` }) }
   }
+  // BÅDA högfärgerna objudna: öppnarens X kan vara "välj högfärg" (4-4, ägarbeslut
+  // 2026-12-22, felrapport #185) → min fyrkorts högfärg före sang och övriga färger (den längre; lika →
+  // den billigare). Fyra+ stöd i öppningsfärgen höjs först (låset från #88).
+  if (unbid.includes('hearts') && unbid.includes('spades')) {
+    const m: Suit | null = len.hearts >= 4 && len.hearts >= len.spades ? 'hearts' : len.spades >= 4 ? 'spades' : null
+    const bid = m ? cheapestBidIn(history, seat, LETTER[m]) : null
+    if (m && ok(bid, len[m] >= 5 ? 4 : 3)) return { call: bid, rule, explanation: tx({ sv: `Öppnarens dubbling ber mig välja högfärg: ${len[m]} kort i ${SUIT_SYM[m]} → ${prettyBid(bid)} (ej krav).`, en: `Opener's double asks me to pick a major: ${len[m]} cards in ${SUIT_SYM[m]} → ${prettyBid(bid)} (non-forcing).` }) }
+  }
   const suitBid = (min: number): Kunskap | null => {
     for (const s of [...unbid].reverse()) {
       if (len[s] < min) continue
@@ -865,6 +883,48 @@ export function showHandAfterOpenersDouble(hand: Hand, f: AuctionFacts): Kunskap
   const four = suitBid(4)
   if (four) return four
   return { call: 'P', rule, explanation: tx({ sv: `Öppnaren bad mig visa handen: ingen färg att visa och inget stopp → pass (straff).`, en: `Opener asked me to show my hand: no suit to show and no stopper → Pass (penalty).` }) }
+}
+
+/**
+ * Öppnaren efter negativ-dubblarens HÖGFÄRGSSVAR på öppnarens X (felrapport #185):
+ * svaret är ej krav och lovar bara fyra kort. Tre+ stöd → pass (fyra stöd och
+ * 15+ hp → utgång); högst två kort → tillbaka till öppningsfärgen med fyra+.
+ */
+export function openerAfterMajorAnswerSeat(f: AuctionFacts): { ourOpen: Suit; major: Suit } | null {
+  const { history, seat } = f
+  const open = f.opening
+  if (!open || open.seat !== seat || open.level !== 1) return null
+  const ourOpen = SUIT_OF_LETTER[open.strain]
+  if (!ourOpen) return null
+  const mina = history.filter((c) => c.seat === seat && c.bid !== 'P')
+  const partners = history.filter((c) => c.seat === PARTNER[seat] && c.bid !== 'P')
+  if (mina.length !== 2 || mina[1].bid !== 'X' || partners.length !== 2 || partners[0].bid !== 'X') return null
+  if (f.theirContractBids.length !== 2 || f.lastContract !== partners[1]) return null
+  if (history.indexOf(mina[1]) < history.indexOf(f.theirContractBids[1]) || history.indexOf(partners[0]) > history.indexOf(f.theirContractBids[1])) return null
+  const cb = parseContractBid(partners[1].bid)
+  const major = cb ? SUIT_OF_LETTER[cb.strain] : null
+  if (!cb || cb.level !== 3 || (major !== 'hearts' && major !== 'spades') || major === ourOpen) return null
+  if (f.theirContractBids.some((c) => parseBid(c.bid).suit === major)) return null
+  return { ourOpen, major }
+}
+export function openerAfterMajorAnswer(hand: Hand, f: AuctionFacts): Kunskap | null {
+  const n = openerAfterMajorAnswerSeat(f)
+  if (!n) return null
+  const len = lengths(hand)
+  const legal = legalCalls(f.history, f.seat)
+  const M = SUIT_SYM[n.major]
+  if (len[n.major] >= 4 && hcp(hand) >= 15 && legal.includes(`4${LETTER[n.major]}` as Bid)) return {
+    call: `4${LETTER[n.major]}`, rule: 'öppnaren efter högfärgssvaret',
+    explanation: tx({ sv: `Partnern valde ${M}: fyra stöd och ${hcp(hand)} hp → 4${M}.`, en: `Partner picked ${M}: four-card support and ${hcp(hand)} HCP → 4${M}.` }),
+  }
+  if (len[n.major] <= 2 && len[n.ourOpen] >= 4) {
+    const bid = cheapestBidIn(f.history, f.seat, LETTER[n.ourOpen])
+    if (bid && legal.includes(bid) && parseContractBid(bid)!.level <= 4) return {
+      call: bid, rule: 'öppnaren efter högfärgssvaret',
+      explanation: tx({ sv: `Partnern valde ${M}, men jag har bara ${len[n.major]} kort där → ${prettyBid(bid)}, tillbaka till min öppningsfärg (ej krav).`, en: `Partner picked ${M}, but I hold only ${len[n.major]} there → ${prettyBid(bid)}, back to my opening suit (non-forcing).` }),
+    }
+  }
+  return { call: 'P', rule: 'pass', explanation: tx({ sv: `Partnern valde ${M} på min dubbling (ej krav). Med ${len[n.major]} kort där och ingen extra styrka passar jag.`, en: `Partner picked ${M} over my double (non-forcing). With ${len[n.major]} cards there and no extras I pass.` }) }
 }
 
 /**

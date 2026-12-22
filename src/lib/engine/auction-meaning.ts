@@ -257,6 +257,21 @@ function interpretDubbladÖverföring(call: ResolvedCall, prior: ResolvedCall[])
  * nivå = 20+ (ägarbeslut 2026-12-18, #170). Förr gav budlådan de allmänna
  * reservtexterna ("1NT 6–11 hp", "hoppbud 7–10 hp"). null = inte det läget.
  */
+/** Negativ-dubblarens HÖGFÄRGSSVAR på öppnarens X (felrapport #185):
+ *  1m–(y)–X–(z)–X–(P/XX)–3M, båda högfärgerna objudna. */
+function interpretMajorAnswerToOpenersDouble(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
+  const cb = parseBid(call.bid)
+  if (!cb || (cb.strain !== 'H' && cb.strain !== 'S')) return null
+  const o = prior.findIndex((c) => c.bid !== 'P')
+  const rest = prior.slice(o).map((c) => c.bid)
+  if (o < 0 || (rest.length !== 6) || prior[o].seat !== PARTNER[call.seat]) return null
+  const [op, ov, x1, adv, x2, sist] = rest
+  const pOp = parseBid(op), pOv = parseBid(ov), pAdv = parseBid(adv)
+  if (!pOp || pOp.level !== 1 || !pOv || !pAdv || x1 !== 'X' || x2 !== 'X' || (sist !== 'P' && sist !== 'XX')) return null
+  if ([pOp, pOv, pAdv].some((p) => p.strain === 'H' || p.strain === 'S' || p.strain === 'NT')) return null
+  return R('visar handen efter öppnarens dubbling', { sv: `${cb.level}${SYMBOL[cb.strain]} — svar på öppnarens dubbling: minst fyra ${NAME[cb.strain]}. Ej krav, öppnaren kan vara minimum.`, en: `${cb.level}${SYMBOL[cb.strain]} — answer to opener's double: at least four ${NAME_EN[cb.strain]}. Non-forcing, opener may be minimum.` })
+}
+
 function interpretStrongDoublerRebid(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
   const cb = parseBid(call.bid)
   if (!cb) return null
@@ -784,6 +799,8 @@ function deriveMeaning(call: ResolvedCall, prior: ResolvedCall[]): CallInterpret
   if (transferPref) return transferPref
   const dubbladT = interpretDubbladÖverföring(call, prior)
   if (dubbladT) return dubbladT
+  const hfSvar = interpretMajorAnswerToOpenersDouble(call, prior)
+  if (hfSvar) return hfSvar
   const starkX = interpretStrongDoublerRebid(call, prior)
   if (starkX) return starkX
   const stort2nt = interpretOur2NTContested(call, prior)
@@ -2836,7 +2853,7 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
     const partnerX = prior.filter((c) => c.seat === partner && c.bid !== 'P')
     const theirBids = prior.filter((c) => SIDE[c.seat] !== SIDE[seat] && !!parseBid(c.bid))
     if (partnerX.length === 1 && partnerX[0].bid === 'X' && theirBids.length === 2 && prior.indexOf(theirBids[1]) > prior.indexOf(partnerX[0]) && theirBids[0].bid !== '1NT') {
-      return R('öppnarens dubbling (visa din hand)', { sv: `Dubbling — svar på partnerns negativa dubbling trots deras ${last.cb.level}${SYMBOL[last.cb.strain]}: ingen färg att visa på den här nivån (ingen objuden fyrkorts högfärg, och öppningsfärgen är inte lång nog att bjudas om: fem kort på 3-läget, sex på 4-läget); partnern beskriver sin hand. Krav 1 rond.`, en: `Double — answer to partner's negative double despite their ${last.cb.level}${SYMBOL[last.cb.strain]}: no suit to show at this level (no unbid four-card major, and the opening suit isn't long enough to rebid: five cards at the three level, six at the four level); partner describes the hand. Forcing one round.` })
+      return R('öppnarens dubbling (visa din hand)', { sv: `Dubbling — svar på partnerns negativa dubbling trots deras ${last.cb.level}${SYMBOL[last.cb.strain]}: antingen fyra kort i båda högfärgerna (välj högfärg) eller ingen färg att visa på den här nivån (ingen objuden fyrkorts högfärg, och öppningsfärgen är inte lång nog att bjudas om: fem kort på 3-läget, sex på 4-läget). Partnern bjuder en fyrkorts högfärg först, annars beskriver hen sin hand. Krav 1 rond.`, en: `Double — answer to partner's negative double despite their ${last.cb.level}${SYMBOL[last.cb.strain]}: either four cards in both majors (pick a major) or no suit to show at this level (no unbid four-card major, and the opening suit isn't long enough to rebid: five cards at the three level, six at the four level). Partner bids a four-card major first, otherwise describes the hand. Forcing one round.` })
     }
   }
 

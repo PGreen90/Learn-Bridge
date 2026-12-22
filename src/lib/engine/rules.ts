@@ -205,6 +205,7 @@ const FORCING_BY_RULE: Record<string, Forcing> = {
   'rebjuden färg': 'ej-krav',
   'rebjuden färg (semi-forcing)': 'semi-krav', // 1♥–1♠–2♥–2♠: 5+ spader, 10+ hp (ägarens struktur 2026-09-28)
   'öppnarens dubbling (visa din hand)': 'krav-1-rond', // 1x–(y)–X–(z)–X: ingen 4-korts högfärg, ingen 5+ öppningsfärg — partnern beskriver (felrapport #88)
+  'öppnaren efter högfärgssvaret': 'ej-krav', // felrapport #185
   'visar handen efter öppnarens dubbling': 'ej-krav', // negativ-dubblarens beskrivning på den (felrapport #88)
   'inklivaren drar ur partnerns dubbling': 'ej-krav', // (2♦)–2♥–(3♦)–X–P–3♥/4♥: kort i deras färg / 6+ egen (felrapport #90)
   dubbelanpassning: 'utgangskrav', // 1♠–1NT–2♦–4♦: 3 trumf + 4+ i öppnarens andra färg med äkta kontroll (läge 3, ägarbeslut 2026-09-28)

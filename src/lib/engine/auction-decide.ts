@@ -181,7 +181,7 @@ import { kontrollbudslage, naturligtBud } from './kontrollbud'
 import { openerInCueRaise, raiserInCueRaise } from './cue-raise-continuations'
 import { answerPartnersCue, cueRaiserContinues, negativeDoublerCue, openerAnswersCueRaise, openerAnswersFreeBidInvite, openerCompetesAfterRaise, openerContestedSeat, openerRaisesFreeBid, openerRebidsAfterFreeBid, openerReopensAfterPartnerPass, openerReopensBalancing, openerAfterCompetitiveRaise, openerRebidsAfterTheirDouble, openerRondTwoInCompetition, openerStrongNTAfterMinorRaise, responderAfterFreeBid, responderAfterFreeBidRaise, responderAnswersMaximal, responderAnswersNTInvite, responderAnswersReopeningDouble, responderAnswersReopeningInvite, responderContestedSeat, responderEscapesOverStrong2NT } from './contested-continuations'
 import { answerSupportRedouble, minorRedoublerContinues, minorRedoublerSeat, openerAfterMinorRedoubler, openerAfterMinorRedoublerSeat, openerAfterMinorXX, openerAfterMinorXXSeat, openerAfterSupportXX, openerAfterSupportXXSeat, openerSupportRedouble, supportRedoubleSeat, supportRedoubleToAnswer, supportRedoublerContinues, supportRedoublerRebid, supportRedoublerRebidSeat, supportRedoublerSeat } from './redubbling'
-import { negativeDoublerAnswersCue, negativeDoublerCueSeat, openerPreferenceSeat, openerShowsOtherMajorAfterPreference, answerJordan, answerNegativeDoubleOverTheirBid, answerPartnersNegativeDouble, answerPartnersSupportDouble, negativeDoubleOverbidToAnswer, showHandAfterOpenersDouble, showHandToAnswer, contestedResponse, contestedResponseSeat, jordanBidderAfterSignoff, jordanSignoffToAnswer, jordanToAnswer, negativeDoubleToAnswer, openerAfterRedoubler, openerAfterRedoublerSeat, redoublerContinues, negativeDoublerAnswersJump, negativeDoublerContinues, negativeDoublerJumpSeat, negativeDoublerSeat, openerAnswersNegativeInvit, openerSupportDouble, supportDoubleFollowUpToAnswer, supportDoubleSeat, supportDoubleToAnswer, supportDoublerContinues, supportDoublerPrefers } from './contested-opening'
+import { negativeDoublerAnswersCue, negativeDoublerCueSeat, openerPreferenceSeat, openerShowsOtherMajorAfterPreference, answerJordan, answerNegativeDoubleOverTheirBid, openerAfterMajorAnswer, openerAfterMajorAnswerSeat, answerPartnersNegativeDouble, answerPartnersSupportDouble, negativeDoubleOverbidToAnswer, showHandAfterOpenersDouble, showHandToAnswer, contestedResponse, contestedResponseSeat, jordanBidderAfterSignoff, jordanSignoffToAnswer, jordanToAnswer, negativeDoubleToAnswer, openerAfterRedoubler, openerAfterRedoublerSeat, redoublerContinues, negativeDoublerAnswersJump, negativeDoublerContinues, negativeDoublerJumpSeat, negativeDoublerSeat, openerAnswersNegativeInvit, openerSupportDouble, supportDoubleFollowUpToAnswer, supportDoubleSeat, supportDoubleToAnswer, supportDoublerContinues, supportDoublerPrefers } from './contested-opening'
 
 /** Ett beslutat bud. `uncertain` följer med från kunskapsfunktionen (manusets `AuctionTurn` visar den). */
 export interface DecidedCall extends ResolvedCall {
@@ -3012,6 +3012,15 @@ const TABELL: Row[] = [
     läge: (f) => negativeDoubleToAnswer(f) !== null,
     välj: ({ hand, facts }) => {
       const k = answerPartnersNegativeDouble(hand, facts)
+      return k ? asCall(facts.seat, k) : null
+    },
+  },
+  // Öppnaren efter negativ-dubblarens högfärgssvar på öppnarens X (felrapport #185).
+  {
+    id: 'negativ-x-öppnaren-efter-högfärgssvaret',
+    läge: (f) => openerAfterMajorAnswerSeat(f) !== null,
+    välj: ({ hand, facts }) => {
+      const k = openerAfterMajorAnswer(hand, facts)
       return k ? asCall(facts.seat, k) : null
     },
   },
