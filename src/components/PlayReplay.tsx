@@ -10,6 +10,7 @@ import type { Card, Deal, Seat } from '../types/bridge'
 import type { ResolvedCall } from '../lib/bidding'
 import type { Contract, PlayedCard, Trick } from '../lib/engine/play'
 import { bySuit, FLAT_OVERLAP, handSuitsTrumpFirst } from '../lib/cardLayout'
+import { hcp } from '../lib/engine/hand'
 import { AuctionGrid } from './AuctionGrid'
 import { BidChip } from './BidChip'
 import { Felt, type FeltTone } from './Felt'
@@ -36,6 +37,7 @@ export function PlayReplay({
   tone = 'club',
   mittruta,
   historia,
+  hp,
 }: {
   deal: Deal
   contract: Contract
@@ -53,6 +55,10 @@ export function PlayReplay({
    *  Syds hand, där bricka/zon annars står — så den aldrig täcker ett enda kort
    *  och resultatrutan i mitten syns samtidigt. */
   historia?: { text: string; onStang: () => void }
+  /** Honnörspoängen per hand (ägarönskan 2026-12-22) — PROVLÄGE med två
+   *  utseenden tills ägaren valt: 'brickor' = en liten bricka vid varje hand,
+   *  'kompass' = en samlad poängruta nere till höger. */
+  hp?: 'brickor' | 'kompass'
 }) {
   const t = useT()
   // `played` = antal färdigvisade stick. `anim` = hur många kort i NÄSTA stick
@@ -99,6 +105,15 @@ export function PlayReplay({
   const animTrick = anim > 0 ? tricks[played] : null
   animTrick?.cards.slice(0, anim).forEach((pc) => gone.add(key(pc.card)))
 
+  // Poängen gäller den URSPRUNGLIGA handen — den ändras inte när kort spelas.
+  const poang: Record<Seat, number> = {
+    N: hcp(deal.hands.N),
+    E: hcp(deal.hands.E),
+    S: hcp(deal.hands.S),
+    W: hcp(deal.hands.W),
+  }
+  const bricka = (seat: Seat) => (hp === 'brickor' ? <HpBricka seat={seat} n={poang[seat]} /> : null)
+
   const suits = handSuitsTrumpFirst(contract.strain)
   const handCards = (seat: Seat): Card[] =>
     suits.flatMap((suit) => bySuit(deal.hands[seat], suit)).filter((c) => !gone.has(key(c)))
@@ -121,8 +136,9 @@ export function PlayReplay({
     // kortstorleksregeln 2026-08-02) — omspelningen var sista vyn med småkort.
     <Felt tone={tone} className="flex min-h-[100dvh] w-full flex-col rounded-none border-transparent shadow-none">
       {/* Nord: sammanhängande kortrad överst (samma look som Syd i spelfasen). */}
-      <div className="flex justify-center pt-[calc(0.75rem+env(safe-area-inset-top))]">
+      <div className="flex flex-col items-center gap-1 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <Fan cards={handCards('N')} />
+        {bricka('N')}
       </div>
 
       {/* Mittraden: Väst | mitten (auktion/stick) | Öst. flex-1 centrerar
@@ -130,7 +146,10 @@ export function PlayReplay({
           (96 px per sida) får mitten ~170 px på en 375-mobil: stickytan (160)
           och den täta auktionen (dense) är byggda att rymmas där. */}
       <div className="flex flex-1 items-center justify-between gap-1 px-1 py-2">
-        <SideStack cards={handCards('W')} side="W" xl />
+        <div className="flex shrink-0 flex-col items-center gap-1.5">
+          {bricka('W')}
+          <SideStack cards={handCards('W')} side="W" xl />
+        </div>
         <div className="relative flex min-h-44 min-w-0 flex-1 items-center justify-center self-stretch">
           {mittruta && (
             // Rutan fyller mittkolumnen: bredden = det som blir över mellan
@@ -151,7 +170,10 @@ export function PlayReplay({
             </div>
           )}
         </div>
-        <SideStack cards={handCards('E')} side="E" xl />
+        <div className="flex shrink-0 flex-col items-center gap-1.5">
+          {bricka('E')}
+          <SideStack cards={handCards('E')} side="E" xl />
+        </div>
       </div>
 
       {/* Givens historia tar bricka/zon-radens plats medan den visas (krysset
@@ -160,14 +182,17 @@ export function PlayReplay({
         <GivBubbla text={historia.text} onStang={historia.onStang} />
       ) : (
         /* Bricka + zon nere till vänster (Synrey). */
-        <div className="px-3 pb-2 text-xs leading-tight text-emerald-50/90">
-          <div>{t.table.common.board({ n: deal.board })}</div>
-          <div>{t.table.common.vulnerability[deal.vulnerability]}</div>
+        <div className="flex items-end justify-between px-3 pb-2 text-xs leading-tight text-emerald-50/90">
+          <div>
+            <div>{t.table.common.board({ n: deal.board })}</div>
+            <div>{t.table.common.vulnerability[deal.vulnerability]}</div>
+          </div>
+          {hp === 'kompass' && <HpKompass poang={poang} />}
         </div>
       )}
 
       {/* Svarta listen: kontraktet som chip + ställningen. */}
-      <div className="flex justify-center pb-2">
+      <div className={`flex justify-center ${hp === 'brickor' ? 'pb-5' : 'pb-2'}`}>
         <div className="flex items-center gap-2 rounded-lg bg-slate-900/85 px-3 py-1 shadow">
           <BidChip bid={`${contract.level}${STRAIN_CODE[contract.strain]}`} />
           {contract.doubled && <span className="text-sm font-bold text-red-400">{contract.doubled}</span>}
@@ -182,6 +207,9 @@ export function PlayReplay({
           i stället OVANPÅ radens hörn (z-10) tills handen krympt. Säker botten-
           marginal (hemindikatorn) nu när duken går edge-to-edge. */}
       <div className="relative border-t border-emerald-100/10 bg-emerald-950/25 px-2 pt-3 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
+        {hp === 'brickor' && (
+          <div className="absolute inset-x-0 -top-3 flex justify-center">{bricka('S')}</div>
+        )}
         <Fan cards={handCards('S')} />
         {played > 0 && (
           <ArrowButton side="left" onClick={prev} label={t.table.common.previousTrick}>
@@ -195,6 +223,49 @@ export function PlayReplay({
         )}
       </div>
     </Felt>
+  )
+}
+
+/** Poängbrickan vid en hand: väderstreck i guld + handens honnörspoäng. */
+function HpBricka({ seat, n }: { seat: Seat; n: number }) {
+  const t = useT()
+  return (
+    <span className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-950/85 px-2.5 text-xs shadow ring-1 ring-gold-400/60">
+      <span className="font-brand text-gold-300">{t.bridge.seatLetters[seat]}</span>
+      <span className="font-semibold tabular-nums text-white">{t.table.points.hcp({ n })}</span>
+    </span>
+  )
+}
+
+/** Poängkompassen: alla fyra händers honnörspoäng samlade i ett kors, med
+ *  parens summor under. */
+function HpKompass({ poang }: { poang: Record<Seat, number> }) {
+  const t = useT()
+  const cell = (seat: Seat) => (
+    <span className="flex items-baseline justify-center gap-1">
+      <span className="font-brand text-[11px] text-gold-300">{t.bridge.seatLetters[seat]}</span>
+      <span className="text-sm font-semibold tabular-nums text-white">{poang[seat]}</span>
+    </span>
+  )
+  return (
+    <div className="rounded-xl bg-emerald-950/85 px-2.5 py-1.5 shadow ring-1 ring-gold-400/60">
+      <div className="grid grid-cols-3 gap-x-2 leading-tight">
+        <span />
+        {cell('N')}
+        <span />
+        {cell('W')}
+        <span className="self-center text-center text-[9px] font-semibold uppercase tracking-wider text-emerald-100/60">
+          {t.table.points.hcp({ n: 0 }).replace(/^0\s*/, '')}
+        </span>
+        {cell('E')}
+        <span />
+        {cell('S')}
+        <span />
+      </div>
+      <div className="mt-1 border-t border-emerald-100/15 pt-1 text-center text-[11px] tabular-nums text-emerald-50/85">
+        {t.bridge.pairs.NS} {poang.N + poang.S} · {t.bridge.pairs.EW} {poang.E + poang.W}
+      </div>
+    </div>
   )
 }
 
