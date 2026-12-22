@@ -18,7 +18,7 @@ svarar på vad).
 **Projekt engelska KLART & LIVE 2026-12-10** (v1.0.18 `78aaaac`, etapp 0–7,
 `docs/sprak-plan.md`): språket efter webbläsaren, kontots språk står fast.
 Stjärntävlingen (kodnamn `guld`, `docs/nasta-niva-plan.md`) är parallellt ägarsteg (live-prov).
-Senast LIVE: v1.0.23 #175–#187 (historik 12-22) · v1.0.21 #173–#183 · #165–#172 + givmallen (`67c9644`) · avsändarnamn (`d82677c`) · v1.0.20 #160–#163 (`3c9775b`) · v1.0.19 #145–#158 (`6ff79a2`).
+Senast LIVE: v1.0.24 poäng per hand i genomgången · v1.0.23 #175–#187 (historik 12-22) · v1.0.21 #173–#183 · #165–#172 + givmallen (`67c9644`) · avsändarnamn (`d82677c`) · v1.0.20 #160–#163 (`3c9775b`) · v1.0.19 #145–#158 (`6ff79a2`).
 
 **LIVE `2776fa5` (bok §6.1):** 4NT gäller alltid den senast ÄKTA bjudna färgen ·
 slamtabellen: 5 nyckelkort = slam · 4 + dam = slam · 4 utan dam

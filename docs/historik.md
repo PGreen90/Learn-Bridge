@@ -10,6 +10,17 @@
 
 ---
 
+## 2026-12-22 (poäng per hand i genomgången — v1.0.24)
+Ägarönskan efter användaridé (Oskar): genomgångsbordet (`PlayReplay`) visar
+honnörspoängen vid varje hand ("N · 9 HP", guld + vitt direkt på duken) och
+parens summor under bricka/zon ("NS 19 · ÖV 21"). Gäller alla vyer som delar
+bordet: tävlingsgranskningen, genomgången efter en giv och vänner-bordet.
+Poängen räknas på ursprungshanden (`hcp`) och ändras inte under uppspelningen.
+Ägaren valde utseendet i fyra steg ur skärmbilder (brickor före kompass →
+guldtext utan bakgrund → med väderstreck → liten parsumma). Parsumman döljs
+medan Givens historia-bubblan visas (den tar bricka/zon-raden). Spela-sidans
+budvisning har kvar sin äldre poängrad — orörd.
+
 ## 2026-12-22 (felrapporter #175–#187 — v1.0.22 + v1.0.23, LIVE `a92d52a` · `a2ad95f` · `9dab1ff` · `f15408b`)
 Tio rapporter stängda (nio från ThomasS45, en från Green). Kön #173–#187 är tom.
 - **#185 (`a92d52a`, Green), ägarbeslut:** öppnarens dubbling med 4-4 i högfärgerna ber
