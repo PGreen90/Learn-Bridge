@@ -28,7 +28,11 @@ CPU-svultna byggare gav "myntkast"-röda deployer på frisk kod (bakgrund:
    Guarden körs nu i Actions på **Linux (LF)**, så den gamla CRLF-fällan är borta.
    Är du osäker, mät bloben: `git add CLAUDE.md && git cat-file -s :CLAUDE.md`.
    Filen ligger ibland nära taket — en tillagd rad kan spränga gränsen.
-4. **Ska uppdateringen kommuniceras?** Märker användaren ändringen: fråga
+4. **PUSH-SPÄRREN (2026-12-22):** hooken `.claude/hooks/nyhetsfraga.mjs` stoppar
+   varje `git push` utan markören `NYHET=ja`/`NYHET=nej` = ägarens SVAR på
+   nyhetsfrågan. Frågan ställs i SAMMA meddelande som push-frågan, varje gång,
+   även för rena rättningar. Sätt aldrig markören utan ägarens svar.
+   **Ska uppdateringen kommuniceras?** Märker användaren ändringen: fråga
    ägaren och visa textförslaget. Om ja → höj `version` i `package.json` + ny
    post överst i `src/lib/nyheter.ts` (regeln 📣 i `docs/arbetsrutiner.md`).
 5. **Fråga alltid ägaren före commit/push/deploy** (projektregel, undantagslöst).
