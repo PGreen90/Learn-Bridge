@@ -37,7 +37,6 @@ export function PlayReplay({
   tone = 'club',
   mittruta,
   historia,
-  parsumma,
 }: {
   deal: Deal
   contract: Contract
@@ -55,9 +54,6 @@ export function PlayReplay({
    *  Syds hand, där bricka/zon annars står — så den aldrig täcker ett enda kort
    *  och resultatrutan i mitten syns samtidigt. */
   historia?: { text: string; onStang: () => void }
-  /** PROVLÄGE (ägarönskan 2026-12-22): parens poängsummor under bricka/zon,
-   *  i två textstorlekar tills ägaren valt. */
-  parsumma?: 'liten' | 'stor'
 }) {
   const t = useT()
   // `played` = antal färdigvisade stick. `anim` = hur många kort i NÄSTA stick
@@ -185,17 +181,14 @@ export function PlayReplay({
         <div className="px-3 pb-2 text-xs leading-tight text-emerald-50/90">
           <div>{t.table.common.board({ n: deal.board })}</div>
           <div>{t.table.common.vulnerability[deal.vulnerability]}</div>
-          {parsumma && (
-            <div
-              className={`mt-1 flex items-baseline gap-1 tabular-nums ${HP_SKUGGA} ${parsumma === 'stor' ? 'text-[15px]' : 'text-[13px]'}`}
-            >
-              <span className="font-brand text-gold-300">{t.bridge.pairs.NS}</span>
-              <span className="font-semibold text-white">{poang.N + poang.S}</span>
-              <span aria-hidden="true" className="px-0.5 text-gold-300/60">·</span>
-              <span className="font-brand text-gold-300">{t.bridge.pairs.EW}</span>
-              <span className="font-semibold text-white">{poang.E + poang.W}</span>
-            </div>
-          )}
+          {/* Parens poängsummor (ägarval 2026-12-22): samma stil som handpoängen. */}
+          <div className={`mt-1 flex items-baseline gap-1 text-[13px] tabular-nums ${HP_SKUGGA}`}>
+            <span className="font-brand text-gold-300">{t.bridge.pairs.NS}</span>
+            <span className="font-semibold text-white">{poang.N + poang.S}</span>
+            <span aria-hidden="true" className="px-0.5 text-gold-300/60">·</span>
+            <span className="font-brand text-gold-300">{t.bridge.pairs.EW}</span>
+            <span className="font-semibold text-white">{poang.E + poang.W}</span>
+          </div>
         </div>
       )}
 
