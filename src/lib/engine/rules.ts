@@ -733,6 +733,12 @@ const FORCING_BY_RULE: Record<string, Forcing> = {
   'kravpass': 'krav-1-rond',
   'kravpass: straffdubbling': 'ej-krav',
   'kravpass: bjuder vidare': 'ej-krav',
+  // Efter vårt straffpass (felrapport #187, ägarbeslut 2026-12-22):
+  'efter straffpass: kravpass': 'krav-1-rond',
+  'efter straffpass: straffdubbling': 'ej-krav',
+  'efter straffpass: bjuder egen färg': 'ej-krav',
+  'efter straffpass: sitter kvar': 'avslut',
+  'efter straffpass: bjuder i stället för att dubbla': 'ej-krav',
   '2NT-inkliv (12–15)': 'ej-krav',
   'stödhöjning – utgång': 'avslut',
   'stödhöjning – enkel höjning (minimum)': 'ej-krav',

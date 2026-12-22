@@ -25,6 +25,7 @@ import { PUPPET } from './responses-2nt'
 import { LÅGFÄRGSKRAV, LÅGFÄRGSKRAV_SVAR } from './responses-nt'
 import { senCueLage } from './sen-cue-continuations'
 import { kravpassLäge } from './kravpass'
+import { efterStraffpassLäge } from './efter-straffpass'
 import { inklivEfter2cSvar, konstgjordaSangsvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstord } from './stort-som-ostort'
 import { cueRaiseSequenceIn, cueRaiseSteg } from './cue-raise-sequence'
 import { tx, type Flersprak } from '../../i18n/tx'
@@ -782,9 +783,38 @@ function interpretKravpass(call: ResolvedCall, prior: ResolvedCall[]): CallInter
   return R('kravpass: bjuder vidare', { sv: `${cb.level}${SYMBOL[cb.strain]} över deras ${their} — vill spela högre: extra längd i ${NAME[cb.strain]} och korthet i ${namn}.`, en: `${cb.level}${SYMBOL[cb.strain]} over their ${their} — wants to play higher: extra length in ${NAME_EN[cb.strain]} and shortness in ${namnEn}.` })
 }
 
+/**
+ * EFTER VÅRT STRAFFPASS (felrapport #187, ägarbeslut 2026-12-22, §5.9): vår
+ * dubbling stod för straff och de flyr till en ny färg t.o.m. 3-läget. X är
+ * straff, pass i första hand är krav och sista hand passar aldrig.
+ */
+function interpretEfterStraffpass(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
+  const l = efterStraffpassLäge(prior, call.seat)
+  if (!l) return null
+  const their = `${l.their.level}${SYMBOL[l.their.strain]}`
+  const namn = NAME[l.their.strain]
+  const namnEn = NAME_EN[l.their.strain]
+  if (call.bid === 'P') {
+    if (l.roll !== 'första') return null
+    return R('efter straffpass: kravpass', { sv: `Pass över deras ${their} — KRAV: vi lät vår dubbling stå för straff, så de spelar aldrig odubblat. För lite i ${namn} för att dubbla själv; partnern dubblar eller bjuder.`, en: `Pass over their ${their} — FORCING: we left our double in for penalty, so they never play undoubled. Too little in ${namnEn} to double myself; partner doubles or bids.` }, 'krav-1-rond')
+  }
+  if (call.bid === 'X') {
+    return l.roll === 'första'
+      ? R('efter straffpass: straffdubbling', { sv: `Straffdubbling av deras ${their} — vi lät vår förra dubbling stå för straff och de flyr: fyra kort i ${namn}, eller tre med två honnörer.`, en: `Penalty double of their ${their} — we left our previous double in for penalty and they run: four cards in ${namnEn}, or three with two honors.` })
+      : R('efter straffpass: straffdubbling', { sv: `Straffdubbling av deras ${their} — partnerns pass var krav. Oftast tre eller fler kort i ${namn}; de spelar aldrig odubblat.`, en: `Penalty double of their ${their} — partner's pass was forcing. Usually three or more cards in ${namnEn}; they never play undoubled.` })
+  }
+  const cb = parseBid(call.bid)
+  if (!cb || cb.strain === 'NT' || cb.level > 3) return null
+  return l.roll === 'första'
+    ? R('efter straffpass: bjuder egen färg', { sv: `${cb.level}${SYMBOL[cb.strain]} över deras ${their} — vill hellre spela än försvara: 6+ ${NAME[cb.strain]} och högst singel i ${namn}.`, en: `${cb.level}${SYMBOL[cb.strain]} over their ${their} — would rather play than defend: 6+ ${NAME_EN[cb.strain]} and at most a singleton in ${namnEn}.` })
+    : R('efter straffpass: bjuder i stället för att dubbla', { sv: `${cb.level}${SYMBOL[cb.strain]} över deras ${their} — partnerns pass var krav: högst två kort i ${namn}, så jag bjuder i stället för att dubbla (preferens till partnerns färg eller egen femkortsfärg).`, en: `${cb.level}${SYMBOL[cb.strain]} over their ${their} — partner's pass was forcing: at most two cards in ${namnEn}, so I bid instead of doubling (preference to partner's suit or a five-card suit of my own).` })
+}
+
 function deriveMeaning(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation {
   const kravpass = interpretKravpass(call, prior)
   if (kravpass) return kravpass
+  const efterStraffpass = interpretEfterStraffpass(call, prior)
+  if (efterStraffpass) return efterStraffpass
   const senCue = interpretSenCue(call, prior)
   if (senCue) return senCue
   const michaels = interpretMichaelsContinuation(call, prior)

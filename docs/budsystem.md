@@ -1766,6 +1766,23 @@ färg motståndarna bjudit** (2026-09-13, frö 20263370: 2♥ i inklivarens fär
 lästes som cue-höjning → 5♦ på 18 hp ihop); bara vår egen öppningsfärg får
 väljas även när de cue-bjudit den.
 
+**De flyr efter vårt straffpass (felrapport #187, ägarbeslut 2026-12-22).** När
+partnern lät vår dubbling stå för straff är handen vår. Flyr de till en ny färg
+**till och med 3-läget** spelar de aldrig odubblat:
+
+- **Varje dubbling från oss är straff** — från båda händerna. Partnern sitter kvar.
+- **Första hand** (direkt efter flykten) dubblar med **fyra kort i flyktfärgen,
+  eller tre med två honnörer**. Med för lite **passar** hen — och **passet är krav**.
+- **Egen färg i stället för dubbling** visar en hand som inte vill försvara:
+  **6+ kort i den egna färgen och högst singel i flyktfärgen**.
+- **Sista hand** (efter partnerns kravpass) **passar aldrig**: dubblar med **tre
+  eller fler kort** i flyktfärgen, annars **preferens till partnerns färg** med två
+  kort, annars egen femkortsfärg — och dubblar ändå om inget bud finns.
+- **På 4-läget och högre** gäller inget krav; pass får stå.
+
+*P–1♠–(2♥)–P–(P)–X–(P)–P–(3♦)–? med ♠KJ9853 ♥2 ♦KQT5 ♣T5 → **X**, och partnern
+sitter kvar (förr bjöds 3♠ på "egen sexkortsfärg", fyra bet dubblat).*
+
 **Partnerns preferens på återöppningsdubblingen (felrapport #153, 2026-12-16).**
 Passade partnern inklivet och bjuder din färg först när du återöppnat med dubbling
 (*1♥–(1♠)–P–(P)–X–(P)–2♥*) är det en **preferens från en hand som inte räckte till
@@ -4485,6 +4502,11 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-22 — de flyr efter vårt straffpass (felrapport #187, §5.9,
+  ägarbeslut):** varje senare dubbling är straff, pass i första hand är krav
+  t.o.m. 3-läget, sista hand passar aldrig. Första hand dubblar med fyra kort
+  eller tre med två honnörer; sista hand med tre kort, annars preferens.
+  Facit: `auction-felrapport-187.test.ts`.
 - **2026-12-22 — öppnarens sena dubbling av deras utgång = straff (felrapport
   #186, §7.4):** 1♦–(2♣)–P–(2♦)–P–(3♣)–P–(5♣)–X lästes som återöppningsdubbling
   med krav, så partnern tog ut i 5♥ på 1 hp. Har öppnaren redan passat en gång

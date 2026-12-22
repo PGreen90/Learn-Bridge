@@ -1709,6 +1709,23 @@ suit the opponents have bid** (a bid in the overcaller's suit would be read as a
 cue-raise); only our own opening suit may be
 chosen, even when they have cuebid it.
 
+**They run after our penalty pass.** When partner left our double in for penalty
+the hand is ours. If they run to a new suit **up to and including the three
+level** they never play undoubled:
+
+- **Every double from us is penalty** — from both hands. Partner sits.
+- **First hand** (directly after the escape) doubles with **four cards in the escape
+  suit, or three with two honors**. With too little it **passes** — and **the pass is forcing**.
+- **Bidding your own suit instead of doubling** shows a hand that does not want to defend:
+  **6+ cards in your own suit and at most a singleton in the escape suit**.
+- **Last hand** (after partner's forcing pass) **never passes**: it doubles with **three
+  or more cards** in the escape suit, otherwise gives **preference to partner's suit** with two
+  cards, otherwise bids a five-card suit of its own — and doubles anyway if no bid is available.
+- **At the four level and higher** nothing is forcing; a pass may stand.
+
+*P–1♠–(2♥)–P–(P)–X–(P)–P–(3♦)–? with ♠KJ9853 ♥2 ♦KQT5 ♣T5 → **X**, and partner
+sits.*
+
 **Partner's preference over the reopening double.** If partner passed the overcall
 and bids your suit only after your reopening double (*1♥–(1♠)–P–(P)–X–(P)–2♥*), it is
 a **preference from a hand too weak to raise — at most 5 HCP** — not a competitive
