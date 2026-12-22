@@ -27,6 +27,7 @@ export const contestedOpeningRegler: Record<string, string> = {
   'svar på negativ dubbling': 'answer to negative double',
   'öppnarens dubbling (visa din hand)': "opener's double (show your hand)",
   'visar handen efter öppnarens dubbling': "shows the hand after opener's double",
+  'öppnaren efter högfärgssvaret': "opener after the major answer",
   '1430 RKC': '1430 RKC',
   '6NT till spel': '6NT to play',
   'höjning efter negativ dubbling (pass)': 'raise after negative double (pass)',

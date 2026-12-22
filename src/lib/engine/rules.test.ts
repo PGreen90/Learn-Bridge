@@ -86,7 +86,7 @@ const ALL_ENGINE_RULES: string[] = [
   // Svararens semi-forcing 2♠ efter 1♥–1♠–2♥ + öppnarens 3♥ på den (ägarens struktur 2026-09-28).
   'rebjuden färg (semi-forcing)', 'rebid: egen färg (inbjudan)',
   // Öppnarens svar på negativ dubbling när fjärde hand bjudit vidare (felrapport #88).
-  'öppnarens dubbling (visa din hand)', 'visar handen efter öppnarens dubbling',
+  'öppnarens dubbling (visa din hand)', 'visar handen efter öppnarens dubbling', 'öppnaren efter högfärgssvaret',
   // Inklivaren efter partnerns dubbling av deras bud över inklivet (felrapport #90).
   'inklivaren drar ur partnerns dubbling', 'inklivaren sitter kvar på partnerns dubbling',
   // Läge 3-paketet (ägarbeslut 2026-09-28): dubbelanpassningen 4♦ och öppnarens kontrollbud på den.

@@ -3120,6 +3120,15 @@ visar inget nytt. Du **passar**; inget hopp till utgång.
   **Sex kort i en öppnad lågfärg bjuds om även på 4-läget** (felrapport #120):
   *1♦–(1♥)–X–(3♥)–? med ♠— ♥Q76 ♦AJT876 ♣A963 → **4♦**, inte X* — med bara fem
   ruter är det fortfarande X.
+  **Fyra-fyra i båda objudna högfärgerna → X = "välj högfärg"** (ägarbeslut
+  2026-12-22, felrapport #185): att bjuda den ena riskerar en 4-3 när partnern
+  har den andra. Dubblingen har alltså två betydelser, och dubblaren svarar
+  likadant på båda: **en fyrkorts högfärg före sang och andra färger** (den
+  längre; lika → den billigare), även när motståndarna redubblar. Med fyra
+  kort eller fler i öppningsfärgen höjs den först (#88). Öppnaren passar svaret med tre
+  kort eller fler (fyra stöd och 15+ hp → utgång) och går tillbaka till
+  öppningsfärgen med högst två. *1♦–(2♣)–X–(3♣)–? med ♠AJ75 ♥Q865 ♦A765 ♣9: X;
+  partnern med ♠Q843 ♥J93 bjuder 3♠.*
   **Dubblaren visar sin hand på X:et** (öppnaren kan vara minimum — aldrig
   utgångsblås): 4+ stöd i öppningsfärgen → billigaste höjningen (högfärg: 4M
   från 13 stödpoäng, renons/singel räknas); annars egen 5+ objuden färg
@@ -4468,6 +4477,12 @@ spelförarens ♥K8 — två hjärterstick och en bet (förr ♦4 från ♦Q74 i
 Facit: `play-bot-felrapport-166.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-22 — öppnarens dubbling = "välj högfärg" (felrapport #185, §7.4,
+  ägarbeslut):** efter 1m–(y)–X–(z) dubblar öppnaren med 4-4 i högfärgerna i
+  stället för att bjuda den ena. Negativ-dubblaren svarar med fyrkorts högfärg
+  först (förr sang med stopp före en fyrkortsfärg) och svarar även över deras
+  redubbling — förr pass utan regel, så 3♣ redubblat blev slutbud. Öppnaren
+  höjde dessutom svaret till utgång på 11 hp; nu pass.
 - **2026-12-21 — öppnarens svar med 2-2 i partnerns färger (felrapport #181,
   §7.8, ägarbeslut):** efter partnerns upplysningsdubbling över deras
   2-lägesinkliv bjuder öppnaren 2NT med stopp, annars egen färg igen, i stället
