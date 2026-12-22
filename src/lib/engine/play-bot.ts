@@ -27,6 +27,7 @@ import {
 } from './signal-decode'
 import { chooseCardMonteCarlo } from './monte-carlo'
 import { avblockering } from './unblock'
+import { konstgjordaSangsvar } from './stort-som-ostort'
 import { foljBetydelse, foljKort, friaHackor, honorLead, leadFromSuit, spareCards, type FoljLage } from './signals'
 
 const RANK_LOW_TO_HIGH: Rank[] = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
@@ -598,7 +599,13 @@ function analyzeAuctionForLead(calls: ResolvedCall[], seat: Seat): AuctionLeadIn
   const partner = PARTNER_SEAT[seat]
   const partnerSuits: Suit[] = []
   const oppSuits: Suit[] = []
+  // Felrapport #180 (ägarbeslut 2026-12-22): ett KONSTGJORT svar på egen sang
+  // (Stayman/Puppet, överföring, Texas och nej-svaret 2♦/3♦) visar inte färgen
+  // som bjuds. Östs 3♣ Stayman strök annars klövern ur Nords utspelsval.
+  const konstgjorda = new Set<ResolvedCall>()
+  for (const sida of ['N', 'E'] as Seat[]) for (const k of konstgjordaSangsvar(calls, sida)) konstgjorda.add(k)
   for (const c of calls) {
+    if (konstgjorda.has(c)) continue
     // Speldiagnosen fynd 6 (frö 20260807): ett CUE-BUD visar en kontroll (ess/
     // renons), ingen egen längd — och varje försvarare hör det i förklaringen.
     // Räkna det inte som bjuden färg: korsruff-regeln triggade annars på en
@@ -651,6 +658,33 @@ function pickSafeSuit(groups: Card[][]): Card[] {
  *  3. Mot trumf: PASSIVT – undvik ess-underspel, tenasser (hål G) och deras färger;
  *     släpp kraven i tur och ordning om ingen färg klarar alla, cash:a ess sist.
  */
+/**
+ * Utspel mot SLAM I SANG (felrapport #180, ägarbeslut 2026-12-22; källor: Karen
+ * Walker, Funbridge, Advancing in Bridge): PASSIVT. Spelföraren har stickna —
+ * ett utspel från en honnör ger bort det tolfte. Ordning: en ledbar sekvens
+ * (toppen av den), annars den längsta färgen UTAN honnör (kn+), annars färgen
+ * med lägst topphonnör. Partnerns bjudna färg går före (anroparen).
+ */
+function passivtSlamutspel(cards: Hand): CardChoice {
+  const groups = suitGroups(cards)
+  const topp = (g: Card[]) => rankVal(highest(g).rank)
+  const sekvens = groups.filter((g) => honorLead(g) !== null)
+  const utan = groups.filter((g) => topp(g) < rankVal('J'))
+  const val =
+    sekvens.length > 0
+      ? [...sekvens].sort((a, b) => b.length - a.length)[0]
+      : utan.length > 0
+        ? [...utan].sort((a, b) => b.length - a.length || topp(b) - topp(a))[0]
+        : [...groups].sort((a, b) => topp(a) - topp(b) || b.length - a.length)[0]
+  return {
+    card: leadFromSuit(val),
+    reason: tx({
+      sv: 'Utspel mot slam i sang: jag leder passivt – en färg där jag inte ger bort något – och spelar aldrig ut från en honnör om jag har en färg utan (§8.3).',
+      en: 'Lead against a notrump slam: I lead passively – a suit where I give nothing away – and never lead from an honor if I have a suit without one (§8.3).',
+    }),
+  }
+}
+
 function openingLeadWithAuction(cards: Hand, trump: Suit | null, info: AuctionLeadInfo): CardChoice {
   const groups = suitGroups(cards)
   const isOpp = (g: Card[]) => info.oppSuits.includes(g[0].suit)
@@ -659,6 +693,19 @@ function openingLeadWithAuction(cards: Hand, trump: Suit | null, info: AuctionLe
   const held = info.partnerSuits.map((s) => cards.filter((c) => c.suit === s)).filter((g) => g.length > 0)
   if (held.length > 0) {
     const suit = [...held].sort((a, b) => b.length - a.length)[0]
+    // Felrapport #175 (ägarbeslut 2026-12-22): "underled aldrig ett ess mot ett
+    // trumfkontrakt" (§8.3) gäller också i partnerns färg — Öst ledde ♠6 från
+    // ♠A965 och spelförarens ♠Q blev ett stick. Har jag esset leder jag esset.
+    const ess = trump !== null ? suit.find((c) => c.rank === 'A') : undefined
+    if (ess !== undefined) {
+      return {
+        card: ess,
+        reason: tx({
+          sv: 'Utspel: jag leder partnerns bjudna färg, och eftersom jag har esset leder jag esset – jag spelar aldrig lågt under ett ess mot ett trumfkontrakt (§8.3).',
+          en: "Lead: I lead partner's bid suit, and since I hold the ace I lead the ace – I never underlead an ace against a trump contract (§8.3).",
+        }),
+      }
+    }
     return {
       card: leadFromSuit(suit),
       reason: tx({ sv: 'Utspel: jag leder partnerns bjudna färg (budgivningen) – den kan vara fel men är sällan fel.', en: "Lead: I lead partner's bid suit (from the auction) – it can be wrong, but rarely is." }),
@@ -1335,7 +1382,32 @@ function defenderThirdHandHigh(state: PlayState, seat: Seat, legal: Hand, led: S
   }
   // 2) Honnörstvång utan mästare – i både sang och trumf (A/B-mätt neutralt, se
   // funktionsdoc): pressa fram spelförarens honnör med min lägsta honnör.
-  const honor = thirdHandHonor(myWin)
+  const lagstaHonnor = thirdHandHonor(myWin)
+  // Felrapport #175 (ägarbeslut 2026-12-22, källor: Cohen/Pavlicek/BridgeHands):
+  // tredje hand lägger HÖGT. Ett lägre kort är rätt bara i två fall — det är
+  // likvärdigt (sammanhängande: K-D → D) eller det är en mask mot en honnör som
+  // LIGGER PÅ BORDET (K-kn över bordets dam → kn). Ligger kortet emellan osett
+  // (K-kn, damen dold) är knekten ingen mask: den förlorar mot damen och
+  // kungen dör under esset senare. Jag går uppifrån och sänker mig bara över
+  // en lucka som är min/spelad eller ligger på bordet.
+  let honor = lagstaHonnor
+  let hogtForLucka = false
+  if (lagstaHonnor) {
+    const honnorer = myWin
+      .filter((c) => rankVal(c.rank) >= rankVal('10'))
+      .sort((a, b) => rankVal(b.rank) - rankVal(a.rank))
+    let val = honnorer[0]
+    for (const nasta of honnorer.slice(1)) {
+      const lucka = ALL_RANKS.filter((r) => rankVal(r) > rankVal(nasta.rank) && rankVal(r) < rankVal(val.rank))
+      const oseddLucka = lucka.some((r) => !mineRanks.has(r) && !playedRanks.has(r) && !dummyRanks.has(r))
+      if (oseddLucka) break
+      val = nasta
+    }
+    if (val !== lagstaHonnor) {
+      honor = val
+      hogtForLucka = true
+    }
+  }
   if (honor) {
     // T-serien regel A (2026-09-18): lägsta honnören får inte UNDERSPELA.
     // Bordet har redan lagt (fjärde hand = dold spelförare), så bara OSEDDA
@@ -1387,6 +1459,19 @@ function defenderThirdHandHigh(state: PlayState, seat: Seat, legal: Hand, led: S
       .reverse()
       .find((r) => !mineRanks.has(r) && !playedRanks.has(r))
     if (kanSlas(honor) && under !== undefined && dummyRanks.has(under)) return null
+    if (hogtForLucka) {
+      return {
+        card: honor,
+        reason: tx({
+          sv:
+            'Tredje hand högt (§8.6): partnern ledde och jag lägger mitt höga kort. En lägre honnör vore en mask ' +
+            'bara om kortet emellan låg på bordet – det gör det inte, så den skulle förlora mot spelförarens dolda kort.',
+          en:
+            'Third hand high (§8.6): partner led and I play my high card. A lower honor would be a finesse ' +
+            "only if the card in between were in dummy – it is not, so it would lose to declarer's hidden card.",
+        }),
+      }
+    }
     return {
       card: honor,
       reason: tx({
@@ -2708,6 +2793,45 @@ const SUIT_GLYPH: Record<Suit, string> = { spades: '♠', hearts: '♥', diamond
  * dold hand kan följa färg; spelföraren stjäl). Null = regeln gäller inte (då
  * väger andra regler/Monte-Carlo helheten).
  */
+/**
+ * ESSET I ANDRA HAND MOT LILLSLAM (felrapport #180, ägarbeslut 2026-12-22):
+ * spelföraren leder ur handen mot träkarlen, jag sitter näst med esset, och
+ * ALLA honnörer i färgen (K–10) är mina, spelade eller ligger på bordet. Då har
+ * spelföraren inget att gissa — att krypa vinner inget stick, det ger bara ett
+ * till (Nord kröp med ♥A5 mot bordets ♥KJ104 med damen spelad: 13 stick). Jag
+ * tar esset. Finns en osedd honnör (damen dold) står "andra hand lågt" kvar.
+ * Bara mot lillslam och aldrig i trumffärgen.
+ */
+function defenderTakesAceVsSlam(state: PlayState, seat: Seat): CardChoice | null {
+  if (state.contract.level !== 6 || state.currentTrick.length !== 1) return null
+  const declarer = state.contract.declarer
+  if (side(seat) === side(declarer)) return null
+  const dummy = dummyOf(state.contract)
+  if (state.currentTrick[0].seat !== declarer || NEXT_SEAT[seat] !== dummy) return null
+  const led = state.currentTrick[0].card.suit
+  if (led === state.trump) return null
+  const ess = legalCards(state, seat).find((k) => k.suit === led && k.rank === 'A')
+  if (!ess) return null
+  const mina = new Set(state.hands[seat].filter((k) => k.suit === led).map((k) => k.rank))
+  const bordet = new Set(state.hands[dummy].filter((k) => k.suit === led).map((k) => k.rank))
+  const spelade = new Set(playedCards(state).filter((k) => k.suit === led).map((k) => k.rank))
+  for (const pc of state.currentTrick) if (pc.card.suit === led) spelade.add(pc.card.rank)
+  const honnorer: Rank[] = ['K', 'Q', 'J', '10']
+  if (!honnorer.some((r) => bordet.has(r))) return null
+  if (honnorer.some((r) => !mina.has(r) && !bordet.has(r) && !spelade.has(r))) return null
+  return {
+    card: ess,
+    reason: tx({
+      sv:
+        `Mot lillslam tar jag ${SUIT_GLYPH[led]}A nu: alla honnörer i färgen syns eller är spelade, så spelföraren har ` +
+        'inget att gissa – att krypa vinner inget, det ger bara bort ett stick till.',
+      en:
+        `Against a small slam I take ${SUIT_GLYPH[led]}A now: every honor in the suit is visible or played, so declarer has ` +
+        'nothing to guess – ducking gains nothing, it only gives away one more trick.',
+    }),
+  }
+}
+
 function defenderCashesSettingTrick(state: PlayState, seat: Seat): CardChoice | null {
   if (state.currentTrick.length !== 0) return null
   const declarer = state.contract.declarer
@@ -2720,6 +2844,34 @@ function defenderCashesSettingTrick(state: PlayState, seat: Seat): CardChoice | 
   const voids = shownVoids(state)
   const played = playedCards(state)
   const mine = state.hands[seat]
+  // Felrapport #177 (ägarbeslut 2026-12-22): räcker mina SÄKRA stick till bet
+  // tar jag dem — inte bara när exakt ett fattas. Nord var inne med ♠Q och ♥A,
+  // försvaret hade tre stick och behövde fem; Monte-Carlo valde ♣J och 3NT gick
+  // hem. Samma ärliga räkning som nedan (mästare, ingen stöld) för varje kort.
+  const sakraStick = legalCards(state, seat).filter((card) => {
+    if (card.suit === trump) return false
+    if (!isSureWinner(card, mine, played)) return false
+    if (trump === null) return true
+    const iBordet = dummyHand.filter((c) => c.suit === card.suit).length
+    if (iBordet === 0 && dummyHand.some((c) => c.suit === trump)) return false
+    const osedda =
+      13 - played.filter((c) => c.suit === card.suit).length - mine.filter((c) => c.suit === card.suit).length - iBordet
+    return !((voids[declarer].has(card.suit) || osedda === 0) && unseenTrumpCount(state, seat) > 0)
+  })
+  if (ours < forBet - 1 && sakraStick.length >= 2 && ours + sakraStick.length >= forBet) {
+    const card = sakraStick[0]
+    return {
+      card,
+      reason: tx({
+        sv:
+          `Mina säkra stick räcker till bet och ${SUIT_GLYPH[card.suit]}${card.rank} är ett av dem – ` +
+          'jag tar dem nu, innan spelföraren hinner få sina egna (§8.7).',
+        en:
+          `My sure tricks are enough to set the contract and ${SUIT_GLYPH[card.suit]}${card.rank} is one of them – ` +
+          'I take them now, before declarer gets to cash his own (§8.7).',
+      }),
+    }
+  }
   for (const card of legalCards(state, seat)) {
     if (card.suit === trump) continue
     if (!isSureWinner(card, mine, played)) continue
@@ -2839,6 +2991,9 @@ export function botCardSmartBase(
     const defender = side(seat) !== side(state.contract.declarer)
     if (defender && calls.length > 0) {
       const info = analyzeAuctionForLead(calls, seat)
+      // Slam i sang: passivt utspel, om inte partnern bjudit en färg jag håller.
+      const harPartnerfarg = info.partnerSuits.some((su) => legal.some((k) => k.suit === su))
+      if (state.trump === null && state.contract.level >= 6 && !harPartnerfarg) return passivtSlamutspel(legal)
       if (info.partnerSuits.length > 0 || info.oppSuits.length > 0) {
         const choice = openingLeadWithAuction(legal, state.trump, info)
         return { card: unblockLead(state, seat, choice.card), reason: choice.reason }
@@ -2853,6 +3008,8 @@ export function botCardSmartBase(
   // människa tar betsticket när det finns: "sista chansen" innan det sakas bort.
   const cash = defenderCashesSettingTrick(state, seat)
   if (cash) return cash
+  const slamess = defenderTakesAceVsSlam(state, seat)
+  if (slamess) return slamess
   // Felrapport #163: partnerns bjudna OCH spelade långfärg i sang spelas tillbaka.
   const tillbaka = defenderReturnsPartnersLongSuit(state, seat, calls)
   if (tillbaka) return tillbaka
