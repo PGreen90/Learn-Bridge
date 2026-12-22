@@ -18,8 +18,9 @@ ner sin motor från upphovspersonens GitHub-releaser mot kontrollsumma; de 17 lo
 ospårade `emilkowalski/skills` är ren text utan skript. **Byggt:** `skills-godkanda.json`
 (godkännandelista, `impeccable` med låst hash) + vakten `src/skills-vakt.test.ts` i
 deploygrinden + regeln "nya skills granskas FÖRE installation" i `docs/arbetsrutiner.md`.
-**Kvar (kräver ägarens dator):** en lokal hook som stoppar `npx skills add` i samma
-sekund — `.claude/settings.json` är ospårad, så den kan inte skickas med repot.
+Spärren `scripts/skills-sparr.mjs` (hook som nekar installationskommandon) är byggd
+och testad. **Kvar (kräver ägarens dator):** koppla in den i den ospårade
+`.claude/settings.json` och kör skills-vakten lokalt mot de 17 emil-skillsen.
 
 ## 2026-12-21 (felrapporter #173–#183 — v1.0.21, LIVE `f1e5829` · `1166137` · `0ec7c0c` · `a2e4c9d` + sessionsslutet)
 Tolv rapporter kom in på en dag (elva från ThomasS45, en från Oliver). Sex stängda, tre delvis lagade.
