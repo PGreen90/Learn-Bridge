@@ -165,6 +165,7 @@ import { competitiveRKCPlace, competitiveSlamTry } from './competitive-slam'
 import { partnerShownTrumpLength, slamAnswerContinuation, slamAnswerSeat, slamAskTrump } from './slam-answer-continuations'
 import { answerStrong2cDouble, strong2cAnswersPenaltyX, strong2cDoubleToAnswer, strong2cFreeBidToAnswer, strong2cOpenerActs, strong2cOpenerAfterFreeBid, strong2cOpenerContestedSeat, strong2cOpenerLeavesPenaltyX, strong2cOpenerSupports, strong2cPenaltyXSeat, strong2cResponderFirst, strong2cResponderFirstSeat, strong2cResponderPenaltyXSeat } from './strong-2c-contested'
 import { kravpassLäge, kravpassVal } from './kravpass'
+import { efterStraffpassLäge, efterStraffpassVal, sitterKvarEfterStraffdubbling } from './efter-straffpass'
 import { stört2NT, stört2NTLäge } from './stort-2nt'
 import { transferPreferens } from './transfer-preferens'
 import { inklivEfter2cSvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstord } from './stort-som-ostort'
@@ -2149,6 +2150,21 @@ const TABELL: Row[] = [
       const k = kravpassVal(hand, facts.history, facts.seat)
       return k ? asCall(facts.seat, k) : null
     },
+  },
+  // EFTER VÅRT STRAFFPASS (felrapport #187, ägarbeslut 2026-12-22, §5.9): de
+  // flyr från vår stående dubbling — X är straff, pass är krav t.o.m. 3-läget.
+  {
+    id: 'efter-straffpass',
+    läge: (f) => efterStraffpassLäge(f.history, f.seat) !== null,
+    välj: ({ hand, facts }) => {
+      const k = efterStraffpassVal(hand, facts.history, facts.seat)
+      return k ? asCall(facts.seat, k) : null
+    },
+  },
+  {
+    id: 'efter-straffpass-sitter-kvar',
+    läge: (f) => sitterKvarEfterStraffdubbling(f.history, f.seat) !== null,
+    välj: ({ facts }) => asCall(facts.seat, sitterKvarEfterStraffdubbling(facts.history, facts.seat)!),
   },
   // Partnerns redubbling på 3-läget+ = "vi spelar här" (ägarstruktur
   // 2026-11-16, förslag #128). Först i tabellen: ingen annan rad får bjuda

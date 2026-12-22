@@ -47,6 +47,40 @@ export const SISTA_ENBART_SVENSKA = '1.0.17'
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.22',
+    datum: '2026-12-22',
+    punkter: [
+      {
+        rubrik: 'Flykt från straffdubbling',
+        text: 'Flyr de efter vårt straffpass dubblar vi igen för straff, och partnern sitter kvar.',
+      },
+      {
+        rubrik: 'Sen dubbling är straff',
+        text: 'Öppnarens sena dubbling av deras utgång är straff, och partnern passar.',
+      },
+      {
+        rubrik: 'Dubbling med 4-4',
+        text: 'Öppnarens dubbling med 4-4 i högfärgerna ber partnern välja högfärg.',
+      },
+    ],
+    oversattningar: {
+      en: [
+        {
+          rubrik: 'Running from a penalty double',
+          text: 'If they run after our penalty pass we double again for penalty, and partner sits.',
+        },
+        {
+          rubrik: 'A late double is penalty',
+          text: "Opener's late double of their game is for penalty, and partner passes.",
+        },
+        {
+          rubrik: 'Double with 4-4',
+          text: "Opener's double with 4-4 in the majors asks partner to pick a major.",
+        },
+      ],
+    },
+  },
+  {
     version: '1.0.21',
     datum: '2026-12-21',
     punkter: [
