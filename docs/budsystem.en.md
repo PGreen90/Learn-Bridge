@@ -3919,6 +3919,24 @@ longest-suit doctrine applies unchanged (underleading an ace/4th best is normal 
 ace rule also applies when the bot gets in mid-hand** and leads from its longest
 suit (not just on the opening lead).
 
+**Also in partner's suit.** If I hold the ace
+in partner's bid suit against a suit contract I lead the **ace**, not a low
+card under it. Example: ♠A965 in partner's spades against 3♥ → **♠A** (♠6 gave
+declarer's ♠Q a trick).
+
+**Against a notrump slam the lead is passive.** Against
+6NT and 7NT declarer has the tricks — a lead from an honor gives away
+the twelfth. The order: partner's bid suit if I hold it, otherwise the top of
+a sequence, otherwise the **longest suit without an honor** (jack or higher), and
+only last the suit with the lowest top honor. Example: ♠Q82 ♥A53 ♦854 ♣9763 against 6NT
+→ a club, never ♥3 from the ace. *(Sources: Karen Walker, Funbridge, Advancing
+in Bridge.)*
+
+**Artificial notrump responses are not a bid suit.** Stayman, Puppet, transfers and
+Texas — and the denial 2♦/3♦ — do not show the suit that is bid. They therefore do
+not count as "the opponents' suit" when the lead is chosen: after 2NT–3♣–3NT
+clubs may be led like any other suit.
+
 **Against NT, "longest AND strongest" is chosen.** Length comes first (notrump is a race to
 establish a long suit); with equal length the greatest honor strength is chosen, and with equal
 strength a **major** (the opponents more often stop to check the majors).
@@ -4113,6 +4131,14 @@ out declarer's honor but never wastes a higher one than necessary:
 - **Only spot cards** (no honor to promote) → third hand high is skipped, and the
   old rule (cheapest winner) stands.
 
+**High over an unseen gap.** A card lower
+than my highest is right in only two cases: the cards are **equivalent**
+(touching, K-Q → Q) or the lower card is a **finesse against an honor that
+lies in dummy** (K-J over dummy's queen → J). If the card in between is **unseen**
+the lower honor is no finesse — it loses to declarer's hidden card — and
+I play the high one. Example: ♠KJ843, partner leads ♠6, dummy's singleton seven has been
+played and the queen is not visible → **♠K**. *(Sources: Larry Cohen, Pavlicek, BridgeHands.)*
+
 The rule applies **only against the hidden declarer**. If the open **dummy** is
 behind me, the card choice follows the ordinary rule (the cheapest winner that dummy
 doesn't beat, see above) – and if dummy's ace can take everything I have, the honor is dead anyway,
@@ -4158,6 +4184,11 @@ alternatives (on the original deal ♥7 was "as good" as ♣Q but relied on
 declarer being unable to escape the club loser; a low club let the contract make).
 Example (4♠ by East, six tricks played, the defense has three): North ♥Q97 ♦Q ♣Q62,
 ♣A and ♣K gone, dummy has clubs → **♣Q** at once.
+
+**Several sure tricks.** The rule also applies
+when more than one trick is missing: **if my sure tricks are enough to defeat the contract I take
+them**, one at a time. Example (3NT by West, the defense has three tricks): North is on lead
+with ♠Q (master), ♠2 and ♥A → ♠Q, ♠2 and ♥A — down two instead of making.
 
 **The strict version:** if the defender sees that dummy has **only
 one card left** in a suit where the defender holds the master, it is **forbidden to
@@ -4236,6 +4267,14 @@ choice leaves to the opponents (hold-up, duck and finesse are decided by their o
 §8.6–§8.9) — and **never in the trump suit** (trumps are also worth ruffs in other
 suits). If the count cannot rule out that my card is a stopper, for example
 when partner has not bid the suit and declarer may hold the ten, I keep the card.
+**Partner is cashing a trick in the long suit shown in the bidding.**
+In notrump, when partner is winning the current trick in a suit where
+the bidding has shown more cards than I will have left, the blockage is the
+main risk. Then it is enough that the higher card **gains in total and is worse on
+at most one layout in four** — the requirement "never fewer tricks" does not apply here. Example:
+partner opened a weak 2♥ and cashes ♥A, I have ♥J6 left and dummy is void →
+**♥J** (only declarer's bare ten punishes it). Without shown length in partner's hand
+the main rule stands. *(Sources: bridgebum.com/unblocking_play.php, ACBL, Pavlicek.)*
 *Example (1NT by East after 1♣–1♠–1NT): South
 ♠J865 led ♠6, North ♠K and ♠A, then ♠4 to East's ♠Q — South played ♠8 and
 kept the jack. North has five spades (the overcall), dummy had one, South four →
@@ -4372,3 +4411,15 @@ trumps left. *3♣ by North, East overcalled 2♥: West has won two spade tricks
 dummy is void in spades. West leads the ♥T (from ♥T9) through declarer's ♥K8 —
 two heart tricks and down one.* Honest information only: your own hand, dummy and
 the bidding.
+
+### 8.18 Defense: the ace in second seat against a small slam
+Declarer leads from hand toward dummy, I sit next with the ace, and **all
+honors in the suit (K–10) are visible or played** — mine, dummy's or already
+gone. Then declarer has nothing to guess: ducking wins no trick, it only gives
+away one more. Against a **small slam** I take the ace. If an honor is unseen (the queen
+hidden behind dummy's K-J) "second hand low" stands, and the rule applies neither
+against game nor in the trump suit. *6NT by West: West leads ♥6 toward dummy's
+♥KJ104, the queen fell on the first trick. North with ♥A5 takes the ace — twelve tricks
+instead of thirteen.* The rule has no direct source support (Larry Cohen: the ace in second
+seat is usually wrong, because declarer should be left to guess); it therefore applies only
+when there is no guess.

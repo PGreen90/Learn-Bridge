@@ -367,6 +367,18 @@ export function avblockering(
   // och när ingen kandidat är kvar avbryts räkningen (de flesta beslut slutar där).
   const L: Losning = { nodes: 0, memo: new Map() }
   const kvar = new Map<number, { strikt: boolean; summa: number }>(provas.map((r) => [r, { strikt: false, summa: 0 }]))
+  // MJUKT LÄGE (felrapport #184, ägarbeslut 2026-12-22): partnern tar just nu
+  // sitt stick i sang i en färg där han VISAT fler kort än jag får kvar. Då är
+  // blockeringen den stora risken — kravet "aldrig sämre" släpps till "vinner på
+  // klart flest fördelningar" (♥J under ♥A med ♥J6: bara Västs ensamma tia
+  // straffar, fyra av fem lägen vinner). Statistiken förs bara i det läget.
+  const mjuk =
+    state.trump === null &&
+    nuVinner !== null &&
+    nuVinner.s === pa &&
+    !vis.has(partner) &&
+    span(partner)[0] > mine.length - 1
+  const mjukStat = new Map<number, { samre: number; diff: number; n: number }>(provas.map((r) => [r, { samre: 0, diff: 0, n: 0 }]))
   const varde = (hh: number[], r: number, e: number[]) => {
     const h2 = [...hh]
     h2[me] &= ~bit(r)
@@ -387,7 +399,15 @@ export function avblockering(
             st.summa += v
           }
         }
-        if (kvar.size === 0) return null
+        if (mjuk) {
+          for (const [r, ms] of mjukStat) {
+            const v = varde(hh, r, e)
+            ms.n++
+            ms.diff += v - bas
+            if (v < bas) ms.samre++
+          }
+        }
+        if (kvar.size === 0 && !mjuk) return null
       }
     }
   } catch {
@@ -402,9 +422,35 @@ export function avblockering(
       bestKey = r
     }
   }
-  if (bestKey < 0) return null
-  const card = cand.get(bestKey)!
   const glyf: Record<Suit, string> = { spades: '♠', hearts: '♥', diamonds: '♦', clubs: '♣' }
+  if (bestKey < 0) {
+    // Ingen kandidat dominerar. I mjukt läge räcker det att kortet vinner i
+    // summa och är sämre på högst en fjärdedel av lägena.
+    if (!mjuk) return null
+    let mjukKey = -1
+    let mjukDiff = 0
+    for (const [r, ms] of mjukStat) {
+      if (ms.n > 0 && ms.diff > mjukDiff && ms.samre * 4 <= ms.n) {
+        mjukDiff = ms.diff
+        mjukKey = r
+      }
+    }
+    if (mjukKey < 0) return null
+    const mk = cand.get(mjukKey)!
+    const km = `${glyf[suit]}${mk.rank}`
+    return {
+      card: mk,
+      reason: tx({
+        sv:
+          `Avblockering: partnern tar sitt stick i sin långa färg (budgivningen visar längden) och jag lägger ${km} nu, ` +
+          'så att mitt kort inte står i vägen när han fortsätter färgen. Det vinner på klart flest möjliga fördelningar.',
+        en:
+          `Unblocking: partner is cashing a trick in the long suit the bidding showed, and I play ${km} now ` +
+          'so my card does not get in the way when partner continues the suit. It gains on clearly most possible layouts.',
+      }),
+    }
+  }
+  const card = cand.get(bestKey)!
   const k = `${glyf[suit]}${card.rank}`
   // Texten ska säga vad draget ÄR: en avblockering bara när partnern kan ha fler
   // kort kvar än jag och mitt kort inte tar sticket från motståndarna; annars är
