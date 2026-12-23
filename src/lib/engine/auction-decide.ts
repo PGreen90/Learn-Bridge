@@ -142,6 +142,7 @@ import { openerAfterDelayedMinorSupport, openerAnswer2NTCheckback, openerAnswer2
 import { NMF_SLAM_ZONE_HP, placeAfterTransferSupport, responderPlaceAfter2NTCheckback, responderPlaceAfterNMF, responderRebidIn2NTAuction, responderSecondBid } from './responder-rebids'
 import { openerRebidAfter2NTResponse, PUPPET } from './responses-2nt'
 import { respondToGerber } from './slam'
+import { stordGerber, stordGerberTur, svaraStordGerber, type StordGerber } from './gerber-stord'
 import { exclusionFirstStep, exclusionTurn, mssFirstStep, mssSetup, mssTurn, slamCaptainFirstStep, slamTurn, type SlamBid, type SlamContext, type SlamRole, type SlamSetup, type SlamTurn } from './slam-auction'
 import { openerChoosesAfterSystemsOn, systemsOnFirstStep } from './strong-2nt-systemson'
 import { respondToMajor, respondToMinor, type ResponseResult } from './responses'
@@ -269,6 +270,12 @@ export function responseDecision(openCall: string, hand: Hand, responderPassed =
  * sangsystem (Stayman/transfer/NMF/Gerber) och lämnas åt dem. Returnerar
  * sangbudets nivå och partnerns VISADE minimum, annars null.
  */
+/** Gerber störd av ett 4-lägesinkliv (§6.4, #194) — läget för vår sida, annars null. */
+function stordGerberLage(f: AuctionFacts): StordGerber | null {
+  const g = stordGerber(f.history, (k) => f.meaning(k).rule === 'Gerber')
+  return g && side(g.asker) === side(f.seat) ? g : null
+}
+
 /**
  * En pågående Gerber-dialog enligt BETYDELSELAGRET (felrapport #149): vår sidas
  * senaste 4♣ läses som Gerber, motståndarna har bara passat sedan dess, och
@@ -2364,6 +2371,22 @@ const TABELL: Row[] = [
       if (floor >= 33 && legal.includes('4C')) return { seat: facts.seat, bid: '4C' as Bid, rule: 'Gerber', explanation: tx({ sv: `Sang är utgången och ${hcp(hand)} + partnerns visade ${g.shownMin} ≥ 33 → 4♣ (Gerber: frågar ess före slammen).`, en: `Notrump is the game and ${hcp(hand)} + partner's shown ${g.shownMin} ≥ 33 → 4♣ (Gerber: asks for aces before slam).` }) }
       if (floor >= 31 && legal.includes('4NT')) return { seat: facts.seat, bid: '4NT' as Bid, rule: 'kvantitativ 4NT', explanation: tx({ sv: `Sang är utgången och ${hcp(hand)} + partnerns visade ${g.shownMin} = ${floor} (31–32) → 4NT (kvantitativ: partnern bjuder 6NT med mer än minimum).`, en: `Notrump is the game and ${hcp(hand)} + partner's shown ${g.shownMin} = ${floor} (31–32) → 4NT (quantitative: partner bids 6NT with more than a minimum).` }) }
       return null
+    },
+  },
+  // Gerber störd av ett inkliv (felrapport #194, ägarbeslut 2026-12-23, §6.4):
+  // de kliver in på 4-läget direkt över vår Gerber-fråga → pass = 0 ess, X = 1,
+  // billigaste budet = 2, nästa steg = 3; frågaren placerar som ostört och
+  // passar aldrig ut inklivet. Förr saknades regeln: svaret föll till
+  // *partner-färg* ("fit i partnerns klöver" → 5♣ med tre ess).
+  {
+    id: 'gerber-störd',
+    läge: (f) => { const g = stordGerberLage(f); return g !== null && (g.ess !== null || f.seat === PARTNER[g.asker]) },
+    välj: ({ hand, facts }) => {
+      const g = stordGerberLage(facts)!
+      const open = facts.opening && side(facts.opening.seat) === side(facts.seat) ? facts.history[facts.opening.index].bid : null
+      const partnerMin = open === '1NT' ? 15 : open === '2NT' ? 20 : 0
+      const t = g.ess === null ? svaraStordGerber(hand, g) : stordGerberTur(facts.seat, hand, partnerMin, g)
+      return t ? { seat: facts.seat, bid: t.call as Bid, rule: t.rule, explanation: t.explanation } : null
     },
   },
   // Gerber-vakten (felrapport #149): säger BETYDELSELAGRET att vår sidas 4♣ är

@@ -2147,6 +2147,26 @@ answer, even on routes where the computer itself does not ask — e.g.
 *2♣–2♦–2NT–3♦–3♥–3NT–**4♣***: responder with no ace bids **4♦**. The asker stops in
 4NT when two aces are missing, otherwise bids 6NT.
 
+**Gerber after an overcall.** When
+an opponent overcalls at the four level directly over our Gerber ask (4♦, 4♥ or
+4♠), the answer is counted from the overcall. The focus is the slam, not
+penalising the overcall:
+
+| Answer | Aces |
+|---|---|
+| Pass | 0 |
+| X | 1 |
+| cheapest bid | 2 |
+| next step | 3 |
+| the step after that | 4 |
+
+Example *1NT–(P)–4♣–(4♥)*: Pass = 0, X = 1, 4♠ = 2, 4NT = 3. Over 4♠ the steps
+move up: 4NT = 2, 5♣ = 3. The pass and the double are answers, never suggestions
+to play there: the asker always bids on — 4NT when two aces are missing (5NT if
+4NT has already been passed; partner's own 4NT answer is passed), the 5♣ king
+ask when there is room, otherwise 6NT. If the opponents bid once more after the
+answer, the structure no longer applies.
+
 ### 6.5 Exclusion Blackwood (five-level Voidwood) — *advanced/optional*
 When **a trump suit is agreed** in a slam-oriented auction, a **jump to the
 five level in a side suit** is Exclusion: "I am **void** in this suit – count
