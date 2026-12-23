@@ -68,10 +68,13 @@ och testad. **Kvar (kräver ägarens dator):** koppla in den i den ospårade
 från upphovspersonens repo (`emilkowalski/skills`, commit `82d613b`, 2026-12-17) till en
 mapp utanför projektet, lästa (bara `.md`, inga kommandon, inga dolda tecken, inga
 verktygsrättigheter i frontmattern), sedan kopierade in. Det är UPPSTRÖMS version som
-ligger i repot, inte ägarens lokala kopia från 11-23. Uppströms har sex skills till som
-inte togs in (`animate-expo`, `ask-sonner`, `write-swift`, `fix-layout-shift`,
-`interrupt-ui`, `ui-research`). **Lokalt:** de ospårade kopiorna i `Bridge/.agents/skills/`
+ligger i repot, inte ägarens lokala kopia från 11-23. Uppströms hade då sex skills till
+(`animate-expo`, `ask-sonner`, `write-swift`, `fix-layout-shift`, `interrupt-ui`,
+`ui-research`). **Lokalt:** de ospårade kopiorna i `Bridge/.agents/skills/`
 måste tas bort före nästa `git pull`, annars vägrar git skriva över dem.
+**Samma dag:** de tre nya granskade på samma sätt. `interrupt-ui` och `ui-research`
+incheckade + hashlåsta (ägarbeslut). `fix-layout-shift` lämnad utanför: inte skadlig, men
+den installerar paket (`playwright-core`, ffmpeg) och sparar en inloggad session på disk.
 
 ## 2026-12-21 (felrapporter #173–#183 — v1.0.21, LIVE `f1e5829` · `1166137` · `0ec7c0c` · `a2e4c9d` + sessionsslutet)
 Tolv rapporter kom in på en dag (elva från ThomasS45, en från Oliver). Sex stängda, tre delvis lagade.
