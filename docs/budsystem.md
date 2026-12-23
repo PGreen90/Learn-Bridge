@@ -1395,6 +1395,13 @@ alla fem nyckelkort är kända, §6.1). "1 eller 4" förblir en
 inferens (ett ess med 16+ är fullt möjligt). *Bricka 4: 1♦–1♥–3♣–4NT–5♦–5NT–6♦–
 **7♥** med ♠K54 ♥AKQJT973 ♦Q ♣7 mot hoppskiftets 19+.*
 
+**Passad hands nya färg är naturlig och ej krav (felrapport #190, ägarbeslut
+2026-12-23).** En svarare som passade före öppningen kan inte ha utgångskrav.
+Bjuder hen en ny färg i andra ronden (utan hopp) är det naturligt med lång färg
+(5+ kort) och **ej krav** — ingen fjärde färg, inget rondkrav. Öppnaren
+**passar** med två eller fler kort i färgen. *P–1♥–1♠–2♦–**3♣**: öppnaren med
+♠9 ♥A6432 ♦KQ643 ♣A2 passar (förr 3♥ "auktionen är krav").*
+
 ### 5.3 I en 2/1 GF-budgivning
 Efter ett **2/1-svar** (t.ex. 1♥–2♣) är utgång redan säkrad. Då gäller:
 - **Bjud naturligt och lugnt** – öppnaren behöver inte hoppa för att visa styrka.
@@ -4580,6 +4587,9 @@ hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför 
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-23 — passad hands nya färg är naturlig och ej krav (felrapport #190,
+  §5.2, ägarbeslut):** P–1♥–1♠–2♦–3♣ lästes som rondkrav och öppnaren rebjöd
+  3♥; nu passar öppnaren med två eller fler kort i färgen.
 - **2026-12-23 — 5 hp svarar med femkorts högfärg och kort i partnerns färg
   (felrapport #191, §4.1/§4.2, ägarbeslut):** exakt 5 hp, femkorts högfärg på
   1-läget och singel/renons i öppningsfärgen → 1♥/1♠ i stället för pass.

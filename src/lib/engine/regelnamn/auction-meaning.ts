@@ -168,6 +168,7 @@ export const auctionMeaningRegler: Record<string, string> = {
   'ny färg (2-läget)': 'new suit (two level)',
   'ny färg (GF)': 'new suit (GF)',
   'ny färg (krav)': 'new suit (forcing)',
+  'ny färg (passad hand)': 'new suit (passed hand)',
   'ny färg efter 1NT': 'new suit after 1NT',
   'ny lågfärg (passad hand)': 'new minor (passed hand)',
   'Ogust': 'Ogust',
