@@ -2216,6 +2216,25 @@ Gerber får sitt esssvar, även i vägar där datorn själv inte frågar — t.e
 *2♣–2♦–2NT–3♦–3♥–3NT–**4♣***: svararen utan ess bjuder **4♦** (förr 5♣, "stöd i
 klöver"). Frågaren stannar i 4NT när två ess saknas, annars 6NT.
 
+**Gerber störd av ett inkliv (felrapport #194, ägarbeslut 2026-12-23).** Kliver
+motståndaren in på 4-läget direkt över vår Gerber-fråga (4♦, 4♥ eller 4♠)
+räknas svaret från inklivet. Fokus är slammen, inte att straffa inklivet:
+
+| Svar | Ess |
+|---|---|
+| Pass | 0 |
+| X | 1 |
+| billigaste budet | 2 |
+| nästa steg | 3 |
+| steget därefter | 4 |
+
+Exempel *1NT–(P)–4♣–(4♥)*: pass = 0, X = 1, 4♠ = 2, 4NT = 3. Över 4♠ flyttas
+stegen: 4NT = 2, 5♣ = 3. Passet och dubblingen är svar, aldrig förslag att
+spela där: frågaren bjuder alltid vidare — 4NT när två ess saknas (5NT om 4NT
+redan är passerat; partnerns eget 4NT-svar passas), 5♣ kungfråga när den ryms,
+annars 6NT. Bjuder motståndarna en gång till efter svaret gäller strukturen
+inte längre.
+
 ### 6.5 Exclusion Blackwood (5-läges-voidwood) — *avancerad/valfri*
 När **trumf är överenskommen** i en slamriktad budgivning är ett **hopp till
 5-läget i en sidofärg** Exclusion: "jag är **renons** i den här färgen – räkna
@@ -4553,6 +4572,10 @@ hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför 
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-23 — Gerber störd av ett inkliv (felrapport #194, §6.4, ägarbeslut):**
+  kliver de in på 4-läget över vår Gerber-fråga svarar partnern pass = 0 ess,
+  X = 1, billigaste budet = 2, nästa steg = 3; frågaren bjuder alltid vidare.
+  Förr saknades regeln och svaret blev 5♣ "stöd i klöver" med tre ess.
 - **2026-12-22 — mot slam: utspelet och esset (felrapport #180, §8.3, §8.18,
   ägarbeslut).** Mot 6/7 sang leds passivt, aldrig från en honnör om en färg utan
   finns · konstgjorda sangsvar (Stayman, överföring, Texas) räknas inte som

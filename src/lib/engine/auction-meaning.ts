@@ -19,6 +19,7 @@
 // förklaringssvepet och `auction-interpret.test.ts`).
 
 import type { Bid, Forcing, Seat } from '../../types/bridge'
+import { stordGerber } from './gerber-stord'
 import type { ResolvedCall } from '../bidding'
 import { forcingOf, isAlertRule, ruleInfo } from './rules'
 import { PUPPET } from './responses-2nt'
@@ -682,6 +683,41 @@ function interpretSenCue(call: ResolvedCall, prior: ResolvedCall[]): CallInterpr
 }
 
 /**
+ * GERBER STÖRD AV ETT INKLIV (felrapport #194, ägarbeslut 2026-12-23, §6.4):
+ * de kliver in på 4-läget direkt över vår Gerber-fråga. Svaret räknas från
+ * inklivet — pass = 0 ess, X = 1, billigaste budet = 2, nästa steg = 3 — och
+ * frågarens stopp/kungfråga läses som i ostörd Gerber. Samma läsare som
+ * tabellraden *gerber-störd* (`gerber-stord.ts`).
+ */
+function interpretStordGerber(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation | null {
+  const h = [...prior, call]
+  const g = stordGerber(h, (i) => meaningOf(h, i).rule === 'Gerber')
+  if (!g || g.ess === null) return null
+  const sym = (b: string) => b.replace('NT', ' sang').replace('C', '♣').replace('D', '♦').replace('H', '♥').replace('S', '♠')
+  const symEn = (b: string) => b.replace('C', '♣').replace('D', '♦').replace('H', '♥').replace('S', '♠')
+  const ink = sym(g.inkliv)
+  const at = prior.length - g.idx
+  if (at === 2) {
+    const n = g.ess
+    const bud = n === 0 ? 'Pass' : n === 1 ? 'X' : sym(call.bid)
+    const budEn = n === 0 ? 'Pass' : n === 1 ? 'X' : symEn(call.bid)
+    const steg = `pass = 0 ess, X = 1, ${sym(g.svar[2])} = 2, ${sym(g.svar[3])} = 3`
+    const stegEn = `Pass = 0 aces, X = 1, ${symEn(g.svar[2])} = 2, ${symEn(g.svar[3])} = 3`
+    const inte = n === 0 ? ' Inte ett förslag att spela där — partnern bjuder vidare.' : n === 1 ? ' Inte en straffdubbling — partnern bjuder vidare.' : ''
+    const inteEn = n === 0 ? ' Not a suggestion to play there — partner bids on.' : n === 1 ? ' Not a penalty double — partner bids on.' : ''
+    return R('Gerber', {
+      sv: `${bud} — svar på Gerber efter deras inkliv ${ink}: ${n} ess (${steg}).${inte}`,
+      en: `${budEn} — answer to Gerber after their ${symEn(g.inkliv)} overcall: ${n} ${n === 1 ? 'ace' : 'aces'} (${stegEn}).${inteEn}`,
+    })
+  }
+  if (at === 4 && call.seat === g.asker && g.efter.length === 1) {
+    if (call.bid === '5C') return R('Gerber kungfråga', { sv: `5♣ — kungfråga (Gerber) efter ess-svaret. Partnern svarar 5♦ = 0/4 kungar, 5♥ = 1, 5♠ = 2, 5 sang = 3. Säger inget om klöver.`, en: `5♣ — king ask (Gerber) after the ace answer. Partner answers 5♦ = 0/4 kings, 5♥ = 1, 5♠ = 2, 5NT = 3. Says nothing about clubs.` })
+    if (call.bid === '4NT' || call.bid === '5NT') return R('Gerber: stannar', { sv: `${sym(call.bid)} — stannar efter Gerber-svaret: två ess saknas. Till spel, ingen essfråga.`, en: `${call.bid} — stops after the Gerber answer: two aces are missing. To play, not an ace ask.` })
+  }
+  return null
+}
+
+/**
  * LÄGEN DÄR STÖRNINGEN INTE ÄNDRAR SYSTEMET (felrapporterna #137–#141,
  * 2026-12-08). Speglar besluten i tabellen genom samma läsare
  * (`stort-som-ostort.ts`):
@@ -811,6 +847,8 @@ function interpretEfterStraffpass(call: ResolvedCall, prior: ResolvedCall[]): Ca
 }
 
 function deriveMeaning(call: ResolvedCall, prior: ResolvedCall[]): CallInterpretation {
+  const stordG = interpretStordGerber(call, prior)
+  if (stordG) return stordG
   const kravpass = interpretKravpass(call, prior)
   if (kravpass) return kravpass
   const efterStraffpass = interpretEfterStraffpass(call, prior)
