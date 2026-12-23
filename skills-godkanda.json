@@ -6,25 +6,104 @@
       "granskad": "2026-12-22",
       "hash": "8d8a50b1cadbe08a45fb8cae5dfa576d4653476e97f0a1d4bb3f4dc273cd82eb"
     },
-    "deploy-verifiering": { "kalla": "egen", "granskad": "2026-12-22", "hash": null },
-    "lagga-till-traningstema": { "kalla": "egen", "granskad": "2026-12-22", "hash": null },
-    "animate": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "animation-performance": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "animation-vocabulary": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "apple-design": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "ask-emil": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "break-ui": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "choreograph": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "emil-design-eng": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "find-animation-opportunities": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "gestures": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "improve-animations": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "learn-taste": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "mobile-native": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "pick-ui-library": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "prototype": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "remove-animations": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null },
-    "review-animations": { "kalla": "emilkowalski/skills", "granskad": "2026-12-22", "hash": null }
+    "deploy-verifiering": {
+      "kalla": "egen",
+      "granskad": "2026-12-22",
+      "hash": null
+    },
+    "lagga-till-traningstema": {
+      "kalla": "egen",
+      "granskad": "2026-12-22",
+      "hash": null
+    },
+    "animate": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "a8c354380d367afc2fcedb027f78e25bbf667498635b34d8cd52361e4c5f7c8d"
+    },
+    "animation-performance": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "20368e1a996baf22411c17b3b679b4b437be5dc9b1e7cde06ff04abccb4f03cf"
+    },
+    "animation-vocabulary": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "8e0556b6c8b80b785ed9ad41e01269db7b3beffefeb25aa69bc3ef5897b41134"
+    },
+    "apple-design": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "04b7c9e4d34a174b2f61bdb3b50593d1f049b8076b847397f92c73817bc4c7c7"
+    },
+    "ask-emil": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "bf21d6431291122fc20995f1ace9279961f7ac0db8a3b5245d4de541ba73a98e"
+    },
+    "break-ui": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "af5254f44c4fe9a94dab086ed6e376b9cc8800645e06252d99fbb9e3d4a184ec"
+    },
+    "choreograph": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "1e7576aae6b7f541ba36c5107fc7e8e025b220b3630e5aaf839e579d7435f875"
+    },
+    "emil-design-eng": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "d521cd5abc2f5ef47e21dd501b605963dee7bfddaf859c91a8bc62d093978d7a"
+    },
+    "find-animation-opportunities": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "d942a99c1a8f08b1a42b46d6ec2561c4e905b1a13eed46eaad220398f0478d8c"
+    },
+    "gestures": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "ea9ec7a6bd3d2dc94a0393e0cc6efd747b8985f72ad2ed91550158665e6ae5e5"
+    },
+    "improve-animations": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "ed1c2a83ad38c35db39da434d58bb8e90f9507c7b36d361b7f29c5fcf46223fe"
+    },
+    "learn-taste": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "33720777b865479e7f7cbd919cb07643e299226bef0f605db44dec58dcccb8a7"
+    },
+    "mobile-native": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "b5b6dce81ff72b9f7a258bbffe93b5f7769d9bb874c20178e48e836b993f3aea"
+    },
+    "pick-ui-library": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "b93c5beb85b2e1ab589f253314fba5314a4732dbc1e885f6d15990355aa848e4"
+    },
+    "prototype": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "49e09bfe5c1babce38e25cad1a24ad922f96de852146786f2e6fe34639b1f74b"
+    },
+    "remove-animations": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "f06842c1c177a622261c9f03c854b70e8ada7076f1d825aa360469b2973fe738"
+    },
+    "review-animations": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "6c84b8da9f9cd00076f6c07285d68e32a40eb389f582fb1db27dec16c5d31875"
+    }
   },
-  "hemmappen": ["session-start-hook", "synced"]
+  "hemmappen": [
+    "session-start-hook",
+    "synced"
+  ]
 }

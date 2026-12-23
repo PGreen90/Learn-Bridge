@@ -462,7 +462,7 @@ stod kvar som stale. Sedan 2026-08-08 låst med linjebyggstest
 > passar inte en spelapp), (2) `emilkowalski/skills` (rörelse, gester, `mobile-native`,
 > `break-ui`, `learn-taste` → DESIGN.md; den som passar rebidz bäst), (3) Figma MCP (kräver
 > att ägaren ritar i Figma — nej), (4) Playwright CLI (webbläsarkontroll finns redan).
-> (2) INSTALLERAD 2026-11-23 i `.agents/skills/` (ospårad som `impeccable`; utom `animate-expo`,
+> (2) INSTALLERAD 2026-11-23 i `.agents/skills/` (incheckad + hashlåst 2026-12-23, historik; utom `animate-expo`,
 > `write-swift`, `ask-sonner`), ännu inte använd. Claudes förslag: pröva den på EN yta.
 >
 > **Reel "10 design tips for better UI/UX" (ägaren 2026-12-04; bara listan lästes, ljud/demo
