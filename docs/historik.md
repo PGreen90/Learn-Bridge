@@ -75,6 +75,11 @@ måste tas bort före nästa `git pull`, annars vägrar git skriva över dem.
 **Samma dag:** de tre nya granskade på samma sätt. `interrupt-ui` och `ui-research`
 incheckade + hashlåsta (ägarbeslut). `fix-layout-shift` lämnad utanför: inte skadlig, men
 den installerar paket (`playwright-core`, ffmpeg) och sparar en inloggad session på disk.
+**LOKALA STEG (ägarens dator, i den här ordningen):** (1) ta bort de ospårade mapparna i
+`.agents/skills/` utom `impeccable`, sedan `git pull`; (2) koppla in
+`scripts/skills-sparr.mjs` som PreToolUse-hook för Bash i den lokala inställningsfilen
+under `.claude/` (raden står överst i skriptet) och prova att `npx skills --help` nekas;
+(3) kör `npm test` — skills-vakten ska vara grön på Windows. Stryk sedan raden i kartan.
 
 ## 2026-12-21 (felrapporter #173–#183 — v1.0.21, LIVE `f1e5829` · `1166137` · `0ec7c0c` · `a2e4c9d` + sessionsslutet)
 Tolv rapporter kom in på en dag (elva från ThomasS45, en från Oliver). Sex stängda, tre delvis lagade.
