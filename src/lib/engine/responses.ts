@@ -73,6 +73,19 @@ function hasWeakSideSuit(hand: Hand, fit: Suit): boolean {
   })
 }
 
+/**
+ * SVARSGOLVETS UNDANTAG (felrapport #191, ägarbeslut 2026-12-23, §4.1): exakt 5 hp
+ * räcker för ett svar med en femkorts högfärg som går att bjuda på 1-läget OCH
+ * singel eller renons i partnerns öppningsfärg. Passet lämnar annars partnern
+ * i sin färg mot en kortfärg, och det är svararens enda chans att visa färgen.
+ */
+export function kortMedHogfarg(hand: Hand, opened: Suit): boolean {
+  if (hcp(hand) !== 5) return false
+  const len = lengths(hand)
+  if (len[opened] > 1) return false
+  return opened === 'spades' ? false : opened === 'hearts' ? len.spades >= 5 : len.hearts >= 5 || len.spades >= 5
+}
+
 /** Vad svarar man på partnerns 1♥/1♠ (ostörd, ohöjd hand)? */
 export function respondToMajor(hand: Hand, opened: Major): ResponseResult {
   const p = hcp(hand)
@@ -103,7 +116,7 @@ export function respondToMajor(hand: Hand, opened: Major): ResponseResult {
     return { call: '2S', rule: 'svagt hoppskift', explanation: tx({ sv: `6+ ♠, 5–8 hp, högst två ♥ → 2♠ (svagt hoppskift, spärr — ej krav).`, en: `6+ ♠, 5–8 HCP, at most two ♥ → 2♠ (weak jump shift, preemptive — non-forcing).` }) }
   }
 
-  if (p < 6) return { call: 'P', rule: 'pass', explanation: tx({ sv: `För svagt för att svara → pass.`, en: `Too weak to respond → Pass.` }) }
+  if (p < 6 && !kortMedHogfarg(hand, opened)) return { call: 'P', rule: 'pass', explanation: tx({ sv: `För svagt för att svara → pass.`, en: `Too weak to respond → Pass.` }) }
 
   // ---- Fit: 4+ stöd (stödpoäng styr nivån). Bergen/Jacoby/splinter bor HÄR –
   //      grinden `fit.hasFourPlus` garanterar att de aldrig når 3-stödshänder. ----
@@ -208,7 +221,7 @@ export function respondToMinor(hand: Hand, opened: Minor, passed = false): Respo
   // #72, ägarbeslut 2026-09-16): en lång högfärg är för värdefull att gömma, och
   // budgivningen hålls låg (1♥/1♠, inte hoppspärr — den gäller bara i konkurrens).
   const sixMajor = len.hearts >= 6 || len.spades >= 6
-  if (p < 6 && !(p === 5 && sixMajor)) return { call: 'P', rule: 'pass', explanation: tx({ sv: `För svagt för att svara → pass.`, en: `Too weak to respond → Pass.` }) }
+  if (p < 6 && !(p === 5 && sixMajor) && !kortMedHogfarg(hand, opened)) return { call: 'P', rule: 'pass', explanation: tx({ sv: `För svagt för att svara → pass.`, en: `Too weak to respond → Pass.` }) }
 
   // ---- Svagt hoppskift AVSKAFFAT (ägarbeslut 2026-07-06, felrapport #31) ----
   // Tidigare hoppade svararen till 2♥/2♠ med en svag 6-korts högfärg. Men när

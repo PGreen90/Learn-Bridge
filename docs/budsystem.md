@@ -173,6 +173,14 @@ har 25+ balanserad mittemot ett positivt färgsvar.
   Med 9+ hp, tre hjärter eller kortare spader svarar handen som förut 1♠
   (rondkrav) / 2♥. Över 1♣/1♦ gäller julibeslutet fortfarande (§4.2).
 
+- **Svarsgolvet 6 hp har ett undantag för kortfärg hos partnern** (felrapport
+  #191, ägarbeslut 2026-12-23): **exakt 5 hp, en femkorts högfärg som går att
+  bjuda på 1-läget och singel eller renons i partnerns öppningsfärg** svarar
+  (1♥–**1♠**; över 1♣/1♦ 1♥ eller 1♠, §4.2). Passet lämnar annars partnern i sin
+  färg mot en kortfärg, och det är svararens enda chans att visa sin färg.
+  *♠K8752 ♥9 ♦8764 ♣Q103 → 1♠ på 1♥.* Två kort i partnerns färg, bara fyra
+  kort i högfärgen eller 4 hp → pass som förr.
+
 #### Svar på 1♥
 | Svar | Betydelse | Kravnivå | Konvention |
 |---|---|---|---|
@@ -4572,6 +4580,9 @@ hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför 
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-23 — 5 hp svarar med femkorts högfärg och kort i partnerns färg
+  (felrapport #191, §4.1/§4.2, ägarbeslut):** exakt 5 hp, femkorts högfärg på
+  1-läget och singel/renons i öppningsfärgen → 1♥/1♠ i stället för pass.
 - **2026-12-23 — Gerber störd av ett inkliv (felrapport #194, §6.4, ägarbeslut):**
   kliver de in på 4-läget över vår Gerber-fråga svarar partnern pass = 0 ess,
   X = 1, billigaste budet = 2, nästa steg = 3; frågaren bjuder alltid vidare.
