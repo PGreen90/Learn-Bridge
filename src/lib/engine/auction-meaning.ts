@@ -2836,10 +2836,38 @@ function opponentSuits(seat: Seat, prior: ResolvedCall[]): Set<string> {
  *   (ingen egen budgivning) · straff (1NT / utgång) · utgångsförsök (fit finns) ·
  *   kooperativ (låg dubbling utan fit, båda sidor har bjudit).
  */
+/** Regeln på dubblingen av deras kontrollbud/essfrågesvar (§6.2, felrapport #193). */
+export const UTSPELS_X = 'utspelsdubbling'
+/** Konstgjorda slambud i FÄRG: kontrollbud, Gerber och svaren på essfrågan — budet visar inte färgen. */
+const SLAM_KONSTGJORT = /^(cue-bid|svar på kontrollhopp: kontrollbud|Gerber|Gerber kungfråga)$|nyckelkort/
+
+/**
+ * Är bud nr `i` en dubbling av motståndarnas konstgjorda slambud (kontrollbud,
+ * Gerber, svar på essfrågan)? Då är den UTSPELSMARKERING — aldrig upplysning
+ * (ägarbeslut 2026-12-23, #193). Läser bara auktionen.
+ */
+export function arUtspelsX(history: ResolvedCall[], i: number): boolean {
+  if (history[i]?.bid !== 'X') return false
+  let k = i - 1
+  while (k >= 0 && history[k].bid === 'P') k--
+  const c = history[k]
+  const cb = c && parseBid(c.bid)
+  if (!cb || cb.strain === 'NT' || SIDE[c.seat] === SIDE[history[i].seat]) return false
+  const rule = meaningOf(history, k).rule
+  return !!rule && SLAM_KONSTGJORT.test(rule)
+}
+
 function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation {
   const open = opening(prior)
   const last = lastContract(prior)
   if (!last) return T({ text: { sv: 'Dubbelt.', en: 'Doubled.' }, confidence: 'trolig' })
+
+  // (00) UTSPELSMARKERING (§6.2, #193): deras kontrollbud/essfrågesvar visar inte
+  //      färgen, så det finns inget att begära upplysning om. Partnern passar.
+  if (last.cb.strain !== 'NT' && arUtspelsX([...prior, { seat, bid: 'X' } as ResolvedCall], prior.length)) {
+    const b = `${last.cb.level}${SYMBOL[last.cb.strain]}`
+    return R(UTSPELS_X, { sv: `Dubbling av deras konstgjorda ${b} — utspelsmarkering: längd och honnörer i ${NAME[last.cb.strain]}, och gärna straff om de stannar där. Ingen upplysningsdubbling — partnern passar.`, en: `Double of their artificial ${b} — lead-directing: length and honors in ${NAME_EN[last.cb.strain]}, and happy to defend if they stop there. Not a takeout double — partner passes.` }, 'ej-krav')
+  }
 
   const partner = PARTNER[seat]
   const ours = prior.filter((c) => SIDE[c.seat] === SIDE[seat] && parseBid(c.bid))
@@ -3007,6 +3035,16 @@ function interpretDouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation 
 }
 
 function interpretRedouble(seat: Seat, prior: ResolvedCall[]): CallInterpretation {
+  // Deras utspelsmarkering av vårt kontrollbud/essfrågesvar (§6.2, #193): ingen
+  // vill spela i den färgen — redubblingen ändrar inget, budgivningen fortsätter.
+  const xIdx = prior.map((c) => c.bid).lastIndexOf('X')
+  if (xIdx >= 0 && prior.slice(xIdx + 1).every((c) => c.bid === 'P') && arUtspelsX(prior, xIdx)) {
+    return T({
+      text: { sv: `Redubbling av det dubblade konstgjorda budet — inget förslag att spela här: budgivningen fortsätter som om dubblingen inte fanns. Partnern passar inte.`, en: `Redouble of the doubled artificial bid — not a suggestion to play here: the auction continues as if the double had not happened. Partner does not pass.` },
+      confidence: 'trolig',
+      forcing: 'krav-1-rond',
+    })
+  }
   // Ägarstruktur 2026-11-16 (förslag #128): XX av VÅRT kontrakt på 3-läget
   // eller högre = styrka, "vi spelar här" — partnern passar.
   const last = lastContract(prior)

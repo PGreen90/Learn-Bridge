@@ -133,7 +133,7 @@
 import type { Bid, Hand, Rank, Seat, Suit } from '../../types/bridge'
 import type { ResolvedCall } from '../bidding'
 import { auctionFacts, forcingCallStillOpen, opponentsBidStrain, parseContractBid, SUIT_OF_LETTER, type AuctionFacts } from './auction-facts'
-import { meaningOf, NY_FARG_PASSAD } from './auction-meaning'
+import { arUtspelsX, meaningOf, NY_FARG_PASSAD } from './auction-meaning'
 import { dummyPoints } from './evaluation'
 import { hcp, isBalanced, lengths } from './hand'
 import { gerberAsk, gerberRebidFirstStep, gerberTurn, quantitativeAnswer } from './nt-slam'
@@ -171,7 +171,7 @@ import { stört2NT, stört2NTLäge } from './stort-2nt'
 import { transferPreferens } from './transfer-preferens'
 import { inklivEfter2cSvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstord } from './stort-som-ostort'
 import { stördInverteradEfterKontrollsvar, stördInverteradFrågarEss, stördInverteradKontrollhoppAttSvara, stördInverteradSvarPåKontrollhopp, stördInverteradBjuderUtgång, stördInverteradEfterNyFärg, stördInverteradSvarPåNyFärg, stördInverteradSvararen, stördInverteradSvararenBjuder, stördInverteradUtgångskravStår, stördInverteradÖppnaren, stördInverteradÖppnarenAvslutar, stördInverteradÖppnarenBjuder, stördInverteradÖppnarenIgen } from './inverted-minor-contested'
-import { legalCalls, prettyBid } from './auction-rules'
+import { legalCalls, letterOfSuit, prettyBid } from './auction-rules'
 import { rkcAskerContinuation, rkcAskerSeat } from './rkc-asker-continuations'
 import { answerTransferGameChoice, answerTwoOverOneRaise, forcedMinimumBid, fourthSuitPlacementSeat, maybePenaltyDouble, penaltyDoubleSeat, placeGameAfterFourthSuit, transferGameChoiceSeat, twoOverOneRaiseSeat } from './catch-all-continuations'
 import { artificialAnswerToMy1NTOvercall, overcallerAnswersCueInvite, secondCueBidderStops, advanceSeat, advancerCompetesToFit, advancerCompetesWithFourthTrump, balancingAdvanceSeat, overcallerCorrectsToOwnSuit, advancerPrefersOvercallSuit, advancerRebidsAfter1NTOvercall, advancerRespondsTo1NTOvercall, overcallerThirdAfter1NT, asCall, cueBidderContinues, our1NTOvercall, ourSideDoubled, overcallerAfterDisturbedMSS, overcallerAnswersAdvance, overcallerAnswersCue, overcallerAnswersFitJump, advancerDoubledTheirBidSeat, overcallerAfterAdvancersDouble, overcallerAfterSimpleRaise, overcallerAfterTryAnswer, overcallerCompetesAfterRaise, advancerAnswersOvercallerTry, overcallerCompetesAfterCue, overcallerPrefersAdvancerSuit, overcallerRaisesAdvance, overcallerAfterAdvancers1NT, overcallSeat, penaltyDoubleFirst, twoSuiterAdvanceSeat, twoSuiterContinues } from './overcall-continuations'
@@ -2809,6 +2809,14 @@ const TABELL: Row[] = [
   // partnerns responsiva X): tvunget när partnerns X är senaste icke-pass,
   // fritt när de bjöd över X:et. Raden svarar alltid (fritt läge utan bud =
   // pass). Läget läses av de två lägesläsarna själva.
+  // Utspelsmarkeringen (§6.2, #193): vår sidas X av deras kontrollbud/
+  // essfrågesvar bad om ett utspel, inte om ett bud — vi passar, också över
+  // deras redubbling (dubblaren har själv längden om de sitter kvar).
+  {
+    id: 'utspels-x',
+    läge: (f) => utspelsXPaVarSida(f),
+    välj: ({ facts }) => ({ seat: facts.seat, bid: 'P' as Bid, rule: 'pass', explanation: tx({ sv: `Dubblingen av deras konstgjorda bud var en utspelsmarkering, ingen upplysningsdubbling — den ber inte om något bud → pass.`, en: `The double of their artificial bid was lead-directing, not takeout — it asks for no bid → Pass.` }) }) as ResolvedCall,
+  },
   {
     id: 'x-svar',
     läge: (f) => doubleFamily(f) !== null && (takeoutDoubleToAnswer(f) !== null || takeoutDoubleOverbidToAnswer(f) !== null),
@@ -3475,6 +3483,21 @@ export function decideFromTable(hand: Hand, facts: AuctionFacts, vulnerable: boo
     const d = decideFromRows(hand, auctionFacts(utan, facts.seat), vulnerable)
     if (d) return d
   }
+  // Deras utspelsmarkering av vårt kontrollbud/essfrågesvar (§6.2, #193) tar
+  // ingen budyta: vi bjuder vidare som om dubblingen inte fanns — aldrig XX för
+  // att spela där, aldrig pass som lämnar partnern i det dubblade kontrollbudet.
+  const utanUtspelsX = utspelsXSomPass(facts)
+  if (utanUtspelsX) {
+    if (utanUtspelsX.slice(-3).every((c) => c.bid === 'P')) {
+      // Partnern redubblade ändå (människan): tillbaka till trumfen, billigast.
+      const trumf = facts.agreedTrump ?? facts.jacobyTrump
+      const bud = trumf && legalCalls(facts.history, facts.seat).find((b) => b.endsWith(letterOfSuit(trumf)) && b.length === 2)
+      if (bud) return { call: { seat: facts.seat, bid: bud, rule: 'tillbaka till trumfen', explanation: tx({ sv: `Kontrollbudet blev dubblat och redubblat — ingen vill spela där: tillbaka till trumfen.`, en: `The control bid was doubled and redoubled — nobody wants to play there: back to the trump suit.` }) } as ResolvedCall, källa: 'tabell:utspels-x (redubblat)' }
+    } else {
+      const d = decideFromRows(hand, auctionFacts(utanUtspelsX, facts.seat), vulnerable)
+      if (d) return d
+    }
+  }
   const splinterX = xInSplinterLine(facts)
   if (splinterX.length) {
     const utan = facts.history.map((c) => (splinterX.includes(c) ? ({ ...c, bid: 'P' } as ResolvedCall) : c))
@@ -3495,6 +3518,25 @@ export function decideFromTable(hand: Hand, facts: AuctionFacts, vulnerable: boo
     if (d) return d
   }
   return decideFromRows(hand, facts, vulnerable)
+}
+
+/**
+ * Deras utspelsmarkering(ar) av VÅRT kontrollbud/essfrågesvar lästa som pass
+ * (och vår egen redubbling av dem likaså) — när de inte bjudit något kontrakt
+ * efteråt. Annars null.
+ */
+function utspelsXSomPass(f: AuctionFacts): ResolvedCall[] | null {
+  const h = f.history
+  const xs = h.map((_, i) => i).filter((i) => h[i].bid === 'X' && side(h[i].seat) !== side(f.seat) && arUtspelsX(h, i))
+  if (!xs.length) return null
+  if (h.slice(xs[0] + 1).some((c) => side(c.seat) !== side(f.seat) && c.bid !== 'P' && !xs.includes(h.indexOf(c)))) return null
+  return h.map((c, i) => (xs.includes(i) || (i > xs[0] && c.bid === 'XX') ? ({ ...c, bid: 'P' } as ResolvedCall) : c))
+}
+
+/** Partnerns (eller min egen) dubbling på vår sida var en utspelsmarkering och vi har inte bjudit något kontrakt. */
+function utspelsXPaVarSida(f: AuctionFacts): boolean {
+  if (f.history.some((c) => side(c.seat) === side(f.seat) && parseContractBid(c.bid))) return false
+  return f.history.some((c, i) => c.bid === 'X' && side(c.seat) === side(f.seat) && arUtspelsX(f.history, i))
 }
 
 function decideFromRows(hand: Hand, facts: AuctionFacts, vulnerable: boolean): Decision | null {

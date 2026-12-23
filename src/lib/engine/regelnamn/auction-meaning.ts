@@ -251,6 +251,7 @@ export const auctionMeaningRegler: Record<string, string> = {
   'straff-X (andra ronden)': 'penalty X (second round)',
   'straff/värden': 'penalty/values',
   'straffdubbling': 'penalty double',
+  'utspelsdubbling': 'lead-directing double',
   'stulet bud: Stayman': 'stolen bid: Stayman',
   'stulet bud: överföring': 'stolen bid: transfer',
   'stöd efter transfer (krav)': 'support after transfer (forcing)',

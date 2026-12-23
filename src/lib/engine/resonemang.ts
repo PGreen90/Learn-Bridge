@@ -27,7 +27,7 @@ import { legalCalls, letterOfSuit, prettyBid, SWE_SYM } from './auction-rules'
 import { hcp, isBalanced, lengths } from './hand'
 import { hasStopper } from './overcalls'
 import { nsScore } from './matchpoints'
-import { meaningOf, svenskTolkningstext } from './auction-meaning'
+import { arUtspelsX, meaningOf, svenskTolkningstext } from './auction-meaning'
 import { side, type Strain } from './play'
 import type { DDSolver } from './revisor'
 import { tx } from '../../i18n/tx'
@@ -150,7 +150,9 @@ export function systemKandidater(hand: Hand, history: ResolvedCall[], me: Seat):
   const legal = legalCalls(history, me)
   const len = lengths(hand)
   const out = new Set<Bid>(['P' as Bid])
-  if (legal.includes('XX' as Bid) && hcp(hand) >= 10) out.add('XX' as Bid)
+  // Aldrig XX på vårt dubblade kontrollbud/essfrågesvar (§6.2, #193): ingen vill spela där.
+  const utspelsX = history.findIndex((c, i) => c.bid === 'X' && history.slice(i + 1).every((d) => d.bid === 'P') && arUtspelsX(history, i)) >= 0
+  if (legal.includes('XX' as Bid) && hcp(hand) >= 10 && !utspelsX) out.add('XX' as Bid)
   const farger = (vem: (c: ResolvedCall) => boolean) =>
     new Set(history.filter(vem).map((c) => parseContractBid(c.bid)?.strain).filter((s): s is string => !!s && s !== 'NT'))
   const partnerSuits = farger((c) => c.seat === PARTNER[me])

@@ -2143,6 +2143,23 @@ kontrollbud och passas aldrig, men har liten logisk relevans: partnern stannar i
 **5♥**, så budgivningen aldrig tvingas över 5-läget — vill kaptenen vidare frågar
 hen hellre ess (4NT), särskilt i högfärg.
 
+**Dubbling av ett kontrollbud eller ett svar på essfrågan = utspelsmarkering
+(felrapport #193, ägarbeslut 2026-12-23).** Ett kontrollbud, Gerber och svaren
+på essfrågan visar inte färgen. Dubblar motståndarna ett sådant bud finns alltså
+inget att begära upplysning om:
+
+- **Dubblingen** visar längd och honnörer i färgen och ber om det utspelet —
+  dubblaren går gärna med på straff om de stannar där.
+- **Dubblarens partner passar**, också över deras redubbling. Det finns inget
+  svarstvång och ingen flykt: den som dubblade har själv längden.
+- **Sidan som blev dubblad** bjuder vidare som om dubblingen inte fanns. Den
+  redubblar aldrig för att spela i kontrollbudets färg, och passar aldrig ut
+  det dubblade budet. Redubblar någon ändå går partnern tillbaka till trumfen.
+
+*Exempel: 1♥–2NT–3♥–3♠–4♦–(X): X = ruterutspel. Dubblarens partner passar med
+♠D1097542 ♥75 ♦9 ♣1098 (förr "flydde" handen redubblingen till 5♣ på tre små,
+tio bet), och svararen frågar 4NT precis som utan dubblingen.*
+
 ### 6.3 Sjöbergs 5NT (kungfråga)
 Efter 4NT RKC kan ess-frågaren bjuda **5NT** för att fråga efter kungar inför
 storslam (lovar att inga nyckelkort saknas; sedan 2026-11-03 frågas alltid med
@@ -4587,6 +4604,11 @@ hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför 
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-23 — dubbling av ett kontrollbud/essfrågesvar är utspelsmarkering
+  (felrapport #193, §6.2, ägarbeslut):** dubblarens partner passar (också över
+  XX), den dubblade sidan bjuder vidare som om dubblingen inte fanns och
+  redubblar aldrig för att spela där. Förr: XX ur sunt förnuft-lagret och flykt
+  till 5♣ på 2 hp.
 - **2026-12-23 — passad hands nya färg är naturlig och ej krav (felrapport #190,
   §5.2, ägarbeslut):** P–1♥–1♠–2♦–3♣ lästes som rondkrav och öppnaren rebjöd
   3♥; nu passar öppnaren med två eller fler kort i färgen.

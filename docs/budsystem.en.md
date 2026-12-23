@@ -2075,6 +2075,23 @@ control bid and never passed, but has little logical relevance: partner stops in
 **5♥**, so the bidding is never forced above the five level — if the captain wants to go
 on, they would rather ask for keycards (4NT), especially in a major.
 
+**A double of a control bid or of an answer to the ace ask = lead-directing
+(bug report #193, owner decision 2026-12-23).** A control bid, Gerber and the
+answers to the ace ask do not show the suit. When the opponents double such a
+bid there is nothing to ask for takeout of:
+
+- **The double** shows length and honors in the suit and asks for that lead —
+  the doubler is happy to defend if they stop there.
+- **The doubler's partner passes**, also over their redouble. There is no
+  obligation to respond and no escape: the doubler holds the length.
+- **The doubled side** bids on as if the double had not happened. It never
+  redoubles to play in the suit of the control bid, and never passes out the
+  doubled bid. If someone redoubles anyway, partner returns to the trump suit.
+
+*Example: 1♥–2NT–3♥–3♠–4♦–(X): X = diamond lead. The doubler's partner passes
+with ♠Q1097542 ♥75 ♦9 ♣1098 (previously the hand "escaped" the redouble to 5♣
+on three small, down ten), and responder asks 4NT exactly as without the double.*
+
 ### 6.3 Sjöberg 5NT (king ask)
 After 4NT RKC the keycard asker can bid **5NT** to ask for kings before a
 grand slam (promises that no keycards are missing; it is always asked with
