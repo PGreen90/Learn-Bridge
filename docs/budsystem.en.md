@@ -1352,6 +1352,13 @@ all five keycards are known, §6.1). "1 or 4" remains an
 inference (one ace with 16+ is entirely possible). *Example: 1♦–1♥–3♣–4NT–5♦–5NT–6♦–
 **7♥** with ♠K54 ♥AKQJT973 ♦Q ♣7 opposite the jump shift's 19+.*
 
+**A passed hand's new suit is natural and non-forcing.** A responder who passed
+before the opening cannot have a game force. When that hand bids a new suit in
+the second round (without a jump) it is natural with a long suit (5+ cards) and
+**non-forcing** — no fourth suit, no one-round force. Opener **passes** with two
+or more cards in the suit. *P–1♥–1♠–2♦–**3♣**: opener with ♠9 ♥A6432 ♦KQ643 ♣A2
+passes.*
+
 ### 5.3 In a 2/1 GF auction
 After a **2/1 response** (e.g. 1♥–2♣) game is already assured. Then:
 - **Bid naturally and calmly** – opener does not need to jump to show strength.

@@ -133,7 +133,7 @@
 import type { Bid, Hand, Rank, Seat, Suit } from '../../types/bridge'
 import type { ResolvedCall } from '../bidding'
 import { auctionFacts, forcingCallStillOpen, opponentsBidStrain, parseContractBid, SUIT_OF_LETTER, type AuctionFacts } from './auction-facts'
-import { meaningOf } from './auction-meaning'
+import { meaningOf, NY_FARG_PASSAD } from './auction-meaning'
 import { dummyPoints } from './evaluation'
 import { hcp, isBalanced, lengths } from './hand'
 import { gerberAsk, gerberRebidFirstStep, gerberTurn, quantitativeAnswer } from './nt-slam'
@@ -3370,6 +3370,21 @@ const TABELL: Row[] = [
   // (partnern har inte avslutat) hindrar dem från att återöppna en AVGJORD auktion
   // (t.ex. `1NT–2♥–2♠–2NT–3♠` — partnern avböjde). Kunskapen är oförändrad
   // (`partnerSuitResponse` i fit-raise/balancing, `forcedMinimumBid` i catch-all).
+  // Passad hands nya färg i andra ronden (felrapport #190, ägarbeslut 2026-12-23,
+  // §5.2): naturlig och ej krav — öppnaren passar med två eller fler kort i
+  // färgen. Förr lästes 3♣ som rondkrav och öppnaren rebjöd sin egen färg.
+  {
+    id: 'passad-hand-ny-färg',
+    läge: (f) => {
+      const p = f.lastContract
+      return !!p && p.seat === f.partner && f.meaning(f.history.indexOf(p)).rule === NY_FARG_PASSAD
+    },
+    välj: ({ hand, facts }) => {
+      const s = SUIT_OF_LETTER[parseContractBid(facts.lastContract!.bid)!.strain]
+      if (!s || lengths(hand)[s] < 2) return null
+      return { seat: facts.seat, bid: 'P' as Bid, rule: 'pass', explanation: tx({ sv: 'Partnern är passad hand: den nya färgen är naturlig och ej krav → pass.', en: "Partner is a passed hand: the new suit is natural and non-forcing → Pass." }) }
+    },
+  },
   {
     id: 'partner-färg',
     // Felrapport #131: partnerns konstgjorda systemsvar på mitt 1NT-inkliv är

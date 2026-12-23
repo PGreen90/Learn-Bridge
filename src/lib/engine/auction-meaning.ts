@@ -4601,6 +4601,9 @@ function responderSecondAfter2over1(_seat: Seat, cb: ParsedBid, u: Undisturbed, 
 
 // ---- Svararens andra bud efter 1x–1y–z (§5.2, §5.7, §6.6) -------------------
 
+/** Regelnamnet för passad hands naturliga nya färg i andra ronden (#190) — delas med tabellraden. */
+export const NY_FARG_PASSAD = 'ny färg (passad hand)'
+
 function responderSecondAfterOneLevel(_seat: Seat, cb: ParsedBid, u: Undisturbed, _prior: ResolvedCall[]): CallInterpretation | null {
   const [open, resp, reb] = u.bids.map((x) => x.cb)
   const name = NAME[cb.strain]
@@ -4678,6 +4681,9 @@ function responderSecondAfterOneLevel(_seat: Seat, cb: ParsedBid, u: Undisturbed
   }
   // Ny färg (ej fjärde färg / NMF).
   if (isJumpOver(reb, cb)) return R('hoppskift', { sv: `${B(cb)} — hoppskift av svararen: 5+ ${name}, utgångskrav.`, en: `${BE(cb)} — jump shift by responder: 5+ ${nameEn}, game forcing.` })
+  // Passad hand kan inte ha utgångskrav (felrapport #190, ägarbeslut 2026-12-23,
+  // §5.2): dess nya färg i andra ronden är naturlig och ej krav — öppnaren passar.
+  if (u.responderPassed) return R(NY_FARG_PASSAD, { sv: `${B(cb)} — ny färg från passad hand: naturligt, lång ${name} (5+ kort). Ej krav — öppnaren passar med två eller fler kort i färgen.`, en: `${BE(cb)} — new suit from a passed hand: natural, long ${nameEn} (5+ cards). Non-forcing — opener passes with two or more cards in the suit.` }, 'ej-krav')
   return R('ny färg (krav)', { sv: `${B(cb)} — ny färg av svararen: naturligt, 4+ ${name}. Krav 1 rond.`, en: `${BE(cb)} — new suit by responder: natural, 4+ ${nameEn}. Forcing one round.` })
 }
 
