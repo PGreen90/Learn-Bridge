@@ -170,6 +170,14 @@ has a balanced 25+ opposite a positive suit response.
   With 9+ HCP, three hearts or shorter spades the hand responds as before 1♠
   (forcing one round) / 2♥. Over 1♣/1♦ there is still no weak jump shift (§4.2).
 
+- **The 6 HCP response floor has one exception for shortness in partner's suit:**
+  **exactly 5 HCP, a five-card major that can be bid at the one level and a
+  singleton or void in partner's opening suit** responds (1♥–**1♠**; over 1♣/1♦
+  1♥ or 1♠, §4.2). A pass would otherwise leave partner in his suit opposite
+  shortness, and it is responder's only chance to show the suit.
+  *♠K8752 ♥9 ♦8764 ♣Q103 → 1♠ over 1♥.* Two cards in partner's suit, only four
+  cards in the major, or 4 HCP → Pass as before.
+
 #### Responses to 1♥
 | Response | Meaning | Forcing level | Convention |
 |---|---|---|---|

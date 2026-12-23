@@ -17,7 +17,7 @@ import type { Hand } from '../../types/bridge'
 import { hcp, isBalanced, lengths } from './hand'
 import { pointsWithFloor } from './evaluation'
 import { tx } from '../../i18n/tx'
-import { respondToMajor, type Major, type ResponseResult } from './responses'
+import { kortMedHogfarg, respondToMajor, type Major, type ResponseResult } from './responses'
 
 const SYM: Record<Major, string> = { hearts: '♥', spades: '♠' }
 const BIDOF: Record<Major, string> = { hearts: 'H', spades: 'S' }
@@ -55,7 +55,7 @@ export function respondToMajorPassed(hand: Hand, opened: Major): ResponseResult 
     }
     return { call: '2C', rule: 'Drury', explanation: tx({ sv: `10–12 stödpoäng, 3 trumf (passad hand) → 2♣ (Drury, limithöjning).`, en: `10–12 support points, 3 trumps (passed hand) → 2♣ (Drury, limit raise).` }) }
   }
-  if (p < 6) return { call: 'P', rule: 'pass', explanation: tx({ sv: `För svagt för att svara → pass.`, en: `Too weak to respond → Pass.` }) }
+  if (p < 6 && !kortMedHogfarg(hand, opened)) return { call: 'P', rule: 'pass', explanation: tx({ sv: `För svagt för att svara → pass.`, en: `Too weak to respond → Pass.` }) }
   if (support >= 3) {
     return { call: `2${bid}`, rule: 'enkel höjning', explanation: tx({ sv: `6–9 med 3+ stöd (passad hand) → 2${sym} (enkel höjning, ej krav).`, en: `6–9 with 3+ support (passed hand) → 2${sym} (simple raise, non-forcing).` }) }
   }
