@@ -1,0 +1,65 @@
+// FACIT FÖRE FIX — felrapport #193 (2026-12-22, avsändare Green, Daily
+// Matchpoints nr 143 giv 2). Ordagrant: "Här blev det galet".
+// Auktionen: 1♥–P–2NT–P–3♥–P–3♠–P–4♦–X–XX–5♣–X, tio bet. Två fel:
+//  · Väst (bot) redubblade det dubblade kontrollbudet 4♦ — sunt förnuft-lagret
+//    läste XX som "vi spelar 4♦ redubblat".
+//  · Nord (bot, 2 hp) läste Syds dubbling som en upplysningsdubbling och "flydde"
+//    redubblingen till 5♣ på tre små.
+// Ägarbeslut 2026-12-23 (§6.2): X av ett kontrollbud/essfrågesvar är
+// utspelsmarkering (gärna straff) — partnern passar, också över XX. Sidan som
+// blev dubblad redubblar aldrig för att spela där: den bjuder vidare som om
+// dubblingen inte fanns. Hp räknade med kod (summa 40).
+
+import { describe, expect, it } from 'vitest'
+import type { Bid, Deal, Seat } from '../../types/bridge'
+import { parseHand, seatAt, type ResolvedCall } from '../bidding'
+import { decideCallTraced } from './auction-live'
+import { meaningOf } from './auction-meaning'
+import { hcp } from './hand'
+import { systemKandidater } from './resonemang'
+
+const ORDER: Seat[] = ['N', 'E', 'S', 'W']
+const D193 = {
+  id: 'rapport-193', board: 2, dealer: 'E', vulnerability: 'ns',
+  hands: { N: parseHand('S:QT97542 H:75 D:9 C:T98'), E: parseHand('S:A8 H:AKQ42 D:AQT C:652'), S: parseHand('S:J63 H:96 D:KJ6432 C:Q7'), W: parseHand('S:K H:JT83 D:875 C:AKJ43') },
+} as unknown as Deal
+const H = (s: string, dealer: Seat = 'E'): ResolvedCall[] => s.split(' ').map((b, i) => ({ seat: seatAt(dealer, i), bid: b as Bid }) as ResolvedCall)
+const FORE = '1H P 2NT P 3H P 3S P 4D'
+const bud = (s: string, seat: Seat) => decideCallTraced(D193, H(s), seat).call.bid
+
+describe('#193 — dubbling av ett kontrollbud är utspelsmarkering', () => {
+  it('hp med kod', () => {
+    const hp = ORDER.map((s) => hcp(D193.hands[s]))
+    expect(hp).toEqual([2, 19, 7, 12])
+    expect(hp.reduce((a, b) => a + b, 0)).toBe(40)
+    for (const s of ORDER) expect(D193.hands[s]).toHaveLength(13)
+  })
+  it('Syds X förklaras som utspelsmarkering — partnern passar', () => {
+    const h = H(`${FORE} X`)
+    const m = meaningOf(h, h.length - 1)
+    expect(m.rule).toBe('utspelsdubbling')
+    expect(m.text).toMatch(/utspel/i)
+    expect(m.forcing).toBe('ej-krav')
+  })
+  it('rapportens giv: Nord passar över redubblingen — inte 5♣', () => {
+    expect(bud(`${FORE} X XX`, 'N')).toBe('P')
+  })
+  it('Nord passar också när de bjuder vidare över dubblingen', () => {
+    expect(bud(`${FORE} X 4H`, 'N')).toBe('P')
+    expect(bud(`${FORE} X P`, 'N')).toBe('P')
+  })
+  it('Väst bjuder som om dubblingen inte fanns — aldrig XX, aldrig pass', () => {
+    const ostort = bud(`${FORE} P`, 'W')
+    expect(ostort).not.toBe('P')
+    expect(bud(`${FORE} X`, 'W')).toBe(ostort)
+  })
+  it('sunt förnuft-lagret har inte XX som kandidat på det dubblade kontrollbudet', () => {
+    expect(systemKandidater(D193.hands.W, H(`${FORE} X`), 'W')).not.toContain('XX')
+  })
+  it('redubblar människan ändå sitter partnern inte kvar i 4♦ redubblat', () => {
+    expect(bud(`${FORE} X XX P`, 'E')).toBe('4H') // tillbaka till trumfen
+  })
+  it('motvikt: deras XX över en ÄKTA upplysningsdubbling — advancern flyr fortfarande', () => {
+    expect(bud('1H X XX', 'N')).not.toBe('P')
+  })
+})
