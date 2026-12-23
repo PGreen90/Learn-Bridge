@@ -100,6 +100,16 @@
       "kalla": "emilkowalski/skills@82d613b",
       "granskad": "2026-12-23",
       "hash": "6c84b8da9f9cd00076f6c07285d68e32a40eb389f582fb1db27dec16c5d31875"
+    },
+    "interrupt-ui": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "30ba538e4b7434aa33f224700e14435f53e19cd9d9592a462424d4a63d36acdd"
+    },
+    "ui-research": {
+      "kalla": "emilkowalski/skills@82d613b",
+      "granskad": "2026-12-23",
+      "hash": "eb5fb163d7e3b74a31e8c08730630d98dff1e6d874aef62c2ee9d3e7f69debc3"
     }
   },
   "hemmappen": [
