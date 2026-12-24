@@ -1987,6 +1987,28 @@ function slamSituationSpecifik(f: AuctionFacts): SlamSituation | null {
   return { kind: 'slam', captain, prefix: 3, setup: { trump, lastCall: rebid.call, ctx: c.ctx, partnerShort: c.partnerShort }, sofar: sofarFrom(3) }
 }
 
+/**
+ * KAPTENENS (svararens) visade minimum, läst ur hens FÖRSTA svar — det
+ * öppnaren räknar sin egen hand mot när hen tar över som kapten (felrapport
+ * #189, ägarbeslut 2026-12-23, §6.2). Bara svar med ett uttalat golv står här;
+ * övriga (2♣–2♦, svar på sangöppningar m.fl.) ger inget → öppnaren tar inte över.
+ */
+const KAPTENENS_GOLV: Record<string, number> = {
+  '2♣-positivt': 8,
+  '2-över-1 GF': 12,
+  'Jacoby 2NT': 12,
+  'tvetydig splinter': 12,
+  'inverterad minor': 10,
+  'ny färg (1-läget)': 6,
+}
+function kaptenensVisadeMinimum(f: AuctionFacts): { captainMin?: number } {
+  const ours = f.ourContractBids
+  if (ours.length < 2 || !f.opening || ours[0].seat !== f.opening.seat) return {}
+  const svar = partnerResponseAsSeen(f, f.history.indexOf(ours[1]))
+  const golv = svar ? KAPTENENS_GOLV[svar.rule] : undefined
+  return golv === undefined ? {} : { captainMin: golv }
+}
+
 /** Nästa tur i den lästa slamsekvensen för stolen `role`, ur `hand`. */
 function slamSituationTurn(sit: SlamSituation, role: SlamRole, hand: Hand): SlamTurn | null {
   switch (sit.kind) {
@@ -2292,6 +2314,8 @@ const TABELL: Row[] = [
                 ...mine0.setup.ctx,
                 knownTrumps: lengths(hand)[mine0.setup.trump] + partnerShownTrumpLength(facts, mine0.setup.trump),
                 ...(role === 'svarare' && lästAv && lästAv !== mine0.setup.trump ? { countIn: lästAv } : {}),
+                // Öppnaren läser kaptenens visade minimum ur svaret (#189).
+                ...(role === 'öppnare' ? kaptenensVisadeMinimum(facts) : {}),
               },
             },
           }
