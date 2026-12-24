@@ -168,6 +168,14 @@ export interface SlamContext {
    * kungfråga på den här vägen: svaren skulle gälla räknefärgen, inte kontraktet.
    */
   countIn?: Suit
+  /**
+   * KAPTENENS visade minimum, läst ur auktionen (8 efter ett positivt svar på
+   * 2♣, 12 efter 2-över-1 …). Med det kan PARTNERN (öppnaren) tillämpa
+   * kaptensregeln själv när hen saknar kontrollbud under utgång: egen hp +
+   * detta 31+ → 4NT i stället för avslut (felrapport #189, ägarbeslut
+   * 2026-12-23). Utelämnat = öppnaren tar aldrig över.
+   */
+  captainMin?: number
 }
 
 /**
@@ -542,7 +550,34 @@ function partnerFirstStep(hand: Hand, setup: SlamSetup): SlamTurn {
   }
   const cue = cheapestFreeCue(hand, trump, lastRank, bidRank(game), new Set())
   if (cue) return cueTurn('öppnare', cue)
+  const tarÖver = partnerTarÖver(hand, setup, new Set(), lastRank)
+  if (tarÖver) return tarÖver
   return signoff({ sv: 'inga kontroller under utgång', en: 'no controls below game' })
+}
+
+/**
+ * Kaptensregeln för PARTNERN (öppnaren) — felrapport #189, ägarbeslut
+ * 2026-12-23 (§6.2): när öppnaren inte har fler kontrollbud under utgång
+ * räknar hen sin egen hp mot KAPTENENS visade minimum. 31+ (33+ där partnern
+ * bara visat minimum, `strictDrive`) och högst en okontrollerad sidofärg → 4NT
+ * i stället för avslut; 33+ frågar alltid. Förr avslutade öppnaren alltid i
+ * utgång och hens extra styrka räknades av ingen (24 hp mot ett positivt
+ * 2♥-svar: 2♣–2♥–3♥–4♣–4♥, pass). Svaret och placeringen sköts av essfrågans
+ * stol-oberoende rader (*slam-forts*, *rkc-frågare*).
+ */
+function partnerTarÖver(hand: Hand, setup: SlamSetup, controlled: Set<Suit>, lastRank: number): SlamTurn | null {
+  const { trump, ctx } = setup
+  if (ctx.captainMin === undefined || !ctx.gameForcing || bidRank('4NT') <= lastRank) return null
+  const ihop = hcp(hand) + ctx.captainMin
+  const okontrollerade = RANK_ORDER.filter((s) => s !== trump && !controlled.has(s) && !hasRealControl(hand, s))
+  const driv = ctx.strictDrive ? 33 : 31
+  if (!(ihop >= 33 || (ihop >= driv && okontrollerade.length <= 1))) return null
+  return markeraRkcAvsikt<SlamTurn>({
+    role: 'öppnare',
+    call: '4NT',
+    rule: '1430 RKC',
+    explanation: tx({ sv: `Inga fler kontrollbud under utgång, men ${hcp(hand)} hp + partnerns visade ${ctx.captainMin} = ${ihop} (slamzon) → 4NT (frågar nyckelkort, ${SYM[trump]} som trumf).`, en: `No more control bids below game, but ${hcp(hand)} HCP + partner's shown ${ctx.captainMin} = ${ihop} (slam zone) → 4NT (asks for keycards with ${SYM[trump]} as trumps).` }),
+  }, { fråga: trump, placera: trump })
 }
 
 function cuePhaseTurn(role: SlamRole, hand: Hand, setup: SlamSetup, floor: number, sofar: SlamBid[]): SlamTurn | null {
@@ -631,7 +666,10 @@ function cuePhaseTurn(role: SlamRole, hand: Hand, setup: SlamSetup, floor: numbe
     return { role: 'svarare', call: 'P', rule: 'cue: avslut', explanation: tx({ sv: `otillräckligt för slam → passar (${game} står).`, en: `not enough for slam → passes (${game} stands).` }) }
   }
   // Partnern (öppnaren) har inga fler kontroller under utgång → avslutar i
-  // utgång; kaptenen får ordet igen och kan ändå driva 4NT över det.
+  // utgång; kaptenen får ordet igen och kan ändå driva 4NT över det. Med
+  // slamvärden mot kaptenens visade minimum frågar öppnaren själv (#189).
+  const tarÖver = partnerTarÖver(hand, setup, controlled, lastRank)
+  if (tarÖver) return tarÖver
   if (bidRank(game) > lastRank) {
     return { role: 'öppnare', call: game, rule: 'cue: avslut', explanation: tx({ sv: `inga fler kontroller under utgång → ${game[0]}${SYM[trump]}.`, en: `no more controls below game → ${game[0]}${SYM[trump]}.` }) }
   }

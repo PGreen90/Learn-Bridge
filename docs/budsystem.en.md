@@ -2092,6 +2092,23 @@ bid there is nothing to ask for takeout of:
 with ♠Q1097542 ♥75 ♦9 ♣1098 (previously the hand "escaped" the redouble to 5♣
 on three small, down ten), and responder asks 4NT exactly as without the double.*
 
+**Opener takes over as captain with slam values (bug report #189, owner
+decision 2026-12-23).** In the control-bid round responder is captain, and
+opener only shows controls. But when opener has no more control bids below
+game, opener counts too: **own HCP + partner's shown minimum 31+ and at most
+one uncontrolled side suit → 4NT** (the keycard ask) instead of signing off in
+game; 33+ always asks. Where opener has shown only a minimum after a 2-over-1
+and responder raised the new major, the stricter limit 33 applies. Partner's
+shown minimum is read from the response: positive response to 2♣ = 8,
+2-over-1, Jacoby 2NT and splinter = 12, inverted minor = 10, new suit at the
+one level = 6. Without a stated floor (2♣–2♦, the responses to notrump
+openings) opener does not take over.
+*Example: 2♣–2♥–3♥–4♣ with ♠AKJ ♥AQ6 ♦KJ1097 ♣AQ (24 HCP): no control bid
+below 4♥ (♦K alone is not a control, ♠A lies above game), but 24 + 8 = 32 →
+4NT; the 5♣ answer shows one keycard → 6♥. Previously opener signed off in 4♥
+and responder correctly passed with 8 opposite a shown 22. With 22 HCP (22 + 8
+= 30) opener signs off in 4♥ as before.*
+
 ### 6.3 Sjöberg 5NT (king ask)
 After 4NT RKC the keycard asker can bid **5NT** to ask for kings before a
 grand slam (promises that no keycards are missing; it is always asked with

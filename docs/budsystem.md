@@ -2160,6 +2160,22 @@ inget att begära upplysning om:
 ♠D1097542 ♥75 ♦9 ♣1098 (förr "flydde" handen redubblingen till 5♣ på tre små,
 tio bet), och svararen frågar 4NT precis som utan dubblingen.*
 
+**Öppnaren tar över som kapten med slamvärden (felrapport #189, ägarbeslut
+2026-12-23).** I kontrollbudsronden är svararen kapten, och öppnaren visar
+bara sina kontroller. Men har öppnaren inga fler kontrollbud under utgång
+räknar hen själv: **egen hp + partnerns visade minimum 31+ och högst en
+okontrollerad sidofärg → 4NT** (essfrågan) i stället för att avsluta i utgång;
+33+ frågar alltid. Där öppnaren bara visat minimum efter ett 2-över-1 och
+svararen höjt den nya högfärgen gäller den strängare gränsen 33. Partnerns
+visade minimum läses ur svaret: positivt svar på 2♣ = 8, 2-över-1, Jacoby 2NT
+och splinter = 12, inverterad minor = 10, ny färg på 1-läget = 6. Utan ett
+uttalat golv (2♣–2♦, svaren på sangöppningarna) tar öppnaren inte över.
+*Exempel: 2♣–2♥–3♥–4♣ med ♠AKkn ♥AD6 ♦Kkn1097 ♣AD (24 hp): inget kontrollbud
+under 4♥ (♦K ensam är ingen kontroll, ♠A ligger över utgången), men 24 + 8 =
+32 → 4NT; svaret 5♣ visar ett nyckelkort → 6♥. Förr avslutade öppnaren i 4♥
+och svararen passade systemriktigt med 8 mot visade 22. Med 22 hp (22 + 8 =
+30) avslutar öppnaren i 4♥ som förut.*
+
 ### 6.3 Sjöbergs 5NT (kungfråga)
 Efter 4NT RKC kan ess-frågaren bjuda **5NT** för att fråga efter kungar inför
 storslam (lovar att inga nyckelkort saknas; sedan 2026-11-03 frågas alltid med
@@ -4604,6 +4620,11 @@ hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför 
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-23 — öppnaren tar över som kapten med slamvärden (felrapport #189,
+  §6.2, ägarbeslut):** utan fler kontrollbud under utgång räknar öppnaren egen
+  hp mot partnerns visade minimum; 31+ och högst en okontrollerad sidofärg → 4NT
+  i stället för avslut. Gäller alla kontrollbudsronder där svaret har ett
+  uttalat golv. Förr: 2♣–2♥–3♥–4♣–4♥ med 24 hp, pass.
 - **2026-12-23 — dubbling av ett kontrollbud/essfrågesvar är utspelsmarkering
   (felrapport #193, §6.2, ägarbeslut):** dubblarens partner passar (också över
   XX), den dubblade sidan bjuder vidare som om dubblingen inte fanns och
