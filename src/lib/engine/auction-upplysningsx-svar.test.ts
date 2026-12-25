@@ -111,7 +111,12 @@ describe('advancern svarar när de bjuder över upplysningsdubblingen (etapp 6 h
       W: 'S:AQ9 H:A82 D:T93 C:Q943',
     })
     const { contract, bids } = finalOf(d)
-    expect(bids).toContain('3H')
+    // Felrapport #197 (ägarbeslut 2026-12-25): Väst (12 hp, tre spader) höjer nu
+    // spärren direkt i stället för att redubbla, så hela auktionen når aldrig
+    // redubblingen. Flykten låses därför i läget: redubblar de ändå flyr advancern.
+    expect(bids.slice(0, 3)).toEqual(['2S', 'X', '3S'])
+    const xx = [{ seat: 'E', bid: '2S' }, { seat: 'S', bid: 'X' }, { seat: 'W', bid: 'XX' }] as Parameters<typeof decideCall>[1]
+    expect(decideCall(d, xx, 'N').bid).toBe('3H')
     // Deras 3♠ (spärrhöjning) får stå — DD säger två bet; att blasta 4♥ på en
     // flykt som lovar 0 hp vore kik, inte bridge.
     expect(contract).toMatchObject({ level: 3, strain: 'spades' })

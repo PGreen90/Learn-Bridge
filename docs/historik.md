@@ -10,8 +10,8 @@
 
 ---
 
-## 2026-12-23…25 (felrapporter #188–#196 — LIVE `441f0e8` · `b523fe0` · `0da6800` · `ef7812c` · `eb1e133` + rättningarna 12-25)
-Åtta rapporter lagade, alla utan nyhet (ägarens besked per push). Kvar öppna: #192, #197.
+## 2026-12-23…25 (felrapporter #188–#197 — LIVE `441f0e8` · `b523fe0` · `0da6800` · `ef7812c` · `eb1e133` + rättningarna 12-25)
+Nio rapporter lagade, alla utan nyhet (ägarens besked per push). Kvar öppen: #192.
 - **#194 (`441f0e8`, Green), ägarens egen struktur:** Gerber störd av ett inkliv (§6.4) —
   pass = 0 ess, X = 1, billigaste bud = 2, 4NT = 3 (`gerber-stord.ts`).
 - **#191 (`b523fe0`), ägarbeslut:** exakt 5 hp svarar med en femkorts högfärg på 1-läget
@@ -32,15 +32,19 @@
   - **#196 (Oliver):** svaret på essfrågan räknas i den färg budförklaringen anger när
     paret enats om två färger (§6.1). 1♦–1♠–2♠–3♦–4♦–4NT: förklaringen sa ruter, svaret
     räknades i spader.
-- **Lagda åt sidan (öppna, kräver ägarbeslut):** #192 (ThomasS45) — försvararen ska vända
+  - **#197 (Fernstedt), ägarbeslut samma kväll "hon har rätt":** de dubblar vår svaga
+    tvåa — med tre korts stöd och under 13 hp höjs spärren (3x) i stället för XX (§7.8 b).
+    2♦–(X) med ♠kn1093 ♥kn8 ♦A94 ♣Akn53: 3♦, förr XX. Spärren på 3-läget orörd.
+- **Lagd åt sidan (öppen, kräver ägarbeslut):** #192 (ThomasS45) — försvararen ska vända
   i dubbelrenons när alternativet öppnar en färg åt spelföraren; krockar med §8.13 (#162),
-  som förbjuder dubbelrenonsvändan. #197 (Fernstedt) — 2♦–(X): budhjälpen föreslår XX med
-  11 hp och tre ruter; rapportören vill höja till 3♦. XX från 10 hp är ägarens golv.
+  som förbjuder dubbelrenonsvändan.
 - **Obekräftade detaljval:** #189: golven inverterad minor = 10 och ny färg på 1-läget = 6
   (ägaren har bekräftat 8 efter 2♣-positivt, resten är Claudes val) · #196: "räknas i
   förklaringens färg" är Claudes läsning av §6.1 · #195: fyrkortskravet (ägarbeslut
   2026-10-11 för det ostörda läget) utsträckt till läget där de bjuder vidare · #193: XX på
-  ett dubblat kontrollbud = "fortsätt som utan dubblingen".
+  ett dubblat kontrollbud = "fortsätt som utan dubblingen" · #197: gränsen 13+ med stöd →
+  XX är Claudes val (samma gräns som den starka höjningen mot ett inkliv); ägaren nämnde
+  klöverfärgen som flykt — regeln kräver ingen sidofärg.
 - **Inte gjort:** nätkällan (bridgebum) gick inte att nå för #189; inga källor kollade för
   rättningarna 12-25.
 

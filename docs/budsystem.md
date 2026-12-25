@@ -3671,6 +3671,12 @@ uppdelningen (värde-X mot DONT, Lebensohl mot naturliga inkliv) är riven.
 struktur 2026-09-25 (bricka 3: ♠AKJ5 ♥A843 ♦JT ♣QJ8 = 16 hp passade 2♦–(2♥)
 och sedan deras 3♥ — "varför bjuder inte Nord?"):
 - Deras **upplysningsdubbling → XX = värden/straffintresse** (10+ hp).
+  **Med stöd för partnerns svaga tvåa höjs spärren i stället** (ägarbeslut
+  2026-12-25, felrapport #197): tre kort eller fler och under 13 hp → **3x**.
+  Partnern är svag och de har visat öppning, så poängen behöver inte visas —
+  utrymmet ska bort. Redubblingen är för handen **utan stöd**, och för 13+
+  med stöd (då äger vi handen). *2♦–(X) med ♠kn1093 ♥kn8 ♦A94 ♣Akn53 (11 hp):
+  3♦, inte XX.* Spärren på 3-läget är oförändrad.
 - Mot ett **färginkliv** med **3+ stöd och 13+ hp → cue i deras färg** = stark
   höjning (limithöjning eller bättre), **krav** (felrapport #82, 2026-09-25:
   2♦–(2♠) med ♠– ♥AQ95 ♦KQ2 ♣AQT743 bjöd förr "spärrhöjning" 3♦).
@@ -4634,6 +4640,10 @@ hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför 
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-25 — felrapport #197: de dubblar vår svaga tvåa (§7.8 b,
+  ägarbeslut).** Med tre korts stöd och under 13 hp höjs spärren (3x) i stället
+  för redubbling; XX behålls utan stöd och med 13+. Förr redubblade varje hand
+  med 10+ hp. Lås: auction-felrapport-197.test.ts.
 - **2026-12-25 — tre små rättningar (felrapport #188, #195, #196):** stöd-cuen
   i deras färg bjuds aldrig förbi utgången (§7.3) · partnerns svar på din
   dubbling lovar noll hp och fyra kort också när de redubblar eller bjuder
