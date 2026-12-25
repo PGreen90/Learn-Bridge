@@ -879,6 +879,85 @@ function ruffSluffSuits(state: PlayState, seat: Seat, partnerLength: Partial<Rec
 }
 
 /**
+ * §8.13 c (felrapport #192, ägarbeslut 2026-12-25): OFARLIG dubbelrenons.
+ * Försvararen på utspel spelar hellre en färg till stöld och sak än öppnar
+ * spelförarens enda sidofärg, när saken bevisligen inte tar bort någon
+ * förlorare:
+ *   1. spelförarens hand är FÄRDIGRÄKNAD färg för färg (visade renonser hos
+ *      spelföraren eller partnern, budgivningens löften, och resten ur antalet
+ *      kort som är kvar) — annars gäller förbudet som vanligt;
+ *   2. spelförarens och träkarlens alla kort utanför trumf sitter i EN och
+ *      samma färg, lika många i båda händerna (n mot n);
+ *   3. ingen försvarare har n kort i den färgen (annars stjäls n:te ronden
+ *      efter saken) — och partnern har minst ett (kan inte stjäla färgen);
+ *   4. jag håller inte färgens högsta kort (då tar jag det i stället).
+ * Då är dubbelrenonsen neutral, medan ett kort i sidofärgen kan lösa den åt
+ * spelföraren (♦T från ♦T4 mot ♦AJ82/♦K953). Ärlig räkning: egen hand,
+ * träkarlen, spelade kort och budgivningens löften — aldrig en dold hand.
+ */
+function harmlessRuffSluffLead(state: PlayState, seat: Seat, legal: Hand, partnerLength: Partial<Record<Suit, number>> = {}): CardChoice | null {
+  if (state.currentTrick.length !== 0) return null
+  const trump = state.trump
+  const declarer = state.contract.declarer
+  if (trump === null || side(seat) === side(declarer)) return null
+  const gava = ruffSluffSuits(state, seat, partnerLength)
+  if (gava.size === 0) return null
+  const SUITS: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs']
+  const dummyHand = state.hands[dummyOf(state.contract)]
+  const partner = PARTNER_SEAT[seat]
+  const voids = shownVoids(state)
+  const played = playedCards(state)
+  const partnerPlayed = [...state.completedTricks.flatMap((t) => t.cards), ...state.currentTrick].filter((pc) => pc.seat === partner)
+  const antal = (hand: Hand, s: Suit) => hand.filter((k) => k.suit === s).length
+  // 1. Spelförarens hand, färg för färg (undefined = inte bevisad).
+  const osedda = {} as Record<Suit, number>
+  const hos: Partial<Record<Suit, number>> = {}
+  for (const s of SUITS) {
+    osedda[s] = 13 - antal(played, s) - antal(state.hands[seat], s) - antal(dummyHand, s)
+    const partnerKvarMin = (partnerLength[s] ?? 0) - partnerPlayed.filter((pc) => pc.card.suit === s).length
+    if (voids[declarer].has(s) || osedda[s] <= Math.max(0, partnerKvarMin)) hos[s] = 0
+    else if (voids[partner].has(s)) hos[s] = osedda[s]
+  }
+  const okanda = SUITS.filter((s) => hos[s] === undefined)
+  if (okanda.length > 1) return null
+  // På utspel har alla lika många kort kvar — antalet är öppen information.
+  const kortKvar = state.hands[seat].length
+  const kanda = SUITS.reduce((sum, s) => sum + (hos[s] ?? 0), 0)
+  if (okanda.length === 1) {
+    const rest = kortKvar - kanda
+    if (rest < 0 || rest > osedda[okanda[0]]) return null
+    hos[okanda[0]] = rest
+  } else if (kanda !== kortKvar) return null
+  // 2. En enda sidofärg, lika lång hos spelföraren och träkarlen.
+  const sidofarger = SUITS.filter((s) => s !== trump && (hos[s] ?? 0) > 0)
+  if (sidofarger.length !== 1) return null
+  const y = sidofarger[0]
+  const n = hos[y] ?? 0
+  const bordetsSidokort = dummyHand.filter((k) => k.suit !== trump)
+  if (bordetsSidokort.length !== n || bordetsSidokort.some((k) => k.suit !== y)) return null
+  // 3. Ingen försvarare vaktar n:te ronden; partnern kan inte stjäla färgen.
+  const minaY = state.hands[seat].filter((k) => k.suit === y)
+  const partnernsY = osedda[y] - n
+  if (minaY.length === 0 || minaY.length >= n || partnernsY >= n || partnernsY < 1) return null
+  // 4. Färgens högsta kort på min hand tas i stället (vanliga regler).
+  if (minaY.some((k) => isSureWinner(k, state.hands[seat], played))) return null
+  const x = legal.filter((k) => gava.has(k.suit))
+  if (x.length === 0) return null
+  const card = lowest(x)
+  return {
+    card,
+    reason: tx({
+      sv:
+        `Träkarlen och spelföraren är renons i ${SUIT_GLYPH[card.suit]}, men stöld och sak hjälper dem inte här: jag har räknat spelförarens hand till ${n} ${SUIT_GLYPH[y]} utöver trumfen, mot bordets ${n}, och ingen av oss försvarare har ${n} kort i färgen. ` +
+        `Saken tar inte bort någon förlorare — jag spelar hellre ${SUIT_GLYPH[card.suit]} än öppnar ${SUIT_GLYPH[y]} åt spelföraren (ofarlig dubbelrenons, §8.13).`,
+      en:
+        `Dummy and declarer are both void in ${SUIT_GLYPH[card.suit]}, but a ruff and discard does not help them here: I have counted declarer for ${n} ${SUIT_GLYPH[y]} besides trumps, opposite dummy's ${n}, and neither of us defenders holds ${n} cards in the suit. ` +
+        `The discard removes no loser — I would rather lead ${SUIT_GLYPH[card.suit]} than open ${SUIT_GLYPH[y]} for declarer (harmless ruff and discard, §8.13).`,
+    }),
+  }
+}
+
+/**
  * §8.13 b (felrapport #134): färger där ett utspel ger träkarlen en STÖLD PÅ
  * KORTA TRUMFHANDEN — bordet är renons i färgen och kom ner med högst tre
  * trumf (och har trumf kvar). Spelförarens renons behöver inte vara bevisad:
@@ -2056,6 +2135,9 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
     if (state.completedTricks.length === 0) {
       return openingLeadChoice(legal, state.trump)
     }
+    // §8.13 c (felrapport #192): ofarlig dubbelrenons före allt annat motspel.
+    const ofarlig = harmlessRuffSluffLead(state, seat, legal, opts.partnerLength)
+    if (ofarlig) return ofarlig
     // Spelförarsidan: etablera en lång färg (knäck motståndarnas spärr) FÖRE du
     // cashar sidovinnarna – annars bränns stoppen/entréerna (felrapport #32).
     // Fynd B (2026-10-01): i sang väljs färgen ur BÅDA händerna när parets bästa
@@ -3008,6 +3090,14 @@ export function botCardSmartBase(
   // människa tar betsticket när det finns: "sista chansen" innan det sakas bort.
   const cash = defenderCashesSettingTrick(state, seat)
   if (cash) return cash
+  // §8.13 c (felrapport #192): ofarlig dubbelrenons hellre än att öppna
+  // spelförarens enda sidofärg. Bot-hjärnan ser korten som likvärdiga (facit med
+  // öppna kort gissar alltid rätt), så räkningen avgör före omröstningen.
+  if (state.currentTrick.length === 0 && state.trump !== null && side(seat) !== side(state.contract.declarer)) {
+    const lovat = buildHandModel(calls, {})[PARTNER_SEAT[seat]].length
+    const ofarlig = harmlessRuffSluffLead(state, seat, legal, { spades: lovat.spades.min, hearts: lovat.hearts.min, diamonds: lovat.diamonds.min, clubs: lovat.clubs.min })
+    if (ofarlig) return ofarlig
+  }
   const slamess = defenderTakesAceVsSlam(state, seat)
   if (slamess) return slamess
   // Felrapport #163: partnerns bjudna OCH spelade långfärg i sang spelas tillbaka.

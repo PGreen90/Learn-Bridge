@@ -4573,6 +4573,27 @@ partnern har **visat renons** i färgen och sitter efter bordet — då kan hon
 stjäla över. Har bordet fyra trumf eller fler gäller regeln inte (då kan det
 vara rätt att korta bordets trumf). Facit `play-bot-felrapport-134.test.ts`.
 
+**Undantaget: ofarlig dubbelrenons (2026-12-25, felrapport #192, ägarbeslut).**
+Stöld och sak är bara en gåva när saken tar bort en förlorare. Försvararen på
+utspel spelar därför **hellre** dubbelrenonsen än öppnar spelförarens enda
+sidofärg när alla fyra villkoren är uppfyllda:
+1. spelförarens hand är **färdigräknad** färg för färg (visade renonser,
+   budgivningens löften och antalet kort som är kvar);
+2. spelförarens och träkarlens alla kort utanför trumf sitter i **en och samma
+   färg, lika många i båda händerna**;
+3. **ingen försvarare har lika många kort** i den färgen (annars stjäls sista
+   ronden efter saken), och partnern har minst ett;
+4. du håller inte färgens högsta kort (då tar du det).
+
+*Exempel (6♠ av Syd):* spelföraren har rensat hjärter och klöver och släpper in
+Väst, som har ♥K103 ♦104 kvar. Bordet har ♠8 ♦Akn82. Öst sakade på andra
+trumfen (Syd hade fem spader), Syd har stulit hjärter och klövern är
+färdigräknad — Syd har alltså ♠D och fyra ruter. Väst spelar **hjärter**:
+saken ur en fyra-mot-fyra-färg ändrar ingenting, och spelföraren får själv
+hitta ruterdamen. ♦10 hade löst färgen åt honom (knekten på, och nian och
+åttan står efter kungen och esset). Är ett enda villkor inte uppfyllt gäller
+förbudet som vanligt. Facit `play-bot-felrapport-192.test.ts`.
+
 ### 8.14 Motspel: esset i egen bjuden färg, sedan en till (2026-11-25, felrapport #134)
 När utspelsfärgen är död enligt §8.13 och försvararen har **esset i en färg
 hen själv bjudit** (naturligt, med fem kort eller fler), **dras esset** — och
@@ -4602,7 +4623,8 @@ drar Nord ess och kung blir bordets knekt stick över tian. Väntar Nord måste
 spelföraren själv röra färgen och Nord får alla tre.*
 
 **Dubbelrenons även sent i given (#162).** §8.13 gäller i alla lägen: aldrig en
-färg där både träkarlen och spelföraren är renons. Det räknas också när bordet
+färg där både träkarlen och spelföraren är renons (utom den färdigräknade,
+ofarliga dubbelrenonsen i §8.13). Det räknas också när bordet
 saknar trumf — då stjäl spelföraren i handen och bordet sakar en förlorare. Inte
 ens partnerns sak (Lavinthal) lyds in i en dubbelrenons.
 
@@ -4640,6 +4662,13 @@ hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför 
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-25 — felrapport #192: ofarlig dubbelrenons (§8.13, ägarbeslut).**
+  Försvararen spelar hellre en färg till stöld och sak än öppnar spelförarens
+  enda sidofärg, när spelförarens hand är färdigräknad, sidokorten sitter lika
+  långt i en färg hos spelföraren och träkarlen, och ingen försvarare har lika
+  många kort där. Förr förbjöd §8.13 dubbelrenonsen utan undantag (6♠: Väst
+  vände ♦10 från ♦104 och löste rutern). `harmlessRuffSluffLead` i
+  `play-bot.ts`. Lås: play-bot-felrapport-192.test.ts.
 - **2026-12-25 — felrapport #197: de dubblar vår svaga tvåa (§7.8 b,
   ägarbeslut).** Med tre korts stöd och under 13 hp höjs spärren (3x) i stället
   för redubbling; XX behålls utan stöd och med 13+. Förr redubblade varje hand
