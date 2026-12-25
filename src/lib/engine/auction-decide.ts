@@ -133,7 +133,7 @@
 import type { Bid, Hand, Rank, Seat, Suit } from '../../types/bridge'
 import type { ResolvedCall } from '../bidding'
 import { auctionFacts, forcingCallStillOpen, opponentsBidStrain, parseContractBid, SUIT_OF_LETTER, type AuctionFacts } from './auction-facts'
-import { arUtspelsX, meaningOf, NY_FARG_PASSAD } from './auction-meaning'
+import { arUtspelsX, meaningOf, NY_FARG_PASSAD, rkcTrumfIForklaringen } from './auction-meaning'
 import { dummyPoints } from './evaluation'
 import { hcp, isBalanced, lengths } from './hand'
 import { gerberAsk, gerberRebidFirstStep, gerberTurn, quantitativeAnswer } from './nt-slam'
@@ -2305,6 +2305,8 @@ const TABELL: Row[] = [
       // (`countIn`) — "4NT gäller den senast äkta bjudna färgen" för båda.
       const mittAsk = facts.history.findIndex((c) => c.seat === facts.seat && c.bid === '4NT')
       const lästAv = mittAsk >= 0 ? partnernsRkcTrumf(auctionFacts(facts.history.slice(0, mittAsk), facts.seat), facts.history[mittAsk]) : null
+      const partnernsAsk = facts.history.findIndex((c) => c.seat === facts.partner && c.bid === '4NT')
+      const svaretsTrumf = partnernsAsk >= 0 ? forklaradRkcTrumf(facts.history, partnernsAsk) : null
       const mine: SlamSituation = mine0.kind === 'slam' && mine0.setup
         ? {
             ...mine0,
@@ -2316,6 +2318,11 @@ const TABELL: Row[] = [
                 ...(role === 'svarare' && lästAv && lästAv !== mine0.setup.trump ? { countIn: lästAv } : {}),
                 // Öppnaren läser kaptenens visade minimum ur svaret (#189).
                 ...(role === 'öppnare' ? kaptenensVisadeMinimum(facts) : {}),
+                // Svararen på essfrågan räknar i den färg FÖRKLARINGEN av 4NT anger
+                // (#196: förklaringen sa ruter, svaret räknades i spader).
+                ...(role === 'öppnare' && svaretsTrumf && svaretsTrumf !== mine0.setup.trump
+                  ? { countIn: svaretsTrumf, knownTrumps: lengths(hand)[svaretsTrumf] + partnerShownTrumpLength(facts, svaretsTrumf) }
+                  : {}),
               },
             },
           }
@@ -3574,6 +3581,12 @@ function decideFromRows(hand: Hand, facts: AuctionFacts, vulnerable: boolean): D
   return null
 }
 
+/** Färgen förklaringen av essfrågan på plats `askIdx` anger som trumf (betydelselagret), som Suit. */
+function forklaradRkcTrumf(history: ResolvedCall[], askIdx: number): Suit | null {
+  const st = rkcTrumfIForklaringen(history, askIdx)
+  return st ? (SUIT_OF_LETTER[st as 'C' | 'D' | 'H' | 'S'] ?? null) : null
+}
+
 /**
  * Trumfen PARTNERN läser i mitt 4NT: slamradens lästa situation när den svarar
  * (kanonisk slamsekvens), annars `slamAskTrump` (raden slam-forts) — samma
@@ -3582,7 +3595,9 @@ function decideFromRows(hand: Hand, facts: AuctionFacts, vulnerable: boolean): D
 function partnernsRkcTrumf(facts: AuctionFacts, call: ResolvedCall): Suit | null {
   const fP = auctionFacts([...facts.history, call], PARTNER[facts.seat])
   const sit = slamSituation(fP)
-  if (sit?.kind === 'slam' && sit.setup) return sit.setup.trump
+  // Slamraden svarar i den färg förklaringen av 4NT anger (#196), annars i
+  // uppsättningens trumf — samma ordning som raden själv.
+  if (sit?.kind === 'slam' && sit.setup) return forklaradRkcTrumf(fP.history, fP.history.length - 1) ?? sit.setup.trump
   return slamAskTrump(fP)
 }
 

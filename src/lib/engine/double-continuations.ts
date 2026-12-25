@@ -687,7 +687,11 @@ export function advanceStrongDoubleRebid(hand: Hand, f: AuctionFacts): Kunskap |
     // Stödstege (hp): 0–3 pass (ovan), 4–7 hopphöjning, 8–9 utgång, 10+ cue.
     if (p >= 10) {
       const cue = cheapestBidIn(history, seat, ctx.openStrain)
-      if (cue && legal.includes(cue)) {
+      // Felrapport #188: cuen visar "utgång + slamintresse" och ryms bara UNDER
+      // utgången. Har de höjt förbi den (…3♥–(4♣): cuen vore 5♣) bjuds utgången.
+      const cueCb = cue ? parseContractBid(cue) : null
+      const underUtgång = !!cueCb && (cueCb.level < gameLevel || (cueCb.level === gameLevel && 'CDHS'.indexOf(cueCb.strain) < 'CDHS'.indexOf(letter)))
+      if (cue && underUtgång && legal.includes(cue)) {
         return { call: cue, rule: 'stöd-cue (slamintresse)', explanation: tx({ sv: `Utgångsvärden + 3+ stöd i ${SWE_SYM[letter]} → cue i deras färg = utgång + slamintresse.`, en: `Game values + 3+ support for ${SWE_SYM[letter]} → cuebid in their suit = game + slam interest.` }) }
       }
     }

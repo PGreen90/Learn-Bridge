@@ -1655,6 +1655,12 @@ tvingade partnern till 5♣ bet; nu 4♣.* Står partnerns påtvingade svar (ing
 mer konkurrens) höjer öppnaren det **bara med 4+ kort** — svaret lovar fyra, inte
 fem, "då det dubblas är det tydligt att öppnaren inte hade 5+" (ägarbeslut
 2026-10-11, samma princip som dubblarens beslut A 2026-10-08).
+**Detsamma gäller när de redubblar din dubbling eller bjuder vidare över svaret
+(felrapport #195, 2026-12-25):** svaret lovar fortfarande noll hp och fyra kort,
+så tre kort mittemot är ingen fit att höja på, och cue/utgångskrav finns inte.
+*1♥–P–P–(1♠)–P–(2♠)–P–P–X–(XX)–3♣–(3♠) med ♠6 ♥AKkn42 ♦K963 ♣AK2 (18 hp):
+pass. Förr såg vakten inte svaret bakom redubblingen, och handen cue-bjöd 4♠
+mot en partner som passat öppningen.*
 
 **Står partnerns fria högfärgsbud kvar (de passar) — felrapport #55:** budet
 lovar **5+** (den negativa dubblingen tar 4-kortsfallet), så öppnaren höjer på
@@ -1932,6 +1938,12 @@ bjudits naturligt. Regeln gäller lika för den som frågar och den som svarar:
   6+ med två av ess/kung/dam). Bär den sig inte spelas kontraktet i partnerns
   färg. På den här vägen ställs varken damfråga eller kungfråga (svaren skulle
   gälla räknefärgen, inte kontraktet), så storslam bjuds inte.
+- **Två färger har bjudits av båda** (t.ex. 1♦–1♠–2♠–3♦–4♦–**4NT**): frågan
+  gäller den **senast** bjudna av dem — här **ruter** — och det är den färgen
+  budförklaringen anger. Den som svarar räknar sina nyckelkort i just den
+  färgen (felrapport #196, 2026-12-25). *♠Kkn85 ♥84 ♦Akn82 ♣K86 svarar 5♣ (ett
+  nyckelkort: ♦A). Förr räknades svaret i spader (♠K + ♦A = 5♥) fast
+  förklaringen sa ruter.*
 - **Är sidans senaste naturliga bud sang** är 4NT kvantitativt (§6.8) — då
   bjuder kaptenen sin färg naturligt först.
 - **Essfrågan får ställas av vem som helst i paret — även mitt i en
@@ -3010,7 +3022,9 @@ sin bästa objudna färg**; den är alltså en *upplysning*, inte ett straff. Kr
   bud som **lovar inga poäng**:
   - Med **3-korts stöd** i färgen: **enkel höjning** (0–3 hp) · **hopphöjning**
     (4–6 hp, inbjudan) · **utgång** (7–9 hp) · **cue i deras färg** (10+ hp,
-    utgång + slamintresse).
+    utgång + slamintresse). Cuen bjuds bara när den ryms **under utgången**:
+    har de höjt förbi den bjuds utgången direkt (felrapport #188, 2026-12-25 —
+    *1♣–X–2♣–3♣–P–3♥–(4♣): 4♥, inte 5♣*).
   - **Utan stöd:** bjud om **egen färg** (5+ lång), annars **näst längsta objudna
     färg**.
 - **Den starka handen dömer sedan** (efter ett svar utan stöd): med **5-korts
@@ -4620,6 +4634,11 @@ hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför 
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-25 — tre små rättningar (felrapport #188, #195, #196):** stöd-cuen
+  i deras färg bjuds aldrig förbi utgången (§7.3) · partnerns svar på din
+  dubbling lovar noll hp och fyra kort också när de redubblar eller bjuder
+  vidare — ingen cue, ingen höjning på tre kort (§5.8) · svaret på essfrågan
+  räknas i den färg budförklaringen anger när paret enats om två färger (§6.1).
 - **2026-12-23 — öppnaren tar över som kapten med slamvärden (felrapport #189,
   §6.2, ägarbeslut):** utan fler kontrollbud under utgång räknar öppnaren egen
   hp mot partnerns visade minimum; 31+ och högst en okontrollerad sidofärg → 4NT
