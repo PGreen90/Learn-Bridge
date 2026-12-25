@@ -1,7 +1,8 @@
 // Svararens svar när MOTSTÅNDAREN stör VÅR svaga tvåa / spärr (takeout-X eller
 // ett naturligt inkliv) → answerPreemptInterference. Ägarbeslut 2026-07-04: XX =
 // värden/straffintresse (golv 10 hp) mot deras X, annars fortsatt spärrhöjning
-// med fit, annars pass.
+// med fit, annars pass. Ägarbeslut 2026-12-25 (felrapport #197): med stöd för
+// partnerns svaga tvåa höjs spärren i stället för XX (under 13 hp).
 //
 // (Störning av vårt 1NT bodde här till 2026-09-18 — den strukturen är nu systems
 // on + stulet bud i nt-systems-on.ts, ägarens spec efter felrapport #77.)
@@ -35,11 +36,24 @@ export function answerPreemptInterference(
   const isTheirX = theirCall === 'X'
 
   // Deras upplysningsdubbling → XX = värden/straffintresse (ägargolv 10 hp).
-  if (isTheirX && p >= 10) {
+  // Felrapport #197 (ägarbeslut 2026-12-25): med 3+ stöd för partnerns SVAGA TVÅA
+  // och under 13 hp höjs spärren i stället (grenen "fortsatt spärr" nedan) —
+  // partnern är svag, de har visat öppning, så utrymmet tas bort. 13+ med stöd
+  // redubblar fortfarande (samma gräns som den starka höjningen mot ett inkliv).
+  // Spärren på 3-läget är oförändrad.
+  const höjerHellre = ourLevel === 2 && support >= 3 && p < 13
+  if (isTheirX && p >= 10 && !höjerHellre) {
     return {
       call: 'XX',
       rule: 'redubbling (värden)',
-      explanation: tx({ sv: `10+ hp – värden/straffintresse mot deras upplysningsdubbling → XX.`, en: `10+ HCP – values/penalty interest against their takeout double → XX.` }),
+      explanation: tx({
+        sv: ourLevel === 2 && support >= 3
+          ? `13+ hp med stöd – vi äger handen mot deras upplysningsdubbling → XX.`
+          : `10+ hp – värden/straffintresse mot deras upplysningsdubbling → XX.`,
+        en: ourLevel === 2 && support >= 3
+          ? `13+ HCP with support – the hand is ours against their takeout double → XX.`
+          : `10+ HCP – values/penalty interest against their takeout double → XX.`,
+      }),
     }
   }
 

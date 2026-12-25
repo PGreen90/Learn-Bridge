@@ -3587,6 +3587,13 @@ split (value X against DONT, Lebensohl against natural overcalls) is gone.
 
 **(b) They interfere with our weak two / preempt** (takeout X or an overcall):
 - Their **takeout double → XX = values/penalty interest** (10+ HCP).
+  **With support for partner's weak two, raise the preempt instead** (owner
+  decision 2026-12-25, report #197): three or more cards and fewer than 13 HCP
+  → **3x**. Partner is weak and they have shown an opening hand, so there is no
+  need to show points — take their room away. The redouble is for the hand
+  **without support**, and for 13+ with support (then the hand is ours).
+  *2♦–(X) with ♠J1093 ♥J8 ♦A94 ♣AJ53 (11 HCP): 3♦, not XX.* A 3-level preempt
+  is unchanged.
 - Against a **suit overcall** with **3+ support and 13+ HCP → cuebid in their suit** = strong
   raise (limit raise or better), **forcing**.
 - **2NT = Ogust, systems on, forcing** — the same thresholds as undisturbed (11+ with 3+ support,
