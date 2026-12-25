@@ -1601,6 +1601,12 @@ non-forcing — partner goes on with a maximum), otherwise **pass** — the pree
 would force partner to 5♣.* If partner's forced response stands (no
 further competition), opener raises it **only with 4+ cards** — the response promises four, not
 five.
+**The same applies when they redouble your double or bid on over the response
+(bug report #195, 2026-12-25):** the response still promises zero HCP and four cards,
+so three cards opposite is no fit to raise on, and there is no cuebid or game force.
+*1♥–P–P–(1♠)–P–(2♠)–P–P–X–(XX)–3♣–(3♠) with ♠6 ♥AKJ42 ♦K963 ♣AK2 (18 HCP):
+pass. Previously the guard did not see the response behind the redouble, and the hand
+cuebid 4♠ opposite a partner who had passed the opening.*
 
 **When partner's free major-suit bid stands (they pass):** the bid
 promises **5+** (the negative double takes care of the 4-card case), so opener raises with
@@ -1873,6 +1879,12 @@ were bid naturally. The rule applies equally to the asker and the responder:
   6+ with two of ace/king/queen). If it is not, the contract is played in partner's
   suit. On this route neither a queen ask nor a king ask is made (the answers would
   refer to the counting suit, not the contract), so no grand slam is bid.
+- **Two suits have been bid by both partners** (e.g. 1♦–1♠–2♠–3♦–4♦–**4NT**): the ask
+  refers to the **last** of them — here **diamonds** — and that is the suit the bid
+  explanation names. The responder counts keycards in exactly that suit (bug report
+  #196, 2026-12-25). *♠KJ85 ♥84 ♦AJ82 ♣K86 answers 5♣ (one keycard: ♦A). Previously
+  the answer was counted in spades (♠K + ♦A = 5♥) although the explanation said
+  diamonds.*
 - **If the partnership's last natural bid was notrump**, 4NT is quantitative (§6.8) — then
   the captain bids their suit naturally first.
 - **Either partner may ask for keycards — even in the middle of a
@@ -2922,7 +2934,9 @@ be 0 HCP):*
   bid that **promises no points**:
   - With **3-card support** for the suit: **simple raise** (0–3 HCP) · **jump
     raise** (4–6 HCP, invitational) · **game** (7–9 HCP) · **cuebid in their
-    suit** (10+ HCP, game + slam interest).
+    suit** (10+ HCP, game + slam interest). The cuebid is made only when it fits
+    **below game**: if they have raised past it, game is bid directly (bug report
+    #188, 2026-12-25 — *1♣–X–2♣–3♣–P–3♥–(4♣): 4♥, not 5♣*).
   - **Without support:** rebid an **own suit** (5+ long), otherwise the
     **second-longest unbid suit**.
 - **The strong hand then decides** (after a response without support): with a

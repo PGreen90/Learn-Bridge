@@ -480,12 +480,17 @@ export function openerRondTwoInCompetition(hand: Hand, f: AuctionFacts): Kunskap
   const forcedByMyX = (() => {
     for (let i = respIdx - 1; i >= 0; i--) {
       if (history[i].bid === 'P') continue
+      // Felrapport #195: deras redubbling av min dubbling ändrar inte vad
+      // partnerns svar lovar (1♥–P–P–1♠–P–2♠–P–P–X–XX–3♣ är fortfarande 0+).
+      if (history[i].bid === 'XX' && side(history[i].seat) !== side(seat)) continue
       return history[i].seat === seat && history[i].bid === 'X'
     }
     return false
   })()
   if (forcedByMyX) {
-    if (!fitStrain) return null // ingen fit mot ett tvingat svar → gamla lagret (pass)
+    // Ett svar på min dubbling lovar bara fyra kort (#195): tre kort mittemot är
+    // ingen fit att höja på (förr räknades svaret som ett fritt 2-lägesbud, 5+).
+    if (!fitStrain || len[SUIT_OF_LETTER[fitStrain]] < 4) return null // ingen fit mot ett tvingat svar → gamla lagret (pass)
     // Bergenpoäng räknar renons/sidofärger generöst (rapportens hand = 25); mot
     // ett svar som kan vara noll kräver lågfärgsutgången (11 stick) 27, hög-
     // färgsutgången 24. Inbjudan från 21. Under det står spärren.

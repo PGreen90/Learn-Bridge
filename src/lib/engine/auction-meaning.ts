@@ -1498,6 +1498,21 @@ function exclusionSequence(prior: ResolvedCall[]): { trump: string; opener: Seat
 const RKC_TRUMP_I_TEXT = /essfråga \(1430 RKC\) med (klöver|ruter|hjärter|spader) som trumf/
 const STRAIN_OF_NAME: Record<string, string> = { klöver: 'C', ruter: 'D', hjärter: 'H', spader: 'S' }
 
+/**
+ * Färgen essfrågans FÖRKLARING anger som trumf för budet på plats `askIdx`
+ * ('C' | 'D' | 'H' | 'S'), eller null när budet inte förklaras som 1430 RKC.
+ * Svararen räknar sina nyckelkort i just den färgen (felrapport #196:
+ * förklaringen sa ruter, svaret räknades i spader).
+ */
+export function rkcTrumfIForklaringen(history: ResolvedCall[], askIdx: number): string | null {
+  const ask = history[askIdx]
+  if (!ask || ask.bid !== '4NT') return null
+  const m = deriveMeaning({ seat: ask.seat, bid: '4NT' } as ResolvedCall, history.slice(0, askIdx))
+  if (m.rule !== '1430 RKC') return null
+  const named = RKC_TRUMP_I_TEXT.exec(svenskTolkningstext(m))
+  return named ? STRAIN_OF_NAME[named[1]] : null
+}
+
 /** Trumfdam-frågan över nyckelkortssvaret `answer`: billigaste färgbud över ett
  *  5♣/5♦-svar som ligger UNDER stoppbudet 5-trumf (annars kan damen inte nekas i
  *  5-trumf — då finns ingen fråga, se `queenAskCall` i rkc-asker-continuations.ts). */

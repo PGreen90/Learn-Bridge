@@ -686,7 +686,10 @@ function rkcPhaseTurn(role: SlamRole, hand: Hand, trump: Suit, ctx: SlamContext,
     // Med tio KÄNDA trumf i paret räknas damen som hållen (ägaren 2026-10-04:
     // 1M–2NT Jacoby med fem trumf = 10 ihop → svara som med dam). Kända = egen
     // längd + partnerns visade (`ctx.knownTrumps`, satt av slamraden).
-    const answer = respondToRKC(hand, trump, ctx.knownTrumps ?? lengths(hand)[trump] + 3)
+    // Svaret räknas i den färg frågan FÖRKLARAS i (`countIn`, satt av slamraden
+    // när förklaringen anger en annan färg än uppsättningens trumf — #196).
+    const räkna = ctx.countIn ?? trump
+    const answer = respondToRKC(hand, räkna, ctx.knownTrumps ?? lengths(hand)[räkna] + 3)
     return { role, call: answer.call, rule: answer.rule, explanation: answer.explanation }
   }
   const answer = after[0].call
@@ -695,7 +698,7 @@ function rkcPhaseTurn(role: SlamRole, hand: Hand, trump: Suit, ctx: SlamContext,
   if (after.length === 2) {
     if (role === CAPTAIN) return null
     if (place === '5NT') {
-      const k = respondToKingAsk(hand, trump)
+      const k = respondToKingAsk(hand, ctx.countIn ?? trump)
       return { role, call: k.call, rule: k.rule, explanation: k.explanation }
     }
     if (place === signOff) return signoffCorrection(hand, trump, answer)

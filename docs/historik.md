@@ -10,6 +10,40 @@
 
 ---
 
+## 2026-12-23…25 (felrapporter #188–#196 — LIVE `441f0e8` · `b523fe0` · `0da6800` · `ef7812c` · `eb1e133` + rättningarna 12-25)
+Åtta rapporter lagade, alla utan nyhet (ägarens besked per push). Kvar öppna: #192, #197.
+- **#194 (`441f0e8`, Green), ägarens egen struktur:** Gerber störd av ett inkliv (§6.4) —
+  pass = 0 ess, X = 1, billigaste bud = 2, 4NT = 3 (`gerber-stord.ts`).
+- **#191 (`b523fe0`), ägarbeslut:** exakt 5 hp svarar med en femkorts högfärg på 1-läget
+  och singel/renons i partnerns färg (§4.1).
+- **#190 (`0da6800`), ägarbeslut "passa 3♣":** passad hands nya färg i andra ronden är
+  naturlig och ej krav (§5.2).
+- **#193 (`ef7812c`), ägarbeslut:** dubbling av ett kontrollbud/essfrågesvar är
+  utspelsmarkering (gärna straff); partnern passar, också över XX; den dubblade sidan
+  bjuder som om dubblingen inte fanns (§6.2).
+- **#189 (`eb1e133`, ThomasS45), ägarbeslut "alla kontrollbudsronder":** öppnaren tar över
+  som kapten — utan fler kontrollbud under utgång räknar hen egen hp mot partnerns visade
+  minimum; 31+ och högst en okontrollerad sidofärg → 4NT (§6.2).
+- **12-25, ägarens uppdrag "gör allt, bara små fix, lägg stora åt sidan":**
+  - **#188 (Oliver):** stöd-cuen i deras färg bjuds aldrig förbi utgången (§7.3). Budvägen
+    hittades med sond (rapporten hade bara tre bud): 1♣–X–2♣–3♣–P–3♥–(4♣) → 4♥, förr 5♣.
+  - **#195 (ThomasS45):** partnerns svar på öppnarens dubbling lovar noll hp och fyra kort
+    också när de redubblar eller bjuder vidare — ingen cue, ingen höjning på tre kort (§5.8).
+  - **#196 (Oliver):** svaret på essfrågan räknas i den färg budförklaringen anger när
+    paret enats om två färger (§6.1). 1♦–1♠–2♠–3♦–4♦–4NT: förklaringen sa ruter, svaret
+    räknades i spader.
+- **Lagda åt sidan (öppna, kräver ägarbeslut):** #192 (ThomasS45) — försvararen ska vända
+  i dubbelrenons när alternativet öppnar en färg åt spelföraren; krockar med §8.13 (#162),
+  som förbjuder dubbelrenonsvändan. #197 (Fernstedt) — 2♦–(X): budhjälpen föreslår XX med
+  11 hp och tre ruter; rapportören vill höja till 3♦. XX från 10 hp är ägarens golv.
+- **Obekräftade detaljval:** #189: golven inverterad minor = 10 och ny färg på 1-läget = 6
+  (ägaren har bekräftat 8 efter 2♣-positivt, resten är Claudes val) · #196: "räknas i
+  förklaringens färg" är Claudes läsning av §6.1 · #195: fyrkortskravet (ägarbeslut
+  2026-10-11 för det ostörda läget) utsträckt till läget där de bjuder vidare · #193: XX på
+  ett dubblat kontrollbud = "fortsätt som utan dubblingen".
+- **Inte gjort:** nätkällan (bridgebum) gick inte att nå för #189; inga källor kollade för
+  rättningarna 12-25.
+
 ## 2026-12-22 (poäng per hand i genomgången — v1.0.24)
 Ägarönskan efter användaridé (Oskar): genomgångsbordet (`PlayReplay`) visar
 honnörspoängen vid varje hand ("N · 9 HP", guld + vitt direkt på duken) och
