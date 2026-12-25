@@ -4449,6 +4449,27 @@ partner has **shown a void** in the suit and sits after dummy — then partner c
 overruff. If dummy has four or more trumps the rule does not apply (then it may
 be right to shorten dummy's trumps).
 
+**The exception: a harmless ruff and discard (owner decision 2026-12-25, report
+#192).** A ruff and discard is only a gift when the discard removes a loser. The
+defender on lead therefore **prefers** the ruff and discard to opening
+declarer's only side suit when all four conditions hold:
+1. declarer's hand is **fully counted** suit by suit (shown voids, the promises
+   of the auction and the number of cards left);
+2. all of declarer's and dummy's cards outside trumps are in **one and the same
+   suit, the same number in both hands**;
+3. **neither defender has as many cards** in that suit (otherwise the last round
+   is ruffed after the discard), and partner has at least one;
+4. you do not hold the top card of the suit (then you take it).
+
+*Example (6♠ by South):* declarer has eliminated hearts and clubs and throws
+West in, who has ♥K103 ♦104 left. Dummy has ♠8 ♦AJ82. East showed out on the
+second trump (South had five spades), South has ruffed a heart and the clubs are
+fully counted — so South has ♠Q and four diamonds. West leads **a heart**: a
+discard from a four-four suit changes nothing, and declarer has to find the
+diamond queen unaided. ♦10 would have solved the suit (jack on it, and the nine
+and eight stand up after the king and ace). If a single condition fails, the ban
+applies as usual.
+
 ### 8.14 Defense: the ace of your own bid suit, then another
 When the opening-lead suit is dead under §8.13 and the defender holds **the ace in a suit
 they bid themselves** (naturally, with five cards or more), **the ace is cashed** — and
@@ -4477,7 +4498,8 @@ North cashes ace and king, dummy's jack scores over the ten. If North waits,
 declarer must broach the suit and North takes all three.*
 
 **Ruff and discard, late in the hand too (#162).** §8.13 applies in every
-position: never a suit where both dummy and declarer are void. It also counts
+position: never a suit where both dummy and declarer are void (except the fully
+counted, harmless ruff and discard in §8.13). It also counts
 when dummy has no trumps — declarer ruffs in hand and dummy throws a loser. Not
 even partner's suit-preference discard (Lavinthal) is followed into a ruff and
 discard.
