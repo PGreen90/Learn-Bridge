@@ -10,7 +10,7 @@ svarar på vad).
 > ⚪ SENARE. NÄST har max 3 saker. När NU blir klar: flytta upp en sak från NÄST,
 > visa återstående punkter (regeln i `docs/arbetsrutiner.md`) och låt ägaren välja.
 
-> **NÄSTA SESSION BÖRJAR MED** (2026-12-25): /felrapporter; obekräftade detaljval (historik 12-16…25); NU = väljs av ägaren; stjärnveckan 12-21: se Givens historia; ägarfråga motspel: träkarlen stjäl utspelet (senare.md, förslag färgpreferens); kolla nattkedjan (`gh run list
+> **NÄSTA SESSION BÖRJAR MED** (2026-12-27): /felrapporter; #200 del 3 (lagg vid vänner-bordet, mät först); obekräftade detaljval (historik 12-16…26); stjärnveckan 12-21: se Givens historia; ägarfråga motspel: träkarlen stjäl utspelet (senare.md, förslag färgpreferens); kolla nattkedjan (`gh run list
 > --limit 6`) — botspelet ska ha en `workflow_dispatch`-körning strax efter 23:05 UTC (väckningen, historik 12-02). Öppna ägarfrågor: 19+ efter cue-höjningen via andra cuen (§7.1) · sen cue efter 3m (§7.2) · stört 2♣ (§7.9): svararens första tur + är öppnarens färgbud krav · störd inverterad (§4.2): 3-läget · damfråga i lågfärgstrumf (§6.1) · stört MSS utan stopp · färgbytet (historik 11-24) · 1NT-svar med ♠AKJ6 (historik 11-26) · iakttagelserna i historik 11-15/11-22. Skills (`.agents/skills/`): nya ALDRIG utan
 > granskning + ägarens ja — regeln i arbetsrutiner.md.
 
@@ -18,7 +18,7 @@ svarar på vad).
 **Projekt engelska KLART & LIVE 2026-12-10** (v1.0.18 `78aaaac`, etapp 0–7,
 `docs/sprak-plan.md`): språket efter webbläsaren, kontots språk står fast.
 Stjärntävlingen (kodnamn `guld`, `docs/nasta-niva-plan.md`) är parallellt ägarsteg (live-prov).
-Senast LIVE: v1.0.24 poäng per hand i genomgången · v1.0.23 #175–#187 (historik 12-22).
+Senast LIVE: v1.0.26 egen claim vid vänner-bordet · v1.0.25 #199 (historik 12-26).
 
 **LIVE `2776fa5` (bok §6.1):** 4NT gäller alltid den senast ÄKTA bjudna färgen ·
 slamtabellen: 5 nyckelkort = slam · 4 + dam = slam · 4 utan dam
@@ -95,7 +95,7 @@ hål utan giv: `docs/senare.md` "Ur bevaka-översynen".
 2. **Stjärntävlingens uppföljning** — siffrorna efter första veckan (bottarna, urvalet); kolla att vecka 1 frystes.
 
 ### ⚪ SENARE (rubriker — full beskrivning i `docs/senare.md`)
-**vänner + bjud in med pushnotis** · speldiagnosens nästa runda · bordens kandidater (ångra/claim/ge upp) · **budförklarings-svepet** (betydelsesvepet rött på störda; lista i docs/senare.md) · FACELIFTEN forts. (inkl. tävlingsöversiktens mobil-layout) · fler skills + smal
+**vänner + bjud in med pushnotis** · speldiagnosens nästa runda · bordens kandidater (ångra) · **budförklarings-svepet** (betydelsesvepet rött på störda; lista i docs/senare.md) · FACELIFTEN forts. (inkl. tävlingsöversiktens mobil-layout) · fler skills + smal
 subagent-användning · störda 1NT-auktioner nästa lager · spelmotor-kvalitet (tredje hand högt i trumf) · utspelsförfining ·
 auto-facit på hela given i webworker · den
 starka dubblaren säljer given i rond 2 · **svep: partnerskapsplikter i konkurrens**

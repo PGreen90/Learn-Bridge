@@ -8,7 +8,7 @@ import type { Deal } from '../../src/types/bridge'
 import { parseHand } from '../../src/lib/bidding'
 import { getDds } from '../../src/lib/engine/revisor-dds'
 import { playCard, startPlay, type Contract } from '../../src/lib/engine/play'
-import { claimKontrollen, spelforarenTarResten } from './claim-dd'
+import { claimKontrollen, spelforarensDdStick, spelforarenTarResten } from './claim-dd'
 
 function deal(hands: Record<'N' | 'E' | 'S' | 'W', string>): Deal {
   return {
@@ -58,6 +58,43 @@ describe('spelforarenTarResten — DD-domen', () => {
     st = playCard(st, { suit: 'clubs', rank: 'A' })
     expect(st.toAct).toBe('N')
     expect(spelforarenTarResten(dds, st)).toBe(true)
+  })
+})
+
+// Tyck till #200 del 2: bottarna som motspelare prövar spelförarens EGEN claim
+// mot lösaren — hur många av de återstående sticken tar spelförarsidan mot
+// bästa motspel, också mitt i ett stick och oavsett vem som är i tur.
+describe('spelforarensDdStick — DD-domen för en egen claim', () => {
+  it('alla toppkort: 13 av 13 från utspelet (motspelaren i tur)', async () => {
+    const dds = await getDds()
+    expect(spelforarensDdStick(dds, startPlay(ALLT_SAKERT, NT3_N))).toBe(13)
+  })
+  it('försvaret har klöveress och fyra klöverstick från utspelet: spelföraren får 9', async () => {
+    const dds = await getDds()
+    // Öst leder: ♣A + ♣QJT står (Nord har singel ♣K, Syd ♣9876) → 4 stick till försvaret.
+    expect(spelforarensDdStick(dds, startPlay(ETT_STICK_BORTA, NT3_N))).toBe(9)
+  })
+  it('mitt i ett stick, spelföraren i tur: räknar det pågående sticket', async () => {
+    const dds = await getDds()
+    // Öst leder ♣K, Syd (träkarl) ♣6, Väst ♣2 → Nord i tur med ♣A och tolv toppkort till.
+    let st = startPlay(ALLT_SAKERT, NT3_N)
+    st = playCard(st, { suit: 'clubs', rank: 'K' })
+    st = playCard(st, { suit: 'clubs', rank: '6' })
+    st = playCard(st, { suit: 'clubs', rank: '2' })
+    expect(st.toAct).toBe('N')
+    expect(st.currentTrick).toHaveLength(3)
+    expect(spelforarensDdStick(dds, st)).toBe(13)
+  })
+  it('mitt i ett stick som försvaret redan vinner: det sticket räknas bort', async () => {
+    const dds = await getDds()
+    // Öst leder ♣A, Syd ♣6, Väst ♣2 → Nord måste lägga ♣K under esset. Sedan
+    // tar Öst ♣QJT också: 9 kvar till spelföraren.
+    let st = startPlay(ETT_STICK_BORTA, NT3_N)
+    st = playCard(st, { suit: 'clubs', rank: 'A' })
+    st = playCard(st, { suit: 'clubs', rank: '6' })
+    st = playCard(st, { suit: 'clubs', rank: '2' })
+    expect(st.toAct).toBe('N')
+    expect(spelforarensDdStick(dds, st)).toBe(9)
   })
 })
 

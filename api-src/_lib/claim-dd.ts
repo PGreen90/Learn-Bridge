@@ -12,7 +12,7 @@
 import type { Dds } from 'bridge-dds'
 import type { Deal, Seat } from '../../src/types/bridge'
 import { remainingTricks } from '../../src/lib/engine/claim'
-import { computeOracle, dealToPbn, getDds } from '../../src/lib/engine/revisor-dds'
+import { computeOracle, dealToPbn, getDds, stateToSolvePbn } from '../../src/lib/engine/revisor-dds'
 import type { BudOrakel } from './bord-motor'
 import { side, type PlayState, type Strain } from '../../src/lib/engine/play'
 
@@ -44,6 +44,36 @@ export function spelforarenTarResten(dds: Dds, state: PlayState): boolean {
     return spelforarensStick === kvar
   } catch {
     return false
+  }
+}
+
+/** Hur många av de ÅTERSTÅENDE sticken (det pågående inräknat) tar
+ *  spelförarsidan mot bästa motspel från exakt den här ställningen — också
+ *  mitt i ett stick och oavsett vem som är i tur? Bottarnas dom över
+ *  spelförarens EGEN claim (tyck till #200 del 2). Lösarfel → null (claimen
+ *  går då inte att pröva). */
+export function spelforarensDdStick(dds: Dds, state: PlayState): number | null {
+  const kvar = remainingTricks(state)
+  if (kvar === 0) return 0
+  try {
+    // target −1 = max, ett (bästa) kort, mode 1 = räkna alltid (också när
+    // platsen bara har ett kort att välja på).
+    const svar = dds.SolveBoardPBN(stateToSolvePbn(state), -1, 1, 1)
+    const sidanVidDraget = svar.score[0]
+    if (typeof sidanVidDraget !== 'number' || sidanVidDraget < 0) return null
+    return side(state.toAct) === side(state.contract.declarer) ? sidanVidDraget : kvar - sidanVidDraget
+  } catch {
+    return null
+  }
+}
+
+/** Den injicerbara DD-domen för utforClaim. null om lösaren inte går att ladda. */
+export async function ddStickRaknaren(): Promise<((state: PlayState) => number | null) | null> {
+  try {
+    const dds = await getDds()
+    return (state) => spelforarensDdStick(dds, state)
+  } catch {
+    return null
   }
 }
 

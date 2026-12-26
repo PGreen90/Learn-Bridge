@@ -308,6 +308,110 @@ describe('BordSpel — röktest', () => {
     expect(screen.getByText('Spela klart')).toBeTruthy()
   })
 
+  // Tyck till #200 del 2 (Green, 2026-12-26: "Lägg till claim"). Ägarbeslut:
+  // bara spelföraren claimar, hen väljer antal stick, och efter ett nej ligger
+  // korten kvar uppvända.
+  /** Jag (Syd) spelför 1♠, Väst har spelat ut, träkarlen (Nord) är lagd → min tur. */
+  const jagSpelfor = () => [
+    h('giv-start', null, { board: 1, dealer: 'S', vulnerability: 'none' }),
+    h('bud', 'S', { bid: '1S' }),
+    h('bud', 'W', { bid: 'P' }),
+    h('bud', 'N', { bid: 'P' }),
+    h('bud', 'E', { bid: 'P' }),
+    h('kort', 'W', { card: kort('hearts', 'K') }),
+    h('trakarl', 'N', { hand: MIN_HAND }),
+  ]
+  /** Öst spelför 1♠ → jag (Syd) är motspelare. */
+  const ostSpelfor = () => [
+    h('giv-start', null, { board: 1, dealer: 'N', vulnerability: 'none' }),
+    h('bud', 'N', { bid: 'P' }),
+    h('bud', 'E', { bid: '1S' }),
+    h('bud', 'S', { bid: 'P' }),
+    h('bud', 'W', { bid: 'P' }),
+    h('bud', 'N', { bid: 'P' }),
+  ]
+
+  // Ägardirektiv 2026-12-26: "Det bör se ut som i dagens tävlingar … Bygg inget
+  // nytt utan använd det vi redan har" → samma väg som i Spela kort/tävlingen:
+  // ⋮ → "Claim tricks" → ClaimDialog (sidans TOTALA stick i given).
+  test('#200 del 2: jag spelför och är i tur → ⋮ → Claim tricks → tävlingens dialog → draget', async () => {
+    seq = 0
+    svarEvents = jagSpelfor()
+    rendera()
+    await screen.findByText(/Stick: Ni 0 – De 0/)
+    fireEvent.click(screen.getByLabelText('Meny'))
+    fireEvent.click(screen.getByRole('button', { name: 'Claim tricks' }))
+    // Tävlingens dialog, oförändrad: rubriken, statusraden och en knapp per total.
+    expect(screen.getByText(/Hur många stick tar ni/)).toBeTruthy()
+    expect(screen.getByText('Avbryt — spela vidare')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^7\s*kontrakt$/ })).toBeTruthy() // 1♠ = 7 stick
+    const { skickaDrag } = await import('../../lib/backend/bord')
+    // 12 stick totalt, 0 vunna hittills → 12 av de 13 återstående.
+    fireEvent.click(screen.getByRole('button', { name: /^12\s*\+5$/ }))
+    expect(vi.mocked(skickaDrag)).toHaveBeenCalledWith('ABC234', expect.any(Number), { typ: 'claim', antal: 12 })
+    expect(screen.queryByText(/Hur många stick tar ni/)).toBeNull() // dialogen stängs
+  })
+
+  test('#200 del 2: en motspelare har inget Claim tricks i menyn', async () => {
+    seq = 0
+    svarEvents = ostSpelfor()
+    rendera()
+    await screen.findByText(/Stick: Ni 0 – De 0/)
+    fireEvent.click(screen.getByLabelText('Meny'))
+    expect(screen.queryByRole('button', { name: 'Claim tricks' })).toBeNull()
+  })
+
+  test('#200 del 2: frågan till motspelaren säger antalet — och "ger upp" vid 0 stick', async () => {
+    seq = 0
+    svarEvents = [...ostSpelfor(), h('claim-forslag', 'E', { total: 12, stol: 'E', antal: 12, kvar: 13, manuell: true })]
+    rendera()
+    expect(await screen.findByText('Öst gör anspråk på 12 av 13 återstående stick')).toBeTruthy()
+    expect(screen.getByText('Spela klart')).toBeTruthy()
+    cleanup()
+
+    seq = 0
+    svarEvents = [...ostSpelfor(), h('claim-forslag', 'E', { total: 0, stol: 'E', antal: 0, kvar: 13, manuell: true })]
+    rendera()
+    expect(await screen.findByText('Öst ger upp resten (13 stick)')).toBeTruthy()
+  })
+
+  test('#200 del 2: min egen claim väntar → ingen fråga till mig; efter ett nej står att korten ligger uppvända', async () => {
+    seq = 0
+    svarEvents = [...jagSpelfor(), h('claim-forslag', 'S', { total: 12, stol: 'S', antal: 12, kvar: 13, manuell: true })]
+    rendera()
+    expect(await screen.findByText('Du gör anspråk på 12 av 13 stick — väntar på svar.')).toBeTruthy()
+    expect(screen.queryByText('Spela klart')).toBeNull()
+    fireEvent.click(screen.getByLabelText('Meny'))
+    expect(screen.queryByRole('button', { name: 'Claim tricks' })).toBeNull() // en claim i taget
+    cleanup()
+
+    seq = 0
+    svarEvents = [
+      ...jagSpelfor(),
+      h('claim-forslag', 'S', { total: 12, stol: 'S', antal: 12, kvar: 13, manuell: true }),
+      h('claim-svar', 'W', { ok: false }),
+    ]
+    rendera()
+    expect(await screen.findByText('Claimen godkändes inte. Spela vidare — dina kort ligger uppvända.')).toBeTruthy()
+    // Ny claim först i ett senare stick: menyvalet finns men är låst.
+    fireEvent.click(screen.getByLabelText('Meny'))
+    expect((screen.getByRole('button', { name: 'Claim tricks' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  test('#200 del 2: efter ett nej ligger spelförarens kort kvar uppvända hos motspelaren', async () => {
+    seq = 0
+    svarEvents = [
+      ...ostSpelfor(),
+      h('claim-forslag', 'E', { total: 12, stol: 'E', antal: 12, kvar: 13, manuell: true }),
+      h('claim-svar', 'N', { ok: false }),
+    ]
+    svarSpelforarensHand = MIN_HAND
+    const { container } = rendera()
+    await screen.findByText(/Stick: Ni 0 – De 0/)
+    expect(container.querySelector('[data-spelforarens-kort="E"]')!.querySelectorAll('[data-kort]')).toHaveLength(13)
+    expect(screen.queryByText('Spela klart')).toBeNull()
+  })
+
   test('etapp 3: har jag svarat visas väntanraden, och giv-klar efter claim visar notisen', async () => {
     seq = 0
     svarEvents = [

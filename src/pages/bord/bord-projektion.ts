@@ -78,6 +78,14 @@ export interface BordClaim {
   stol: Seat
   svar: Partial<Record<Seat, boolean>>
   avbojd: boolean
+  /** Antal FÄRDIGA stick när claimen gjordes — en ny claim efter ett nej får
+   *  vänta till ett senare stick (samma regel som servern). */
+  vidStick: number
+  /** Spelförarens EGEN claim (#200 del 2): `antal` av `kvar` återstående stick.
+   *  Saknas på datorns förslag (alltid alla återstående). */
+  antal?: number
+  kvar?: number
+  manuell?: true
 }
 
 export interface GivFacit {
@@ -151,8 +159,15 @@ export function projiceraBord(
     } else if (h.typ === 'facit') {
       facit = h.data as unknown as GivFacit
     } else if (h.typ === 'claim-forslag') {
-      const d = h.data as { total: number; stol: Seat }
-      claim = { total: d.total, stol: d.stol, svar: {}, avbojd: false }
+      const d = h.data as { total: number; stol: Seat; antal?: number; kvar?: number; manuell?: boolean }
+      claim = {
+        total: d.total,
+        stol: d.stol,
+        svar: {},
+        avbojd: false,
+        vidStick: Math.floor(kort.length / 4),
+        ...(d.manuell === true ? { antal: d.antal, kvar: d.kvar, manuell: true as const } : {}),
+      }
     } else if (h.typ === 'claim-svar' && h.seat && claim) {
       const ok = (h.data as { ok: boolean }).ok === true
       claim.svar[h.seat] = ok
@@ -307,10 +322,10 @@ export function byggVisuelltSpel(
   if (lage.trakarl && lage.trakarl.stol === minStol && spelforarensHand) {
     hands[contract.declarer] = kvarHand(spelforarensHand, contract.declarer)
   }
-  // Tyck till #200: medan en claim väntar på svar visar spelföraren sina
-  // återstående kort för de andra. Ett nej (avbojd) döljer dem igen — spelet
-  // fortsätter då med dolda kort.
-  if (lage.claim && !lage.claim.avbojd && lage.contract.declarer !== minStol && spelforarensHand) {
+  // Tyck till #200: den som gör anspråk på stick visar sina återstående kort
+  // för de andra. De ligger kvar uppvända resten av given, också efter ett nej
+  // (ägarbeslut 2026-12-26: "alla vet vad som har visats, ingen behöver minnas").
+  if (lage.claim && lage.contract.declarer !== minStol && spelforarensHand) {
     hands[contract.declarer] = kvarHand(spelforarensHand, contract.declarer)
   }
 

@@ -20,7 +20,19 @@
    **Andra undantaget (ägarens ord 2026-12-26, tyck till #200): den som gör
    anspråk på resten visar sina kort.** Medan en claim väntar på svar får de
    andra stolarna spelförarens hand på samma väg (`spelforarensHandVidClaim`),
-   så de ser korten innan de svarar. Efter ett nej lämnas den inte ut längre.
+   så de ser korten innan de svarar. **Efter ett nej ligger korten kvar
+   uppvända resten av given** (ägarbeslut 2026-12-26, del 2: "alla vet vad som
+   har visats, ingen behöver minnas") — samma regel för datorns claim.
+   **Spelförarens egen claim (tyck till #200 del 2, ägarbeslut 2026-12-26):**
+   bara spelföraren får claima · hen väljer ANTAL av de återstående sticken
+   (0 = ger upp resten) · efter ett nej fortsätter spelet med korten uppvända.
+   Draget `claim` {antal} → `utforClaim` i `bord-motor.ts` bokför
+   `claim-forslag` {total, stol, antal, kvar, manuell}. Mänskliga motspelare
+   får frågan (OK / Spela klart); bottar svarar med DD-domen
+   (`spelforarensDdStick` i `claim-dd.ts`: begär spelföraren fler stick än hen
+   kan få mot bästa motspel säger boten nej). Tillåtet i spelförarens tur, också
+   mitt i ett stick; aldrig med ett stick kvar; efter ett nej först i ett senare
+   stick. Facit: `bord-motor.test.ts`, `claim-dd.test.ts`, `BordSpel.test.tsx`.
 2. **Konto krävs alltid** för spelformen (anonym gäst AVFÖRD vid grinden).
    Visningsnamnet syns vid stolen ("Patrik (Syd)").
 3. **Öppen bordslista + privat-val** — privata bord nås bara via
@@ -256,8 +268,9 @@ bord som stått stilla > 2 h innan det globala taket räknas.
 ## Medvetet utanför v1 (kandidater till SENARE)
 
 - ~~**Claim vid bordet**~~ — BYGGD 2026-09-14 som DD-claim med mänskligt
-  veto (SENARE-listan etapp 3, se delleveranserna). Kvar som kandidater:
-  manuell claim, "ge upp" (concede) och ångra.
+  veto (SENARE-listan etapp 3, se delleveranserna). Spelförarens egen claim
+  BYGGD 2026-12-27 (tyck till #200 del 2, se Claim-avsnittet överst); "ge upp" =
+  claima färre stick i samma dialog. Kvar som kandidat: ångra.
 - ~~**DD-jämförelsen**~~ — BYGGD 2026-09-14 (SENARE-listan etapp 2, se
   delleveranserna ovan).
 - ~~**Rondgenomgång per giv**~~ — BYGGD 2026-09-14 (SENARE-listan etapp 1,
@@ -266,11 +279,10 @@ bord som stått stilla > 2 h innan det globala taket räknas.
   botresonemang skickas inte till klienten; en bots motivering ("höll upp kungen")
   skulle avslöja dess hand för människorna vid bordet. Samma skäl stoppar
   spelbordets Facit-knapp under spel (DD på alla fyra händer).
-- **Ångra / manuell claim / Ge upp** (spelbordets ⋮-meny, 2026-09-24): vid ett
-  bord med flera människor kräver de samtyckesregler — vem får ångra när
-  motståndaren sett kortet, vilka svarar på en människas claim (DD för bottarna,
-  OK/spela klart för människorna — infrastrukturen från DD-claimen finns),
-  behöver partnern godkänna "ge upp"? Ägarfrågor innan bygge.
+- **Ångra** (spelbordets ⋮-meny, 2026-09-24): vid ett bord med flera människor
+  kräver det samtyckesregler — vem får ångra när motståndaren sett kortet?
+  Ägarfråga innan bygge. (Manuell claim och "ge upp" är byggda 2026-12-27:
+  bara spelföraren, DD för bottarna, OK/spela klart för människorna.)
 - **Kortflygningen och klockor/chatt/kibitzers** — polish respektive
   grindbeslut.
 - **Lokal JWT-verifiering (JWKS)** på heta dragvägen — auth cachas i varm
