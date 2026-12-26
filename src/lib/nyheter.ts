@@ -47,6 +47,24 @@ export const SISTA_ENBART_SVENSKA = '1.0.17'
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.26',
+    datum: '2026-12-27',
+    punkter: [
+      {
+        rubrik: 'Claima själv',
+        text: 'Spela med vänner: som spelförare kan du claima via ⋮-menyn, precis som i tävlingen.',
+      },
+    ],
+    oversattningar: {
+      en: [
+        {
+          rubrik: 'Claim your tricks',
+          text: 'Play with friends: as declarer you can claim from the ⋮ menu, as in the tournaments.',
+        },
+      ],
+    },
+  },
+  {
     version: '1.0.25',
     datum: '2026-12-26',
     punkter: [

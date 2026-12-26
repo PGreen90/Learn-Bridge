@@ -29,6 +29,7 @@ import { FelrapportDialog } from '../../components/FelrapportDialog'
 import { HandFan } from '../../components/HandFan'
 import { PlayingCard } from '../../components/PlayingCard'
 import { SideDummyPiles, SouthFan, SuitColumns } from '../play/hands'
+import { ClaimDialog } from '../play/ClaimDialog'
 import { LastTrickPanel, TrickCenterLive } from '../play/trick-views'
 import { MenuTempoRow, MenuToggleRow, sameCard, STRAIN_CODE } from '../play/common'
 import { ms, type PlaySpeed } from '../play/tempo'
@@ -104,6 +105,12 @@ interface BordMenyInnehall {
   onPaus: () => void
   onLamnaBord: () => void
   onAvsluta: () => void
+  /** Spelförarens egen claim (tyck till #200 del 2) — samma menyval som i
+   *  Spela kort/tävlingen ("Claim tricks"). `kanClaima` = valet visas (jag
+   *  spelför), `claimNu` = det går att trycka på just nu (min tur). */
+  kanClaima: boolean
+  claimNu: boolean
+  onClaim: () => void
   children: ReactNode
 }
 
@@ -133,6 +140,9 @@ function BordMenyPanel({
   onPaus,
   onLamnaBord,
   onAvsluta,
+  kanClaima,
+  claimNu,
+  onClaim,
   children,
 }: BordMenyInnehall & { onToggle: () => void; className?: string; style?: CSSProperties }) {
   const t = useT()
@@ -153,6 +163,20 @@ function BordMenyPanel({
       <div className="mt-2 rounded-lg bg-panel-2 px-2.5 py-1.5">
         <NamnLista stolar={stolar} minStol={minStol} />
       </div>
+      {/* Claim: bara när JAG spelför — samma knapp och plats som i Spela kort. */}
+      {kanClaima && (
+        <Button
+          variant="secondary"
+          className="mt-2 w-full"
+          disabled={!claimNu}
+          onClick={() => {
+            onToggle()
+            onClaim()
+          }}
+        >
+          {t.table.play.claimTricks}
+        </Button>
+      )}
       <MenuTempoRow speed={tempoVal} onChange={onTempo} />
       <MenuToggleRow label={t.friends.play.sound} hint={t.friends.play.soundHint} on={ljud} onToggle={() => onLjud(!ljud)} />
       <MenuToggleRow label={t.friends.play.bidAid} hint={t.friends.play.bidAidHint} on={bidHelp} onToggle={onToggleBidHelp} />
@@ -254,6 +278,8 @@ export function BordSpel({
   // skärm, så var och en får bläddra i sin egen takt via ⋮-menyn.
   const [tempoVal, setTempoVal] = useState<PlaySpeed>(tempo)
   const [visaMeny, setVisaMeny] = useState(false)
+  // Spelförarens egen claim (tyck till #200 del 2): tävlingens ClaimDialog öppen.
+  const [visaClaimVal, setVisaClaimVal] = useState(false)
   const [visaInfo, setVisaInfo] = useState(false)
   const [visaAvsluta, setVisaAvsluta] = useState(false)
   const [visaRapport, setVisaRapport] = useState(false)
@@ -513,6 +539,25 @@ export function BordSpel({
     </p>
   )
 
+  // Spelförarens egen claim (tyck till #200 del 2, ägarbeslut 2026-12-26):
+  // bara spelföraren, ett valfritt antal av de återstående sticken, i sin tur
+  // (egen hand eller träkarlen). Servern är domaren — spärrarna här speglar den
+  // så menyvalet aldrig lovar mer än servern håller: en claim i taget, aldrig
+  // med ett enda stick kvar, och efter ett nej först i ett senare stick.
+  const claimSt = lage?.fas === 'spel' && spel ? spel.state : null
+  const stickKvar = claimSt ? 13 - claimSt.completedTricks.length : 0
+  const kanClaima =
+    !!claimSt &&
+    claimSt.contract.declarer === 'S' &&
+    !isComplete(claimSt) &&
+    stickKvar >= 2 &&
+    !(lage!.claim && !lage!.claim.avbojd)
+  const claimNu =
+    kanClaima &&
+    redo &&
+    !(lage!.claim && claimSt!.completedTricks.length <= lage!.claim.vidStick) &&
+    (claimSt!.toAct === 'S' || (lage!.trakarl !== null && claimSt!.toAct === spel!.dummy))
+
   /** Menyns innehåll — samma i budfasen (knapp i radflödet) och spelfasen (hörnet). */
   const menyInnehall = {
     kod,
@@ -534,6 +579,9 @@ export function BordSpel({
     onPaus: () => void korStol('paus-begaran'),
     onLamnaBord: () => setVisaLamna(true),
     onAvsluta: () => setVisaAvsluta(true),
+    kanClaima,
+    claimNu,
+    onClaim: () => setVisaClaimVal(true),
     children: (
       <Rik text={t.friends.play.help} delar={{ nertill: <strong>{t.friends.play.helpBottom}</strong> }} />
     ),
@@ -614,17 +662,30 @@ export function BordSpel({
    *  inte svarat än) får jag dialogen: OK bokför given, "Spela klart" fortsätter
    *  spelet för alla. De andra ser en rad om att svar väntar. */
   const claimAktiv = !!lage && lage.fas === 'spel' && !!lage.claim && !lage.claim.avbojd && !!lage.contract
+  const minClaim = !!lage?.claim && lage.claim.stol === minStol
   const jagSkaSvara =
-    claimAktiv && lage!.claim!.svar[minStol] === undefined && dummyOf(lage!.contract!) !== minStol && redo
+    claimAktiv &&
+    !minClaim &&
+    lage!.claim!.svar[minStol] === undefined &&
+    dummyOf(lage!.contract!) !== minStol &&
+    redo
   // Claim-frågan (ägarbeslut 2026-09-19): INTE en modal — korten ligger synliga
   // runt rutan, samma ruta och ordval som i Spela kort. Frågan kommer först när
   // sista sticket svepts undan (presentationskön + claimBeat i useBordSpel).
   const claimKvar = claimAktiv ? 13 - Math.floor(lage!.kort.length / 4) : 0
   // Spelföraren är alltid en BOT här: servern föreslår aldrig en claim åt en
   // mänsklig spelförare (ägarbeslut 2026-09-19, bord-motor.ts).
-  const claimText = !claimAktiv
-    ? ''
-    : t.friends.play.claimOffer({ seat: t.bridge.seats[vridStol(minStol)(lage!.claim!.stol)], n: claimKvar })
+  // Spelförarens EGEN claim (#200 del 2) bär antalet: "3 av 4 återstående
+  // stick", "ger upp resten" vid 0, och samma text som datorns vid alla.
+  const claimText = (() => {
+    if (!claimAktiv) return ''
+    const c = lage!.claim!
+    const seat = t.bridge.seats[vridStol(minStol)(c.stol)]
+    if (!c.manuell || c.antal === undefined || c.kvar === undefined) return t.friends.play.claimOffer({ seat, n: claimKvar })
+    if (c.antal === 0) return t.friends.play.claimGiveUp({ seat, n: c.kvar })
+    if (c.antal === c.kvar) return t.friends.play.claimOffer({ seat, n: c.kvar })
+    return t.friends.play.claimOfferPart({ seat, antal: c.antal, kvar: c.kvar })
+  })()
   const claimDialog = jagSkaSvara && (
     <div
       role="group"
@@ -642,11 +703,22 @@ export function BordSpel({
       </div>
     </div>
   )
-  const claimRad = claimAktiv && !jagSkaSvara && (
-    <p className="mx-auto mt-1 max-w-md rounded-lg bg-red-950/50 px-3 py-1 text-center text-xs text-rose-100/80 ring-1 ring-rose-50/15">
-      {t.friends.play.claimWaiting({ text: claimText })}
-    </p>
-  )
+  const claimRadKlass =
+    'mx-auto mt-1 max-w-md rounded-lg bg-red-950/50 px-3 py-1 text-center text-xs text-rose-100/80 ring-1 ring-rose-50/15'
+  const claimRad =
+    claimAktiv && !jagSkaSvara ? (
+      <p className={claimRadKlass}>
+        {minClaim && lage!.claim!.antal !== undefined && lage!.claim!.kvar !== undefined
+          ? t.friends.play.claimMineWaiting({ antal: lage!.claim!.antal, kvar: lage!.claim!.kvar })
+          : t.friends.play.claimWaiting({ text: claimText })}
+      </p>
+    ) : (
+      // Min egen claim fick nej: spelet fortsätter, och korten ligger uppvända
+      // resten av given (ägarbeslut 2026-12-26) — det ska jag veta om.
+      minClaim && lage!.claim!.avbojd && lage!.fas === 'spel' && (
+        <p className={claimRadKlass}>{t.friends.play.claimDeclinedMine}</p>
+      )
+    )
 
   const lamnaDialog = visaLamna && (
     <Dialog onClose={() => setVisaLamna(false)} className="w-full max-w-sm p-6">
@@ -1301,12 +1373,13 @@ export function BordSpel({
     false
   )
 
-  // Tyck till #200: medan en claim väntar på svar visar spelföraren sina
-  // återstående kort — uppvända på hens egen plats, som när man lägger upp
-  // korten vid bordet. (Är jag träkarl ligger de redan i Nord, #199.)
+  // Tyck till #200: den som gör anspråk på stick visar sina återstående kort —
+  // uppvända på hens egen plats, som när man lägger upp korten vid bordet, och
+  // de ligger kvar resten av given, också efter ett nej (ägarbeslut 2026-12-26).
+  // (Är jag träkarl ligger de redan i Nord, #199.)
   const spelforarenV = st.contract.declarer
   const visaSpelforaren = (sida: 'W' | 'E') =>
-    claimAktiv && spelforarenV === sida && st.hands[sida].length > 0 && (
+    !!lage.claim && spelforarenV === sida && st.hands[sida].length > 0 && (
       <div className="contents" data-spelforarens-kort={sida}>
         <SideDummyPiles hand={st.hands[sida]} contract={st.contract} side={sida} registerCardEl={registerCardEl} />
       </div>
@@ -1411,6 +1484,23 @@ export function BordSpel({
       {/* Kortflygningen (2026-09-24, samma som spelbordet): klonen som flyger
           hand → stickmitten. */}
       <FlightLayer flight={flight} speed={tempoVal} targetsKey={sweep ? 'svep' : String(st.currentTrick.length)} onDone={endFlight} />
+      {/* Claim-dialogen — tävlingens egen (ClaimDialog), oförändrad: sidans
+          TOTALA stick i given. Servern räknar i återstående stick, så de redan
+          vunna dras ifrån. */}
+      {visaClaimVal && kanClaima && (
+        <ClaimDialog
+          won={st.tricksNS}
+          remaining={stickKvar}
+          needed={behover}
+          message={null}
+          onClaim={(total) => {
+            setVisaClaimVal(false)
+            setSelectedSuit(null)
+            void gorDrag({ typ: 'claim', antal: total - st.tricksNS })
+          }}
+          onClose={() => setVisaClaimVal(false)}
+        />
+      )}
       {narvaroOverlagg}
       {avslutaDialog}
     </>

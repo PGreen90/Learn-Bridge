@@ -182,18 +182,18 @@ export function spelforarensHandForTrakarl(deal: Deal, handelser: GivHandelse[],
  * Spelförarens HELA utdelade hand till de ANDRA stolarna medan en claim väntar
  * på svar (tyck till #200, ägarens ord 2026-12-26: "när någon claimar så vill
  * man först se de återstående korten innan man godkänner claim. Så funkar det i
- * verkligheten"). Den som gör anspråk på resten visar sina kort. Lämnas bara
- * medan claimen är obesvarad eller delvis godkänd: aldrig utan claim, aldrig
- * efter ett nej (spelet fortsätter då med dolda kort) och aldrig när given är
- * bokförd (då visar giv-klar alla händer). Klienten drar själv bort de spelade
- * korten, precis som för den egna handen.
+ * verkligheten"). Den som gör anspråk på stick visar sina kort. Lämnas från
+ * claimen och RESTEN AV GIVEN — också efter ett nej (ägarbeslut 2026-12-26:
+ * korten ligger kvar uppvända, "alla vet vad som har visats, ingen behöver
+ * minnas"). Aldrig utan claim, och aldrig när given är bokförd (då visar
+ * giv-klar alla händer). Klienten drar själv bort de spelade korten, precis
+ * som för den egna handen.
  */
 export function spelforarensHandVidClaim(deal: Deal, handelser: GivHandelse[], stol: Seat): Card[] | null {
   let spelforare: Seat | null = null
   for (const h of handelser) {
     if (h.typ === 'giv-klar') return null
     if (h.typ === 'claim-forslag') spelforare = (h.data as { stol: Seat }).stol
-    if (h.typ === 'claim-svar' && (h.data as { ok?: unknown }).ok !== true) return null
   }
   if (!spelforare || spelforare === stol) return null
   return deal.hands[spelforare]
@@ -216,6 +216,11 @@ export interface ClaimLage {
   stol: Seat
   svar: Partial<Record<Seat, boolean>>
   avbojd: boolean
+  /** Spelförarens EGEN claim (#200 del 2): så många av de `kvar` återstående
+   *  sticken begär hen. Saknas på datorns förslag (alltid alla återstående). */
+  antal?: number
+  kvar?: number
+  manuell?: true
 }
 
 export interface GivLage {
@@ -227,15 +232,19 @@ export interface GivLage {
   state: PlayState | null
   trakarlLagd: boolean
   givKlar: boolean
-  /** Föreslagen claim i given (null = ingen). */
+  /** Senaste claimen i given (null = ingen). */
   claim: ClaimLage | null
+  /** Antal FÄRDIGA stick när senaste claimen gjordes (null = ingen claim) —
+   *  en ny claim efter ett nej får vänta till ett senare stick. */
+  claimVidStick: number | null
 }
 
 /** Stolarna som måste svara på en claim: de aktiva människorna utom träkarlen
- *  (som inte spelar). Tom mängd → claimen bokförs direkt. */
+ *  (som inte spelar) och spelföraren (det är hens claim). Tom mängd → claimen
+ *  bokförs direkt. */
 export function claimSvarande(contract: Contract, manniskoStolar: Set<Seat>): Seat[] {
   const dummy = dummyOf(contract)
-  return [...manniskoStolar].filter((s) => s !== dummy)
+  return [...manniskoStolar].filter((s) => s !== dummy && s !== contract.declarer)
 }
 
 /** Har alla som måste svara sagt OK? (Ett nej syns som `avbojd`.) */
@@ -252,6 +261,7 @@ export function projiceraGiv(deal: Deal, handelser: GivHandelse[]): GivLage {
   let trakarlLagd = false
   let givKlar = false
   let claim: ClaimLage | null = null
+  let claimVidStick: number | null = null
   for (const h of handelser) {
     if (h.typ === 'bud' && h.seat) {
       history.push({ seat: h.seat, bid: (h.data as { bid: string }).bid })
@@ -263,8 +273,15 @@ export function projiceraGiv(deal: Deal, handelser: GivHandelse[]): GivLage {
       // 'facit' är läge 1:s slutpunkt (4D) — given är genomgången, inget spel.
       givKlar = true
     } else if (h.typ === 'claim-forslag') {
-      const d = h.data as { total: number; stol: Seat }
-      claim = { total: d.total, stol: d.stol, svar: {}, avbojd: false }
+      const d = h.data as { total: number; stol: Seat; antal?: number; kvar?: number; manuell?: boolean }
+      claim = {
+        total: d.total,
+        stol: d.stol,
+        svar: {},
+        avbojd: false,
+        ...(d.manuell === true ? { antal: d.antal, kvar: d.kvar, manuell: true as const } : {}),
+      }
+      claimVidStick = Math.floor(kort.length / 4)
     } else if (h.typ === 'claim-svar' && h.seat && claim) {
       const ok = (h.data as { ok: boolean }).ok === true
       claim.svar[h.seat] = ok
@@ -272,17 +289,18 @@ export function projiceraGiv(deal: Deal, handelser: GivHandelse[]): GivLage {
     }
   }
 
+  const gemensamt = { history, trakarlLagd, givKlar, claim, claimVidStick }
   if (!auctionComplete(history)) {
-    return { history, fas: 'bud', contract: null, passadUt: false, state: null, trakarlLagd, givKlar, claim }
+    return { ...gemensamt, fas: 'bud', contract: null, passadUt: false, state: null }
   }
   const contract = contractFromCalls(history)
   if (!contract) {
-    return { history, fas: 'klar', contract: null, passadUt: true, state: null, trakarlLagd, givKlar, claim }
+    return { ...gemensamt, fas: 'klar', contract: null, passadUt: true, state: null }
   }
   let state = startPlay(deal, contract)
   for (const c of kort) state = playCard(state, c)
   const fas = givKlar || isComplete(state) ? 'klar' : 'spel'
-  return { history, fas, contract, passadUt: false, state, trakarlLagd, givKlar, claim }
+  return { ...gemensamt, fas, contract, passadUt: false, state }
 }
 
 // ---------------------------------------------------------------------------
@@ -338,6 +356,70 @@ export function utforDrag(
     return { ok: false, fel: felText('ogiltigt-kort') }
   }
   return { ok: true, handelse: { giv: givNr, typ: 'kort', seat: toAct, data: { card } } }
+}
+
+// ---------------------------------------------------------------------------
+// Spelförarens egen claim (tyck till #200 del 2, ägarbeslut 2026-12-26).
+
+/**
+ * Spelföraren gör anspråk på `antal` av de återstående sticken (0 = ger upp
+ * resten). Ägarbeslut 2026-12-26: BARA spelföraren får claima, och hen väljer
+ * antalet. Tillåtet när det är spelförarens tur (egen hand eller träkarlen),
+ * också mitt i ett stick; aldrig med ett enda stick kvar (korten är tvingade),
+ * aldrig medan en claim väntar, och efter ett nej först i ett senare stick.
+ *
+ * Vem svarar: mänskliga motspelare får frågan (OK / spela klart), precis som
+ * vid datorns förslag. BOTTAR som motspelare svarar med DD-domen `ddStick` —
+ * hur många av de återstående sticken spelförarsidan tar mot bästa motspel.
+ * Begär spelföraren fler säger boten nej direkt ('claim-svar' ok:false,
+ * bot:true); annars godkänner den tyst. Det är ärligt: den som claimar har
+ * lagt upp sina kort. Finns ingen lösare kan en bot inte pröva claimen → den
+ * avvisas, spelet fortsätter som vanligt.
+ *
+ * Returnerar händelserna att bokföra; drivFram (som körs direkt efter) bokför
+ * giv-klar när alla som ska svara har sagt OK.
+ */
+export function utforClaim(
+  givNr: number,
+  lage: GivLage,
+  stol: Seat,
+  antal: unknown,
+  miljo: { manniskoStolar: Set<Seat>; ddStick?: (state: PlayState) => number | null },
+): { ok: true; handelser: NyHandelse[] } | { ok: false; fel: string } {
+  const st = lage.state
+  if (lage.fas !== 'spel' || !st || !lage.contract || lage.givKlar) {
+    return { ok: false, fel: felText('kortspel-pagar-inte') }
+  }
+  const contract = lage.contract
+  if (stol !== contract.declarer) return { ok: false, fel: felText('claim-bara-spelforaren') }
+  if (lage.claim && !lage.claim.avbojd) return { ok: false, fel: felText('claim-vantar') }
+  if (agerande(contract, st.toAct) !== stol) return { ok: false, fel: felText('claim-inte-din-tur') }
+  const kvar = remainingTricks(st)
+  if (kvar <= 1) return { ok: false, fel: felText('claim-sista-sticket') }
+  if (typeof antal !== 'number' || !Number.isInteger(antal) || antal < 0 || antal > kvar) {
+    return { ok: false, fel: felText('claim-ogiltigt-antal') }
+  }
+  if (lage.claim && lage.claimVidStick !== null && st.completedTricks.length <= lage.claimVidStick) {
+    return { ok: false, fel: felText('claim-nasta-stick') }
+  }
+
+  const dummy = dummyOf(contract)
+  const ORDNING: Seat[] = ['N', 'E', 'S', 'W']
+  const botar = ORDNING.filter((s) => s !== stol && s !== dummy && !miljo.manniskoStolar.has(s))
+  const handelser: NyHandelse[] = [
+    {
+      giv: givNr,
+      typ: 'claim-forslag',
+      seat: stol,
+      data: { total: declarerTricksWon(st) + antal, stol, antal, kvar, manuell: true },
+    },
+  ]
+  if (botar.length > 0) {
+    const dd = miljo.ddStick?.(st) ?? null
+    if (dd === null) return { ok: false, fel: felText('claim-ej-mojlig') }
+    if (antal > dd) handelser.push({ giv: givNr, typ: 'claim-svar', seat: botar[0], data: { ok: false, bot: true } })
+  }
+  return { ok: true, handelser }
 }
 
 // ---------------------------------------------------------------------------

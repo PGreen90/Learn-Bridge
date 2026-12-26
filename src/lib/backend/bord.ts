@@ -207,6 +207,9 @@ export type BordDragInput =
   | { typ: 'nasta-giv' }
   /** Etapp 3: svaret på serverns claim-förslag (OK = bokför, nej = spela klart). */
   | { typ: 'claim-svar'; ok: boolean }
+  /** Tyck till #200 del 2: spelföraren gör anspråk på `antal` av de återstående
+   *  sticken (0 = ger upp resten). Bara spelföraren, bara i sin tur. */
+  | { typ: 'claim'; antal: number }
 
 export function skickaDrag(
   kod: string,

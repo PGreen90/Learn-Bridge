@@ -64,8 +64,8 @@ EFTER etapp 1–3 (som ligger i NU/NÄST):
 **Nedflyttat ur NÄST 2026-11-11** (när nästa nivå tog platserna):
 - **Speldiagnosens nästa runda** — granskningsvarv på S8-koden; kandidater: fynd D
   (byt färg), MC-på-få-lägen.
-- **Bordens kandidater efter live-provet** — ångra · manuell claim · "ge upp"
-  (samtyckesregler = ägarfrågor) · per-kort-DD (`docs/bord-plan.md` "Medvetet
+- **Bordens kandidater efter live-provet** — ångra (samtyckesregler =
+  ägarfråga; manuell claim byggd 2026-12-27) · per-kort-DD (`docs/bord-plan.md` "Medvetet
   utanför v1").
 
 ### Utspel efter partnerns X av ett konstgjort sangsvar (2026-12-08) — sett, inte byggt

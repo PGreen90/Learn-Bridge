@@ -121,6 +121,12 @@ export const friendsSv = {
     playOn: 'Spela klart',
     ok: 'OK',
     claimWaiting: (p: { text: string }) => `${p.text} — väntar på att alla svarar.`,
+    claimOfferPart: (p: { seat: string; antal: number; kvar: number }) =>
+      `${p.seat} gör anspråk på ${p.antal} av ${p.kvar} återstående stick`,
+    claimGiveUp: (p: { seat: string; n: number }) => `${p.seat} ger upp resten (${p.n} stick)`,
+    claimMineWaiting: (p: { antal: number; kvar: number }) =>
+      `Du gör anspråk på ${p.antal} av ${p.kvar} stick — väntar på svar.`,
+    claimDeclinedMine: 'Claimen godkändes inte. Spela vidare — dina kort ligger uppvända.',
     leaveForGoodQuestion: 'Lämna bordet för gott?',
     leaveText: 'En bot tar din stol (på publika bord kan en ny spelare hoppa in).',
     leaveOwnerApproves: 'Bordets ägare godkänner först.',
@@ -291,6 +297,10 @@ export const friendsEn: typeof friendsSv = {
     playOn: 'Play on',
     ok: 'OK',
     claimWaiting: (p) => `${p.text} — waiting for everyone to answer.`,
+    claimOfferPart: (p) => `${p.seat} claims ${p.antal} of the ${p.kvar} remaining tricks`,
+    claimGiveUp: (p) => `${p.seat} concedes the rest (${antal(p.n, `${p.n} trick`, `${p.n} tricks`)})`,
+    claimMineWaiting: (p) => `You claim ${p.antal} of ${p.kvar} tricks — waiting for an answer.`,
+    claimDeclinedMine: 'The claim was not accepted. Play on — your cards stay face up.',
     leaveForGoodQuestion: 'Leave the table for good?',
     leaveText: 'A bot takes your seat (at public tables a new player can join in).',
     leaveOwnerApproves: 'The table owner approves first.',

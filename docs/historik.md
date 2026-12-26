@@ -60,6 +60,28 @@
   ett nej (motspelaren har då sett dem; spelföraren är alltid en bot och DD-domen säger
   att resten ändå är hens). Inte provat i ett riktigt bord; lägesfrågan mot databasen
   (`typ=in.(…)`) har inget eget test. Kvar av #200: egen claim · lagg och fördröjning.
+  LIVE `2f554c6` utan nyhet.
+- **Tyck till #200, del 2 av 3 — spelförarens egen claim** (Green: "Lägg till claim").
+  **Ägarbeslut 2026-12-26, ett i taget:** (1) bara spelföraren får claima · (2) hen
+  väljer antal av de återstående sticken · (3) efter ett nej ligger korten kvar
+  uppvända resten av given. **(4, 12-27) "Det bör se ut som i dagens tävlingar … Bygg inget
+  nytt utan använd det vi redan har"** — min egen ruta (knapp i listen + stegväljare)
+  revs, i stället samma väg som i Spela kort/tävlingen: ⋮ → "Claim tricks" →
+  `ClaimDialog` oförändrad (sidans totala stick i given; de vunna dras ifrån innan
+  draget skickas). Draget `claim` → `utforClaim` (`bord-motor.ts`); bottar som motspelare svarar med DD-domen `spelforarensDdStick`
+  (`claim-dd.ts`, räknar också mitt i ett stick). Facit föll först (15 + 6 röda).
+  **Mina egna detaljval, obekräftade:** bottarna dömer med alla kort synliga (sagt till
+  ägaren, ingen invändning) · claim bara i spelförarens tur, också mitt i ett stick ·
+  aldrig med ett stick kvar · efter ett nej ny claim först i ett senare stick · utan
+  lösare avvisas claimen om en bot försvarar · **regel 3 gäller också datorns claim**
+  (ändrar del 1, där korten doldes efter ett nej) · obesvarad fråga godkänns efter
+  tidsgränsen som förut. DD-domen förutsätter perfekt spel av spelföraren (en claim som
+  kräver en gissad mask godkänns). Inte provat i ett riktigt bord; serverns dragväg
+  (`claim` i `bord.ts`) har inget eget test, bara de rena delarna. Tävlingens dialog
+  varnar inte för att korten visas och ligger kvar efter ett nej (sagt till ägaren;
+  inget tillagt eftersom inget nytt skulle byggas). **LIVE 2026-12-27 som v1.0.26 med
+  nyhet** (mergen "tyck till #200 del 2"). Kvar av #200: del 3, lagg och fördröjning —
+  mät först (känt: hjärtslag 2,5 s, bottarnas tänketid); issuen står öppen.
 - **Tyck till #198** (ej inloggad: vill ha omvända markeringar) stängd utan ändring —
   ägaren: "vill inte ändra detta" (rättvända markeringar står fast, beslut 11-23).
 - **Öppet:** öppnarens VAL över utgångsförsöket saknar egen regel — motorn bjuder via

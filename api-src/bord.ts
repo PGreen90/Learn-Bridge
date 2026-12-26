@@ -46,6 +46,7 @@ import {
   dealUrGivStart,
   spelforarensHandForTrakarl,
   spelforarensHandVidClaim,
+  utforClaim,
   drivFram,
   givStartHandelse,
   lage2Giv,
@@ -56,7 +57,7 @@ import {
   type NyHandelse,
 } from './_lib/bord-motor'
 import { medDdFacit } from './_lib/dd-facit'
-import { budOrakel, claimKontrollen } from './_lib/claim-dd'
+import { budOrakel, claimKontrollen, ddStickRaknaren } from './_lib/claim-dd'
 import { felSvar, felSvarUrText } from './_lib/fel-svar'
 import { laddaSnabbLosare } from '../src/lib/engine/mc-losare'
 
@@ -1297,6 +1298,40 @@ async function hanteraDrag(m: Miljo, userId: string, body: unknown, json: Svara)
     if (!skrivet) {
       return json(409, { ...felSvar('laget-andrat'), senasteSeq: await hamtaSenasteSeq(m, bord.id) })
     }
+    return json(200, { ok: true, events: skrivet.rader, senasteSeq: skrivet.senasteSeq })
+  }
+
+  // --- Spelförarens egen claim (tyck till #200 del 2) ----------------------
+  // Spelföraren gör anspråk på ett antal av de återstående sticken. Bottar som
+  // motspelare svarar direkt med DD-domen; människor får frågan. drivFram
+  // bokför giv-klar om ingen människa behöver svara och ingen bot sade nej.
+  if (dragRaw?.typ === 'claim') {
+    const utfall = utforClaim(giv, lage, min.seat, dragRaw.antal, {
+      manniskoStolar: manniskoStolar(stolar),
+      ddStick: (await ddStickRaknaren()) ?? undefined,
+    })
+    if (!utfall.ok) return json(400, felSvarUrText(utfall.fel))
+    const handelser: NyHandelse[] = [...utfall.handelser]
+    handelser.push(
+      ...drivFram(
+        deal,
+        giv,
+        [...givLista, ...utfall.handelser.map((h) => ({ typ: h.typ, seat: h.seat ?? null, data: h.data ?? {} }))],
+        {
+          manniskoStolar: manniskoStolar(stolar),
+          playSeed: bordPlaySeed(seed, giv),
+          stallning: stallningInnan,
+          spelform: bord.spelform,
+          claimKontroll: (await claimKontrollen()) ?? undefined,
+          oracle: (await budOrakel()) ?? undefined,
+        },
+      ),
+    )
+    const skrivet = await laggTillHandelser(m, bord.id, await medDdFacit(handelser, deal), basSeq)
+    if (!skrivet) {
+      return json(409, { ...felSvar('laget-andrat'), senasteSeq: await hamtaSenasteSeq(m, bord.id) })
+    }
+    await rorBordet(m, bord.id)
     return json(200, { ok: true, events: skrivet.rader, senasteSeq: skrivet.senasteSeq })
   }
 

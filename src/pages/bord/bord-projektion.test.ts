@@ -232,11 +232,18 @@ describe('byggVisuelltSpel', () => {
     expect(spel.state.hands[vridStol('W')('N')]).toEqual([kort('spades', 'K'), kort('spades', '7')]) // hA spelat
   })
 
-  test('#200: efter ett nej ("Spela klart") ritas spelförarens kort inte längre', () => {
-    const events = [...claimEvents(), h('claim-svar', 'W', { ok: false })]
+  // Ägarbeslut 2026-12-26 (del 2): efter ett nej ligger korten KVAR uppvända.
+  test('#200: efter ett nej ("Spela klart") ligger spelförarens kort kvar uppvända', () => {
+    const events = [...claimEvents(), h('claim-svar', 'W', { ok: false }), h('kort', 'N', { card: kort('spades', 'K') })]
     const lage = projiceraBord(events, START)!
     const spel = byggVisuelltSpel(lage, [kort('clubs', '2')], 'W', spelforaren200)!
-    expect(spel.state.hands[vridStol('W')('N')]).toEqual([])
+    expect(spel.state.hands[vridStol('W')('N')]).toEqual([kort('spades', '7')]) // hA + sK spelade
+  })
+
+  test('#200 del 2: spelförarens egen claim bär antal, kvar och vid vilket stick den gjordes', () => {
+    const events = [...claimEvents().slice(0, -1), h('claim-forslag', 'N', { total: 3, stol: 'N', antal: 2, kvar: 12, manuell: true })]
+    const lage = projiceraBord(events, START)!
+    expect(lage.claim).toEqual({ total: 3, stol: 'N', svar: {}, avbojd: false, antal: 2, kvar: 12, manuell: true, vidStick: 1 })
   })
 
   test('null i budfasen', () => {

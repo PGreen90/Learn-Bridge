@@ -31,6 +31,7 @@ import {
   projiceraGiv,
   spelforarensHandForTrakarl,
   spelforarensHandVidClaim,
+  utforClaim,
   utforDrag,
   SERVER_SMART,
   type GivHandelse,
@@ -70,10 +71,13 @@ describe('#200 — spelförarens hand visas medan en claim väntar', () => {
     const lagd: GivHandelse = { typ: 'trakarl', seat: 'S', data: { hand: deal.hands.S } }
     for (const stol of ['E', 'S', 'W'] as Seat[]) expect(spelforarensHandVidClaim(deal, [lagd], stol)).toBeNull()
   })
-  test('ett nej ("Spela klart") → handen lämnas inte ut längre', () => {
+  // Ägarbeslut 2026-12-26 (del 2): efter ett nej ligger korten KVAR uppvända
+  // resten av given — "alla vet vad som har visats, ingen behöver minnas".
+  test('ett nej ("Spela klart") → korten ligger kvar uppvända resten av given', () => {
     const nej: GivHandelse = { typ: 'claim-svar', seat: 'E', data: { ok: false } }
-    expect(spelforarensHandVidClaim(deal, [forslag, nej], 'W')).toBeNull()
-    expect(spelforarensHandVidClaim(deal, [forslag, nej], 'E')).toBeNull()
+    const kort: GivHandelse = { typ: 'kort', seat: 'N', data: { card: deal.hands.N[0] } }
+    expect(spelforarensHandVidClaim(deal, [forslag, nej], 'W')).toEqual(deal.hands.N)
+    expect(spelforarensHandVidClaim(deal, [forslag, nej, kort], 'E')).toEqual(deal.hands.N)
   })
   test('ett ja från en av två → den andra ser fortfarande korten', () => {
     const ja: GivHandelse = { typ: 'claim-svar', seat: 'E', data: { ok: true } }
@@ -437,6 +441,230 @@ describe('claimen — förslag, svar och bokföring (etapp 3)', () => {
     const { handelser, lage } = spelaTillClaim(new Set<Seat>([spelforare]))
     expect(lage.givKlar).toBe(true)
     expect(handelser.some((h) => h.typ === 'claim-forslag')).toBe(false)
+  })
+
+  // -------------------------------------------------------------------------
+  // Tyck till #200 del 2 (Green, 2026-12-26: "Lägg till claim"). Ägarbeslut
+  // samma dag: bara SPELFÖRAREN får claima · hen väljer ANTAL av de
+  // återstående sticken (0 = ger upp resten) · efter ett nej ligger korten
+  // kvar uppvända. Bottar som motspelare svarar med DD-domen (injicerad här).
+  describe('#200 del 2 — spelförarens egen claim', () => {
+    const SPELFORARE = spelaTillClaim(HUMANS).lage.contract!.declarer
+    const ORD: Seat[] = ['N', 'E', 'S', 'W']
+    const TRAKARL = ORD[(ORD.indexOf(SPELFORARE) + 2) % 4]
+    const MOTSPELARE = ORD.filter((s) => s !== SPELFORARE && s !== TRAKARL)
+
+    /** Spela tills den MÄNSKLIGA spelföraren är i tur (egen hand eller träkarlen)
+     *  efter minst `minStick` färdiga stick. */
+    function tillSpelforarensTur(manniskor: Set<Seat>, minStick = 2) {
+      const deal = bordGiv(SEED, GIV)
+      const miljo = { manniskoStolar: manniskor, playSeed: bordPlaySeed(SEED, GIV), stallning: { ns: 0, ew: 0 }, smart: SNABB }
+      const handelser: GivHandelse[] = [bokfor(givStartHandelse(deal, GIV))]
+      handelser.push(...drivFram(deal, GIV, handelser, miljo).map(bokfor))
+      let vakt = 0
+      for (;;) {
+        if (vakt++ > 120) throw new Error('spelföraren kom aldrig i tur')
+        const lage = projiceraGiv(deal, handelser)
+        if (lage.givKlar) throw new Error('given tog slut')
+        if (
+          lage.fas === 'spel' &&
+          lage.state!.completedTricks.length >= minStick &&
+          agerande(lage.contract!, lage.state!.toAct) === SPELFORARE
+        ) {
+          return { deal, miljo, handelser, lage }
+        }
+        spelaEttDrag(deal, miljo, handelser, lage)
+      }
+    }
+    function spelaEttDrag(
+      deal: Deal,
+      miljo: Parameters<typeof drivFram>[3],
+      handelser: GivHandelse[],
+      lage: ReturnType<typeof projiceraGiv>,
+    ) {
+      let stol: Seat
+      let drag
+      if (lage.fas === 'bud') {
+        stol = seatToAct(deal.dealer, lage.history.length)
+        drag = { typ: 'bud' as const, bid: decideCall(deal, lage.history, stol).bid }
+      } else {
+        const toAct = lage.state!.toAct
+        stol = agerande(lage.contract!, toAct)
+        drag = { typ: 'kort' as const, card: botCardSmart(lage.state!, toAct, lage.history, SNABB) }
+      }
+      const utfall = utforDrag(deal, GIV, lage, stol, drag)
+      if (!utfall.ok) throw new Error(`draget avvisades: ${utfall.fel}`)
+      handelser.push(bokfor(utfall.handelse))
+      handelser.push(...drivFram(deal, GIV, handelser, miljo).map(bokfor))
+    }
+    const ALLA_MANNISKOR = new Set<Seat>(ORD)
+    const BARA_SPELFORAREN = new Set<Seat>([SPELFORARE])
+
+    test('claimSvarande: spelföraren och träkarlen svarar aldrig — bara motspelarna', () => {
+      const { lage } = tillSpelforarensTur(ALLA_MANNISKOR)
+      expect([...claimSvarande(lage.contract!, ALLA_MANNISKOR)].sort()).toEqual([...MOTSPELARE].sort())
+    })
+
+    test('förslaget: claim-forslag med antal, kvar och total = vunna + antal; spelet står', () => {
+      const { deal, miljo, handelser, lage } = tillSpelforarensTur(ALLA_MANNISKOR)
+      const kvar = remainingTricks(lage.state!)
+      const vunna = declarerTricksWon(lage.state!)
+      const utfall = utforClaim(GIV, lage, SPELFORARE, kvar - 1, { manniskoStolar: ALLA_MANNISKOR })
+      expect(utfall.ok).toBe(true)
+      if (!utfall.ok) return
+      expect(utfall.handelser).toEqual([
+        {
+          giv: GIV,
+          typ: 'claim-forslag',
+          seat: SPELFORARE,
+          data: { total: vunna + kvar - 1, stol: SPELFORARE, antal: kvar - 1, kvar, manuell: true },
+        },
+      ])
+      handelser.push(...utfall.handelser.map(bokfor))
+      const efter = projiceraGiv(deal, handelser)
+      expect(efter.claim).toMatchObject({ total: vunna + kvar - 1, stol: SPELFORARE, avbojd: false })
+      expect(drivFram(deal, GIV, handelser, miljo)).toEqual([]) // väntar på motspelarna
+    })
+
+    test('båda motspelarna (människor) säger OK → giv-klar med vunna + antal', () => {
+      const { deal, miljo, handelser, lage } = tillSpelforarensTur(ALLA_MANNISKOR)
+      const kvar = remainingTricks(lage.state!)
+      const total = declarerTricksWon(lage.state!) + kvar - 1
+      const utfall = utforClaim(GIV, lage, SPELFORARE, kvar - 1, { manniskoStolar: ALLA_MANNISKOR })
+      if (!utfall.ok) throw new Error(utfall.fel)
+      handelser.push(...utfall.handelser.map(bokfor))
+      handelser.push({ typ: 'claim-svar', seat: MOTSPELARE[0], data: { ok: true } })
+      expect(drivFram(deal, GIV, handelser, miljo)).toEqual([])
+      handelser.push({ typ: 'claim-svar', seat: MOTSPELARE[1], data: { ok: true } })
+      const nya = drivFram(deal, GIV, handelser, miljo)
+      expect(nya.map((h) => h.typ)).toEqual(['giv-klar'])
+      const klar = nya[0].data as { declarerTricks: number; nsScore: number; claim: { total: number } }
+      expect(klar.declarerTricks).toBe(total)
+      expect(klar.claim.total).toBe(total)
+      expect(klar.nsScore).toBe(nsScore(lage.contract!, total, deal.vulnerability))
+    })
+
+    test('0 stick = ge upp resten: godkänd claim bokför bara de redan vunna sticken', () => {
+      const { deal, miljo, handelser, lage } = tillSpelforarensTur(BARA_SPELFORAREN)
+      const vunna = declarerTricksWon(lage.state!)
+      const utfall = utforClaim(GIV, lage, SPELFORARE, 0, { manniskoStolar: BARA_SPELFORAREN, ddStick: () => 0 })
+      if (!utfall.ok) throw new Error(utfall.fel)
+      handelser.push(...utfall.handelser.map(bokfor))
+      const nya = drivFram(deal, GIV, handelser, miljo)
+      expect(nya.map((h) => h.typ)).toEqual(['giv-klar'])
+      expect((nya[0].data as { declarerTricks: number }).declarerTricks).toBe(vunna)
+    })
+
+    test('avvisas: fel stol, fel tur, ogiltigt antal, ett stick kvar, claim som redan väntar', () => {
+      const { handelser, lage, deal } = tillSpelforarensTur(ALLA_MANNISKOR)
+      const kvar = remainingTricks(lage.state!)
+      const m = { manniskoStolar: ALLA_MANNISKOR }
+      const fel = (u: ReturnType<typeof utforClaim>) => (u.ok ? 'ok' : u.fel)
+      expect(fel(utforClaim(GIV, lage, MOTSPELARE[0], 1, m))).toBe('Bara spelföraren kan claima')
+      expect(fel(utforClaim(GIV, lage, TRAKARL, 1, m))).toBe('Bara spelföraren kan claima')
+      for (const antal of [-1, kvar + 1, 1.5, '2', null]) {
+        expect(fel(utforClaim(GIV, lage, SPELFORARE, antal, m))).toBe('Ogiltigt antal stick')
+      }
+      // Fel tur: spela spelförarens kort → nästa i tur är en motspelare (eller
+      // stickvinnaren); leta fram ett läge där spelföraren INTE är i tur.
+      const miljo = { manniskoStolar: ALLA_MANNISKOR, playSeed: bordPlaySeed(SEED, GIV), stallning: { ns: 0, ew: 0 }, smart: SNABB }
+      const h2 = [...handelser]
+      let l2 = lage
+      let vakt = 0
+      while (agerande(l2.contract!, l2.state!.toAct) === SPELFORARE) {
+        if (vakt++ > 20) throw new Error('hittade inget läge utanför spelförarens tur')
+        spelaEttDrag(deal, miljo, h2, l2)
+        l2 = projiceraGiv(deal, h2)
+      }
+      expect(fel(utforClaim(GIV, l2, SPELFORARE, 1, m))).toBe('Du kan claima när det är din tur')
+      // Claim som redan väntar.
+      const forsta = utforClaim(GIV, lage, SPELFORARE, 1, m)
+      if (!forsta.ok) throw new Error(forsta.fel)
+      const h3 = [...handelser, ...forsta.handelser.map(bokfor)]
+      expect(fel(utforClaim(GIV, projiceraGiv(deal, h3), SPELFORARE, 1, m))).toBe('Claimen väntar på svar')
+      // Ett enda stick kvar: korten är tvingade, sticket spelas ut.
+      const sent = tillSpelforarensTur(ALLA_MANNISKOR, 12)
+      expect(remainingTricks(sent.lage.state!)).toBe(1)
+      expect(fel(utforClaim(GIV, sent.lage, SPELFORARE, 1, m))).toBe('Bara ett stick kvar — spela det')
+    })
+
+    test('bottar som motspelare: DD-domen räcker → godkänt direkt, given bokförs utan fler svar', () => {
+      const { deal, miljo, handelser, lage } = tillSpelforarensTur(BARA_SPELFORAREN)
+      const total = declarerTricksWon(lage.state!) + 2
+      const utfall = utforClaim(GIV, lage, SPELFORARE, 2, { manniskoStolar: BARA_SPELFORAREN, ddStick: () => 2 })
+      if (!utfall.ok) throw new Error(utfall.fel)
+      expect(utfall.handelser.map((h) => h.typ)).toEqual(['claim-forslag'])
+      handelser.push(...utfall.handelser.map(bokfor))
+      const nya = drivFram(deal, GIV, handelser, miljo)
+      expect(nya.map((h) => h.typ)).toEqual(['giv-klar'])
+      expect((nya[0].data as { declarerTricks: number }).declarerTricks).toBe(total)
+    })
+
+    test('bottar som motspelare: begär spelföraren MER än DD ger säger boten nej, spelet fortsätter', () => {
+      const { deal, miljo, handelser, lage } = tillSpelforarensTur(BARA_SPELFORAREN)
+      const utfall = utforClaim(GIV, lage, SPELFORARE, 3, { manniskoStolar: BARA_SPELFORAREN, ddStick: () => 2 })
+      if (!utfall.ok) throw new Error(utfall.fel)
+      expect(utfall.handelser.map((h) => h.typ)).toEqual(['claim-forslag', 'claim-svar'])
+      expect(MOTSPELARE).toContain(utfall.handelser[1].seat)
+      expect(utfall.handelser[1].data).toEqual({ ok: false, bot: true })
+      handelser.push(...utfall.handelser.map(bokfor))
+      const efter = projiceraGiv(deal, handelser)
+      expect(efter.claim!.avbojd).toBe(true)
+      expect(efter.givKlar).toBe(false)
+      // Spelet fortsätter: spelföraren kan lägga sitt kort igen.
+      const toAct = efter.state!.toAct
+      const kort = utforDrag(deal, GIV, efter, SPELFORARE, { typ: 'kort', card: botCardSmart(efter.state!, toAct, efter.history, SNABB) })
+      expect(kort.ok).toBe(true)
+      expect(drivFram(deal, GIV, handelser, miljo).some((h) => h.typ === 'giv-klar')).toBe(false)
+    })
+
+    test('en bot och en människa som motspelare: DD-ja → människan tillfrågas; DD-nej → boten avböjer direkt', () => {
+      const blandat = new Set<Seat>([SPELFORARE, MOTSPELARE[0]])
+      const a = tillSpelforarensTur(blandat)
+      const ja = utforClaim(GIV, a.lage, SPELFORARE, 1, { manniskoStolar: blandat, ddStick: () => 1 })
+      if (!ja.ok) throw new Error(ja.fel)
+      expect(ja.handelser.map((h) => h.typ)).toEqual(['claim-forslag'])
+      a.handelser.push(...ja.handelser.map(bokfor))
+      expect(drivFram(a.deal, GIV, a.handelser, a.miljo)).toEqual([]) // människan ska svara
+      a.handelser.push({ typ: 'claim-svar', seat: MOTSPELARE[0], data: { ok: true } })
+      expect(drivFram(a.deal, GIV, a.handelser, a.miljo).map((h) => h.typ)).toEqual(['giv-klar'])
+
+      const b = tillSpelforarensTur(blandat)
+      const nej = utforClaim(GIV, b.lage, SPELFORARE, 2, { manniskoStolar: blandat, ddStick: () => 1 })
+      if (!nej.ok) throw new Error(nej.fel)
+      expect(nej.handelser.map((h) => h.typ)).toEqual(['claim-forslag', 'claim-svar'])
+      expect(nej.handelser[1].seat).toBe(MOTSPELARE[1]) // boten, inte människan
+    })
+
+    test('en bot som motspelare men ingen lösare → claimen går inte att pröva och avvisas', () => {
+      const { lage } = tillSpelforarensTur(BARA_SPELFORAREN)
+      const utan = utforClaim(GIV, lage, SPELFORARE, 1, { manniskoStolar: BARA_SPELFORAREN })
+      expect(!utan.ok && utan.fel).toBe('Claim går inte just nu — spela vidare')
+      const trasig = utforClaim(GIV, lage, SPELFORARE, 1, { manniskoStolar: BARA_SPELFORAREN, ddStick: () => null })
+      expect(!trasig.ok && trasig.fel).toBe('Claim går inte just nu — spela vidare')
+    })
+
+    test('efter ett nej: ny claim först i ett SENARE stick', () => {
+      const { deal, miljo, handelser, lage } = tillSpelforarensTur(ALLA_MANNISKOR)
+      const m = { manniskoStolar: ALLA_MANNISKOR }
+      const forsta = utforClaim(GIV, lage, SPELFORARE, 1, m)
+      if (!forsta.ok) throw new Error(forsta.fel)
+      handelser.push(...forsta.handelser.map(bokfor))
+      handelser.push({ typ: 'claim-svar', seat: MOTSPELARE[0], data: { ok: false } })
+      let l = projiceraGiv(deal, handelser)
+      const direkt = utforClaim(GIV, l, SPELFORARE, 1, m)
+      expect(!direkt.ok && direkt.fel).toBe('Vänta till nästa stick med en ny claim')
+      // Spela tills ett nytt stick är färdigt och spelföraren är i tur igen.
+      const stickDa = l.state!.completedTricks.length
+      let vakt = 0
+      while (!(l.state!.completedTricks.length > stickDa && agerande(l.contract!, l.state!.toAct) === SPELFORARE)) {
+        if (vakt++ > 40) throw new Error('kom aldrig till ett senare stick')
+        spelaEttDrag(deal, miljo, handelser, l)
+        l = projiceraGiv(deal, handelser)
+        if (l.givKlar) throw new Error('given tog slut')
+      }
+      if (remainingTricks(l.state!) > 1) expect(utforClaim(GIV, l, SPELFORARE, 0, m).ok).toBe(true)
+    })
   })
 
   test('utan claim-kontroll föreslås aldrig någon claim (spelet är opåverkat)', () => {
