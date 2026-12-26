@@ -131,7 +131,7 @@ const ALL_ENGINE_RULES: string[] = [
   'cue-höjning: rättar till trumf', 'cue-höjning: passar 3NT', 'cue-höjning: avslutat',
   'öppnaren konkurrerar (6:e trumfen)', 'öppnaren passar i konkurrens', 'accepterar game-try', 'avböjer game-try',
   'avböjer sanginbjudan', 'öppnarens 3NT i konkurrens', 'öppnarens 2NT-inbjudan i konkurrens',
-  'öppnarens cue (utgångskrav i konkurrens)', 'öppnarens cue (extra i konkurrens)', 'öppnarens inbjudande höjning (konkurrens)',
+  'öppnarens cue (utgångskrav i konkurrens)', 'öppnarens cue (extra i konkurrens)', 'öppnarens inbjudande höjning (konkurrens)', 'öppnarens tävlande höjning (tre kort)',
   'öppnarens höjning (konkurrens)', 'öppnaren tävlar (egen 6+ färg)', 'öppnaren tävlar (stödjer partnern)',
   'öppnaren tävlar efter partnerns pass (egen 6+ färg)', 'öppnarens återöppningsdubbling (partnern passade)',
   'öppnarens återöppningsdubbling (utpassningssits)', 'öppnaren tävlar i utpassningssits (egen 6+ färg)',

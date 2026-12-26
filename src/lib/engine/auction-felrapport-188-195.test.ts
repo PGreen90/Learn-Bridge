@@ -46,12 +46,33 @@ describe('#188 — stöd-cuen går aldrig förbi utgången', () => {
   })
 })
 
-describe('#195 — ingen utgångskrävande cue mot en partner som bara svarat min dubbling', () => {
-  it('hp med kod', () => hpKoll(D195, [18, 11, 4, 7]))
-  it('rapportens giv: Nord passar 3♠ — inte 4♠', () => {
-    expect(bud(D195, '1H P P 1S P 2S P P X XX 3C 3S', 'N')).toBe('P')
+// ÄGARBESLUT 2026-12-26 (#195, vid genomgången av detaljvalen): "3 klöver pass
+// för att syd flyr och är tvungen att bjuda. Men då väst tävlar vidare kan 4kl
+// vara ok med 18+ poäng som i detta fallet. Men först OM konkurrens sker."
+// Alltså: tre kort i partnerns påtvingade färg → pass när svaret står, men
+// tävlande höjning med 18+ hp när motståndarna bjuder vidare. Aldrig cue.
+// D195B = samma giv med ♣K flyttad till Öst (Nord 15 hp) som motvikt.
+const D195B = mk('N', 'ns', 'S:6 H:AKJ42 D:K963 C:A52', 'S:754 H:QT5 D:AQJT C:KT9', 'S:QT3 H:63 D:8542 C:J763', 'S:AKJ982 H:987 D:7 C:Q84')
+
+describe('#195 — tre kort i partnerns påtvingade färg: tävla först när de bjuder vidare', () => {
+  it('hp med kod', () => {
+    hpKoll(D195, [18, 11, 4, 7])
+    hpKoll(D195B, [15, 12, 3, 10])
+  })
+  it('rapportens giv: de bjuder 3♠ över svaret — Nord (18 hp, tre klöver) tävlar 4♣, inte cuen 4♠', () => {
+    expect(bud(D195, '1H P P 1S P 2S P P X XX 3C 3S', 'N')).toBe('4C')
   })
   it('samma utan deras redubbling', () => {
-    expect(bud(D195, '1H P P 1S P 2S P P X P 3C 3S', 'N')).toBe('P')
+    expect(bud(D195, '1H P P 1S P 2S P P X P 3C 3S', 'N')).toBe('4C')
+  })
+  it('höjningen är ej krav: Syd (4 hp) passar 4♣', () => {
+    expect(bud(D195, '1H P P 1S P 2S P P X XX 3C 3S 4C P', 'S')).toBe('P')
+  })
+  it('svaret står (ingen konkurrens): Nord passar med tre klöver', () => {
+    expect(bud(D195, '1H P P 1S P 2S P P X P 3C P', 'N')).toBe('P')
+    expect(bud(D195, '1H P P 1S P 2S P P X XX 3C P', 'N')).toBe('P')
+  })
+  it('motvikt: under 18 hp passar Nord också när de bjuder vidare', () => {
+    expect(bud(D195B, '1H P P 1S P 2S P P X XX 3C 3S', 'N')).toBe('P')
   })
 })

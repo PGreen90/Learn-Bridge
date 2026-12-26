@@ -493,6 +493,7 @@ const FORCING_BY_RULE: Record<string, Forcing> = {
   'öppnarens cue (utgångskrav i konkurrens)': 'utgangskrav',
   'öppnarens cue (extra i konkurrens)': 'krav-1-rond',
   'öppnarens inbjudande höjning (konkurrens)': 'inbjudan',
+  'öppnarens tävlande höjning (tre kort)': 'ej-krav',
   'öppnarens höjning (konkurrens)': 'ej-krav',
   'öppnaren tävlar (egen 6+ färg)': 'ej-krav',
   'öppnaren tävlar (stödjer partnern)': 'ej-krav',

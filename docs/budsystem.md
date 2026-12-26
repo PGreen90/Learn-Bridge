@@ -1657,10 +1657,13 @@ fem, "då det dubblas är det tydligt att öppnaren inte hade 5+" (ägarbeslut
 2026-10-11, samma princip som dubblarens beslut A 2026-10-08).
 **Detsamma gäller när de redubblar din dubbling eller bjuder vidare över svaret
 (felrapport #195, 2026-12-25):** svaret lovar fortfarande noll hp och fyra kort,
-så tre kort mittemot är ingen fit att höja på, och cue/utgångskrav finns inte.
-*1♥–P–P–(1♠)–P–(2♠)–P–P–X–(XX)–3♣–(3♠) med ♠6 ♥AKkn42 ♦K963 ♣AK2 (18 hp):
-pass. Förr såg vakten inte svaret bakom redubblingen, och handen cue-bjöd 4♠
-mot en partner som passat öppningen.*
+så cue/utgångskrav finns inte. **Med tre kort i partnerns färg (ägarbeslut
+2026-12-26):** står svaret kvar passar öppnaren — partnern flydde och var
+tvungen att bjuda. **Bjuder de vidare över svaret** tävlar öppnaren med den
+billigaste höjningen på **18+ hp** (ej krav, under utgång); med mindre passar
+hen. *1♥–P–P–(1♠)–P–(2♠)–P–P–X–(XX)–3♣–(3♠) med ♠6 ♥AKkn42 ♦K963 ♣AK2 (18
+hp): 4♣. Passar de 3♣: pass. Förr såg vakten inte svaret bakom redubblingen,
+och handen cue-bjöd 4♠ mot en partner som passat öppningen.*
 
 **Står partnerns fria högfärgsbud kvar (de passar) — felrapport #55:** budet
 lovar **5+** (den negativa dubblingen tar 4-kortsfallet), så öppnaren höjer på
@@ -4666,6 +4669,10 @@ hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför 
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-26 — tre kort i partnerns påtvingade färg (felrapport #195, §5.8,
+  ägarbeslut).** Står svaret på din dubbling kvar passar du med tre kort.
+  Bjuder de vidare över svaret tävlar du med billigaste höjningen på 18+ hp
+  (ej krav). Förr passade handen alltid med tre kort.
 - **2026-12-26 — en höjd högfärg viker aldrig för en lågfärg (felrapport #196,
   §6.1, ägarbeslut).** Rättar läsningen från 12-25, som lät essfrågan gälla
   rutern efter 1♦–1♠–2♠–3♦–4♦–4NT. Spadern är trumf: 3♦ är utgångsförsök, 4♦
