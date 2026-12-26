@@ -301,6 +301,22 @@ export function useBordSpel(
       void synka()
     }
   }, [minTrakarlSeq, synka])
+  // Tyck till #200: en claim är föreslagen → hämta spelförarens hand (servern
+  // lämnar den bara medan claimen väntar). Hämtas när händelsen NÅR klienten,
+  // så korten finns på plats när frågan väl visas efter sticksvepet.
+  const claimForslagSeq = useMemo(() => {
+    for (let i = events.length - 1; i >= 0; i--) {
+      if (events[i].typ === 'claim-forslag') return events[i].seq > senasteGivStart ? events[i].seq : 0
+    }
+    return 0
+  }, [events, senasteGivStart])
+  const hamtadClaim = useRef(0)
+  useEffect(() => {
+    if (claimForslagSeq > hamtadClaim.current) {
+      hamtadClaim.current = claimForslagSeq
+      void synka()
+    }
+  }, [claimForslagSeq, synka])
 
   // Sticksvepet: när ett avtäckt kort fullbordar ett stick — vinnarglow (hold)
   // och svep (slide), med kön pausad under tiden. Ref-vakten skiljer "nytt

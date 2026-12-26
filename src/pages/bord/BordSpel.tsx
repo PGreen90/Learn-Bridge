@@ -1301,6 +1301,17 @@ export function BordSpel({
     false
   )
 
+  // Tyck till #200: medan en claim väntar på svar visar spelföraren sina
+  // återstående kort — uppvända på hens egen plats, som när man lägger upp
+  // korten vid bordet. (Är jag träkarl ligger de redan i Nord, #199.)
+  const spelforarenV = st.contract.declarer
+  const visaSpelforaren = (sida: 'W' | 'E') =>
+    claimAktiv && spelforarenV === sida && st.hands[sida].length > 0 && (
+      <div className="contents" data-spelforarens-kort={sida}>
+        <SideDummyPiles hand={st.hands[sida]} contract={st.contract} side={sida} registerCardEl={registerCardEl} />
+      </div>
+    )
+
   const mitt = (
     <TrickCenterLive
       play={st}
@@ -1413,14 +1424,18 @@ export function BordSpel({
       overlays={overlays}
       nord={nord}
       vast={
-        trakarlUppe && dummyV === 'W' && (
+        trakarlUppe && dummyV === 'W' ? (
           <SideDummyPiles hand={st.hands.W} contract={st.contract} side="W" registerCardEl={registerCardEl} />
+        ) : (
+          visaSpelforaren('W')
         )
       }
       mitt={mitt}
       ost={
-        trakarlUppe && dummyV === 'E' && (
+        trakarlUppe && dummyV === 'E' ? (
           <SideDummyPiles hand={st.hands.E} contract={st.contract} side="E" registerCardEl={registerCardEl} />
+        ) : (
+          visaSpelforaren('E')
         )
       }
       board={lage.board}

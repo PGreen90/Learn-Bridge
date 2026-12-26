@@ -262,7 +262,8 @@ export function byggVisuelltSpel(
   lage: BordSpelLage,
   dinHand: Card[] | null,
   minStol: Seat,
-  /** Spelförarens utdelade hand — visas bara när JAG är träkarl (#199). */
+  /** Spelförarens utdelade hand — visas när JAG är träkarl (#199) eller medan
+   *  en claim väntar på svar (#200). */
   spelforarensHand: Card[] | null = null,
 ): VisuellSpel | null {
   if (!lage.contract || lage.fas === 'bud') return null
@@ -304,6 +305,12 @@ export function byggVisuelltSpel(
   // Förslag #199: träkarlen ser spelförarens kort. Vakten på MIN stol gör att
   // en försvarare aldrig får handen ritad, även om den skulle skickas med.
   if (lage.trakarl && lage.trakarl.stol === minStol && spelforarensHand) {
+    hands[contract.declarer] = kvarHand(spelforarensHand, contract.declarer)
+  }
+  // Tyck till #200: medan en claim väntar på svar visar spelföraren sina
+  // återstående kort för de andra. Ett nej (avbojd) döljer dem igen — spelet
+  // fortsätter då med dolda kort.
+  if (lage.claim && !lage.claim.avbojd && lage.contract.declarer !== minStol && spelforarensHand) {
     hands[contract.declarer] = kvarHand(spelforarensHand, contract.declarer)
   }
 

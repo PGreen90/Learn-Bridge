@@ -213,6 +213,32 @@ describe('byggVisuelltSpel', () => {
     expect(spel.state.hands[spelforarenV]).toEqual([])
   })
 
+  // Tyck till #200 (Green, 2026-12-26): "när någon claimar så vill man först se
+  // de återstående korten innan man godkänner claim".
+  const claimEvents = () => [
+    ...grundEvents(),
+    h('kort', 'E', { card: kort('hearts', '2') }),
+    h('trakarl', 'S', { hand: [kort('hearts', '5'), kort('diamonds', 'J')] }),
+    h('kort', 'S', { card: kort('hearts', '5') }),
+    h('kort', 'W', { card: kort('hearts', 'K') }),
+    h('kort', 'N', { card: kort('hearts', 'A') }),
+    h('claim-forslag', 'N', { total: 13, stol: 'N' }),
+  ]
+  const spelforaren200 = [kort('hearts', 'A'), kort('spades', 'K'), kort('spades', '7')]
+
+  test('#200: claimen väntar → motspelaren ser spelförarens KVARVARANDE kort', () => {
+    const lage = projiceraBord(claimEvents(), START)!
+    const spel = byggVisuelltSpel(lage, [kort('clubs', '2')], 'W', spelforaren200)!
+    expect(spel.state.hands[vridStol('W')('N')]).toEqual([kort('spades', 'K'), kort('spades', '7')]) // hA spelat
+  })
+
+  test('#200: efter ett nej ("Spela klart") ritas spelförarens kort inte längre', () => {
+    const events = [...claimEvents(), h('claim-svar', 'W', { ok: false })]
+    const lage = projiceraBord(events, START)!
+    const spel = byggVisuelltSpel(lage, [kort('clubs', '2')], 'W', spelforaren200)!
+    expect(spel.state.hands[vridStol('W')('N')]).toEqual([])
+  })
+
   test('null i budfasen', () => {
     seqRaknare = 0
     const lage = projiceraBord(

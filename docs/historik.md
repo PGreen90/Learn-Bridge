@@ -48,6 +48,18 @@
   till 812, ingen rullning. Bara där man tittar — klickbara kolumner behåller 60 px.
   LIVE som v1.0.25 med nyhet. **Tyck till #200** (claim, visa korten vid claim, lagg)
   är öppen — nästa i tur.
+- **Tyck till #200, del 1 av 3 — korten visas vid claim** (Green: "när någon claimar så
+  vill man först se de återstående korten innan man godkänner claim. Så funkar det i
+  verkligheten."). Medan en claim väntar på svar lämnar servern spelförarens hand till
+  de andra stolarna (`spelforarensHandVidClaim` i `bord-motor.ts`, i lägessvaret,
+  aldrig i händelseloggen) och vyn ritar de återstående korten uppvända på spelförarens
+  plats (samma högar som en träkarl på sidan). Ett nej ("Spela klart") döljer dem igen;
+  giv-klar visar ändå alla händer. Klienten hämtar handen när `claim-forslag` når den.
+  Facit föll först (8 röda): `bord-motor.test.ts`, `bord-projektion.test.ts`,
+  `BordSpel.test.tsx`. **Min egen detaljtolkning, obekräftad:** korten döljs igen efter
+  ett nej (motspelaren har då sett dem; spelföraren är alltid en bot och DD-domen säger
+  att resten ändå är hens). Inte provat i ett riktigt bord; lägesfrågan mot databasen
+  (`typ=in.(…)`) har inget eget test. Kvar av #200: egen claim · lagg och fördröjning.
 - **Tyck till #198** (ej inloggad: vill ha omvända markeringar) stängd utan ändring —
   ägaren: "vill inte ändra detta" (rättvända markeringar står fast, beslut 11-23).
 - **Öppet:** öppnarens VAL över utgångsförsöket saknar egen regel — motorn bjuder via

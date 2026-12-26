@@ -30,6 +30,7 @@ import {
   lage2Giv,
   projiceraGiv,
   spelforarensHandForTrakarl,
+  spelforarensHandVidClaim,
   utforDrag,
   SERVER_SMART,
   type GivHandelse,
@@ -52,6 +53,38 @@ describe('#199 — spelförarens hand till träkarlen', () => {
   })
   test('försvararna och spelföraren själv får ingenting', () => {
     for (const stol of ['N', 'E', 'W'] as Seat[]) expect(spelforarensHandForTrakarl(deal, lagd, stol)).toBeNull()
+  })
+})
+
+// Tyck till #200 (Green, 2026-12-26): "när någon claimar så vill man först se
+// de återstående korten innan man godkänner claim. Så funkar det i verkligheten."
+// Servern lämnar spelförarens hand till de andra stolarna BARA medan en claim
+// väntar på svar — aldrig utan claim, aldrig efter ett nej, aldrig i loggen.
+describe('#200 — spelförarens hand visas medan en claim väntar', () => {
+  const deal = bordGiv(SEED, 1)
+  const forslag: GivHandelse = { typ: 'claim-forslag', seat: 'N', data: { total: 11, stol: 'N' } }
+  test('claimen väntar → motspelarna får spelförarens (Nords) hela utdelade hand', () => {
+    for (const stol of ['E', 'W'] as Seat[]) expect(spelforarensHandVidClaim(deal, [forslag], stol)).toEqual(deal.hands.N)
+  })
+  test('ingen claim → ingenting, hur spelet än står', () => {
+    const lagd: GivHandelse = { typ: 'trakarl', seat: 'S', data: { hand: deal.hands.S } }
+    for (const stol of ['E', 'S', 'W'] as Seat[]) expect(spelforarensHandVidClaim(deal, [lagd], stol)).toBeNull()
+  })
+  test('ett nej ("Spela klart") → handen lämnas inte ut längre', () => {
+    const nej: GivHandelse = { typ: 'claim-svar', seat: 'E', data: { ok: false } }
+    expect(spelforarensHandVidClaim(deal, [forslag, nej], 'W')).toBeNull()
+    expect(spelforarensHandVidClaim(deal, [forslag, nej], 'E')).toBeNull()
+  })
+  test('ett ja från en av två → den andra ser fortfarande korten', () => {
+    const ja: GivHandelse = { typ: 'claim-svar', seat: 'E', data: { ok: true } }
+    expect(spelforarensHandVidClaim(deal, [forslag, ja], 'W')).toEqual(deal.hands.N)
+  })
+  test('given är bokförd → ingenting (då visar giv-klar alla händer)', () => {
+    const klar: GivHandelse = { typ: 'giv-klar', seat: null, data: {} }
+    expect(spelforarensHandVidClaim(deal, [forslag, klar], 'W')).toBeNull()
+  })
+  test('spelföraren själv får ingenting (det är hens egen hand)', () => {
+    expect(spelforarensHandVidClaim(deal, [forslag], 'N')).toBeNull()
   })
 })
 

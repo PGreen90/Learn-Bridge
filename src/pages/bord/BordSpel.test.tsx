@@ -44,6 +44,7 @@ const h = (typ: string, seat: Seat | null, data: unknown, giv = 1): BordHandelse
 /** Det mockade serverläget — sätts per test före render. */
 let svarEvents: BordHandelse[] = []
 let svarBegaranden: Array<{ stol: Seat; slag: 'paus' | 'lamna'; namn: string | null }> = []
+let svarSpelforarensHand: Card[] | null = null
 
 vi.mock('../../lib/backend/bord', () => ({
   hamtaBordLage: vi.fn(async () => ({
@@ -69,6 +70,7 @@ vi.mock('../../lib/backend/bord', () => ({
     events: svarEvents,
     senasteSeq: svarEvents.length ? svarEvents[svarEvents.length - 1].seq : 0,
     dinHand: MIN_HAND,
+    spelforarensHand: svarSpelforarensHand,
     stallning: { ns: 0, ew: 0 },
     givStartSeq: 1,
     begaranden: svarBegaranden,
@@ -83,6 +85,7 @@ import { BordSpel } from './BordSpel'
 afterEach(() => {
   cleanup()
   svarBegaranden = []
+  svarSpelforarensHand = null
 })
 
 function rendera() {
@@ -269,6 +272,40 @@ describe('BordSpel — röktest', () => {
     const { skickaDrag } = await import('../../lib/backend/bord')
     fireEvent.click(screen.getByText('Spela klart'))
     expect(vi.mocked(skickaDrag)).toHaveBeenCalledWith('ABC234', expect.any(Number), { typ: 'claim-svar', ok: false })
+  })
+
+  // Tyck till #200 (Green, 2026-12-26): "när någon claimar så vill man först se
+  // de återstående korten innan man godkänner claim. Så funkar det i verkligheten."
+  test('#200: medan claim-frågan väntar ligger spelförarens kort uppvända på hens plats', async () => {
+    const claimLage = () => [
+      h('giv-start', null, { board: 1, dealer: 'N', vulnerability: 'none' }),
+      h('bud', 'N', { bid: 'P' }),
+      h('bud', 'E', { bid: '1S' }),
+      h('bud', 'S', { bid: 'P' }),
+      h('bud', 'W', { bid: 'P' }),
+      h('bud', 'N', { bid: 'P' }),
+      h('claim-forslag', 'E', { total: 13, stol: 'E' }),
+    ]
+    // Utan hand från servern: bara mina egna kort ligger uppe.
+    seq = 0
+    svarEvents = claimLage()
+    const utan = rendera()
+    await screen.findByText(/Öst gör anspråk på resten/)
+    const egna = utan.container.querySelectorAll('[data-kort]').length
+    expect(utan.container.querySelector('[data-spelforarens-kort]')).toBeNull()
+    cleanup()
+
+    // Med hand från servern: spelförarens 13 kort visas hos Öst, och frågan står kvar.
+    seq = 0
+    svarEvents = claimLage()
+    svarSpelforarensHand = MIN_HAND
+    const med = rendera()
+    await screen.findByText(/Öst gör anspråk på resten/)
+    const ruta = med.container.querySelector('[data-spelforarens-kort="E"]')
+    expect(ruta).not.toBeNull()
+    expect(ruta!.querySelectorAll('[data-kort]')).toHaveLength(13)
+    expect(med.container.querySelectorAll('[data-kort]')).toHaveLength(egna + 13)
+    expect(screen.getByText('Spela klart')).toBeTruthy()
   })
 
   test('etapp 3: har jag svarat visas väntanraden, och giv-klar efter claim visar notisen', async () => {

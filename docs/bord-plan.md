@@ -17,6 +17,10 @@
    träkarlens egen stol och först när träkarlen är lagd — den ligger aldrig i
    händelseloggen, som alla vid bordet kan läsa (`spelforarensHandForTrakarl`
    i `bord-motor.ts`).
+   **Andra undantaget (ägarens ord 2026-12-26, tyck till #200): den som gör
+   anspråk på resten visar sina kort.** Medan en claim väntar på svar får de
+   andra stolarna spelförarens hand på samma väg (`spelforarensHandVidClaim`),
+   så de ser korten innan de svarar. Efter ett nej lämnas den inte ut längre.
 2. **Konto krävs alltid** för spelformen (anonym gäst AVFÖRD vid grinden).
    Visningsnamnet syns vid stolen ("Patrik (Syd)").
 3. **Öppen bordslista + privat-val** — privata bord nås bara via
