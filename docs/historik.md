@@ -10,6 +10,25 @@
 
 ---
 
+## 2026-12-26 (detaljvalen 12-23…25 gås igenom med ägaren — #196 rättad)
+Ägaren går igenom de obekräftade detaljvalen ett i taget.
+- **Bekräftade av ägaren ("ok"):** #197 (gränsen 13 hp med stöd → XX, ingen sidofärg
+  krävs) · #192 (de fyra villkoren för den ofarliga dubbelrenonsen) · #189 (golven 10
+  efter inverterad lågfärgshöjning och 6 efter ny färg på 1-läget).
+- **#196 UNDERKÄND, ägarbeslut:** "Tolkar 4♦ som kontrollbud och 4NT som essfråga i
+  spader." Claudes läsning 12-25 (frågan gäller rutern, svaret räknas i ruter) var fel.
+  Ny regel §6.1: en höjd högfärg viker aldrig för en lågfärg. Efter 1♦–1♠–2♠–3♦–4♦–4NT
+  är 3♦ utgångsförsök, 4♦ kontrollbud och 4NT frågar i spader; Nord svarar 5♥, som i
+  rapporten. Felet i rapporten var alltså förklaringen av 4NT, inte svaret. Rättat på
+  tre ställen som läste trumfen: `agreedTrump` (auction-facts.ts), `agreedSuit` och
+  `naturalSuits` (auction-meaning.ts). Facit: `auction-felrapport-196.test.ts`.
+  `countIn`-kopplingen från 12-25 (svaret följer förklaringens färg) står kvar som vakt.
+- **Tyck till #198** (ej inloggad: vill ha omvända markeringar) stängd utan ändring —
+  ägaren: "vill inte ändra detta" (rättvända markeringar står fast, beslut 11-23).
+- **Öppet:** öppnarens VAL över utgångsförsöket saknar egen regel — motorn bjuder via
+  kravvakten ("stöder partnerns färg"), inte efter handens styrka och kontroller.
+  Betydelsen är byggd, valet inte. Kvar att bekräfta: #195, #193 och de äldre 12-16…22.
+
 ## 2026-12-23…25 (felrapporter #188–#197 — LIVE `441f0e8` · `b523fe0` · `0da6800` · `ef7812c` · `eb1e133` + rättningarna 12-25)
 Tio rapporter lagade; de nio första utan nyhet (ägarens besked per push). Inga kvar öppna.
 - **#194 (`441f0e8`, Green), ägarens egen struktur:** Gerber störd av ett inkliv (§6.4) —

@@ -1312,8 +1312,12 @@ function negativeDoubleShown(seat: Seat, prior: ResolvedCall[]): Set<string> {
 function agreedSuit(seat: Seat, prior: ResolvedCall[]): string | null {
   const own = suitsShown(seat, prior)
   const partner = suitsShown(PARTNER[seat], prior)
-  const agreed = [...own].filter((s) => partner.has(s))
-  if (agreed.length === 0) return null
+  const allaEnade = [...own].filter((s) => partner.has(s))
+  if (allaEnade.length === 0) return null
+  // En överenskommen HÖGFÄRG viker aldrig för en lågfärg (ägarbeslut 2026-12-26,
+  // #196) — samma regel som `agreedTrump` i faktalagret.
+  const högfärger = allaEnade.filter((s) => s === 'H' || s === 'S')
+  const agreed = högfärger.length > 0 ? högfärger : allaEnade
   for (let i = prior.length - 1; i >= 0; i--) {
     const cb = parseBid(prior[i].bid)
     if (cb && agreed.includes(cb.strain)) return cb.strain
@@ -3823,7 +3827,10 @@ function naturalSuits(u: Undisturbed, gf: boolean): NaturalSuits {
     // senare 4♣ över 3NT är Gerber, inte ett kontrollbud med högfärgen som trumf).
     const fjärdeFärgsStöd = k === 4 && b.seat === u.opener && cb.level === 2 && cb.strain === u.bids[1].cb.strain && isMajor(cb.strain) && u.bids[3].cb.level === 2 && u.bids[3].cb.strain !== 'NT' && isFourthSuit(u, u.bids[3].cb)
     if (fjärdeFärgsStöd) return
-    if (theirs.has(cb.strain)) {
+    // En överenskommen HÖGFÄRG viker aldrig för en lågfärg (ägarbeslut 2026-12-26,
+    // #196: 1♦–1♠–2♠–3♦ — rutern är bjuden av båda, men spadern är trumf).
+    const högfärgStår = !!agreed && isMajor(agreed) && isMinor(cb.strain)
+    if (theirs.has(cb.strain) && !högfärgStår) {
       agreed = cb.strain
       trump = cb.strain
     } else if (k === 1 && !trump) trump = conventionalTrump(u)
@@ -4703,6 +4710,8 @@ function responderSecondAfterOneLevel(_seat: Seat, cb: ParsedBid, u: Undisturbed
     if (same(reb, 3, 'H') && same(cb, 3, 'S')) {
       return R('cue-bid', { sv: `Kontrollbud 3♠ — hjärter är trumf, så budet visar kontroll (ess, kung-dam, singel eller renons — motståndarna kan inte ta två raka stick) i spader och slamintresse. Partnern visar en egen kontroll eller stannar i 4♥.`, en: `Control bid 3♠ — hearts are trumps, so the bid shows a control (ace, king-queen, singleton or void — the opponents can't take two quick tricks) in spades and slam interest. Partner shows an own control or stops in 4♥.` })
     }
+    // Öppnarens EGEN färg är ingen ny färg (#196: 1♦–1♠–2♠–3♦) — samma utgångsförsök.
+    if (cb.strain === open.strain) return N({ sv: `${B(cb)} — utgångsförsök efter partnerns höjning: visar värden i ${name}, ${NAME[resp.strain]} är trumf. Krav.`, en: `${BE(cb)} — game try after partner's raise: shows values in ${nameEn}, ${NAME_EN[resp.strain]} are trumps. Forcing.` }, 'krav-1-rond')
     return N({ sv: `${B(cb)} — ny färg efter partnerns höjning: utgångsförsök som visar värden i ${name}. Krav.`, en: `${BE(cb)} — new suit after partner's raise: a game try showing values in ${nameEn}. Forcing.` }, 'krav-1-rond')
   }
   if (reb.strain !== 'NT' && cb.strain === reb.strain && reb.strain !== open.strain) {
@@ -4766,6 +4775,16 @@ function openerThirdAfterOneLevel(_seat: Seat, cb: ParsedBid, u: Undisturbed, _p
   if (isMajor(open.strain) && reb.strain === open.strain && reb.level === 2 && w.strain === resp.strain && isMajor(resp.strain) && w.level === 2) {
     if (cb.strain === resp.strain && cb.level === 3) return R('rebid: stöd', { sv: `${B(cb)} — tre ${name} mot partnerns semi-forcing 2${SYMBOL[resp.strain]}, minimum (12–13). Ej krav — partnern bjuder 4${SYMBOL[resp.strain]} med 12.`, en: `${BE(cb)} — three ${nameEn} opposite partner's semi-forcing 2${SYMBOL[resp.strain]}, minimum (12–13). Non-forcing — partner bids 4${SYMBOL[resp.strain]} with 12.` })
     if (cb.strain === open.strain && cb.level === 3) return R('rebid: egen färg (inbjudan)', { sv: `${B(cb)} — 6+ ${name} och 14–15 mot partnerns semi-forcing 2${SYMBOL[resp.strain]} (högst två ${NAME[resp.strain]}). Inbjudan.`, en: `${BE(cb)} — 6+ ${nameEn} and 14–15 opposite partner's semi-forcing 2${SYMBOL[resp.strain]} (at most two ${NAME_EN[resp.strain]}). Invitational.` })
+  }
+  // Svar på partnerns utgångsförsök efter min höjning av hens HÖGFÄRG (1x–1M–2M–3y,
+  // ägarbeslut 2026-12-26, #196): högfärgen är trumf. 3M avböjer, 4M antar (ovan),
+  // och ett färgbud däremellan antar försöket OCH visar en kontroll.
+  if (isMajor(resp.strain) && same(reb, 2, resp.strain) && w.level === 3 && w.strain !== 'NT' && w.strain !== resp.strain) {
+    const M = resp.strain
+    if (same(cb, 3, M)) return N({ sv: `${B(cb)} — avböjer utgångsförsöket: minimum. Avslut.`, en: `${BE(cb)} — declines the game try: minimum. Sign-off.` }, 'avslut')
+    if (cb.strain !== 'NT' && cb.strain !== M && bidRank(cb) > bidRank({ level: 3, strain: M }) && bidRank(cb) < bidRank({ level: 4, strain: M })) {
+      return R('cue-bid', { sv: `Kontrollbud ${B(cb)} — antar utgångsförsöket; ${NAME[M]} är trumf, så budet visar kontroll (ess, kung-dam, singel eller renons — motståndarna kan inte ta två raka stick) i ${name}. Partnern visar en egen kontroll, frågar med 4 sang eller stannar i 4${SYMBOL[M]}.`, en: `Control bid ${BE(cb)} — accepts the game try; ${NAME_EN[M]} are trumps, so the bid shows a control (ace, king-queen, singleton or void — the opponents can't take two quick tricks) in ${nameEn}. Partner shows an own control, asks with 4NT or stops in 4${SYMBOL[M]}.` })
+    }
   }
   const invite = same(w, 2, 'NT') || (w.strain !== 'NT' && isJumpOver(reb, w) && (w.strain === reb.strain || w.strain === open.strain || w.strain === resp.strain))
   if (invite) return R('rebid: stanna', { sv: `${B(cb)} — avböjer inbjudan, stannar under utgång.`, en: `${BE(cb)} — declines the invitation, stops below game.` })

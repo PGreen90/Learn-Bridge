@@ -1879,12 +1879,16 @@ were bid naturally. The rule applies equally to the asker and the responder:
   6+ with two of ace/king/queen). If it is not, the contract is played in partner's
   suit. On this route neither a queen ask nor a king ask is made (the answers would
   refer to the counting suit, not the contract), so no grand slam is bid.
-- **Two suits have been bid by both partners** (e.g. 1♦–1♠–2♠–3♦–4♦–**4NT**): the ask
-  refers to the **last** of them — here **diamonds** — and that is the suit the bid
-  explanation names. The responder counts keycards in exactly that suit (bug report
-  #196, 2026-12-25). *♠KJ85 ♥84 ♦AJ82 ♣K86 answers 5♣ (one keycard: ♦A). Previously
-  the answer was counted in spades (♠K + ♦A = 5♥) although the explanation said
-  diamonds.*
+- **A raised major never gives way to a minor** (owner decision 2026-12-26, bug
+  report #196). After 1♦–1♠–2♠–3♦–4♦–**4NT** both partners have bid diamonds, but
+  spades have been raised and are trumps: **3♦ is a game try** (values in
+  diamonds), **4♦ is a control bid** accepting the try, and **4NT asks in
+  spades**. Opener's answer to the game try: 3♠ declines, 4♠ accepts, and a suit
+  bid in between accepts and shows a control. *♠KJ85 ♥84 ♦AJ82 ♣K86 answers 5♥
+  (two keycards without the trump queen: ♠K and ♦A). Previously the explanation
+  of 4NT said "diamonds as trumps" although the answer was counted in spades.*
+  When the partnership has agreed two suits of the same rank (two majors or two
+  minors), the ask refers to the last one bid.
 - **If the partnership's last natural bid was notrump**, 4NT is quantitative (§6.8) — then
   the captain bids their suit naturally first.
 - **Either partner may ask for keycards — even in the middle of a
