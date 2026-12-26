@@ -444,8 +444,13 @@ export function agreedTrump(history: ResolvedCall[], seat: Seat): Suit | null {
     const forsta = history.find((c) => parseContractBid(c.bid)?.strain === st)
     return !!forsta && forsta.seat !== seat && forsta.seat !== PARTNER[seat]
   }
-  const agreed = [...mine].filter((st) => partners.has(st) && !forstBjudenAvDem(st))
-  if (agreed.length === 0) return null
+  const allaEnade = [...mine].filter((st) => partners.has(st) && !forstBjudenAvDem(st))
+  if (allaEnade.length === 0) return null
+  // En överenskommen HÖGFÄRG viker aldrig för en lågfärg (ägarbeslut 2026-12-26,
+  // #196: 1♦–1♠–2♠–3♦–4♦ — spadern är höjd, 3♦ är utgångsförsök och 4♦ ett
+  // kontrollbud; essfrågan gäller spader, inte den senast nämnda rutern).
+  const högfärger = allaEnade.filter((st) => st === 'H' || st === 'S')
+  const agreed = högfärger.length > 0 ? högfärger : allaEnade
   for (let i = history.length - 1; i >= 0; i--) {
     const cb = parseContractBid(history[i].bid)
     if (cb && agreed.includes(cb.strain)) return SUIT_OF_LETTER[cb.strain]

@@ -1938,12 +1938,16 @@ bjudits naturligt. Regeln gäller lika för den som frågar och den som svarar:
   6+ med två av ess/kung/dam). Bär den sig inte spelas kontraktet i partnerns
   färg. På den här vägen ställs varken damfråga eller kungfråga (svaren skulle
   gälla räknefärgen, inte kontraktet), så storslam bjuds inte.
-- **Två färger har bjudits av båda** (t.ex. 1♦–1♠–2♠–3♦–4♦–**4NT**): frågan
-  gäller den **senast** bjudna av dem — här **ruter** — och det är den färgen
-  budförklaringen anger. Den som svarar räknar sina nyckelkort i just den
-  färgen (felrapport #196, 2026-12-25). *♠Kkn85 ♥84 ♦Akn82 ♣K86 svarar 5♣ (ett
-  nyckelkort: ♦A). Förr räknades svaret i spader (♠K + ♦A = 5♥) fast
-  förklaringen sa ruter.*
+- **En höjd högfärg viker aldrig för en lågfärg** (ägarbeslut 2026-12-26,
+  felrapport #196). Efter 1♦–1♠–2♠–3♦–4♦–**4NT** har båda bjudit ruter, men
+  spadern är höjd och därmed trumf: **3♦ är ett utgångsförsök** (värden i
+  ruter), **4♦ är ett kontrollbud** som antar försöket, och **4NT frågar i
+  spader**. Öppnarens svar på utgångsförsöket: 3♠ avböjer, 4♠ antar, och ett
+  färgbud däremellan antar och visar en kontroll. *♠Kkn85 ♥84 ♦Akn82 ♣K86
+  svarar 5♥ (två nyckelkort utan trumfdam: ♠K och ♦A). Förr sa förklaringen
+  av 4NT "ruter som trumf" fast svaret räknades i spader.* Har paret enats om
+  två färger av samma slag (två högfärger eller två lågfärger) gäller frågan
+  den senast bjudna.
 - **Är sidans senaste naturliga bud sang** är 4NT kvantitativt (§6.8) — då
   bjuder kaptenen sin färg naturligt först.
 - **Essfrågan får ställas av vem som helst i paret — även mitt i en
@@ -4662,6 +4666,11 @@ hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför 
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-26 — en höjd högfärg viker aldrig för en lågfärg (felrapport #196,
+  §6.1, ägarbeslut).** Rättar läsningen från 12-25, som lät essfrågan gälla
+  rutern efter 1♦–1♠–2♠–3♦–4♦–4NT. Spadern är trumf: 3♦ är utgångsförsök, 4♦
+  kontrollbud och 4NT frågar i spader. Budförklaringarna av 3♦, 4♦ och 4NT
+  säger nu det.
 - **2026-12-25 — felrapport #192: ofarlig dubbelrenons (§8.13, ägarbeslut).**
   Försvararen spelar hellre en färg till stöld och sak än öppnar spelförarens
   enda sidofärg, när spelförarens hand är färdigräknad, sidokorten sitter lika
