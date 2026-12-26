@@ -92,6 +92,13 @@ budgivningen i kolumnerna Väst–Nord–Öst–Syd, `--markera N` sätter ◄ p
 Samma mall varje session — inga egna tabeller. *(Ägaren 2026-12-18 om en tabell
 med en rad per hand: "nästan omöjligt för en människa att greppa, måste kännas
 mer som att jag är vid bordet".)*
+**Gäller VARJE fråga till ägaren om ett bud eller ett kort (skärpt 2026-12-26)** —
+också detaljval, bekräftelser och genomgångar av redan lagade rapporter, inte bara
+nya felrapporter. Frågan ställs aldrig med en kompakt budrad ("1♥–P–P–(1♠)–…") eller
+en hand inne i löptexten: först givmallen med ◄ på budet frågan gäller, sedan
+frågan i en mening. Ett val i taget, en giv per fråga. *(Ägaren 2026-12-26 om en
+detaljfråga med budraden i löptext: "Jag kan inte förstå när du skriver så. Ingen
+människa kan det.")*
 
 ## 🔢 Regel: händer som visas för ägaren räknas med KOD (2026-09-28)
 Poäng och kortantal för en hand som visas för ägaren (felrapporter, exempelgivar,

@@ -23,11 +23,22 @@
   tre ställen som läste trumfen: `agreedTrump` (auction-facts.ts), `agreedSuit` och
   `naturalSuits` (auction-meaning.ts). Facit: `auction-felrapport-196.test.ts`.
   `countIn`-kopplingen från 12-25 (svaret följer förklaringens färg) står kvar som vakt.
+- **#195 ÄNDRAD, ägarbeslut:** "3 klöver pass för att syd flyr och är tvungen att bjuda.
+  Men då väst tävlar vidare kan 4kl vara ok med 18+ poäng som i detta fallet. Men först
+  OM konkurrens sker." Tre kort i partnerns påtvingade färg: pass när svaret står,
+  billigaste höjningen på 18+ hp när de bjuder vidare (§5.8, ej krav, aldrig cue).
+  Rapportens giv: Nord bjuder 4♣ över 3♠ (förr pass, ännu tidigare cuen 4♠), Syd passar.
+  `openerRondTwoInCompetition`, regeln `öppnarens tävlande höjning (tre kort)`.
+  **Claudes detaljval, obekräftade:** gränsen räknas i hp (inte stödpoäng) · bara under
+  utgång · exakt tre kort (fyra+ följer den gamla skalan 21/24/27) · högst en höjning.
+- **Givmallen skärpt:** ägaren om detaljfrågor med budrader i löptext: "Jag kan inte
+  förstå när du skriver så. Ingen människa kan det." Regeln 🃏 i arbetsrutinerna gäller
+  nu varje fråga om ett bud eller kort, också detaljval och bekräftelser.
 - **Tyck till #198** (ej inloggad: vill ha omvända markeringar) stängd utan ändring —
   ägaren: "vill inte ändra detta" (rättvända markeringar står fast, beslut 11-23).
 - **Öppet:** öppnarens VAL över utgångsförsöket saknar egen regel — motorn bjuder via
   kravvakten ("stöder partnerns färg"), inte efter handens styrka och kontroller.
-  Betydelsen är byggd, valet inte. Kvar att bekräfta: #195, #193 och de äldre 12-16…22.
+  Betydelsen är byggd, valet inte. Kvar att bekräfta: #193 och de äldre 12-16…22.
 
 ## 2026-12-23…25 (felrapporter #188–#197 — LIVE `441f0e8` · `b523fe0` · `0da6800` · `ef7812c` · `eb1e133` + rättningarna 12-25)
 Tio rapporter lagade; de nio första utan nyhet (ägarens besked per push). Inga kvar öppna.

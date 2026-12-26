@@ -488,6 +488,18 @@ export function openerRondTwoInCompetition(hand: Hand, f: AuctionFacts): Kunskap
     return false
   })()
   if (forcedByMyX) {
+    // Ägarbeslut 2026-12-26 (#195): med TRE kort i partnerns påtvingade färg
+    // passar jag när svaret står — men bjuder de vidare över det (det läget är
+    // vi i här) tävlar jag med billigaste höjningen på 18+ hp. Ej krav, aldrig
+    // cue: partnern har passat öppningen och kan ha noll.
+    if (respStrain && len[SUIT_OF_LETTER[respStrain]] === 3 && hcp(hand) >= 18) {
+      const tävla = cheapestBidIn(history, seat, respStrain)
+      const tcb = tävla ? parseContractBid(tävla) : null
+      if (tävla && tcb && legal.includes(tävla) && tcb.level < (isMajorStrain(respStrain) ? 4 : 5)) return {
+        call: tävla, rule: 'öppnarens tävlande höjning (tre kort)',
+        explanation: tx({ sv: `Partnerns ${SWE_SYM[respStrain]} var ett påtvingat svar på min dubbling (0+ hp, fyra kort). De bjuder vidare — med 18+ hp och tre kort tävlar jag till ${prettyBid(tävla)} (ej krav).`, en: `Partner's ${SWE_SYM[respStrain]} was a forced answer to my double (0+ HCP, four cards). They bid on — with 18+ HCP and three cards I compete to ${prettyBid(tävla)} (non-forcing).` }),
+      }
+    }
     // Ett svar på min dubbling lovar bara fyra kort (#195): tre kort mittemot är
     // ingen fit att höja på (förr räknades svaret som ett fritt 2-lägesbud, 5+).
     if (!fitStrain || len[SUIT_OF_LETTER[fitStrain]] < 4) return null // ingen fit mot ett tvingat svar → gamla lagret (pass)

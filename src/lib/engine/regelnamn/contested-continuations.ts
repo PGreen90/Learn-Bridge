@@ -25,6 +25,7 @@ export const contestedContinuationsRegler: Record<string, string> = {
   'återbud i konkurrens: ny färg': 'rebid in competition: new suit',
   'återbud i konkurrens: egen färg (minimum)': 'rebid in competition: own suit (minimum)',
   'öppnarens inbjudande höjning (konkurrens)': "opener's invitational raise (competition)",
+  'öppnarens tävlande höjning (tre kort)': "opener's competitive raise (three cards)",
   'öppnaren bjuder 3NT i konkurrens': 'opener bids 3NT in competition',
   'öppnarens cue (utgångskrav i konkurrens)': "opener's cuebid (game forcing in competition)",
   'öppnarens höjning (konkurrens)': "opener's raise (competition)",
