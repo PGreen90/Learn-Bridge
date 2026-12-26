@@ -11,7 +11,12 @@
    mot händelseloggen, spelar botdragen och skickar bara den egna handen till
    varje klient. Träkarlen avslöjas som händelse efter utspelet; alla händer
    först vid giv-klar. Klienten ser aldrig ospelade dolda kort (= Nivå 2 för
-   borden).
+   borden). **Undantag (ägarbeslut 2026-12-26, förslag #199): träkarlen ser
+   spelförarens kort.** Träkarlen spelar inga kort, så det ger ingen
+   spelfördel. Handen följer med lägessvaret (`spelforarensHand`) bara till
+   träkarlens egen stol och först när träkarlen är lagd — den ligger aldrig i
+   händelseloggen, som alla vid bordet kan läsa (`spelforarensHandForTrakarl`
+   i `bord-motor.ts`).
 2. **Konto krävs alltid** för spelformen (anonym gäst AVFÖRD vid grinden).
    Visningsnamnet syns vid stolen ("Patrik (Syd)").
 3. **Öppen bordslista + privat-val** — privata bord nås bara via

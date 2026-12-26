@@ -32,6 +32,7 @@ export function SuitColumns({
   selectedSuit,
   registerCardEl,
   kompakt = false,
+  tat = false,
   onDeselect,
   tone = 'club',
 }: {
@@ -49,6 +50,11 @@ export function SuitColumns({
   /** Kompakt (uppvändningen på telefon, ägarbeslut 2026-09-24): lg-kort 48×64
    *  med 24 px synlig remsa (-mt-10) — bordets geometri ryms på en telefon. */
   kompakt?: boolean
+  /** Tät överlapp (ägarbeslut 2026-12-26, träkarlens vy i Spela med vänner):
+   *  korten behåller storleken (xl), men bara valören + färgsymbolen sticker
+   *  fram på ett täckt kort (36 px remsa i stället för 60). Bara för händer
+   *  man TITTAR på — klickbara kort behåller den bredare remsan. */
+  tat?: boolean
 }) {
   const { myTurn, legalSet } = turnInfo(play, contract, seat)
   // Kortet du tryckte på när färgen valdes → guldkant (etapp B).
@@ -87,6 +93,7 @@ export function SuitColumns({
                   size={kompakt ? 'lg' : 'xl'}
                   playable={playable}
                   vald={spread && playable && armed === key}
+                  utanMitt={tat && i < cards.length - 1}
                   onClick={
                     playable
                       ? () => {
@@ -95,7 +102,7 @@ export function SuitColumns({
                         }
                       : undefined
                   }
-                  className={i > 0 ? (kompakt ? '-mt-10' : '-mt-9') : ''}
+                  className={i > 0 ? (kompakt ? '-mt-10' : tat ? '-mt-[60px]' : '-mt-9') : ''}
                 />
               )
             })}

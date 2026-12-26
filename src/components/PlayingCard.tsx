@@ -64,6 +64,10 @@ interface Props {
   /** Kortet du tryckte på när färgen valdes (tvåtrycksspelet): guldkant —
    *  nästa tryck på det spelar det (etapp B, 2026-11-15). */
   vald?: boolean
+  /** Rita inte den stora mittsymbolen — för kort som är TÄCKTA i den täta
+   *  kolumnen (träkarlens vy, 2026-12-26), där bara hörnindexet syns och
+   *  mittsymbolens topp annars sticker fram som en flik. */
+  utanMitt?: boolean
   onClick?: () => void
   className?: string
   /** Inline-stil, t.ex. animationDelay för utdelningskaskaden. */
@@ -85,6 +89,7 @@ export function PlayingCard({
   playable = false,
   dimmed = false,
   vald = false,
+  utanMitt = false,
   onClick,
   className = '',
   style,
@@ -146,7 +151,7 @@ export function PlayingCard({
     <>
       <div className="absolute top-0.5 left-0.5">{corner}</div>
       <div className="absolute bottom-0.5 right-0.5 rotate-180">{corner}</div>
-      <div className={`${pip} ${ink} leading-none`}>{SYMBOL[card.suit]}</div>
+      {!utanMitt && <div className={`${pip} ${ink} leading-none`}>{SYMBOL[card.suit]}</div>}
     </>
   )
 

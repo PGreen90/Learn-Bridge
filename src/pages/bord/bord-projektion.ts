@@ -262,6 +262,8 @@ export function byggVisuelltSpel(
   lage: BordSpelLage,
   dinHand: Card[] | null,
   minStol: Seat,
+  /** Spelförarens utdelade hand — visas bara när JAG är träkarl (#199). */
+  spelforarensHand: Card[] | null = null,
 ): VisuellSpel | null {
   if (!lage.contract || lage.fas === 'bud') return null
   const v = vridStol(minStol)
@@ -299,6 +301,11 @@ export function byggVisuelltSpel(
   const hands: Record<Seat, Card[]> = { N: [], E: [], S: [], W: [] }
   hands.S = kvarHand(dinHand, 'S')
   if (dummyV && lage.trakarl) hands[dummyV] = kvarHand(lage.trakarl.hand, dummyV)
+  // Förslag #199: träkarlen ser spelförarens kort. Vakten på MIN stol gör att
+  // en försvarare aldrig får handen ritad, även om den skulle skickas med.
+  if (lage.trakarl && lage.trakarl.stol === minStol && spelforarensHand) {
+    hands[contract.declarer] = kvarHand(spelforarensHand, contract.declarer)
+  }
 
   const kvar: Record<Seat, number> = { N: 13, E: 13, S: 13, W: 13 }
   for (const s of SEAT_ORDER) kvar[s] = 13 - spelatAv[s].length

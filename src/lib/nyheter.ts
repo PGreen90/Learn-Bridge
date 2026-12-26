@@ -47,6 +47,24 @@ export const SISTA_ENBART_SVENSKA = '1.0.17'
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.25',
+    datum: '2026-12-26',
+    punkter: [
+      {
+        rubrik: 'Träkarlen ser korten',
+        text: 'Spela med vänner: som träkarl ser du din partners hand efter utspelet.',
+      },
+    ],
+    oversattningar: {
+      en: [
+        {
+          rubrik: 'Dummy sees the cards',
+          text: "Play with friends: as dummy you see partner's hand after the opening lead.",
+        },
+      ],
+    },
+  },
+  {
     version: '1.0.24',
     datum: '2026-12-22',
     punkter: [

@@ -164,6 +164,20 @@ export interface GivHandelse {
   data: unknown
 }
 
+/**
+ * Spelförarens HELA utdelade hand till TRÄKARLEN (förslag #199, ägarens ord
+ * 2026-12-26: "som träkarl åskådar jag, så skall jag kunna se spelförarens
+ * kort"). Träkarlen spelar inga kort, så handen ger ingen spelfördel. Lämnas
+ * bara till träkarlens egen stol och först när träkarlen är lagd (efter
+ * utspelet) — aldrig till en försvarare, aldrig under budgivningen.
+ */
+export function spelforarensHandForTrakarl(deal: Deal, handelser: GivHandelse[], stol: Seat): Card[] | null {
+  const lagd = handelser.find((h) => h.typ === 'trakarl')
+  if (!lagd || lagd.seat !== stol) return null
+  const ORDNING: Seat[] = ['N', 'E', 'S', 'W']
+  return deal.hands[ORDNING[(ORDNING.indexOf(stol) + 2) % 4]]
+}
+
 /** Ny händelse att bokföra (seq sätts av endpointens sekvensvakt). */
 export interface NyHandelse {
   giv: number

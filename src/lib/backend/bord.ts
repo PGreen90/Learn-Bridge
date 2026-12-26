@@ -72,6 +72,9 @@ export interface BordLage {
   /** Din HELA utdelade hand för pågående giv (4B, dolda händer) — klienten drar
    *  själv bort sina spelade kort. null utanför spel/din stol. */
   dinHand: Card[] | null
+  /** Spelförarens hela utdelade hand — BARA när du är träkarl och träkarlen är
+   *  lagd (förslag #199). null annars. */
+  spelforarensHand?: Card[] | null
   /** Ställningen ({ns, ew}) före aktuell giv. null utanför spel. */
   stallning: { ns: number; ew: number } | null
   /** Sekvensnumret för aktuella givens giv-start — äldre händelser behövs aldrig. */

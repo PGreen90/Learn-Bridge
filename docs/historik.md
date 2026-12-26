@@ -34,6 +34,20 @@
 - **Givmallen skärpt:** ägaren om detaljfrågor med budrader i löptext: "Jag kan inte
   förstå när du skriver så. Ingen människa kan det." Regeln 🃏 i arbetsrutinerna gäller
   nu varje fråga om ett bud eller kort, också detaljval och bekräftelser.
+- **Förslag #199 (Green, Spela med vänner), ägarens ord:** "Jag jag som träkarl åskådar
+  så skall jag kunna se spelförarens kort". BYGGT: servern lämnar spelförarens hand till
+  träkarlens stol efter utspelet (lägessvaret, aldrig händelseloggen), klienten ritar den
+  i Nord utan klickbara kort. Undantag från ägarbeslut 1 i `docs/bord-plan.md`. Facit:
+  `bord-motor.test.ts` (bara träkarlen, bara efter utspelet) och
+  `bord-projektion.test.ts`. Inte sett i ett riktigt bord med två människor — visat för
+  ägaren i en tillfällig provrigg (låtsasserver, riven före commit). **Tät överlapp,
+  ägarens idé:** "Krymp inte själva korten utan minska överlappen" — träkarlens båda
+  färgkolumner (egen hand + spelförarens) visar 36 px per täckt kort i stället för 60
+  (`tat` i `SuitColumns`), och täckta kort ritas utan mittsymbol (`utanMitt` i
+  `PlayingCard`, ägaren valde "efter"). Mätt i riggen: telefon 375×812 gick från 913 px
+  till 812, ingen rullning. Bara där man tittar — klickbara kolumner behåller 60 px.
+  LIVE som v1.0.25 med nyhet. **Tyck till #200** (claim, visa korten vid claim, lagg)
+  är öppen — nästa i tur.
 - **Tyck till #198** (ej inloggad: vill ha omvända markeringar) stängd utan ändring —
   ägaren: "vill inte ändra detta" (rättvända markeringar står fast, beslut 11-23).
 - **Öppet:** öppnarens VAL över utgångsförsöket saknar egen regel — motorn bjuder via
