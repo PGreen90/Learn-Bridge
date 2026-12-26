@@ -178,6 +178,27 @@ export function spelforarensHandForTrakarl(deal: Deal, handelser: GivHandelse[],
   return deal.hands[ORDNING[(ORDNING.indexOf(stol) + 2) % 4]]
 }
 
+/**
+ * Spelförarens HELA utdelade hand till de ANDRA stolarna medan en claim väntar
+ * på svar (tyck till #200, ägarens ord 2026-12-26: "när någon claimar så vill
+ * man först se de återstående korten innan man godkänner claim. Så funkar det i
+ * verkligheten"). Den som gör anspråk på resten visar sina kort. Lämnas bara
+ * medan claimen är obesvarad eller delvis godkänd: aldrig utan claim, aldrig
+ * efter ett nej (spelet fortsätter då med dolda kort) och aldrig när given är
+ * bokförd (då visar giv-klar alla händer). Klienten drar själv bort de spelade
+ * korten, precis som för den egna handen.
+ */
+export function spelforarensHandVidClaim(deal: Deal, handelser: GivHandelse[], stol: Seat): Card[] | null {
+  let spelforare: Seat | null = null
+  for (const h of handelser) {
+    if (h.typ === 'giv-klar') return null
+    if (h.typ === 'claim-forslag') spelforare = (h.data as { stol: Seat }).stol
+    if (h.typ === 'claim-svar' && (h.data as { ok?: unknown }).ok !== true) return null
+  }
+  if (!spelforare || spelforare === stol) return null
+  return deal.hands[spelforare]
+}
+
 /** Ny händelse att bokföra (seq sätts av endpointens sekvensvakt). */
 export interface NyHandelse {
   giv: number

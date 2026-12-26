@@ -45,6 +45,7 @@ import {
   claimSvarande,
   dealUrGivStart,
   spelforarensHandForTrakarl,
+  spelforarensHandVidClaim,
   drivFram,
   givStartHandelse,
   lage2Giv,
@@ -821,7 +822,9 @@ async function hanteraLage(
   // händelser börjar i loggen (klienten behöver aldrig äldre händelser).
   let dinHand: unknown = null
   // Förslag #199: är du träkarl och träkarlen är lagd får du också spelförarens
-  // hand (du spelar inga kort). Aldrig till någon annan stol.
+  // hand (du spelar inga kort). Tyck till #200: medan en claim väntar på svar
+  // får även motspelarna den — den som gör anspråk på resten visar sina kort.
+  // Aldrig annars, och aldrig i händelseloggen.
   let spelforarensHand: unknown = null
   let stallning: { ns: number; ew: number } | null = null
   let givStartSeq: number | null = null
@@ -840,9 +843,10 @@ async function hanteraLage(
       dinHand = deal.hands[min.seat]
       const lagd = (await restGet(
         m,
-        `table_events?table_id=eq.${bord.id}&giv=eq.${bord.aktuell_giv}&typ=eq.trakarl&select=typ,seat,data&limit=1`,
+        `table_events?table_id=eq.${bord.id}&giv=eq.${bord.aktuell_giv}&typ=in.(trakarl,claim-forslag,claim-svar,giv-klar)&select=typ,seat,data&order=seq.asc`,
       )) as GivHandelse[]
-      spelforarensHand = spelforarensHandForTrakarl(deal, lagd, min.seat)
+      spelforarensHand =
+        spelforarensHandForTrakarl(deal, lagd, min.seat) ?? spelforarensHandVidClaim(deal, lagd, min.seat)
     }
     // Väntande paus-/lämna-begäranden (4C) — ägarens godkännande-UI.
     const vantar = await hamtaBegaranden(m, bord.id)
