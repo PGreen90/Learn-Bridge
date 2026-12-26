@@ -1271,7 +1271,9 @@ export function BordSpel({
   // Nord-zonen: träkarlen som färgkolumner NÄR den sitter där — dolda händer
   // visas inte alls (spelbordets regel). Partnerns hand är dold vid vänner-
   // bordet även när partnern spelför: hen spelar sina kort själv.
-  const nord = trakarlUppe && dummyV === 'N' && (
+  // Undantaget (förslag #199): är JAG träkarl ser jag spelförarens kort i Nord
+  // — stilla, inget är klickbart (spelföraren spelar själv).
+  const nord = trakarlUppe && dummyV === 'N' ? (
     <SuitColumns
       hand={st.hands.N}
       contract={st.contract}
@@ -1283,6 +1285,20 @@ export function BordSpel({
       tone="vanner"
       registerCardEl={registerCardEl}
     />
+  ) : jagArDummy && st.hands.N.length > 0 ? (
+    <SuitColumns
+      hand={st.hands.N}
+      contract={st.contract}
+      play={{ ...st, toAct: 'S' }}
+      seat="N"
+      onCardClick={() => {}}
+      selectedSuit={null}
+      tat
+      tone="vanner"
+      registerCardEl={registerCardEl}
+    />
+  ) : (
+    false
   )
 
   const mitt = (
@@ -1361,6 +1377,7 @@ export function BordSpel({
           seat="S"
           onCardClick={() => {}}
           selectedSuit={null}
+          tat
           registerCardEl={registerCardEl}
         />
       ) : (

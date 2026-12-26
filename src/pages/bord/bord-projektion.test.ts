@@ -180,6 +180,39 @@ describe('byggVisuelltSpel', () => {
     expect(spel.state.currentTrick).toHaveLength(2)
   })
 
+  // Förslag #199 (Green, 2026-12-26, Spela med vänner): "Jag jag som träkarl
+  // åskådar så skall jag kunna se spelförarens kort". Träkarlen spelar inga
+  // kort, så servern lämnar spelförarens hand till just den stolen.
+  test('#199: jag är träkarl → spelförarens hand syns i Nord och krymper med spelet', () => {
+    seqRaknare = 0
+    const events = [
+      ...grundEvents(),
+      h('kort', 'E', { card: kort('hearts', '2') }),
+      h('trakarl', 'S', { hand: [kort('hearts', '5'), kort('diamonds', 'J')] }),
+      h('kort', 'S', { card: kort('hearts', '5') }),
+      h('kort', 'W', { card: kort('hearts', 'K') }),
+      h('kort', 'N', { card: kort('hearts', 'A') }),
+    ]
+    const lage = projiceraBord(events, START)!
+    const spelforaren = [kort('hearts', 'A'), kort('spades', 'K'), kort('spades', '7')]
+    const spel = byggVisuelltSpel(lage, [kort('hearts', '5'), kort('diamonds', 'J')], 'S', spelforaren)!
+    expect(spel.state.hands.N).toEqual([kort('spades', 'K'), kort('spades', '7')]) // hA spelat
+    expect(spel.state.hands.S).toEqual([kort('diamonds', 'J')])
+  })
+
+  test('#199: en försvarare får aldrig spelförarens hand, även om den skickas med', () => {
+    seqRaknare = 0
+    const events = [
+      ...grundEvents(),
+      h('kort', 'E', { card: kort('hearts', '2') }),
+      h('trakarl', 'S', { hand: [kort('hearts', '5'), kort('diamonds', 'J')] }),
+    ]
+    const lage = projiceraBord(events, START)!
+    const spel = byggVisuelltSpel(lage, [kort('clubs', '2')], 'W', [kort('spades', 'K')])!
+    const spelforarenV = vridStol('W')('N')
+    expect(spel.state.hands[spelforarenV]).toEqual([])
+  })
+
   test('null i budfasen', () => {
     seqRaknare = 0
     const lage = projiceraBord(

@@ -29,6 +29,7 @@ import {
   givStartHandelse,
   lage2Giv,
   projiceraGiv,
+  spelforarensHandForTrakarl,
   utforDrag,
   SERVER_SMART,
   type GivHandelse,
@@ -36,6 +37,23 @@ import {
 } from './bord-motor'
 
 const SEED = 'facit-bordsfro-1234'
+
+// Förslag #199 (Green, 2026-12-26): träkarlen ska se spelförarens kort.
+// Servern lämnar handen BARA till träkarlens stol och först när träkarlen
+// är lagd (efter utspelet) — aldrig till en försvarare, aldrig under budgivningen.
+describe('#199 — spelförarens hand till träkarlen', () => {
+  const deal = bordGiv(SEED, 1)
+  const lagd = [{ typ: 'trakarl', seat: 'S' as Seat, data: { hand: deal.hands.S } }]
+  test('träkarlen (Syd) får partnerns (Nords) hand när träkarlen är lagd', () => {
+    expect(spelforarensHandForTrakarl(deal, lagd, 'S')).toEqual(deal.hands.N)
+  })
+  test('före utspelet (ingen träkarl-händelse) lämnas ingenting', () => {
+    expect(spelforarensHandForTrakarl(deal, [], 'S')).toBeNull()
+  })
+  test('försvararna och spelföraren själv får ingenting', () => {
+    for (const stol of ['N', 'E', 'W'] as Seat[]) expect(spelforarensHandForTrakarl(deal, lagd, stol)).toBeNull()
+  })
+})
 
 /** NyHandelse → bokförd form (som endpointen skriver och läser tillbaka). */
 function bokfor(h: NyHandelse): GivHandelse {

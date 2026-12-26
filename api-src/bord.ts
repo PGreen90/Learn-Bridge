@@ -44,6 +44,7 @@ import {
   bordPlaySeed,
   claimSvarande,
   dealUrGivStart,
+  spelforarensHandForTrakarl,
   drivFram,
   givStartHandelse,
   lage2Giv,
@@ -819,6 +820,9 @@ async function hanteraLage(
   // Dessutom spelvyns startpaket: ställningen före aktuell giv + var givens
   // händelser börjar i loggen (klienten behöver aldrig äldre händelser).
   let dinHand: unknown = null
+  // Förslag #199: är du träkarl och träkarlen är lagd får du också spelförarens
+  // hand (du spelar inga kort). Aldrig till någon annan stol.
+  let spelforarensHand: unknown = null
   let stallning: { ns: number; ew: number } | null = null
   let givStartSeq: number | null = null
   let begaranden: Array<{ stol: Stol; slag: 'paus' | 'lamna'; namn: string | null }> = []
@@ -832,7 +836,13 @@ async function hanteraLage(
     if (bord.status === 'spelar') {
       const seed = await hamtaSeed(m, bord.id)
       // Läge 2 bär rotationen i giv-start — samma deal-härledning som drag-vägen.
-      dinHand = dealUrGivStart(seed, bord.aktuell_giv, startRad[0]?.data ?? {}).hands[min.seat]
+      const deal = dealUrGivStart(seed, bord.aktuell_giv, startRad[0]?.data ?? {})
+      dinHand = deal.hands[min.seat]
+      const lagd = (await restGet(
+        m,
+        `table_events?table_id=eq.${bord.id}&giv=eq.${bord.aktuell_giv}&typ=eq.trakarl&select=typ,seat,data&limit=1`,
+      )) as GivHandelse[]
+      spelforarensHand = spelforarensHandForTrakarl(deal, lagd, min.seat)
     }
     // Väntande paus-/lämna-begäranden (4C) — ägarens godkännande-UI.
     const vantar = await hamtaBegaranden(m, bord.id)
@@ -862,6 +872,7 @@ async function hanteraLage(
     events,
     senasteSeq,
     dinHand,
+    spelforarensHand,
     stallning,
     givStartSeq,
     begaranden,

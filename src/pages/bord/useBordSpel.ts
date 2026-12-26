@@ -137,6 +137,7 @@ export function useBordSpel(
   const [senasteSeq, setSenasteSeq] = useState(0)
   const [visadeSeq, setVisadeSeq] = useState<number | null>(null)
   const [dinHand, setDinHand] = useState<Card[] | null>(null)
+  const [spelforarensHand, setSpelforarensHand] = useState<Card[] | null>(null)
   const [grundStallning, setGrundStallning] = useState({ ns: 0, ew: 0 })
   const [meta, setMeta] = useState<BordMeta | null>(null)
   const [stolar, setStolar] = useState<BordStol[]>([])
@@ -170,6 +171,9 @@ export function useBordSpel(
     setStolar(svar.stolar)
     setBegaranden(svar.begaranden ?? [])
     if (svar.dinHand) setDinHand(svar.dinHand)
+    // Förslag #199: bara träkarlen får den, och bara efter utspelet — annars null
+    // (också vid ny giv, så förra givens hand aldrig hänger kvar).
+    setSpelforarensHand(svar.spelforarensHand ?? null)
     if (svar.stallning) setGrundStallning(svar.stallning)
     let alla = svar.events
     // Fler händelser än svaret rymde? Hämta från aktuella givens start —
@@ -281,9 +285,22 @@ export function useBordSpel(
   const lage = useMemo(() => projiceraBord(synliga, grundStallning), [synliga, grundStallning])
   const auktion = useMemo(() => (lage ? visuellAuktion(lage, minStol) : null), [lage, minStol])
   const spel = useMemo(
-    () => (lage ? byggVisuelltSpel(lage, dinHand, minStol) : null),
-    [lage, dinHand, minStol],
+    () => (lage ? byggVisuelltSpel(lage, dinHand, minStol, spelforarensHand) : null),
+    [lage, dinHand, minStol, spelforarensHand],
   )
+  // Förslag #199: när träkarlen läggs och det är MIN stol → hämta spelförarens
+  // hand (den följer med lägessvaret först då).
+  const minTrakarlSeq = useMemo(() => {
+    const h = events.find((e) => e.typ === 'trakarl' && e.seat === minStol && e.seq > senasteGivStart)
+    return h?.seq ?? 0
+  }, [events, minStol, senasteGivStart])
+  const hamtadTrakarl = useRef(0)
+  useEffect(() => {
+    if (minTrakarlSeq > hamtadTrakarl.current) {
+      hamtadTrakarl.current = minTrakarlSeq
+      void synka()
+    }
+  }, [minTrakarlSeq, synka])
 
   // Sticksvepet: när ett avtäckt kort fullbordar ett stick — vinnarglow (hold)
   // och svep (slide), med kön pausad under tiden. Ref-vakten skiljer "nytt
