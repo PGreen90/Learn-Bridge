@@ -61,3 +61,13 @@ describe('vercel.json: givgenereringen har tid att försöka om', () => {
     expect(crons.map((c) => c.path)).toContain('/api/generera-dagens-givar')
   })
 })
+
+// Tyck till #200 del 3 (lagg, 2026-12-27): funktionerna kördes i Washington
+// (iad1, Vercels standard) medan databasen ligger i Stockholm — varje
+// databasfråga korsade Atlanten (mätt: 130–350 ms per fråga, fem i rad per
+// spelat kort). Funktionerna ska bo i Stockholm (arn1), bredvid databasen.
+describe('vercel.json: serverfunktionerna körs bredvid databasen', () => {
+  test('regionen är Stockholm (arn1)', () => {
+    expect((vercelJson as { regions?: string[] }).regions).toEqual(['arn1'])
+  })
+})

@@ -77,6 +77,12 @@ bara bordets deltagare) är latenssocker; **hjärtslaget (`HJARTSLAG_MS` i
 Klientens drag skickas med `basSeq` (senast sedda sekvensnummer) — stämmer det
 inte med loggens huvud svarar servern 409 och klienten hämtar ikapp.
 
+**Regionen och kvoten (tyck till #200 del 3, 2026-12-27):** funktionerna körs i
+Stockholm (`regions: ["arn1"]` i `vercel.json`), bredvid databasen — förr Washington,
+så varje databasfråga korsade Atlanten. Hjärtslagets kvot (`KVOTER.hjartslag`) ska
+alltid rymma takten med marginal; ändras `HJARTSLAG_MS` faller vakten i
+`useBordSpel.test.ts` om kvoten inte följer med.
+
 **Presentationsköns takt** (fix 2026-08-18, träkarlens eftersläpning): den
 passiva stolen (träkarlen, vars kort spelföraren spelar) fick korten uppspelade
 i långsam bot-takt, ett i taget, och halkade efter stick för stick när

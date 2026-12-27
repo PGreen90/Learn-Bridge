@@ -52,7 +52,7 @@ import {
 // Tätare hjärtslag = kortare värsta-falls-släp om realtidskanalen hackar (den
 // passiva stolen har ingen annan snabb väg). Ofarligt: närvarodomarens trösklar
 // är 45/60 s och hjärtslagets botframdrivning är PK-vaktad + kräver >2 s stiltje.
-const HJARTSLAG_MS = 2_500
+export const HJARTSLAG_MS = 2_500
 
 /** Pausen (ms) innan nästa köade händelse avtäcks. Egna drag avtäcks direkt;
  *  andras kort i en snabb utjämningstakt (`bordKort` — realtidskänsla, inte bot-

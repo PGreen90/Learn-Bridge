@@ -7,7 +7,9 @@
 // rundresa per kvotat anrop.
 
 /** Taken per handling: { fönsterlängd i sekunder, max anrop per fönster }.
- *  Hjärtslaget självbegränsas till 1/5 s i klienten — taket 20/min ger marge.
+ *  Hjärtslaget slår var 2,5:e sekund vid spelbordet (24/min) — taket 40/min
+ *  ger marginal (låst i useBordSpel.test.ts; förr 20/min, så de sista slagen
+ *  varje minut avvisades, tyck till #200 del 3).
  *  Tävlingen (etapp 3): 12 givar per dag och tävling — två tävlingar sedan Dagens IMP 2026-09-26 gör 20 inskick/min till ett generöst
  *  tak för en människa och ett hårt för ett skript. */
 export const KVOTER = {
@@ -17,7 +19,7 @@ export const KVOTER = {
   start: { fonsterSek: 60, tak: 10 },
   drag: { fonsterSek: 60, tak: 120 },
   stol: { fonsterSek: 60, tak: 20 },
-  hjartslag: { fonsterSek: 60, tak: 20 },
+  hjartslag: { fonsterSek: 60, tak: 40 },
   lage: { fonsterSek: 60, tak: 30 },
   'skicka-in': { fonsterSek: 60, tak: 20 },
   topplista: { fonsterSek: 60, tak: 30 },
