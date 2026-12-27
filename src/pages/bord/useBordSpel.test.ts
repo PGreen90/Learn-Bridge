@@ -8,7 +8,8 @@
 import { describe, test, expect } from 'vitest'
 import type { BordHandelse } from '../../lib/backend/bord'
 import { ms } from '../play/tempo'
-import { avtackningsPaus } from './useBordSpel'
+import { avtackningsPaus, HJARTSLAG_MS } from './useBordSpel'
+import { KVOTER } from '../../../api-src/_lib/kvot'
 
 const ev = (typ: string, data: Record<string, unknown> = {}): BordHandelse => ({
   seq: 1,
@@ -42,5 +43,16 @@ describe('presentationsköns takt — avtackningsPaus', () => {
   test('takten skalar med tempot', () => {
     expect(avtackningsPaus(ev('kort'), false, 'snabb')).toBe(ms('bordKort', 'snabb'))
     expect(avtackningsPaus(ev('kort'), false, 'lugn')).toBe(ms('bordKort', 'lugn'))
+  })
+})
+
+// Tyck till #200 del 3 (lagg, 2026-12-27): hjärtslaget slog i sin egen kvot —
+// 24 slag/min mot taket 20, så de sista ~10 s av varje minut avvisades (429)
+// och bordet stod utan framdrivning/ikapphämtning. Kvoten ska rymma takten
+// med god marginal (minst 1,5 gånger).
+describe('hjärtslaget ryms i anropskvoten', () => {
+  test('taket per fönster är minst 1,5 gånger klientens takt', () => {
+    const slagPerFonster = (KVOTER.hjartslag.fonsterSek * 1000) / HJARTSLAG_MS
+    expect(KVOTER.hjartslag.tak).toBeGreaterThanOrEqual(slagPerFonster * 1.5)
   })
 })

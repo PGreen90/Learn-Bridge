@@ -10,6 +10,24 @@
 
 ---
 
+## 2026-12-27 (tyck till #200 del 3 — lagget vid vänner-bordet mätt och lagat)
+Mätt först, sedan byggt (ägarens ja samma dag). Två orsaker, båda på serversidan:
+- **Funktionerna kördes i Washington, databasen ligger i Stockholm.** Svarshuvudet
+  `x-vercel-id` från `rebidz.com/api/bord` sa `arn1::iad1`. Mätt med `curl -w` (8 anrop
+  per rad, samma anslutning): statisk sida ca 30 ms · funktionen utan databasfråga
+  155–190 ms · med en fråga till Supabase (ogiltig token → auth-rundan) 285–540 ms.
+  Ett spelat kort gör fem frågor i rad (`hanteraDrag`), ett hjärtslag upp till nio.
+  Lagat: `"regions": ["arn1"]` i `vercel.json`, låst i `deploy-config.test.ts`.
+  Gäller alla funktioner, också tävlingens.
+- **Hjärtslaget slog i sin egen kvot.** 2,5 s takt = 24 slag/min mot taket 20/min
+  (fast minutfönster) → de sista slagen varje minut avvisades. Funnits sedan
+  2026-08-18 (`f27bc21`, takten halverades utan att kvoten följde med). Läst i koden,
+  inte sett live. Lagat: taket 40/min, låst i `useBordSpel.test.ts` (taket ska vara
+  minst 1,5 gånger takten).
+- **Inte mätt:** tiden per kort vid ett riktigt bord (kräver inloggning) och bottarnas
+  tänketid (känd sedan genrepet, `GENREP=1`). Mät om med samma `curl` efter deployen:
+  huvudet ska säga `arn1::arn1`.
+
 ## 2026-12-26 (detaljvalen 12-23…25 gås igenom med ägaren — #196 rättad)
 Ägaren går igenom de obekräftade detaljvalen ett i taget.
 - **Bekräftade av ägaren ("ok"):** #197 (gränsen 13 hp med stöd → XX, ingen sidofärg
