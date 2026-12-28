@@ -43,6 +43,7 @@
 import type { Hand, Suit } from '../../types/bridge'
 import { bergenPoints, dummyPoints, wastedHonorsOppositeShortness } from './evaluation'
 import { hasRealControl, hcp, lengths } from './hand'
+import { splinterShortSuits } from './responses'
 import {
   exclusionKeycards,
   hasTrumpQueen,
@@ -121,6 +122,13 @@ export interface SlamContext {
    * familj 4a, 2026-09-05).
    */
   hpOnly?: boolean
+  /**
+   * Som `hpOnly`, men bara för en kapten UTAN splintervärdig kortfärg
+   * (ägarbeslut 2026-12-28, #193: Jacoby-svararen mot öppnarens 3M). En singel
+   * A/K är redan räknad i hp och får inte också ge korthetspoäng; en liten
+   * singel eller renons (14+ hp, för stark för splintern) räknas som vanligt.
+   */
+  hpUtanKortfarg?: boolean
   /**
    * Kaptenens egen naturligt visade färg — ett bud där är en REBUD, aldrig
    * kaptenens första kontrollbud (§5b beslut 7, 2026-09-06: efter 2♣–3♦–3M är
@@ -339,7 +347,8 @@ export function slamTurn(role: SlamRole, hand: Hand, setup: SlamSetup, sofar: Sl
  */
 function captainFloor(responderHand: Hand, trump: Suit, ctx: SlamContext, partnerShortSuit?: Suit): number {
   const wasted = partnerShortSuit ? wastedHonorsOppositeShortness(responderHand, partnerShortSuit) : 0
-  const captain = (ctx.hpOnly ? hcp(responderHand) : Math.max(hcp(responderHand), dummyPoints(responderHand, trump).dummyPoints)) - wasted
+  const baraHp = ctx.hpOnly || (ctx.hpUtanKortfarg && splinterShortSuits(responderHand, trump).length === 0)
+  const captain = (baraHp ? hcp(responderHand) : Math.max(hcp(responderHand), dummyPoints(responderHand, trump).dummyPoints)) - wasted
   return captain + ctx.partnerMin
 }
 

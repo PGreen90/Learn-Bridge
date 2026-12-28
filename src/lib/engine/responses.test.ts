@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseHand } from '../bidding'
+import { hcp } from './hand'
 import { respondToMajor, respondToMinor, type Major, type Minor } from './responses'
 
 function resp(notation: string, opened: Major): string {
@@ -129,6 +130,31 @@ describe('respondToMajor', () => {
       expect(r.call).not.toBe('2NT')
       expect(r.rule).not.toBe('Jacoby 2NT')
       expect(r.rule).toContain('splinter')
+    })
+
+    // ---- SPLINTERTAKET (ägarbeslut 2026-12-28): splintern är den BEGRÄNSADE
+    //      handens bud — högst 13 hp. Med 14+ hp och singel går handen via
+    //      Jacoby 2NT (källor: bridgebum "game and game only", Wikipedia). ----
+    describe('splintertaket 13 hp', () => {
+      const fall: [string, Major, number, string, string][] = [
+        // hand, öppning, hp, väntat bud, väntad regel
+        ['S:KQ95 H:KQ73 D:8 C:K842', 'hearts', 13, '3S', 'tvetydig splinter'],
+        ['S:KQ95 H:KQ73 D:8 C:KJ42', 'hearts', 14, '2NT', 'Jacoby 2NT'],
+        ['S:AQ75 H:3 D:AQ84 C:KJ42', 'spades', 16, '2NT', 'Jacoby 2NT'],
+        ['S:KQ952 H:KQ73 D:- C:K842', 'hearts', 13, '3S', 'tvetydig splinter'],
+        // Renonsen är undantagen från taket: den splintras alltid (§4.1, §6.5).
+        ['S:KQ952 H:AQ73 D:- C:K842', 'hearts', 14, '3S', 'tvetydig splinter'],
+        ['S:AQ952 H:AQ73 D:- C:KJ42', 'hearts', 16, '3S', 'tvetydig splinter'],
+      ]
+      for (const [h, opened, hp, call, rule] of fall) {
+        it(`${h} (${hp} hp) över 1${opened === 'hearts' ? '♥' : '♠'} → ${call}`, () => {
+          const hand = parseHand(h)
+          expect(hcp(hand)).toBe(hp)
+          const r = respondToMajor(hand, opened)
+          expect(r.call).toBe(call)
+          expect(r.rule).toBe(rule)
+        })
+      }
     })
 
     it('3-korts stöd med 12+ hp bjuder Jacoby 2NT (ägarbeslut 2026-09-28: 3+ trumf, 12+ "hela tiden")', () => {

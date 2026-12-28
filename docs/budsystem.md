@@ -148,13 +148,15 @@ har 25+ balanserad mittemot ett positivt färgsvar.
   Med **12+** bjuds Jacoby 2NT direkt (nedan). Bergen kräver exakt 4 trumf.
 - **Jacoby 2NT** = GF-höjning, **3+ trumf, 12+ hp** (ägarbeslut 2026-09-28:
   "12+ hela tiden, lovar 3–4+ trumfstöd — öppnar upp budgivningsmöjligheter";
-  förr 4+ och 13+), ingen **splintervärdig** kortfärg. Hit hör även GF-händer
+  förr 4+ och 13+), ingen **splintervärdig** kortfärg — utom när handen är för
+  stark för splintern: **14+ hp med en singel** svarar Jacoby (splintertaket
+  nedan). Hit hör även GF-händer
   vars enda korthet är en **singel A/K** (se splinterregeln nedan), och 3-korts
   stöd med utgångsvärden även med egen 5-korts sidofärg (2/1 finns kvar för
   händer utan trekortsstöd).
 - **Balanserad inbjudan utan stöd** (≈11–12 hp, högst 3-korts trumf) går via
   semi-forcing 1NT och sedan 2NT nästa vända – direkt 2NT är Jacoby.
-- **Splinter** (4+ stöd + kort färg, ~12+ hp, GF) visas med den **tvetydiga
+- **Splinter** (4+ stöd + kort färg, 12+ stödpoäng, **högst 13 hp**, GF) visas med den **tvetydiga
   splintern**: det lediga 3-läges-budet (**3♠** över 1♥, **3♥** över 1♠).
   Visar singleton *eller* renons; öppnaren frågar med ett relä och svararen
   avslöjar den korta färgen (se nedan). Direkt hopp till 4♣/4♦ i ny färg
@@ -165,6 +167,14 @@ har 25+ balanserad mittemot ett positivt färgsvar.
   partnerns värdering slår fel åt båda hållen. Sådana händer svarar **Jacoby
   2NT** i stället. En singel **dam** får splintras (drar sällan ett stick
   själv), och en **renons** splintras alltid.
+- **Splinterns tak: 13 hp** (ägarbeslut 2026-12-28; källor bridgebum och
+  Wikipedia: splintern är den *begränsade* handens bud). Splintern beskriver
+  handen i ett enda bud och lämnar värderingen till öppnaren. Med **14+ hp och
+  en singel** vill svararen själv styra mot slam och svarar **Jacoby 2NT**.
+  Taket gäller singeln — en **renons splintras oavsett styrka**, eftersom 4NT
+  är oläsbart med en renons och Exclusion (§6.5) bara växer fram ur
+  splinterlinjen. *♠KD95 ♥KD73 ♦8 ♣K842 (13 hp) → 3♠ på 1♥; med ♣KJ42
+  (14 hp) → 2NT.*
 - **Svagt hoppskift 1♥–2♠** (ägarens struktur 2026-09-28; river julibeslutet
   2026-07-06/felrapport #31 för exakt denna följd): **6+ spader, 5–8 hp och
   högst två hjärter** → 2♠. Spärren säger "kort i din färg", stänger Väst från
@@ -189,11 +199,11 @@ har 25+ balanserad mittemot ett positivt färgsvar.
 | 2♣ / 2♦ | ny färg 4+ (oftast 5+), 12+ hp, utan 3-korts stöd | Utgångskrav | 2-över-1 GF |
 | 2♥ | 3 stöd, 6–9 hp | Ej krav | naturligt (enkel höjning) |
 | 2♠ | 6+ ♠, 5–8 hp, högst två ♥ — spärr | Avslut/spärr | svagt hoppskift |
-| 2NT | 3+ stöd, 12+ hp (ingen splintervärdig kortfärg) | Utgångskrav, slamintresse | Jacoby 2NT ● |
+| 2NT | 3+ stöd, 12+ hp (med fyra trumf och singel: 14+ hp) | Utgångskrav, slamintresse | Jacoby 2NT ● |
 | 3♣ | 4 trumf, 7–9 hp (konstruktiv) | Inbjudan | Bergen ● |
 | 3♦ | 4 trumf, 10–12 hp (limit) | Inbjudan | Bergen ● |
 | 3♥ | 4 trumf, 0–6 hp (spärr) | Avslut/spärr | Bergen-spärr ● |
-| 3♠ | 4+ stöd, singel (ej A/K) el. renons (okänd färg), 12+ hp | Utgångskrav, slamintresse | Tvetydig splinter ● |
+| 3♠ | 4+ stöd, singel (ej A/K) med högst 13 hp, el. renons (okänd färg) | Utgångskrav | Tvetydig splinter ● |
 | 3NT | 13–15 hp, balanserad, exakt 2 ♥, ingen sidofärg | Avslut | naturligt (till spel) |
 | 4♥ | 4+ stöd, max 10 hp – spärr till utgång | Avslut | naturligt |
 
@@ -203,10 +213,10 @@ har 25+ balanserad mittemot ett positivt färgsvar.
 | 1NT | 6–11 hp, ingen 2/1 (inkl. 3-korts stöd med 10–11) | Semi-krav | Semi-forcing 1NT ● |
 | 2♣ / 2♦ / 2♥ | ny färg 4+ (oftast 5+), 12+ hp, utan 3-korts stöd | Utgångskrav | 2-över-1 GF |
 | 2♠ | 3 stöd, 6–9 hp | Ej krav | naturligt (enkel höjning) |
-| 2NT | 3+ stöd, 12+ hp (ingen splintervärdig kortfärg) | Utgångskrav, slamintresse | Jacoby 2NT ● |
+| 2NT | 3+ stöd, 12+ hp (med fyra trumf och singel: 14+ hp) | Utgångskrav, slamintresse | Jacoby 2NT ● |
 | 3♣ | 4 trumf, 7–9 hp (konstruktiv) | Inbjudan | Bergen ● |
 | 3♦ | 4 trumf, 10–12 hp (limit) | Inbjudan | Bergen ● |
-| 3♥ | 4+ stöd, singel (ej A/K) el. renons (okänd färg), 12+ hp | Utgångskrav, slamintresse | Tvetydig splinter ● |
+| 3♥ | 4+ stöd, singel (ej A/K) med högst 13 hp, el. renons (okänd färg) | Utgångskrav | Tvetydig splinter ● |
 | 3♠ | 4 trumf, 0–6 hp (spärr) | Avslut/spärr | Bergen-spärr ● |
 | 3NT | 13–15 hp, balanserad, exakt 2 ♠, ingen sidofärg | Avslut | naturligt (till spel) |
 | 4♠ | 4+ stöd, max 10 hp – spärr till utgång | Avslut | naturligt |
@@ -275,8 +285,9 @@ värdet; honnörer mittemot svararens kortfärg är slöseri.
 - Efter **spärrhöjningen** (3 i hf): pass med < ~18 hp, annars utgång.
 
 #### Tvetydig splinter — relä och slamvärdering
-Svararens splinter visar 4+ trumf, kort färg (singleton el. renons) och ~12+ hp
-(GF). Öppnaren frågar efter den korta färgen med ett relä – eller hoppar direkt
+Svararens splinter visar 4+ trumf, kort färg (singleton el. renons) och
+utgångsvärden — med en singel högst 13 hp (taket ovan), med en renons vilken
+styrka som helst (GF). Öppnaren frågar efter den korta färgen med ett relä – eller hoppar direkt
 till utgång i trumf om handen är olämplig för slam (signoff). Den korta färgen
 är aldrig en singel A/K (splinterregeln ovan — de händerna svarar Jacoby 2NT),
 så öppnarens nedvärdering nedan står på säker grund.
@@ -307,6 +318,12 @@ billigaste kontrollbud under utgången, eller avslutar 4M — direkt när handen
 minimum 12: cue:ar tillbaka gratis, frågar 4NT med 31+ över öppnarens 4M-avslut
 (5M är aldrig en inbjudan, ägarbeslut 2026-10-10), annars utgång.
 
+**Essfrågan i splinterlinjen gäller öppningsfärgen** — också när öppnaren tar
+över och frågar direkt efter kortfärgssvaret. Splintern, reläet och
+kortfärgssvaret är konstgjorda och är aldrig "den senast bjudna färgen" (§6.1).
+*1♥–3♠–3NT–4♦–**4NT** frågar i hjärter (rättat 2026-12-28; förr räknades svaret
+i ruter och slammen hamnade i 6♦ mot singeln).*
+
 **Dubblar de i splinterlinjen** (splintern, reläet eller kortfärgen) fortsätter
 vi som om dubblingen inte fanns (felrapport #136/#140, 2026-12-08): trumfen är
 redan satt och kortfärgen är aldrig en färg att höja.
@@ -321,6 +338,7 @@ utgång.
 
 #### Jacoby 2NT — fortsättning
 Svararens **2NT** = **3+ trumf, 12+ hp**, GF, ingen splintervärdig kortfärg
+— eller 14+ hp med en singel, för stark för splintern
 (ägarbeslut 2026-09-28; förr 4+ trumf och 13+). Öppnarens återbud nedan
 räknar med minst tre trumf hos partnern.
 
@@ -351,6 +369,13 @@ trumf → 3 i trumf):
   sidofärg som visas – annars visa hellre kortfärg.
 - **Svararens fortsättning:** efter ett 3-läges-återbud visar en ny färg (ej
   trumf) **första-rondskontroll** (ess eller renons) – cue-bid uppåt mot slam.
+- **Svararen räknar hp mot 3♥/3♠** (felrapport #193, ägarbeslut 2026-12-28):
+  när öppnaren visat 16+ med 3 i trumf avgör svararen på sina **hp** om hen
+  själv frågar ess — 15+ hp frågar 4NT (15 + 16 = 31), 12–14 avslutar i **4M**.
+  Avslutet säger "jag kan inte fråga"; öppnaren tar då över med egna hp +
+  svararens visade 12 (§6.2). En singel A/K räknas alltså inte två gånger
+  (hp och korthet). Undantag: en liten singel eller renons räknas som vanligt
+  i stödpoängen. *♠K ♥J1083 ♦875 ♣AKJ43 (12 hp): 1♥–2NT–3♥–3♠–4♦–**4♥**.*
 - **Passad hand / konkurrens:** tas i senare avsnitt (passad hand: **hela
   svarsstrukturen i §6.7** — Jacoby/Bergen/splinter AV, Drury på stödpoäng,
   2NT naturlig inbjudan; efter upplysningsdubbling: Jordan 2NT = limithöjning). **Passad hands 1NT
@@ -4669,6 +4694,14 @@ hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför 
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-28 — splinterns tak 13 hp + Jacoby-svararen räknar hp (§4.1,
+  ägarbeslut, felrapport #193).** Splintern är den begränsade handens bud:
+  14+ hp med en singel svarar Jacoby 2NT, en renons splintras fortfarande
+  oavsett styrka. Mot öppnarens 3♥/3♠ (16+) räknar Jacoby-svararen hp:
+  12–14 avslutar i 4M och öppnaren tar över, 15+ frågar själv. Rättat samtidigt:
+  essfrågan efter splinterreläet gäller öppningsfärgen, inte kortfärgen.
+  Facit `responses.test.ts`, `auction-felrapport-193.test.ts`,
+  `auction-splinter-rkc-trumf.test.ts`.
 - **2026-12-26 — tre kort i partnerns påtvingade färg (felrapport #195, §5.8,
   ägarbeslut).** Står svaret på din dubbling kvar passar du med tre kort.
   Bjuder de vidare över svaret tävlar du med billigaste höjningen på 18+ hp

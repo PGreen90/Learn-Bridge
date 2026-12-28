@@ -605,6 +605,13 @@ export function slamContextFor(openCall: string, response: ResponseResult, rebid
         inviteCall: majorFit ? `5${LETTER[openerSuit]}` : undefined,
         gameForcing: true,
         cueFloor: minorFit ? '3NT' : undefined,
+        // Ägarbeslut 2026-12-28 (#193): mot öppnarens 3M (16+, slamintresse)
+        // räknar Jacoby-svararen HP inför essfrågan — en singel A/K får inte
+        // räknas två gånger (hp + korthet). Minimum avslutar i 4M och säger
+        // "jag kan inte fråga"; öppnaren tar över (#189). Undantag: en
+        // splintervärdig kortfärg (liten singel/renons — handen var för stark
+        // för splintern, taket 13 hp) räknas som vanligt i stödpoängen.
+        hpUtanKortfarg: majorFit && rebid.rule === 'Jacoby: slamintresse' ? true : undefined,
       },
       partnerShort: openerShort,
     }

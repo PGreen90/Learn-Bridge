@@ -51,6 +51,9 @@ const ALL_SUITS: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades']
  * Delas av splinterbeslutet (respondToMajor) och kortfärgsvisningen efter
  * relät (responder-rebids.ts) så de aldrig pekar ut olika färger.
  */
+/** Splinterns tak i hp (ägarbeslut 2026-12-28): 14+ hp med SINGEL svarar Jacoby 2NT (renons splintras alltid). */
+export const SPLINTER_MAX_HP = 13
+
 export function splinterShortSuits(hand: Hand, trump: Suit): Suit[] {
   const len = lengths(hand)
   return ALL_SUITS.filter((s) => {
@@ -121,10 +124,29 @@ export function respondToMajor(hand: Hand, opened: Major): ResponseResult {
   // ---- Fit: 4+ stöd (stödpoäng styr nivån). Bergen/Jacoby/splinter bor HÄR –
   //      grinden `fit.hasFourPlus` garanterar att de aldrig når 3-stödshänder. ----
   if (fit.hasFourPlus) {
-    if (sp >= 12 && shortness) {
+    // SPLINTERTAKET (ägarbeslut 2026-12-28): splintern är den BEGRÄNSADE handens
+    // bud — högst 13 hp. Den beskriver handen i ett bud och lämnar värderingen
+    // till öppnaren; en starkare hand med kortfärg (14+ hp) vill själv styra
+    // mot slam och går via Jacoby 2NT (källor: bridgebum splinters.php "the
+    // values for game, and game only"; Wikipedia "narrow HCP range").
+    // RENONSEN är undantagen: den splintras alltid (§4.1) — med en renons är
+    // 4NT oläsbart, och Exclusion (§6.5) växer bara fram ur splinterlinjen.
+    const renons = splinterShortSuits(hand, opened).some((s) => len[s] === 0)
+    if (sp >= 12 && shortness && (p <= SPLINTER_MAX_HP || renons)) {
       const call = opened === 'hearts' ? '3S' : '3H'
       const sym = opened === 'hearts' ? '3♠' : '3♥'
-      return { call, rule: 'tvetydig splinter', explanation: tx({ sv: `4+ stöd + kortfärg → ${sym} (tvetydig splinter, utgångskrav).`, en: `4+ support + shortness → ${sym} (ambiguous splinter, game forcing).` }) }
+      return {
+        call,
+        rule: 'tvetydig splinter',
+        explanation: renons && p > SPLINTER_MAX_HP
+          ? tx({ sv: `4+ stöd + renons → ${sym} (tvetydig splinter, utgångskrav; en renons splintras oavsett styrka).`, en: `4+ support + a void → ${sym} (ambiguous splinter, game forcing; a void is splintered whatever the strength).` })
+          : tx({ sv: `4+ stöd + kortfärg, högst ${SPLINTER_MAX_HP} hp → ${sym} (tvetydig splinter, utgångskrav).`, en: `4+ support + shortness, at most ${SPLINTER_MAX_HP} HCP → ${sym} (ambiguous splinter, game forcing).` }),
+      }
+    }
+    if (shortness && p > SPLINTER_MAX_HP) {
+      // Singel (ej A/K) över taket. Svagare kortfärgshänder (under 12 stödpoäng)
+      // faller vidare till Bergen som förr.
+      return { call: '2NT', rule: 'Jacoby 2NT', explanation: tx({ sv: `4+ stöd, ${SPLINTER_MAX_HP + 1}+ hp med singel — för stark för splintern → 2NT (Jacoby, utgångskrav).`, en: `4+ support, ${SPLINTER_MAX_HP + 1}+ HCP with a singleton — too strong for the splinter → 2NT (Jacoby, game forcing).` }) }
     }
     // Ägarbeslut 2026-09-28 (läge 3-paketet): Jacoby 2NT = 12+ HP "hela tiden"
     // (formstarka 13+ stödpoäng som förut). Sonden visade att 12 STÖDpoäng

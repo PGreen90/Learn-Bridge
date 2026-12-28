@@ -147,12 +147,14 @@ has a balanced 25+ opposite a positive suit response.
   its next turn (= exactly 10–11, three trumps; "advance slowly").
   With **12+** it bids Jacoby 2NT directly (below). Bergen requires exactly 4 trumps.
 - **Jacoby 2NT** = GF raise, **3+ trumps, 12+ HCP**, no **splinter-worthy**
-  short suit. This also covers GF hands whose only shortness is a **singleton A/K**
+  short suit — unless the hand is too strong for the splinter: **14+ HCP with a
+  singleton** responds Jacoby (the splinter cap below). This also covers GF hands
+  whose only shortness is a **singleton A/K**
   (see the splinter rule below), and 3-card support with game values even with
   a 5-card side suit of your own (2/1 remains for hands without three-card support).
 - **Balanced invitation without support** (≈11–12 HCP, at most 3-card trump) goes
   through the semi-forcing 1NT and then 2NT at the next turn – a direct 2NT is Jacoby.
-- **Splinter** (4+ support + short suit, ~12+ HCP, GF) is shown with the **ambiguous
+- **Splinter** (4+ support + short suit, 12+ support points, **at most 13 HCP**, GF) is shown with the **ambiguous
   splinter**: the unused 3-level bid (**3♠** over 1♥, **3♥** over 1♠).
   Shows a singleton *or* a void; opener asks with a relay and responder
   reveals the short suit (see below). A direct jump to 4♣/4♦ in a new suit
@@ -163,6 +165,14 @@ has a balanced 25+ opposite a positive suit response.
   partner's valuation goes wrong in both directions. Such hands respond **Jacoby
   2NT** instead. A singleton **queen** may be splintered (it rarely takes a trick
   by itself), and a **void** is always splintered.
+- **The splinter cap: 13 HCP** (sources: bridgebum and Wikipedia — the splinter
+  is the *limited* hand's bid). The splinter describes the hand in a single bid
+  and leaves the evaluation to opener. With **14+ HCP and a singleton** responder
+  wants to steer toward slam personally and responds **Jacoby 2NT**. The cap
+  applies to the singleton — a **void is splintered at any strength**, because
+  4NT is unreadable with a void and Exclusion (§6.5) only grows out of the
+  splinter sequence. *♠KQ95 ♥KQ73 ♦8 ♣K842 (13 HCP) → 3♠ over 1♥; with ♣KJ42
+  (14 HCP) → 2NT.*
 - **Weak jump shift 1♥–2♠**: **6+ spades, 5–8 HCP and
   at most two hearts** → 2♠. The preempt says "short in your suit", shuts West out of
   a balancing 1-level overcall and is to play: opener goes on only
@@ -186,11 +196,11 @@ has a balanced 25+ opposite a positive suit response.
 | 2♣ / 2♦ | new suit 4+ (usually 5+), 12+ HCP, without 3-card support | Game forcing | 2-over-1 GF |
 | 2♥ | 3-card support, 6–9 HCP | Non-forcing | natural (simple raise) |
 | 2♠ | 6+ ♠, 5–8 HCP, at most two ♥ — preemptive | Sign-off/preempt | weak jump shift |
-| 2NT | 3+ support, 12+ HCP (no splinter-worthy short suit) | Game forcing, slam interest | Jacoby 2NT ● |
+| 2NT | 3+ support, 12+ HCP (with four trumps and a singleton: 14+ HCP) | Game forcing, slam interest | Jacoby 2NT ● |
 | 3♣ | 4 trumps, 7–9 HCP (constructive) | Invitational | Bergen ● |
 | 3♦ | 4 trumps, 10–12 HCP (limit) | Invitational | Bergen ● |
 | 3♥ | 4 trumps, 0–6 HCP (preemptive) | Sign-off/preempt | Bergen preemptive raise ● |
-| 3♠ | 4+ support, singleton (not A/K) or void (unknown suit), 12+ HCP | Game forcing, slam interest | Ambiguous splinter ● |
+| 3♠ | 4+ support, singleton (not A/K) with at most 13 HCP, or void (unknown suit) | Game forcing | Ambiguous splinter ● |
 | 3NT | 13–15 HCP, balanced, exactly 2 ♥, no side suit | Sign-off | natural (to play) |
 | 4♥ | 4+ support, at most 10 HCP – preempt to game | Sign-off | natural |
 
@@ -200,10 +210,10 @@ has a balanced 25+ opposite a positive suit response.
 | 1NT | 6–11 HCP, no 2/1 (incl. 3-card support with 10–11) | Semi-forcing | Semi-forcing 1NT ● |
 | 2♣ / 2♦ / 2♥ | new suit 4+ (usually 5+), 12+ HCP, without 3-card support | Game forcing | 2-over-1 GF |
 | 2♠ | 3-card support, 6–9 HCP | Non-forcing | natural (simple raise) |
-| 2NT | 3+ support, 12+ HCP (no splinter-worthy short suit) | Game forcing, slam interest | Jacoby 2NT ● |
+| 2NT | 3+ support, 12+ HCP (with four trumps and a singleton: 14+ HCP) | Game forcing, slam interest | Jacoby 2NT ● |
 | 3♣ | 4 trumps, 7–9 HCP (constructive) | Invitational | Bergen ● |
 | 3♦ | 4 trumps, 10–12 HCP (limit) | Invitational | Bergen ● |
-| 3♥ | 4+ support, singleton (not A/K) or void (unknown suit), 12+ HCP | Game forcing, slam interest | Ambiguous splinter ● |
+| 3♥ | 4+ support, singleton (not A/K) with at most 13 HCP, or void (unknown suit) | Game forcing | Ambiguous splinter ● |
 | 3♠ | 4 trumps, 0–6 HCP (preemptive) | Sign-off/preempt | Bergen preemptive raise ● |
 | 3NT | 13–15 HCP, balanced, exactly 2 ♠, no side suit | Sign-off | natural (to play) |
 | 4♠ | 4+ support, at most 10 HCP – preempt to game | Sign-off | natural |
@@ -270,8 +280,9 @@ value; honors opposite responder's short suit are wasted.
 - After the **preemptive raise** (3 of the major): Pass with < ~18 HCP, otherwise game.
 
 #### Ambiguous splinter — relay and slam evaluation
-Responder's splinter shows 4+ trumps, a short suit (singleton or void) and ~12+ HCP
-(GF). Opener asks for the short suit with a relay – or jumps directly
+Responder's splinter shows 4+ trumps, a short suit (singleton or void) and game
+values — with a singleton at most 13 HCP (the cap above), with a void any
+strength (GF). Opener asks for the short suit with a relay – or jumps directly
 to game in trumps if the hand is unsuitable for slam (sign-off). The short suit
 is never a singleton A/K (the splinter rule above — those hands respond Jacoby 2NT),
 so opener's devaluation below stands on firm ground.
@@ -300,6 +311,11 @@ is full of honors opposite the shortness (K/Q/J there are discounted; a minimum 
 minimum of 12: cuebids back freely, asks with 4NT with 31+ over opener's 4M sign-off
 (5M is never an invitation), otherwise game.
 
+**The keycard ask in the splinter sequence is about the opening suit** — also when
+opener takes over and asks right after the short-suit answer. The splinter, the
+relay and the short-suit answer are artificial and are never "the last suit bid"
+(§6.1). *1♥–3♠–3NT–4♦–**4NT** asks in hearts.*
+
 **If they double in the splinter sequence** (the splinter, the relay or the short-suit
 answer), we continue as if the double had not happened: the trumps are
 already agreed and the short suit is never a suit to raise.
@@ -313,7 +329,8 @@ small cards opposite shortness are gold. If the hand is free of waste and strong
 game.
 
 #### Jacoby 2NT — continuation
-Responder's **2NT** = **3+ trumps, 12+ HCP**, GF, no splinter-worthy short suit.
+Responder's **2NT** = **3+ trumps, 12+ HCP**, GF, no splinter-worthy short suit
+— or 14+ HCP with a singleton, too strong for the splinter.
 Opener's rebids below assume at least three trumps with partner.
 
 **Opener's rebids** (priority: 5-card side suit → short suit → 3NT → 4 of
@@ -343,6 +360,13 @@ trumps → 3 of trumps):
   side suit shown – otherwise prefer to show the short suit.
 - **Responder's continuation:** after a 3-level rebid, a new suit (not
   trumps) shows a **first-round control** (ace or void) – cuebidding upward toward slam.
+- **Responder counts HCP opposite 3♥/3♠**: when opener has shown 16+ with 3 of
+  the trump suit, responder decides on **HCP** whether to ask for keycards —
+  15+ HCP asks with 4NT (15 + 16 = 31), 12–14 signs off in **4M**. The sign-off
+  says "I cannot ask"; opener then takes over with their own HCP + responder's
+  shown 12 (§6.2). So a singleton A/K is not counted twice (HCP and shortness).
+  Exception: a small singleton or a void counts as usual in the support points.
+  *♠K ♥J1083 ♦875 ♣AKJ43 (12 HCP): 1♥–2NT–3♥–3♠–4♦–**4♥**.*
 - **Passed hand / competition:** covered in later sections (passed hand: **the whole
   response structure in §6.7** — Jacoby/Bergen/splinters OFF, Drury on support points,
   2NT a natural invitation; after a takeout double: Jordan 2NT = limit raise). **A passed

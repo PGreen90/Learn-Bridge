@@ -10,6 +10,29 @@
 
 ---
 
+## 2026-12-28 (detaljvalet #193 → splinterns tak 13 hp + Jacoby-svararen räknar hp)
+Genomgången av #193 med ägaren (givmallen) blev tre ändringar i §4.1:
+- **Ägarbeslut #193:** Väst (12 hp, singel ♠K) ska avsluta i 4♥ efter
+  1♥–2NT–3♥–3♠–4♦(–X), inte fråga 4NT — "väst behöver signalera att hen ej kan
+  essfråga". XX finns inte här; Syds X är utspelsmarkering. Orsak i koden:
+  `captainFloor` räknade stödpoäng (12 hp + 3 för singeln = 16, +16 = 32 ≥ 31).
+  Lagat: mot öppnarens 3M räknar Jacoby-svararen hp (`hpUtanKortfarg`), öppnaren
+  tar över (19 + 12 = 31 → 4NT).
+- **Ägarbeslut "tak på splinter 13 hp"** efter källkoll (bridgebum, Wikipedia:
+  splintern är den begränsade handens bud): 14+ hp med singel svarar Jacoby 2NT.
+- **Fynd under arbetet:** efter 1♥–3♠–3NT–4♦–4NT räknades essvaret i RUTER
+  (kortfärgssvaret lästes som senast bjudna färg) → 6♦ mot singeln. Lagat i
+  `slamAskTrump` (`splinterFitTrump`), facit `auction-splinter-rkc-trumf.test.ts`.
+- **Mina egna detaljval — OBEKRÄFTADE:** (1) renonsen är undantagen från taket
+  (splintras oavsett styrka; annars försvinner Exclusion för starka renonshänder —
+  två gamla lås i `slam-auction.test.ts` visade det) · (2) hp-regeln gäller bara
+  mot 3♥/3♠, inte öppnarens övriga Jacoby-återbud (två lås i
+  `auction-5m-ingen-inbjudan.test.ts` hade annars ändrat bud) · (3) en liten
+  singel/renons hos Jacoby-svararen räknas som vanligt i stödpoängen.
+- **Källkoll Sjöbergs kungfråga:** SBF:s RKCB 1430-skrift säger "7 i trumf visar två
+  kungar som ser användbara ut eller alla tre" — boken följer den. BK Ruters sida
+  säger "bjuder man dem nerifrån". 6NT finns i ingen källa.
+
 ## 2026-12-27 (tyck till #200 del 3 — lagget vid vänner-bordet mätt och lagat)
 Mätt först, sedan byggt (ägarens ja samma dag). Två orsaker, båda på serversidan:
 - **Funktionerna kördes i Washington, databasen ligger i Stockholm.** Svarshuvudet
@@ -27,6 +50,10 @@ Mätt först, sedan byggt (ägarens ja samma dag). Två orsaker, båda på serve
 - **Inte mätt:** tiden per kort vid ett riktigt bord (kräver inloggning) och bottarnas
   tänketid (känd sedan genrepet, `GENREP=1`). Mät om med samma `curl` efter deployen:
   huvudet ska säga `arn1::arn1`.
+- **Mätt efter deployen (`64a7bc3`, samma `curl`):** huvudet säger `arn1::arn1`.
+  Funktionen utan databasfråga ca 50 ms varm (enstaka kalla 190–430 ms), med en fråga
+  till Supabase 83–126 ms (första anropet 560 ms, kallstart). Inte prövat: känslan
+  vid ett riktigt bord med två människor — ägaren provar, #200 står öppen tills dess.
 
 ## 2026-12-26 (detaljvalen 12-23…25 gås igenom med ägaren — #196 rättad)
 Ägaren går igenom de obekräftade detaljvalen ett i taget.
