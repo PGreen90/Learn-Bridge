@@ -3221,7 +3221,7 @@ const TABELL: Row[] = [
   {
     id: 'öppnaren-stört',
     läge: (f) => openerContestedSeat(f),
-    välj: ({ hand, facts }) => {
+    välj: ({ hand, facts, vulnerable }) => {
       const k =
         // Hål D steg 2 (2026-09-30): cue-höjningen av vår HÖGFÄRG — svaret,
         // kontrollbudsronden, essfrågans svar (`cue-raise-continuations.ts`);
@@ -3233,7 +3233,7 @@ const TABELL: Row[] = [
         openerRaisesFreeBid(hand, facts) ??
         openerRebidsAfterFreeBid(hand, facts) ??
         openerAnswersFreeBidInvite(hand, facts) ??
-        openerRondTwoInCompetition(hand, facts) ??
+        openerRondTwoInCompetition(hand, facts, vulnerable) ??
         openerAnswersNegativeInvit(hand, facts) ??
         openerReopensAfterPartnerPass(hand, facts) ??
         openerReopensBalancing(hand, facts) ??
