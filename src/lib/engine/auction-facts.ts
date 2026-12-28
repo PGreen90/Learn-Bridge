@@ -484,6 +484,30 @@ export function jacobyFitTrump(history: ResolvedCall[], seat: Seat): Suit | null
   return null
 }
 
+/**
+ * Har vår sida satt en HÖGFÄRGS-trumf via den **tvetydiga splintern** (§4.1)?
+ * Mönstret: vår sidas 1♥/1♠-öppning och svararens FÖRSTA bud är 3 i den andra
+ * högfärgen (1♥–3♠ / 1♠–3♥), utan motståndarkontraktsbud emellan. Trumfen är då
+ * öppningsfärgen — ingen har "höjt" den, och linjens övriga bud (splintern,
+ * reläet, kortfärgssvaret) är konstgjorda. Utan detta läste essfrågan
+ * kortfärgssvaret som "senast bjudna färg" (1♥–3♠–3NT–4♦–4NT → 6♦ mot en
+ * singel; fynd 2026-12-28, facit auction-splinter-rkc-trumf.test.ts).
+ */
+export function splinterFitTrump(history: ResolvedCall[], seat: Seat): Suit | null {
+  const open = openingBid(history)
+  if (!open || side(open.seat) !== side(seat) || open.level !== 1) return null
+  const major = SUIT_OF_LETTER[open.strain]
+  if (major !== 'hearts' && major !== 'spades') return null
+  const openIdx = history.findIndex((c) => parseContractBid(c.bid))
+  for (let i = openIdx + 1; i < history.length; i++) {
+    if (!parseContractBid(history[i].bid)) continue
+    if (side(history[i].seat) !== side(seat)) return null // motståndarna bjöd → ingen splinter
+    if (history[i].seat === open.seat) return null
+    return history[i].bid === (major === 'hearts' ? '3S' : '3H') ? major : null
+  }
+  return null
+}
+
 // ---- Kravläget: "är vi i krav?" (grunden bakom "krav får aldrig passas") ----
 //
 // Off-book-lagret hade förut inget minne av auktionens tillstånd: varje bud

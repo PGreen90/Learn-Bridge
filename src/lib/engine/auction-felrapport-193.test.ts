@@ -63,3 +63,50 @@ describe('#193 — dubbling av ett kontrollbud är utspelsmarkering', () => {
     expect(bud('1H X XX', 'N')).not.toBe('P')
   })
 })
+
+// Ägarbeslut 2026-12-28 (detaljgenomgången av #193): "rätt bud från väst är att
+// bjuda färgen till utgång 4hj, kontroll i spader och ruter är redan visat och
+// väst behöver signalera att hen ej kan essfråga (detta indikerar en jacoby 2NT
+// med lågt poängrange)". Efter Jacoby 2NT räknar svararen sin hand i HP (inte
+// stödpoäng) när hen avgör om hen själv frågar ess: singelkungen räknades förr
+// två gånger (3 hp + 3 för singeln → 16 stödpoäng + 16 = 32 → 4NT). Mot 3♥
+// (16+): 12–14 hp avslutar i 4♥, 15+ frågar själv. Öppnaren tar över (#189).
+describe('#193 — Jacoby-svararen räknar hp inför essfrågan (ägarbeslut 2026-12-28)', () => {
+  it('Väst (12 hp) avslutar i 4♥ — med och utan dubblingen', () => {
+    expect(bud(`${FORE} P`, 'W')).toBe('4H')
+    expect(bud(`${FORE} X`, 'W')).toBe('4H')
+  })
+  it('Öst (19 hp) tar över och frågar 4NT — med och utan dubblingen', () => {
+    expect(bud(`${FORE} P 4H P`, 'E')).toBe('4NT')
+    expect(bud(`${FORE} X 4H P`, 'E')).toBe('4NT')
+  })
+  it('motvikt: med 15 hp frågar Jacoby-svararen själv (15 + 16 = 31)', () => {
+    const D15 = {
+      ...D193,
+      hands: { ...D193.hands, S: parseHand('S:J63 H:96 D:J86432 C:Q7'), W: parseHand('S:K H:JT83 D:K75 C:AKJ43') },
+    } as unknown as Deal
+    const hp = ORDER.map((s) => hcp(D15.hands[s]))
+    expect(hp).toEqual([2, 19, 4, 15])
+    expect(hp.reduce((a, b) => a + b, 0)).toBe(40)
+    expect(decideCallTraced(D15, H(`${FORE} P`), 'W').call.bid).toBe('4NT')
+  })
+  // Splintertaket 13 hp (ägarbeslut 2026-12-28) skickar 14+ hp med en LITEN
+  // singel till Jacoby. Den kortfärgen är ingen dubbelräkning: stödpoängen
+  // gäller som vanligt (14 hp + singel = 17+, mot 16 → slamzon → 4NT).
+  it('undantag: 14 hp med liten singel räknar kortfärgen och frågar själv', () => {
+    const D14 = {
+      ...D193,
+      hands: { N: parseHand('S:JT97 H:75 D:J9632 C:87'), E: D193.hands.E, S: parseHand('S:6432 H:96 D:K854 C:QT9'), W: parseHand('S:KQ5 H:JT83 D:7 C:AKJ43') },
+    } as unknown as Deal
+    const hp = ORDER.map((s) => hcp(D14.hands[s]))
+    expect(hp).toEqual([2, 19, 5, 14])
+    expect(hp.reduce((a, b) => a + b, 0)).toBe(40)
+    for (const s of ORDER) expect(D14.hands[s]).toHaveLength(13)
+    const b = (s: string, seat: Seat) => decideCallTraced(D14, H(s), seat).call.bid
+    expect(b('1H P', 'W')).toBe('2NT') // för stark för splintern
+    expect(b('1H P 2NT P', 'E')).toBe('3H')
+    expect(b('1H P 2NT P 3H P', 'W')).toBe('3S')
+    expect(b('1H P 2NT P 3H P 3S P', 'E')).toBe('4D')
+    expect(b('1H P 2NT P 3H P 3S P 4D P', 'W')).toBe('4NT')
+  })
+})

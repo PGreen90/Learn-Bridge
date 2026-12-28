@@ -3,6 +3,7 @@ import type { Deal } from '../../types/bridge'
 import { parseHand } from '../bidding'
 import { buildAuction } from './auction'
 import { responderRevealSplinterShortness } from './responder-rebids'
+import { hcp } from './hand'
 import { respondToMajor } from './responses'
 
 // =============================================================================
@@ -38,7 +39,10 @@ describe('splinterregeln – singel A/K blockerar splinter (→ Jacoby 2NT)', ()
   })
 
   it('singel DAM får splintras (drar sällan ett stick): 3♠ som förr', () => {
-    const r = respondToMajor(parseHand('S:Q H:KQ73 D:A842 C:K842'), 'hearts')
+    // 13 hp (♣D i stället för ♣K sedan splintertaket 2026-12-28: 14 hp med
+    // singel svarar Jacoby — testet gäller damen, inte styrkan).
+    const r = respondToMajor(parseHand('S:Q H:KQ73 D:A842 C:Q842'), 'hearts')
+    expect(hcp(parseHand('S:Q H:KQ73 D:A842 C:Q842'))).toBe(13)
     expect(r.call).toBe('3S')
     expect(r.rule).toBe('tvetydig splinter')
   })

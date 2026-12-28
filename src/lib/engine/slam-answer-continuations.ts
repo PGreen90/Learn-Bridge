@@ -26,7 +26,7 @@
 // samma företräde som detektorerna hade när linjen tog slut.
 
 import type { Hand, Suit } from '../../types/bridge'
-import { auctionFacts, openingBid, PARTNER, parseContractBid, SUIT_OF_LETTER, type AuctionFacts } from './auction-facts'
+import { auctionFacts, openingBid, PARTNER, parseContractBid, splinterFitTrump, SUIT_OF_LETTER, type AuctionFacts } from './auction-facts'
 import { meaningOf } from './auction-meaning'
 import { legalCalls, letterOfSuit, SWE_SYM } from './auction-rules'
 import { hcp, lengths, suitHcp } from './hand'
@@ -59,6 +59,10 @@ export function slamAskTrump(f: AuctionFacts): Suit | null {
   if (agreed) return agreed
   const jacoby = f.jacobyTrump
   if (jacoby) return jacoby
+  // Tvetydig splinter: trumfen är öppningsfärgen — kortfärgssvaret på reläet
+  // är konstgjort och får aldrig läsas som "senast bjudna färg".
+  const splinter = splinterFitTrump(history, seat)
+  if (splinter) return splinter
   const askIdx = history.findIndex((c) => c.seat === PARTNER[seat] && c.bid === '4NT')
   if (askIdx < 0) return null
   for (let i = askIdx - 1; i >= 0; i--) {
