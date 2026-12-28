@@ -10,6 +10,28 @@
 
 ---
 
+## 2026-12-28 (detaljvalet #195 → höjningen på tre kort bjuds bara i ozon)
+Genomgången av #195:s fyra detaljval med ägaren (givmallen, sond mot dagens motor,
+källkoll bridgebum takeout_double.php: "16-18 points, 4+ card support", inget om
+tre kort eller om att tävla vidare).
+- **Ägarens ord** på frågan om höjningen får bli utgång (18 hp, tre hjärter, 4♥ över
+  3♠): "Jag personligen hade bjudit färgen i ozon. Pass i zon". Claude pekade på att
+  4♣ (beslutet 12-26, rapportens giv i zon) och 4♥ är samma nivå och bad om ett val:
+  A = zonregeln gäller alla höjningar på tre kort, B = zonen spelar ingen roll.
+  **Ägaren: "A".**
+- **Byggt (§5.8):** i ozon tävlar öppnaren med 18+ hp och tre kort, också till 4♥/4♠;
+  i zon pass med egen förklaring. **Rapportens giv (Nord–Syd i zon) blir nu pass på
+  3♠** — beslutet 12-26 gäller i ozon. `openerRondTwoInCompetition` tar emot zonen;
+  facit `auction-felrapport-188-195.test.ts` (föll först: zon gav 4♣, ozon gav pass
+  i stället för 4♥).
+- **Detaljvalen från 12-26:** "bara under utgång" ERSATT av zonregeln · "exakt tre
+  kort" och "högst en höjning" visade för ägaren utan invändning (med fyra kort bjuder
+  handen ändå 4♣ via den gamla skalan, sonderat på två händer) · **hp-gränsen (inte
+  stödpoäng): ägaren svarade inte uttryckligen — står kvar, OBEKRÄFTAD.** Givet som
+  visades: 17 hp med singel och tre klöver passar.
+- **Nytt eget detaljval, OBEKRÄFTAT:** höjningen går aldrig till femläget (bjuder de
+  4♠ direkt över 3♣ passar öppnaren också i ozon).
+
 ## 2026-12-28 (detaljvalet #193 → splinterns tak 13 hp + Jacoby-svararen räknar hp)
 Genomgången av #193 med ägaren (givmallen) blev tre ändringar i §4.1:
 - **Ägarbeslut #193:** Väst (12 hp, singel ♠K) ska avsluta i 4♥ efter

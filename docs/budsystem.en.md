@@ -1628,12 +1628,17 @@ five.
 **The same applies when they redouble your double or bid on over the response
 (bug report #195, 2026-12-25):** the response still promises zero HCP and four cards,
 so there is no cuebid or game force. **With three cards in partner's suit (owner
-decision 2026-12-26):** if the response stands, opener passes — partner ran and was
-forced to bid. **If they bid on over the response**, opener competes with the
-cheapest raise on **18+ HCP** (non-forcing, below game); with less, opener passes.
-*1♥–P–P–(1♠)–P–(2♠)–P–P–X–(XX)–3♣–(3♠) with ♠6 ♥AKJ42 ♦K963 ♣AK2 (18 HCP): 4♣.
-If they pass 3♣: pass. Previously the guard did not see the response behind the
-redouble, and the hand cuebid 4♠ opposite a partner who had passed the opening.*
+decisions 2026-12-26 and 2026-12-28):** if the response stands, opener passes — partner
+ran and was forced to bid. **If they bid on over the response**, opener competes **when
+not vulnerable** with the cheapest raise on **18+ HCP** (non-forcing) — also when that
+raise is the major-suit game 4♥/4♠, but never to the five level and at most once.
+**Vulnerable, opener passes**, as with fewer than 18 HCP: ten tricks on seven trumps
+opposite a hand that may be empty costs too much when vulnerable.
+*1♥–P–P–(1♠)–P–(2♠)–P–P–X–(XX)–3♣–(3♠) with ♠6 ♥AKJ42 ♦K963 ♣AK2 (18 HCP): 4♣ not
+vulnerable, pass vulnerable. If they pass 3♣: pass. 1♦–P–P–(1♠)–P–(2♠)–P–P–X–P–3♥–(3♠)
+with ♠6 ♥AK4 ♦AKJ42 ♣K963 (18 HCP): 4♥ not vulnerable, pass vulnerable. Previously the
+guard did not see the response behind the redouble, and the hand cuebid 4♠ opposite a
+partner who had passed the opening.*
 
 **When partner's free major-suit bid stands (they pass):** the bid
 promises **5+** (the negative double takes care of the 4-card case), so opener raises with

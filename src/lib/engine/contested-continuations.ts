@@ -433,7 +433,7 @@ export function openerAnswersFreeBidInvite(hand: Hand, f: AuctionFacts): Kunskap
  * ett fritt 2-lägesbud 5+. null = minimum utan lång färg eller fit → det
  * gamla lagret (straffdubblingen, sedan pass).
  */
-export function openerRondTwoInCompetition(hand: Hand, f: AuctionFacts): Kunskap | null {
+export function openerRondTwoInCompetition(hand: Hand, f: AuctionFacts, vulnerable: boolean): Kunskap | null {
   const { history, seat } = f
   const open = f.opening
   if (!open || open.strain === 'NT' || open.level !== 1) return null
@@ -492,12 +492,21 @@ export function openerRondTwoInCompetition(hand: Hand, f: AuctionFacts): Kunskap
     // passar jag när svaret står — men bjuder de vidare över det (det läget är
     // vi i här) tävlar jag med billigaste höjningen på 18+ hp. Ej krav, aldrig
     // cue: partnern har passat öppningen och kan ha noll.
+    // Ägarbeslut 2026-12-28: BARA i ozon ("bjudit färgen i ozon, pass i zon")
+    // — tio stick på sju trumf mot en hand som kan vara tom kostar för mycket i
+    // zon. I ozon bjuds höjningen också när den är högfärgsutgången (4♥/4♠);
+    // aldrig till femläget.
     if (respStrain && len[SUIT_OF_LETTER[respStrain]] === 3 && hcp(hand) >= 18) {
       const tävla = cheapestBidIn(history, seat, respStrain)
       const tcb = tävla ? parseContractBid(tävla) : null
-      if (tävla && tcb && legal.includes(tävla) && tcb.level < (isMajorStrain(respStrain) ? 4 : 5)) return {
+      const ryms = tävla && tcb && legal.includes(tävla) && tcb.level <= 4
+      if (ryms && vulnerable) return {
+        call: 'P', rule: 'öppnaren passar i konkurrens',
+        explanation: tx({ sv: `Partnerns ${SWE_SYM[respStrain]} var ett påtvingat svar på min dubbling (0+ hp, fyra kort). De bjuder vidare — i zon passar jag med bara tre kort, också med 18+ hp (i ozon hade jag tävlat till ${prettyBid(tävla)}).`, en: `Partner's ${SWE_SYM[respStrain]} was a forced answer to my double (0+ HCP, four cards). They bid on — vulnerable I pass with only three cards, even with 18+ HCP (not vulnerable I would compete to ${prettyBid(tävla)}).` }),
+      }
+      if (ryms) return {
         call: tävla, rule: 'öppnarens tävlande höjning (tre kort)',
-        explanation: tx({ sv: `Partnerns ${SWE_SYM[respStrain]} var ett påtvingat svar på min dubbling (0+ hp, fyra kort). De bjuder vidare — med 18+ hp och tre kort tävlar jag till ${prettyBid(tävla)} (ej krav).`, en: `Partner's ${SWE_SYM[respStrain]} was a forced answer to my double (0+ HCP, four cards). They bid on — with 18+ HCP and three cards I compete to ${prettyBid(tävla)} (non-forcing).` }),
+        explanation: tx({ sv: `Partnerns ${SWE_SYM[respStrain]} var ett påtvingat svar på min dubbling (0+ hp, fyra kort). De bjuder vidare — i ozon, med 18+ hp och tre kort, tävlar jag till ${prettyBid(tävla)} (ej krav; i zon hade jag passat).`, en: `Partner's ${SWE_SYM[respStrain]} was a forced answer to my double (0+ HCP, four cards). They bid on — not vulnerable, with 18+ HCP and three cards, I compete to ${prettyBid(tävla)} (non-forcing; vulnerable I would pass).` }),
       }
     }
     // Ett svar på min dubbling lovar bara fyra kort (#195): tre kort mittemot är

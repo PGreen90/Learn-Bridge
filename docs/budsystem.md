@@ -1683,12 +1683,16 @@ fem, "då det dubblas är det tydligt att öppnaren inte hade 5+" (ägarbeslut
 **Detsamma gäller när de redubblar din dubbling eller bjuder vidare över svaret
 (felrapport #195, 2026-12-25):** svaret lovar fortfarande noll hp och fyra kort,
 så cue/utgångskrav finns inte. **Med tre kort i partnerns färg (ägarbeslut
-2026-12-26):** står svaret kvar passar öppnaren — partnern flydde och var
-tvungen att bjuda. **Bjuder de vidare över svaret** tävlar öppnaren med den
-billigaste höjningen på **18+ hp** (ej krav, under utgång); med mindre passar
-hen. *1♥–P–P–(1♠)–P–(2♠)–P–P–X–(XX)–3♣–(3♠) med ♠6 ♥AKkn42 ♦K963 ♣AK2 (18
-hp): 4♣. Passar de 3♣: pass. Förr såg vakten inte svaret bakom redubblingen,
-och handen cue-bjöd 4♠ mot en partner som passat öppningen.*
+2026-12-26 och 2026-12-28):** står svaret kvar passar öppnaren — partnern flydde
+och var tvungen att bjuda. **Bjuder de vidare över svaret** tävlar öppnaren **i
+ozon** med den billigaste höjningen på **18+ hp** (ej krav) — också när den är
+högfärgsutgången 4♥/4♠, men aldrig till femläget och högst en gång. **I zon
+passar hen**, liksom med mindre än 18 hp: tio stick på sju trumf mot en hand som
+kan vara tom kostar för mycket i zon. *1♥–P–P–(1♠)–P–(2♠)–P–P–X–(XX)–3♣–(3♠)
+med ♠6 ♥AKkn42 ♦K963 ♣AK2 (18 hp): 4♣ i ozon, pass i zon. Passar de 3♣: pass.
+1♦–P–P–(1♠)–P–(2♠)–P–P–X–P–3♥–(3♠) med ♠6 ♥AK4 ♦AKkn42 ♣K963 (18 hp): 4♥ i
+ozon, pass i zon. Förr såg vakten inte svaret bakom redubblingen, och handen
+cue-bjöd 4♠ mot en partner som passat öppningen.*
 
 **Står partnerns fria högfärgsbud kvar (de passar) — felrapport #55:** budet
 lovar **5+** (den negativa dubblingen tar 4-kortsfallet), så öppnaren höjer på
@@ -4694,6 +4698,11 @@ hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför 
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-28 — höjningen på tre kort bara i ozon (felrapport #195, §5.8,
+  ägarbeslut).** Bjuder de vidare över partnerns påtvingade svar på din dubbling
+  tävlar du med 18+ hp och tre kort bara i ozon — då också till 4♥/4♠. I zon
+  passar du. Förr bjöds höjningen oavsett zon, men aldrig till utgång. Facit
+  `auction-felrapport-188-195.test.ts`.
 - **2026-12-28 — splinterns tak 13 hp + Jacoby-svararen räknar hp (§4.1,
   ägarbeslut, felrapport #193).** Splintern är den begränsade handens bud:
   14+ hp med en singel svarar Jacoby 2NT, en renons splintras fortfarande
