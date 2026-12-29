@@ -41,6 +41,11 @@ export interface TavlingSpel {
   onNasta: () => void
   /** Lämna given utan att gå vidare → tillbaka till översikten. */
   onOversikt: () => void
+  /** "Spela igen" på resultatrutan efter en RIKTIG tävlingsgiv (felrapport #201,
+   *  2026-12-28): öppnar samma giv som ÖVNING. Resultatet är redan bokfört och
+   *  inskickat när knappen syns — omspelet räknas aldrig. Sätts inte i övningsläge
+   *  (där startar spelskärmen själv om given). */
+  onSpelaIgen?: () => void
   /** Givens historia (stjärntävlingen, 2026-11-16): finns den visas den som
    *  pratbubbla på resultatskärmen direkt efter given; `onStäng` = krysset.
    *  Sätts av tävlingssidan först när inskicket landat och servern lämnat ut

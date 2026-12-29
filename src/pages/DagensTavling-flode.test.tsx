@@ -52,6 +52,11 @@ vi.mock('./Play', async () => {
         null,
         React.createElement('button', { onClick: tavling.onNasta }, `NÄSTA-${tavling.board}`),
         React.createElement('button', { onClick: tavling.onOversikt }, `ÖVERSIKT-${tavling.board}`),
+        // "Spela igen" på resultatrutan (#201): bara när tävlingssidan erbjuder det.
+        tavling.onSpelaIgen
+          ? React.createElement('button', { onClick: tavling.onSpelaIgen }, `SPELAIGEN-${tavling.board}`)
+          : null,
+        tavling.ovning ? React.createElement('p', null, `ÖVNING-${tavling.board}`) : null,
         // Spelskärmen ritar bubblan ur tavling.historia (den riktiga komponenten).
         tavling.historia ? React.createElement(GivBubbla, tavling.historia) : null,
       )
@@ -122,6 +127,31 @@ describe('Dagens tävling — framsteget bokförs när given blir klar', () => {
     expect(
       screen.queryByRole('button', { name: /Starta tävlingen|Fortsätt – giv/ }),
     ).not.toBeInTheDocument()
+  })
+})
+
+// Felrapport #201 (2026-12-28, Green): "Lägg till play again i denna vyn" —
+// resultatrutan efter en spelad tävlingsgiv. Omspelet är ÖVNING: resultatet är
+// redan bokfört och inskickat, övningen skickar aldrig in något.
+describe('Dagens tävling — "Spela igen" direkt från resultatrutan (#201)', () => {
+  it('giv 1 klar → Spela igen öppnar samma giv som övning, utan nytt inskick', async () => {
+    starta()
+    fireEvent.click(await screen.findByRole('button', { name: /Starta tävlingen/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'SPELAIGEN-1' }))
+    expect(await screen.findByText('ÖVNING-1')).toBeInTheDocument()
+    // Övningen erbjuder inte tävlingssidans omspel (spelskärmen sköter sitt eget).
+    expect(screen.queryByRole('button', { name: 'SPELAIGEN-1' })).not.toBeInTheDocument()
+    // Bara den riktiga given skickades in — övningens resultat räknas inte.
+    expect(submitMock).toHaveBeenCalledTimes(1)
+  })
+  it('efter övningen landar man på översikten med giv 1 bokförd', async () => {
+    starta()
+    fireEvent.click(await screen.findByRole('button', { name: /Starta tävlingen/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'SPELAIGEN-1' }))
+    await screen.findByText('ÖVNING-1')
+    fireEvent.click(screen.getByRole('button', { name: 'NÄSTA-1' }))
+    expect(await screen.findByRole('button', { name: /Fortsätt – giv 2/ })).toBeInTheDocument()
+    expect(submitMock).toHaveBeenCalledTimes(1)
   })
 })
 

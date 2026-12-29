@@ -13,6 +13,11 @@ import { Play } from './Play'
 import { gameFromSeed } from './play/useGame'
 import type { TavlingSpel } from './play/tavling-mode'
 import type { GivResultat } from '../lib/backend/tavling'
+import { dealFromSeed } from '../lib/engine/revisor'
+import { legalCards, playCard, startPlay, type Contract } from '../lib/engine/play'
+import { playsFrom, type SparadTavlingsgiv } from '../lib/engine/resume'
+import { saveTavlingPagaende } from '../lib/backend'
+import type { ResolvedCall } from '../lib/bidding'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -123,5 +128,51 @@ describe('Spela kort — tävlingsläget', () => {
       }
     }
     expect(screen.getByRole('button', { name: /Se ställningen/ })).toBeInTheDocument()
+  })
+})
+
+// Felrapport #201 (2026-12-28, Green): "Lägg till play again i denna vyn" —
+// resultatrutan efter en spelad tävlingsgiv. Knappen ritas bara när
+// tävlingssidan erbjuder omspelet (onSpelaIgen = öppna given som övning).
+describe('Spela kort — tävlingsläget: "Spela igen" på resultatrutan (#201)', () => {
+  const deal = { ...dealFromSeed(11), dealer: 'E' as const, board: 4 }
+  const CONTRACT: Contract = { declarer: 'E', strain: 'NT', level: 1 }
+  const HISTORY: ResolvedCall[] = [
+    { seat: 'E', bid: '1NT' }, { seat: 'S', bid: 'P' }, { seat: 'W', bid: 'P' }, { seat: 'N', bid: 'P' },
+  ]
+  /** En färdigspelad giv i sparluckan → spelskärmen öppnar direkt på resultatet. */
+  function sparaFardigGiv() {
+    let s = startPlay(deal, CONTRACT)
+    for (let i = 0; i < 52; i++) s = playCard(s, legalCards(s, s.toAct)[0])
+    const sparad: SparadTavlingsgiv = { v: 1, nummer: 77, form: 'mp', board: 4, history: HISTORY, phase: 'play', plays: playsFrom(s), undoFloor: 52 }
+    saveTavlingPagaende(sparad, 'mp')
+  }
+  const spel = (extra: Partial<TavlingSpel> = {}): TavlingSpel => ({
+    giv: { deal, playSeed: 123 } as TavlingSpel['giv'],
+    nummer: 77, form: 'mp', board: 4, total: 12, sista: false,
+    onResultat: () => {}, onNasta: () => {}, onOversikt: () => {},
+    ...extra,
+  })
+
+  it('spelad giv: "Spela igen" står ovanför "Till översikten" och anropar onSpelaIgen', async () => {
+    sparaFardigGiv()
+    const onSpelaIgen = vi.fn()
+    render(<Play tavling={spel({ onSpelaIgen })} />)
+    await tick()
+    await tick() // resultatrutan kommer efter sista stickets paus
+    const igen = screen.getByRole('button', { name: 'Spela igen' })
+    const oversikt = screen.getByRole('button', { name: /Till översikten/ })
+    expect(igen.compareDocumentPosition(oversikt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(igen)
+    expect(onSpelaIgen).toHaveBeenCalledTimes(1)
+  })
+
+  it('utan onSpelaIgen ritas ingen omspelsknapp', async () => {
+    sparaFardigGiv()
+    render(<Play tavling={spel()} />)
+    await tick()
+    await tick()
+    expect(screen.getByRole('button', { name: /Till översikten/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Spela igen' })).not.toBeInTheDocument()
   })
 })

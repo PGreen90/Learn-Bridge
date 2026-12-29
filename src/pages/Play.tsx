@@ -300,7 +300,7 @@ export function Play({ daily = false, tavling }: { daily?: boolean; tavling?: Ta
         contract={game.contract}
         calls={game.history}
         onNewGame={onNewGame}
-        onPlayAgain={tavling && !tavling.ovning ? undefined : startSameGame}
+        onPlayAgain={tavling && !tavling.ovning ? tavling.onSpelaIgen : startSameGame}
         bidHelp={bidHelp}
         onToggleBidHelp={toggleBidHelp}
         daily={daily}
@@ -320,7 +320,7 @@ export function Play({ daily = false, tavling }: { daily?: boolean; tavling?: Ta
         onBid={onBid}
         onConfirm={confirmContract}
         onNewGame={onNewGame}
-        onPlayAgain={tavling && !tavling.ovning ? undefined : startSameGame}
+        onPlayAgain={tavling && !tavling.ovning ? tavling.onSpelaIgen : startSameGame}
         targetLabel={t.table.picker.targetsShort[target]}
         onOpenPicker={() => setPicking(true)}
         bidHelp={bidHelp}
@@ -874,12 +874,19 @@ export function PlayTable({
                       </Button>
                     </>
                   ) : tavling ? (
-                    /* Tävling: den enda vägen framåt är nästa giv i serien (eller
-                       ställningen om det var den sista). Inget omspel — man spelar
-                       varje tävlingsgiv en gång. */
-                    <Button variant="primary" onClick={tavling.onNasta}>
-                      {tavling.sista ? tb.seeStandings : tb.toOverview}
-                    </Button>
+                    /* Tävling: vägen framåt är nästa giv i serien (eller ställningen
+                       om det var den sista). "Spela igen" (#201) öppnar given som
+                       ÖVNING — tävlingsresultatet är redan bokfört och står kvar. */
+                    <>
+                      {onPlayAgain && (
+                        <Button variant="secondary" onClick={onPlayAgain}>
+                          {tr.playAgain}
+                        </Button>
+                      )}
+                      <Button variant="primary" onClick={tavling.onNasta}>
+                        {tavling.sista ? tb.seeStandings : tb.toOverview}
+                      </Button>
+                    </>
                   ) : (
                     <>
                       {/* Spela om given (Etapp B): samma frö, nytt försök —
@@ -950,9 +957,16 @@ export function PlayTable({
                   </Button>
                 </>
               ) : tavling ? (
-                <Button variant="primary" onClick={tavling.onNasta}>
-                  {tavling.sista ? tb.seeStandings : tb.toOverview}
-                </Button>
+                <>
+                  {onPlayAgain && (
+                    <Button variant="secondary" onClick={onPlayAgain}>
+                      {tr.playAgain}
+                    </Button>
+                  )}
+                  <Button variant="primary" onClick={tavling.onNasta}>
+                    {tavling.sista ? tb.seeStandings : tb.toOverview}
+                  </Button>
+                </>
               ) : (
                 <Button variant={daily ? 'secondary' : 'primary'} onClick={onNewGame}>
                   {daily ? tr.newRandomDeal : tb.newDeal}
