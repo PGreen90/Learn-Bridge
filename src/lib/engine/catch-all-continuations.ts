@@ -21,7 +21,7 @@ import { isGameOrHigher, parseContractBid, strainRank, PARTNER, SUIT_OF_LETTER, 
 import { hcp, lengths } from './hand'
 import { hasStopper } from './overcalls'
 import { penaltyDouble } from './doubles'
-import { side } from './play'
+import { NEXT_SEAT, side } from './play'
 import { tx } from '../../i18n/tx'
 
 // ---- Transferns utgångsval (felrapport #13) --------------------------------
@@ -106,6 +106,97 @@ export function maybePenaltyDouble(hand: Hand, facts: AuctionFacts): ResolvedCal
   const ans = penaltyDouble(hand, suit)
   if (!ans) return null
   return { seat: facts.seat, bid: 'X', rule: ans.rule, explanation: ans.explanation }
+}
+
+// ---- Straffdubbling av deras 3 sang (§7.11, felrapport #203) -----------------
+
+/** Partnerns visade minimum ur öppningen (1 i färg 11 · 1NT 15 · 2NT 20), annars 0. */
+function partnersOppningsminimum(f: AuctionFacts): number {
+  const o = f.opening
+  if (!o || o.seat !== f.partner) return 0
+  if (o.strain === 'NT') return o.level === 1 ? 15 : o.level === 2 ? 20 : 0
+  return o.level === 1 ? 11 : 0
+}
+
+/**
+ * Läget för raden *straff-x-3nt*: motståndarnas 3 SANG är senaste budet (bara
+ * pass efter) och X är lagligt. Returnerar färgerna de visat på vägen dit
+ * (bokstäver, kan vara tom), annars null.
+ */
+export function penaltyDoubleOf3NTSeat(f: AuctionFacts): string[] | null {
+  const last = f.lastNonPass
+  if (!last || side(last.seat) === side(f.seat) || last.bid !== '3NT') return null
+  if (!legalCalls(f.history, f.seat).includes('X')) return null
+  return [...f.theirStrains].filter((s) => s !== 'NT')
+}
+
+const TOPP = ['A', 'K', 'Q', 'J', '10'] as const
+
+/**
+ * SÄKRA STICK utanför deras färger: toppkorten i följd från esset (E · E-K ·
+ * E-K-D …). Med fyra toppkort i följd och minst sex kort räknas hela färgen
+ * (E-K-D-kn sjätte går). Ingen fördelning antas i övrigt.
+ */
+export function sureTricksOutside(hand: Hand, deras: Suit[]): number {
+  let n = 0
+  for (const s of ['spades', 'hearts', 'diamonds', 'clubs'] as Suit[]) {
+    if (deras.includes(s)) continue
+    const ranks = hand.filter((c) => c.suit === s).map((c) => c.rank as string)
+    let k = 0
+    while (k < TOPP.length && ranks.includes(TOPP[k])) k++
+    n += k >= 4 && ranks.length >= 6 ? ranks.length : k
+  }
+  return n
+}
+
+/**
+ * STRAFFDUBBLING AV DERAS 3 SANG (felrapport #203, ägarbeslut 2026-12-29: "vad
+ * behövs till att klara 3NT, samt har jag stopp i den långa färgen som
+ * motståndet har visat"). Två vägar, egen hand + auktionen:
+ *  - POÄNGEN räcker inte för dem — 20+ hp själv, eller 25+ med partnerns
+ *    öppning — så de behöver sin långa färg, och den håller jag;
+ *  - FEM SÄKRA STICK utanför deras färg (ägarens breddning samma dag: "jag eller
+ *    partner har utspelet och jag tar 5") — med håll i deras färg kommer jag in
+ *    vem som än spelar ut; utan håll bara när jag själv har utspelet.
+ */
+export function maybePenaltyDoubleOf3NT(hand: Hand, facts: AuctionFacts): ResolvedCall | null {
+  const deras = penaltyDoubleOf3NTSeat(facts)
+  if (!deras) return null
+  const derasFarger = deras.map((s) => SUIT_OF_LETTER[s])
+  const hall = deras.length > 0 && derasFarger.every((s) => hasStopper(hand, s))
+  const farger = deras.map((s) => SWE_SYM[s]).join(' och ')
+  const x = (sv: string, en: string): ResolvedCall =>
+    ({ seat: facts.seat, bid: 'X', rule: 'straffdubbling', explanation: tx({ sv, en }) }) as ResolvedCall
+
+  const p = hcp(hand)
+  const partner = partnersOppningsminimum(facts)
+  if (hall && (p >= 20 || p + partner >= 25)) {
+    const styrkaSv = p >= 20 ? `jag har ${p} hp` : `jag har ${p} hp mot partnerns visade ${partner}+`
+    const styrkaEn = p >= 20 ? `I hold ${p} HCP` : `I hold ${p} HCP opposite partner's shown ${partner}+`
+    return x(
+      `Deras 3 sang går inte hem på poäng: ${styrkaSv}, så de behöver sin långa färg – och jag har håll i ${farger} → X (straffdubbling).`,
+      `Their 3NT cannot make on points: ${styrkaEn}, so they need their long suit – and I hold a stopper in ${farger} → X (penalty double).`,
+    )
+  }
+
+  const stick = sureTricksOutside(hand, derasFarger)
+  if (stick < 5) return null
+  // Spelföraren = den på deras sida som först bjöd sang; utspelet har stolen efter.
+  const forstSang = facts.theirContractBids.find((c) => parseContractBid(c.bid)?.strain === 'NT')
+  const jagSpelarUt = !!forstSang && NEXT_SEAT[forstSang.seat] === facts.seat
+  if (hall) {
+    return x(
+      `Jag har ${stick} säkra stick utanför deras färg och håll i ${farger}: jag kommer in vem som än spelar ut, och tar mina stick → X (straffdubbling).`,
+      `I hold ${stick} sure tricks outside their suit and a stopper in ${farger}: I get in whoever leads, and take my tricks → X (penalty double).`,
+    )
+  }
+  if (jagSpelarUt) {
+    return x(
+      `Jag har utspelet och ${stick} säkra stick att ta direkt → X (straffdubbling).`,
+      `I am on lead with ${stick} sure tricks to take at once → X (penalty double).`,
+    )
+  }
+  return null
 }
 
 // ---- Placera utgång efter MIN fjärde färg (§6.6, krav) ----------------------

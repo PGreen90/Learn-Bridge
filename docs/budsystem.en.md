@@ -3949,6 +3949,31 @@ major (*1♠–(2♥)–4♠*), or when the opponents bid game before we did.
 *Example: P–1♠–(3♦)–P–P–3♠–P–4♥–(5♦). West ♠KQJ943 ♥K9 ♦76 ♣AK5 (16 HCP, two
 diamonds) → **X**.*
 
+### 7.11 Penalty double of their 3NT
+When the opponents land in **3NT** I ask myself two things: **what does it take
+to make 3NT**, and **do I hold a stopper in the long suit they have shown?**
+
+- **They do not have the points** when I hold **20+ HCP myself** (partner then
+  usually has 2–5 more), or when we have **25+ together** with what partner has
+  shown by opening (one of a suit 11 · 1NT 15 · 2NT 20).
+- Then they need their **long suit** to find the tricks. With **any stopper at
+  all** in every suit they have shown (ace · king with one more card · queen with
+  two more · jack-ten fourth) → **X = penalty**.
+- **Five sure tricks outside their suit** are enough with fewer points: with a
+  stopper in their suit I get in whoever leads and take my five. **Without a
+  stopper** I double only when **I am on lead myself** and can take the tricks at
+  once. Sure tricks are the top cards in sequence from the ace (A · A-K · A-K-Q …);
+  with four top cards in sequence and at least six cards the whole suit counts.
+- On points alone the rule does not apply without a stopper in their suit, nor
+  when they have shown no suit at all — a long running suit may then be enough for them.
+- Partner **lets the double stand**.
+
+*Example: P–P–P–2NT–(3♠)–X–(3NT). South ♠A107 ♥A65 ♦AQ3 ♣AQ74 (20 HCP, a spade
+stopper) → **X**. If South passes, North doubles with ♠KJ and 9 HCP opposite
+partner's 2NT. Five tricks: 1♥–(3♠)–P–(3NT), South ♠K7 ♥AKQJ62 ♦A3 ♣742 (17 HCP) → **X** —
+seven sure tricks and a spade stopper.* The rule also steers the opponents' choice: East (6 HCP, a passed
+hand) no longer runs from 3♠ doubled to 3NT, because 3NT now gets doubled.
+
 ## 8. Signals & leads
 > The defense's signals. We play count-heavy, low-ambiguity methods that
 > suit the precision philosophy of 2/1.
@@ -4416,6 +4441,8 @@ When I as a defender get in mid-hand I continue our side's lead suit
   cards are gone. *Example (3♣ by West):* North ♥J2 against
   dummy's bare ♥A — **♥2**, not ♥J; the jack becomes good over West's ♥T43 once
   the ace has fallen. Play a low heart instead, and the jack grows into a winner.
+  **If partner has switched suits** I play **partner's switch suit** instead —
+  better what partner asked for than a trick handed to dummy.
 - **(b) Dummy plays last and holds the suit's strength** (at least two cards, the suit's
   master and at least as many cards as I have): I do **not** lead up to it —
   every card there runs straight into dummy's strength, and dummy chooses the cheapest after
@@ -4571,3 +4598,23 @@ against game nor in the trump suit. *6NT by West: West leads ♥6 toward dummy's
 instead of thirteen.* The rule has no direct source support (Larry Cohen: the ace in second
 seat is usually wrong, because declarer should be left to guess); it therefore applies only
 when there is no guess.
+
+### 8.19 Defense: giving partner a ruff in the suit partner led
+In a **suit contract**: partner has **led a side suit and played high, then
+low** in it — a doubleton. When I get in **I count the suit**: if exactly **one
+card is unseen** (not in my hand, not in dummy, not played), partner had two
+cards and is void, and the last card is with declarer. Then I lead the suit
+**for the ruff**, before cashing and before continuing the opening-lead suit.
+- The ruff is **counted, not guessed**: with two or more unseen cards partner's
+  high-low may be four cards, and the rule does not apply. Low-high shows an
+  odd number — no ruff.
+- Partner must **still be able to hold a trump**, and dummy must not be able to ruff first.
+- **The card I lead is suit preference** (§8.1): my **highest** spot card asks for the
+  **higher** of the two other suits back, my **lowest** for the **lower** —
+  the one where I hold a sure entry. With no entry I lead my lowest card.
+
+*4♠ by West: South cashes ♦A-K, switches to ♥J (which holds) and continues ♥2 to
+North's king. North has ♥764 left, dummy ♥10, and only ♥A is unseen. North leads
+**♥4** for South's ruff — the lowest heart asks for clubs, where North holds the ace.*
+Sources: high-low from a doubleton asks for a ruff (Larry Cohen); the card you give
+the ruff with is suit preference (bridgebum).

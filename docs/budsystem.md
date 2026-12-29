@@ -4059,6 +4059,32 @@ eller svag tvåa, efter svararens direkta hopp till 4 i öppnarens högfärg
 *Felrapport #155: P–1♠–(3♦)–P–P–3♠–P–4♥–(5♦) passades ut. Väst ♠KQJ943 ♥K9 ♦76 ♣AK5
 (16 hp, två ruter) → **X**.*
 
+### 7.11 Straffdubbling av deras 3 sang (ägarbeslut 2026-12-29, felrapport #203)
+När motståndarna hamnar i **3 sang** frågar jag mig två saker: **vad behövs för
+att klara 3 sang**, och **har jag håll i den långa färg de visat?**
+
+- **Poängen räcker inte för dem** när jag har **20+ hp själv** (partnern har då
+  för det mesta 2–5 till), eller när vi har **25+ tillsammans** med det partnern
+  visat genom sin öppning (1 i färg 11 · 1 sang 15 · 2 sang 20).
+- Då behöver de sin **långa färg** för att få ihop sticken. Har jag **något som
+  helst håll** i varje färg de visat (ess · kung med ett kort till · dam med två
+  till · knekt-tia fjärde) → **X = straff**.
+- **Fem säkra stick utanför deras färg** räcker med färre poäng: med håll i
+  deras färg kommer jag in vem som än spelar ut och tar mina fem. **Utan håll**
+  dubblar jag bara när **jag själv har utspelet** och kan ta sticken direkt.
+  Säkra stick är toppkorten i följd från esset (E · E-K · E-K-D …); med fyra
+  toppkort i följd och minst sex kort räknas hela färgen.
+- På poängen ensam gäller regeln inte utan håll i deras färg, och inte när de
+  inte visat någon färg alls — då kan en lång gående färg räcka för dem.
+- Partnern **låter dubblingen stå**.
+
+*Felrapport #203: P–P–P–2 sang–(3♠)–X–(3 sang). Syd ♠A107 ♥A65 ♦AQ3 ♣AQ74 (20 hp,
+spaderhåll) → **X**. Passar Syd dubblar Nord med ♠Kkn och 9 hp mot partnerns
+2 sang. Fem stick: 1♥–(3♠)–P–(3 sang), Syd ♠K7 ♥AKQJ62 ♦A3 ♣742 (17 hp) → **X** —
+sju säkra stick och spaderhåll.* Regeln styr också motståndarnas val: Öst (6 hp, passad hand) flyr inte
+längre från 3♠ dubblat till 3 sang, eftersom 3 sang nu blir dubblat. Facit
+`auction-felrapport-203.test.ts`.
+
 ## 8. Markeringar & utspel
 > Försvarsspelets signaler. Vi spelar räkningstunga, lågtvetydiga metoder som
 > passar 2/1:s precisionsfilosofi.
@@ -4536,6 +4562,9 @@ När jag som motspelare är inne mitt i given fortsätter jag vår sidas utspels
   kort är borta. *Exempel (felrapport #105, 3♣ av Väst, bricka 7):* Nord ♥J2 mot
   träkarlens ensamma ♥A — **♥2**, inte ♥J; knekten blir stor över Västs ♥T43 när
   esset fallit. Ägaren: "Spela låg hjärter istället så växer knekt till att bli stor."
+  **Har partnern själv bytt färg** (felrapport #202, 2026-12-29) spelar jag i
+  stället **partnerns bytesfärg** — hellre det partnern bett om än ett stick
+  till bordet.
 - **(b) Bordet spelar sist och har färgens styrka** (minst två kort, färgens
   mästare och minst lika många kort som jag): jag leder **inte upp mot den** —
   varje kort där går rakt in i bordets styrka och bordet väljer billigast efter
@@ -4697,7 +4726,42 @@ stället för tretton.* Regeln saknar direkt källstöd (Larry Cohen: esset i an
 hand är oftast fel, eftersom spelföraren ska få gissa); den gäller därför bara
 när ingen gissning finns. Facit: `play-bot-felrapport-180.test.ts`.
 
+### 8.19 Motspel: stöld i partnerns färg (2026-12-29, felrapport #202)
+I ett **trumfkontrakt**: partnern har **lett en sidofärg och spelat högt, sedan
+lågt** i den — en dubbelton. Är jag inne **räknar jag färgen**: är exakt **ett
+kort osett** (inte i min hand, inte på bordet, inte spelat) hade partnern två
+kort och är renons, och det sista kortet sitter hos spelföraren. Då spelar jag
+färgen **till stöld**, före cash och före fortsättningen av utspelsfärgen.
+- Stölden **räknas, den gissas inte**: med två eller fler osedda kort kan
+  partnerns högt-lågt vara fyra kort, och regeln gäller inte. Lågt-högt visar
+  udda antal — ingen stöld.
+- Partnern måste **kunna ha trumf kvar**, och bordet får inte kunna stjäla före.
+- **Kortet jag spelar är färgpreferens** (§8.1): min **högsta** hacka ber om den
+  **högre** av de två andra färgerna tillbaka, min **lägsta** om den **lägre** —
+  dit där jag har en säker ingång. Utan ingång lägger jag lägsta kortet.
+
+*4♠ av Väst: Syd drar ♦A-K, byter till ♥kn (som står) och fortsätter ♥2 till
+Nords kung. Nord har ♥764 kvar, bordet ♥10, och bara ♥A är osett. Nord spelar
+**♥4** till Syds stöld — lägsta hjärtern ber om klöver, där Nord har esset.
+Ägaren: "Tydlig signal till hjärter stöld."* Källor: högt-lågt från dubbelton ber
+om stöld (Larry Cohen), kortet man ger stölden med är färgpreferens (bridgebum).
+Facit: `play-bot-felrapport-202.test.ts`.
+
 ## 9. Ändringslogg
+- **2026-12-29 — straffdubbling av deras 3 sang (felrapport #203, §7.11,
+  ägarbeslut).** Med 20+ hp själv, eller 25+ tillsammans med partnerns öppning,
+  och håll i varje färg de visat dubblas deras 3 sang för straff. Fem säkra
+  stick utanför deras färg räcker med färre poäng (utan håll bara med eget
+  utspel). Förr saknades
+  regeln: budhjälpen rådde pass med 20 hp och fyra ess, och en passad hand med
+  6 hp flydde till 3 sang eftersom ingen dubblade. Facit
+  `auction-felrapport-203.test.ts`.
+- **2026-12-29 — stöld i partnerns färg (felrapport #202, §8.19 + §8.11 a).**
+  Har partnern lett en sidofärg och spelat högt-lågt, och färgen är räknad (ett
+  osett kort), spelas den till stöld; kortet är färgpreferens. Vinner bordet
+  utspelsfärgen vad jag än lägger spelas partnerns bytesfärg i stället. Förr
+  fortsattes utspelsfärgen rakt in i bordets mästare. Facit
+  `play-bot-felrapport-202.test.ts`.
 - **2026-12-28 — höjningen på tre kort bara i ozon (felrapport #195, §5.8,
   ägarbeslut).** Bjuder de vidare över partnerns påtvingade svar på din dubbling
   tävlar du med 18+ hp och tre kort bara i ozon — då också till 4♥/4♠. I zon

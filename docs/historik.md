@@ -10,6 +10,56 @@
 
 ---
 
+## 2026-12-29 (felrapport #203 + #202 — straffdubbling av deras 3 sang · stöld i partnerns färg)
+**#203** (Green, Daily Matchpoints nr 149 giv 12, övning), ordagrant: "Två fel. Öst skall
+inte bjuda 3NT här, pass rätt bud. Men som det blev så måste syd dubbla för straff".
+P–P–P–2NT–(3♠)–X–(3NT), Syd ♠AT7 ♥A65 ♦AQ3 ♣AQ74 (20 hp), Öst 6 hp passad hand.
+- **Orsak (sond + kod):** tabellen saknade regel i båda lägena → resonemangslagret.
+  Syds X (+1488 mot pass +315) ströks av spärren "säkra försvarsstick" (4,0 av 5, bara
+  toppstick från ess). Östs 3 sang vann simuleringen (−308 mot −517) eftersom ingen
+  dubblade 3 sang i den; "naturlig sang" har inget poängkrav i `systemKandidater`.
+- **Ägarens ord 2026-12-29:** "resonemanget kan också tänka 'vad behövs till att klara
+  3NT, samt har jag stopp i den långa färgen som motståndet har visat' sitter jag med
+  20 poäng så bör parnter ha 2-5 utan problem, detta blir alltid straff om jag har något
+  som helst stopp i den långa färgen".
+- **Byggt (§7.11):** tabellraden `straff-x-3nt` (`maybePenaltyDoubleOf3NT`,
+  `catch-all-continuations.ts`): deras 3 sang + de har visat minst en färg + håll i
+  varje visad färg + 20+ hp själv eller 25+ med partnerns öppning → X (straff). Som
+  TABELLRAD syns dubblingen också i simuleringen, så Öst passar nu 3♠ dubblat utan
+  egen regel. Facit `auction-felrapport-203.test.ts` (föll först: Syd pass, Nord pass,
+  Öst 3 sang).
+- **Ägarens breddning samma dag:** "Regeln för 203 kan vara lite bredare. Ser framför
+  mig att jag har 5 säkra stick utanför deras färg. Jag eller partner har utspelet och
+  jag tar 5. Då kan poängintervallet vara lite lägra". Byggt: fem säkra stick utanför
+  deras färg (`sureTricksOutside`) → X utan poängkrav, med håll i deras färg; utan håll
+  bara när jag själv har utspelet.
+- **OBEKRÄFTADE detaljval (Claudes):** gränsen 25+ när styrkan delas med partnern
+  (ägaren sa bara 20 själv) · partnerns visade minimum läses bara ur ÖPPNINGEN (1 i
+  färg 11 · 1NT 15 · 2NT 20; partnerns X/svar räknas inte) · på poängen ensam gäller
+  regeln inte när de inte visat någon färg (direkt 3 sang) · bara 3 sang, inte högre
+  sangkontrakt · spärren i resonemangslagret (säkra stick) är orörd · fem-sticksvägen:
+  INGET poänggolv alls · säkra stick = toppkort i följd från esset, hela färgen först
+  med fyra toppkort och sex kort (E-K-D sjätte räknas som tre) · partnern på utspel
+  kräver håll i deras färg (ägaren skrev "jag eller partner har utspelet"). Källkoll: ingen källa tar upp
+  just budgivningen; principen "straffdubbla med poängövervikten" stöds.
+
+**#202** (Green, Daily Matchpoints nr 149 giv 2, 4♠ av Väst), ordagrant: "Jag vill ha en
+hjärter här. Byter tydligt från ruter till hjärter framgångsrikt. Tydlig signal till
+hjärter stöld". Syd ♦A-K, ♥kn (står), ♥2 till Nords kung; Nord (bot) spelade ♦6 in i
+bordets ensamma ♦D.
+- **Orsak (sond + kod):** "fortsätt utspelsfärgen" gick före allt; §8.11 a såg att
+  bordet vinner men lade ändå lägsta rutern. Ingen regel läste partnerns högt-lågt.
+- **Byggt (ägaren: "202. bra"):** §8.19 `defenderGivesPartnerRuff` — partnern ledde
+  färgen, spelade högt-lågt, exakt ett osett kort → färgen till stöld, kortet är
+  färgpreferens (♥4 = klöver, Nords ess). §8.11 a: vinner bordet utspelsfärgen vad jag
+  än lägger och partnern har bytt färg → partnerns bytesfärg. Facit
+  `play-bot-felrapport-202.test.ts` (föll först: ♦6).
+- **OBEKRÄFTADE detaljval (Claudes):** valet av just ♥4 (ägaren skrev "en hjärter") ·
+  stölden kräver RÄKNAD färg (ett osett kort; två osedda → ingen stöldregel) · bordet
+  måste följa färg · gäller också partnerns UTSPEL (inte bara färgbyte) · bottarna
+  LÄSER inte färgpreferensen i stöldkortet (bara ger den) · gäller tumregelfönstret
+  (9+ kort; färre kort äger Monte-Carlo).
+
 ## 2026-12-29 (felrapport #201 — "Spela igen" på resultatrutan efter en tävlingsgiv)
 Green, ordagrant: "Lägg till play again i denna vyn" + ägarens skärmbild av resultatrutan
 efter en spelad tävlingsgiv (Se omspelningen · Rondgenomgång · Till översikten).
