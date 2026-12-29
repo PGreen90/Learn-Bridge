@@ -173,7 +173,7 @@ import { inklivEfter2cSvar, sangEfterNegativX, sangsvarXSomPass, stord2cSomOstor
 import { stördInverteradEfterKontrollsvar, stördInverteradFrågarEss, stördInverteradKontrollhoppAttSvara, stördInverteradSvarPåKontrollhopp, stördInverteradBjuderUtgång, stördInverteradEfterNyFärg, stördInverteradSvarPåNyFärg, stördInverteradSvararen, stördInverteradSvararenBjuder, stördInverteradUtgångskravStår, stördInverteradÖppnaren, stördInverteradÖppnarenAvslutar, stördInverteradÖppnarenBjuder, stördInverteradÖppnarenIgen } from './inverted-minor-contested'
 import { legalCalls, letterOfSuit, prettyBid } from './auction-rules'
 import { rkcAskerContinuation, rkcAskerSeat } from './rkc-asker-continuations'
-import { answerTransferGameChoice, answerTwoOverOneRaise, forcedMinimumBid, fourthSuitPlacementSeat, maybePenaltyDouble, penaltyDoubleSeat, placeGameAfterFourthSuit, transferGameChoiceSeat, twoOverOneRaiseSeat } from './catch-all-continuations'
+import { answerTransferGameChoice, answerTwoOverOneRaise, forcedMinimumBid, fourthSuitPlacementSeat, maybePenaltyDouble, maybePenaltyDoubleOf3NT, penaltyDoubleOf3NTSeat, penaltyDoubleSeat, placeGameAfterFourthSuit, transferGameChoiceSeat, twoOverOneRaiseSeat } from './catch-all-continuations'
 import { artificialAnswerToMy1NTOvercall, overcallerAnswersCueInvite, secondCueBidderStops, advanceSeat, advancerCompetesToFit, advancerCompetesWithFourthTrump, balancingAdvanceSeat, overcallerCorrectsToOwnSuit, advancerPrefersOvercallSuit, advancerRebidsAfter1NTOvercall, advancerRespondsTo1NTOvercall, overcallerThirdAfter1NT, asCall, cueBidderContinues, our1NTOvercall, ourSideDoubled, overcallerAfterDisturbedMSS, overcallerAnswersAdvance, overcallerAnswersCue, overcallerAnswersFitJump, advancerDoubledTheirBidSeat, overcallerAfterAdvancersDouble, overcallerAfterSimpleRaise, overcallerAfterTryAnswer, overcallerCompetesAfterRaise, advancerAnswersOvercallerTry, overcallerCompetesAfterCue, overcallerPrefersAdvancerSuit, overcallerRaisesAdvance, overcallerAfterAdvancers1NT, overcallSeat, penaltyDoubleFirst, twoSuiterAdvanceSeat, twoSuiterContinues } from './overcall-continuations'
 import { side } from './play'
 import { tx, type Flersprak } from '../../i18n/tx'
@@ -3359,6 +3359,16 @@ const TABELL: Row[] = [
     id: 'straff-x',
     läge: (f) => penaltyDoubleSeat(f) !== null,
     välj: ({ hand, facts }) => maybePenaltyDouble(hand, facts),
+  },
+  // straffdubbling av deras 3 SANG (felrapport #203, ägarbeslut 2026-12-29, §7.11):
+  // poängen räcker inte för dem (20+ hp själv, eller 25+ med partnerns öppning)
+  // och jag har håll i varje färg de visat — eller fem säkra stick utanför deras
+  // färg (utan håll bara med eget utspel). Förr saknades regeln: budet kom ur
+  // resonemangslagret, vars spärr bara räknade toppstick från ess.
+  {
+    id: 'straff-x-3nt',
+    läge: (f) => penaltyDoubleOf3NTSeat(f) !== null,
+    välj: ({ hand, facts }) => maybePenaltyDoubleOf3NT(hand, facts),
   },
   // placera utgång efter att MIN fjärde färg (krav) besvarats (18+ → null,
   // slammaskineriet i det gamla lagret tar vid, felrapport #42).

@@ -2119,6 +2119,70 @@ function bytesfargEfterAvskrackning(
 }
 
 /**
+ * §8.19 STÖLD I PARTNERNS FÄRG (felrapport #202, ägarbeslut 2026-12-29).
+ * Motspelaren på lead i ett trumfkontrakt: partnern har LETT en sidofärg och
+ * spelat högt, sedan lågt i den (dubbelton), och jag kan RÄKNA färgen — exakt
+ * ett kort är osett (inte i min hand, inte på bordet, inte spelat). Högt-lågt
+ * lovar jämnt antal; fyra går inte ihop med ett osett kort, så partnern hade två
+ * och är renons, och det osedda kortet sitter hos spelföraren (som måste följa).
+ * Då spelar jag färgen till stöld — så länge partnern kan ha trumf kvar och
+ * bordet inte kan stjäla före.
+ * Kortet är FÄRGPREFERENS (§8.1): högsta hackan ber om den högre av de två andra
+ * färgerna, lägsta om den lägre — dit där jag har en säker ingång; utan ingång
+ * lägsta kortet. Ärlig information: egen hand, träkarlen, spelade kort.
+ */
+function defenderGivesPartnerRuff(state: PlayState, seat: Seat, legal: Hand): CardChoice | null {
+  const trump = state.trump
+  if (trump === null) return null
+  if (side(seat) === side(state.contract.declarer)) return null
+  if (state.currentTrick.length !== 0) return null
+  const partner = PARTNER_SEAT[seat]
+  const dummy = dummyOf(state.contract)
+  if (shownVoids(state)[partner].has(trump)) return null // partnern har visat renons i trumf
+  if (unseenTrumpCount(state, seat) === 0) return null // alla trumf är räknade: partnern har ingen
+  const played = playedCards(state)
+  const visible = [...state.hands[seat], ...state.hands[dummy]]
+  const ALLA: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades'] // lägst → högst
+  for (const s of ALLA) {
+    if (s === trump) continue
+    const mina = legal.filter((c) => c.suit === s)
+    if (mina.length === 0) continue
+    // Partnerns kort i färgen, i spelad ordning; det första ska vara ett utspel.
+    const hans: { card: Card; led: boolean }[] = []
+    for (const t of state.completedTricks) {
+      t.cards.forEach((pc, i) => { if (pc.seat === partner && pc.card.suit === s) hans.push({ card: pc.card, led: i === 0 }) })
+    }
+    if (hans.length !== 2 || !hans[0].led) continue
+    if (rankVal(hans[0].card.rank) <= rankVal(hans[1].card.rank)) continue // lågt-högt = udda
+    const osedda = 13 - visible.filter((c) => c.suit === s).length - played.filter((c) => c.suit === s).length
+    if (osedda !== 1) continue
+    // Bordet får inte kunna stjäla före partnern.
+    if (!state.hands[dummy].some((c) => c.suit === s) && state.hands[dummy].some((c) => c.suit === trump)) continue
+    const andra = ALLA.filter((x) => x !== trump && x !== s)
+    // Ingång = ett kort som ingen kan gå över: allt högre sitter i MIN hand eller är spelat.
+    const ingang = (x: Suit) => state.hands[seat].some((c) => c.suit === x && isSureWinner(c, state.hands[seat], played))
+    const hackor = mina.filter((c) => rankVal(c.rank) <= rankVal('9'))
+    const val = hackor.length > 0 ? hackor : mina
+    const hogt = andra.length === 2 && ingang(andra[1]) && !ingang(andra[0])
+    const lagt = andra.length === 2 && ingang(andra[0])
+    const card = hogt ? highest(val) : lowest(val)
+    const onskad = hogt ? andra[1] : lagt ? andra[0] : null
+    const bas = tx({
+      sv: `Partnern ledde ${SUIT_GLYPH[s]} och spelade högt, sedan lågt – en dubbelton. Jag räknar färgen: bara ett kort är osett, så partnern är renons. Jag spelar ${SUIT_GLYPH[s]} till stöld (§8.19).`,
+      en: `Partner led ${SUIT_GLYPH[s]} and played high, then low – a doubleton. I count the suit: only one card is unseen, so partner is void. I lead ${SUIT_GLYPH[s]} for the ruff (§8.19).`,
+    })
+    const pref = onskad === null
+      ? ''
+      : tx({
+        sv: ` Mitt ${hogt ? 'högsta' : 'lägsta'} kort ber om ${SUIT_NAME[onskad]} tillbaka, den ${hogt ? 'högre' : 'lägre'} av de två andra färgerna – där har jag min ingång.`,
+        en: ` My ${hogt ? 'highest' : 'lowest'} card asks for ${SUIT_NAME_EN[onskad]} back, the ${hogt ? 'higher' : 'lower'} of the two other suits – that is where my entry is.`,
+      })
+    return { card, reason: bas + pref }
+  }
+  return null
+}
+
+/**
  * Tumregel-valet MED förklaring. Samma logik som `botCard` men returnerar också
  * en klartextsmotivering ("Varför?"). Beskrivningarna följer nybörjardoktrinen.
  */
@@ -2150,6 +2214,10 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
     // trumfhanden FÖRE trumfdragning och cash.
     const stold = declarerRuffInShortHand(state, seat, legal)
     if (stold) return stold
+    // §8.19 (felrapport #202): partnern spelade högt-lågt i en färg hen själv
+    // ledde och färgen är räknad — spela den till stöld, före cash och fortsättning.
+    const partnerStold = defenderGivesPartnerRuff(state, seat, legal)
+    if (partnerStold) return partnerStold
 
     // Mitt i given och inne: cash:a säkra vinnare uppifrån i stället för att leda
     // lågt ur längsta färgen (annars tas 10 stick där 13 var kalla).
@@ -2268,7 +2336,30 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
         })
     let attackSuit: Suit | null = null
     let attackReason = tx({ sv: 'Jag fortsätter motspelets utspelfärg (§8) – vi bygger vidare på den i stället för att öppna en ny färg åt spelföraren.', en: "I continue our side's opening-lead suit (§8) – we keep building on it instead of opening a new suit for declarer." })
-    if (openingSuit !== null && pool.some((c) => c.suit === openingSuit)) {
+    // §8.11 a, tillägg (felrapport #202): vinner bordet utspelsfärgen vad jag än
+    // lägger, och partnern har själv bytt färg, spelar jag partnerns bytesfärg
+    // i stället för att skänka bordet sticket.
+    const bordetTar = (farg: Suit) => {
+      const k = pool.filter((c) => c.suit === farg)
+      return k.length > 0 && dummyWinsWhateverILead(state, seat, k)
+    }
+    const bytesfarg = openingSuit !== null ? partnerSwitchSuit(state, seat, openingSuit) : null
+    let viaBytesfarg = false
+    if (
+      openingSuit !== null && bordetTar(openingSuit) && bytesfarg !== null && pool.some((c) => c.suit === bytesfarg) &&
+      !leadsUpToDummyStrength(state, seat, bytesfarg)
+    ) {
+      attackSuit = bytesfarg
+      viaBytesfarg = true
+      attackReason = tx({
+        sv:
+          'Jag fortsätter INTE utspelsfärgen: träkarlen spelar näst och hans kort där slår allt jag har, så sticket ' +
+          'vore bordets vad jag än lägger (§8.11). Partnern har bytt färg – jag spelar partnerns bytesfärg i stället.',
+        en:
+          'I do NOT continue the lead suit: dummy plays next and its cards there beat everything I have, so the trick ' +
+          "would be dummy's whatever I play (§8.11). Partner has switched suits – I play partner's switch suit instead.",
+      })
+    } else if (openingSuit !== null && pool.some((c) => c.suit === openingSuit)) {
       if (!leadsUpToDummyStrength(state, seat, openingSuit)) attackSuit = openingSuit
       else {
         const byte = partnerSwitchSuit(state, seat, openingSuit)
@@ -2373,7 +2464,7 @@ export function botCardReasoned(state: PlayState, seat: Seat, opts: ReasonedOpts
       const forlorat = dummyWinsWhateverILead(state, seat, attack)
       return {
         card: forlorat ? lowest(attack) : unblockLead(state, seat, leadFromSuit(attack)),
-        reason: forlorat
+        reason: forlorat && !(viaBytesfarg && attackSuit === bytesfarg)
           ? tx({
             sv:
               'Jag fortsätter motspelets utspelfärg men lägger lägsta kortet: träkarlen spelar näst och hans kort i ' +
