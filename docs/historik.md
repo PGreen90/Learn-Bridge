@@ -10,6 +10,20 @@
 
 ---
 
+## 2026-12-29 (felrapport #201 — "Spela igen" på resultatrutan efter en tävlingsgiv)
+Green, ordagrant: "Lägg till play again i denna vyn" + ägarens skärmbild av resultatrutan
+efter en spelad tävlingsgiv (Se omspelningen · Rondgenomgång · Till översikten).
+- **Byggt:** knappen "Spela igen" ovanför "Till översikten", också i raden under bordet
+  och i rutan för en utpassad giv. Den öppnar samma giv i det befintliga ÖVNINGSLÄGET
+  (`TavlingSpel.onSpelaIgen` → `setOvningIndex` i `DagensTavling.tsx`). Resultatet är
+  redan bokfört och inskickat när knappen syns; övningen skickar aldrig in något. Efter
+  övningen landar man på översikten. Gäller alla tre tävlingsformerna.
+- **Ändrar ett äldre val:** kommentaren i `Play.tsx` sa "Inget omspel — man spelar varje
+  tävlingsgiv en gång". Omspelet fanns redan, men bara via översikten → givens detaljvy.
+- **Facit:** `DagensTavling-flode.test.tsx` (flödet, inget nytt inskick) och
+  `tavling-smoke.test.tsx` (knappen ritas i den riktiga resultatrutan). **Inte sett i
+  en webbläsare** — tävlingsläget kräver inloggning mot den riktiga tävlingen.
+
 ## 2026-12-28 (detaljvalet #195 → höjningen på tre kort bjuds bara i ozon)
 Genomgången av #195:s fyra detaljval med ägaren (givmallen, sond mot dagens motor,
 källkoll bridgebum takeout_double.php: "16-18 points, 4+ card support", inget om

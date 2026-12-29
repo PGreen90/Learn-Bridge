@@ -346,6 +346,13 @@ function DagensTavlingInner({ form }: { form: TavlingsForm }) {
         setHistoria(null)
         setSpelIndex(null)
       },
+      // "Spela igen" på resultatrutan (#201): samma giv som ÖVNING. Given är
+      // redan bokförd (onResultat ovan); efter övningen landar man på översikten.
+      onSpelaIgen: () => {
+        setHistoria(null)
+        setSpelIndex(null)
+        setOvningIndex(spelIndex)
+      },
       // Bubblan ritas av spelskärmen själv, i bordets layout (täcker inga kort).
       historia:
         historia?.board === giv.deal.board

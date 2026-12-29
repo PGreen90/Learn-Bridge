@@ -264,9 +264,16 @@ export function BiddingPhase({
                 resultat — gå vidare i serien i stället för att slumpa en ny giv. */}
             <div className="flex flex-wrap justify-center gap-2">
               {tavling ? (
-                <Button onClick={tavling.onNasta}>
-                  {tavling.sista ? t.table.buttons.seeStandings : t.table.buttons.toOverview}
-                </Button>
+                <>
+                  {onPlayAgain && (
+                    <Button variant="secondary" onClick={onPlayAgain}>
+                      {t.table.result.playAgain}
+                    </Button>
+                  )}
+                  <Button onClick={tavling.onNasta}>
+                    {tavling.sista ? t.table.buttons.seeStandings : t.table.buttons.toOverview}
+                  </Button>
+                </>
               ) : (
                 <>
                   {onPlayAgain && (
