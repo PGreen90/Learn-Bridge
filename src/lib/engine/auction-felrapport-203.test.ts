@@ -94,11 +94,45 @@ describe('#203 breddning — fem säkra stick utanför deras färg räcker med f
   it('utan håll men MED utspelet: jag tar mina stick direkt → X', () => {
     expect(svar(FEM_UTAN_HALL, '1H 3S P 3NT', 'S').bid).toBe('X')
   })
-  it('utan håll och partnern spelar ut: ingen dubbling', () => {
-    expect(svar(FEM_UTAN_HALL, '1H P P 3S P 3NT P P', 'S').bid).not.toBe('X')
+  it('utan håll, partnern spelar ut, men sticken finns i MIN BJUDNA färg: X', () => {
+    // Ägarbeslut 2026-12-30 ("Båda två är X"): partnern spelar ut min färg.
+    const c = svar(FEM_UTAN_HALL, '1H P P 3S P 3NT P P', 'S')
+    expect(c.bid).toBe('X')
+    expect(c.rule).toBe('straffdubbling')
   })
   it('motvikt: fyra säkra stick och 16 hp räcker inte', () => {
     expect(svar(FYRA_STICK, '1H 3S P 3NT', 'S').bid).not.toBe('X')
+  })
+})
+
+// Ägarbeslut 2026-12-30 ("Båda två är X"): partnern har utspelet, jag saknar
+// håll, men de fem sticken finns i färgen jag själv bjudit — partnern spelar ut
+// den. Syd 14 hp, ♥A-K-D-kn sjätte + ♦E; Väst bjuder 3 sang direkt.
+const PARTNERN_UT = mk('S', 'none', 'S:J843 H:874 D:9872 C:53', 'S:KQT96 H:5 D:QJT64 C:T9', 'S:72 H:AKQJ62 D:A3 C:742', 'S:A5 H:T93 D:K5 C:AKQJ86')
+// Samma händer, men Syd har ALDRIG bjudit sin hjärter (Öst spärrar först).
+const OBJUDEN = mk('E', 'none', 'S:53 H:874 D:9872 C:QT83', 'S:AK H:T93 D:KQJ4 C:AKJ5', 'S:72 H:AKQJ62 D:A3 C:742', 'S:QJT9864 H:5 D:T65 C:96')
+// Syd har bjudit hjärter men saknar esset där: utspelet tar inte in handen.
+const UTAN_ESS = mk('S', 'none', 'S:J843 H:874 D:9872 C:53', 'S:QT96 H:52 D:T643 C:972', 'S:72 H:KQJT6 D:AKQ C:AK4', 'S:AK5 H:A93 D:J5 C:QJT86')
+
+describe('#203 — partnern har utspelet: X när sticken finns i min bjudna färg', () => {
+  it('hp med kod', () => {
+    hpKoll(PARTNERN_UT, [1, 8, 14, 17])
+    hpKoll(OBJUDEN, [2, 21, 14, 3])
+    hpKoll(UTAN_ESS, [1, 2, 22, 15])
+  })
+  it('1♥–(3 sang)–pass–pass: Syd dubblar, partnern spelar ut hjärter', () => {
+    const c = svar(PARTNERN_UT, '1H 3NT P P', 'S')
+    expect(c.bid).toBe('X')
+    expect(c.rule).toBe('straffdubbling')
+  })
+  it('motvikt: färgen är objuden — partnern kan inte veta, ingen dubbling', () => {
+    expect(svar(OBJUDEN, '3S P 3NT P P', 'S').bid).not.toBe('X')
+  })
+  it('motvikt: esset saknas i min bjudna färg — ingen dubbling', () => {
+    expect(svar(UTAN_ESS, '1H 3NT P P', 'S').bid).not.toBe('X')
+  })
+  it('motvikt: partnern har bjudit en egen färg — ingen dubbling', () => {
+    expect(svar(PARTNERN_UT, '1H 1NT 2S 3NT', 'S').bid).not.toBe('X')
   })
 })
 

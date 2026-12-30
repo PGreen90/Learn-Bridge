@@ -4071,7 +4071,10 @@ att klara 3 sang**, och **har jag håll i den långa färg de visat?**
   till · knekt-tia fjärde) → **X = straff**.
 - **Fem säkra stick utanför deras färg** räcker med färre poäng: med håll i
   deras färg kommer jag in vem som än spelar ut och tar mina fem. **Utan håll**
-  dubblar jag bara när **jag själv har utspelet** och kan ta sticken direkt.
+  dubblar jag när **jag själv har utspelet** och kan ta sticken direkt, eller
+  när **partnern har utspelet och spelar ut min bjudna färg**: jag har bjudit en
+  enda färg, har esset där, och partnern har ingen egen färg (ägarbeslut
+  2026-12-30). Är min gående färg objuden krävs håll — partnern kan inte veta.
   Säkra stick är toppkorten i följd från esset (E · E-K · E-K-D …); med fyra
   toppkort i följd och minst sex kort räknas hela färgen.
 - På poängen ensam gäller regeln inte utan håll i deras färg, och inte när de
@@ -4081,7 +4084,8 @@ att klara 3 sang**, och **har jag håll i den långa färg de visat?**
 *Felrapport #203: P–P–P–2 sang–(3♠)–X–(3 sang). Syd ♠A107 ♥A65 ♦AQ3 ♣AQ74 (20 hp,
 spaderhåll) → **X**. Passar Syd dubblar Nord med ♠Kkn och 9 hp mot partnerns
 2 sang. Fem stick: 1♥–(3♠)–P–(3 sang), Syd ♠K7 ♥AKQJ62 ♦A3 ♣742 (17 hp) → **X** —
-sju säkra stick och spaderhåll.* Regeln styr också motståndarnas val: Öst (6 hp, passad hand) flyr inte
+sju säkra stick och spaderhåll. Partnern på utspel: 1♥–(3 sang)–P–P, Syd ♠72 ♥AKQJ62
+♦A3 ♣742 (14 hp) → **X**, Nord spelar ut hjärter.* Regeln styr också motståndarnas val: Öst (6 hp, passad hand) flyr inte
 längre från 3♠ dubblat till 3 sang, eftersom 3 sang nu blir dubblat. Facit
 `auction-felrapport-203.test.ts`.
 
@@ -4748,6 +4752,12 @@ om stöld (Larry Cohen), kortet man ger stölden med är färgpreferens (bridgeb
 Facit: `play-bot-felrapport-202.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-30 — straffdubblingen av deras 3 sang när partnern har utspelet
+  (§7.11, ägarbeslut vid genomgången av detaljvalen i #203).** Fem säkra stick
+  utan håll i deras färg dubblas också när partnern spelar ut, om sticken nås
+  via min bjudna färg (en färg, esset där, partnern utan egen färg). Förr
+  passade handen. 25+ tillsammans med partnerns öppning i färg står kvar
+  (bekräftat). Facit `auction-felrapport-203.test.ts`.
 - **2026-12-29 — straffdubbling av deras 3 sang (felrapport #203, §7.11,
   ägarbeslut).** Med 20+ hp själv, eller 25+ tillsammans med partnerns öppning,
   och håll i varje färg de visat dubblas deras 3 sang för straff. Fem säkra

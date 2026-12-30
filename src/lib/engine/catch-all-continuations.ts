@@ -157,7 +157,9 @@ export function sureTricksOutside(hand: Hand, deras: Suit[]): number {
  *    öppning — så de behöver sin långa färg, och den håller jag;
  *  - FEM SÄKRA STICK utanför deras färg (ägarens breddning samma dag: "jag eller
  *    partner har utspelet och jag tar 5") — med håll i deras färg kommer jag in
- *    vem som än spelar ut; utan håll bara när jag själv har utspelet.
+ *    vem som än spelar ut; utan håll när jag själv har utspelet, eller när
+ *    partnern har det och spelar ut MIN BJUDNA färg, där jag har esset
+ *    (ägarbeslut 2026-12-30: "Båda två är X").
  */
 export function maybePenaltyDoubleOf3NT(hand: Hand, facts: AuctionFacts): ResolvedCall | null {
   const deras = penaltyDoubleOf3NTSeat(facts)
@@ -196,7 +198,18 @@ export function maybePenaltyDoubleOf3NT(hand: Hand, facts: AuctionFacts): Resolv
       `I am on lead with ${stick} sure tricks to take at once → X (penalty double).`,
     )
   }
-  return null
+  // Partnern har utspelet: jag har bjudit EN färg (inte deras), håller esset där,
+  // och partnern har ingen egen färg att välja i stället.
+  const farg = (c: ResolvedCall) => parseContractBid(c.bid)?.strain
+  const mina = new Set(facts.ourContractBids.filter((c) => c.seat === facts.seat).map(farg).filter((s) => s && s !== 'NT'))
+  const partnerns = new Set(facts.ourContractBids.filter((c) => c.seat !== facts.seat).map(farg).filter((s) => s && s !== 'NT'))
+  const min = mina.size === 1 ? ([...mina][0] as string) : null
+  if (!min || deras.includes(min) || [...partnerns].some((s) => s !== min)) return null
+  if (!hand.some((c) => c.suit === SUIT_OF_LETTER[min] && c.rank === 'A')) return null
+  return x(
+    `Partnern spelar ut min bjudna färg ${SWE_SYM[min]}, där jag har esset, och jag har ${stick} säkra stick att ta → X (straffdubbling).`,
+    `Partner leads my bid suit ${SWE_SYM[min]}, where I hold the ace, and I have ${stick} sure tricks to take → X (penalty double).`,
+  )
 }
 
 // ---- Placera utgång efter MIN fjärde färg (§6.6, krav) ----------------------
