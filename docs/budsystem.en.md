@@ -3961,8 +3961,10 @@ to make 3NT**, and **do I hold a stopper in the long suit they have shown?**
   two more · jack-ten fourth) → **X = penalty**.
 - **Five sure tricks outside their suit** are enough with fewer points: with a
   stopper in their suit I get in whoever leads and take my five. **Without a
-  stopper** I double only when **I am on lead myself** and can take the tricks at
-  once. Sure tricks are the top cards in sequence from the ace (A · A-K · A-K-Q …);
+  stopper** I double when **I am on lead myself** and can take the tricks at
+  once, or when **partner is on lead and leads my bid suit**: I have bid a single
+  suit, hold the ace there, and partner has no suit of their own. If my running
+  suit is unbid I need a stopper — partner cannot know. Sure tricks are the top cards in sequence from the ace (A · A-K · A-K-Q …);
   with four top cards in sequence and at least six cards the whole suit counts.
 - On points alone the rule does not apply without a stopper in their suit, nor
   when they have shown no suit at all — a long running suit may then be enough for them.
@@ -3971,7 +3973,8 @@ to make 3NT**, and **do I hold a stopper in the long suit they have shown?**
 *Example: P–P–P–2NT–(3♠)–X–(3NT). South ♠A107 ♥A65 ♦AQ3 ♣AQ74 (20 HCP, a spade
 stopper) → **X**. If South passes, North doubles with ♠KJ and 9 HCP opposite
 partner's 2NT. Five tricks: 1♥–(3♠)–P–(3NT), South ♠K7 ♥AKQJ62 ♦A3 ♣742 (17 HCP) → **X** —
-seven sure tricks and a spade stopper.* The rule also steers the opponents' choice: East (6 HCP, a passed
+seven sure tricks and a spade stopper. Partner on lead: 1♥–(3NT)–P–P, South ♠72 ♥AKQJ62
+♦A3 ♣742 (14 HCP) → **X**, North leads a heart.* The rule also steers the opponents' choice: East (6 HCP, a passed
 hand) no longer runs from 3♠ doubled to 3NT, because 3NT now gets doubled.
 
 ## 8. Signals & leads

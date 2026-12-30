@@ -10,6 +10,38 @@
 
 ---
 
+## 2026-12-30 (detaljvalen i #203 gås igenom — dubblingen också när partnern har utspelet)
+#202 och #203 LIVE `6730b66` (utan nyhet, Actions grön), båda stängda. Sedan
+detaljvalen, en rapport per omgång (ordning: #203 → #202 → #195/#193 → egen claim →
+12-22 → 12-21 → 12-18 → 12-17 → 12-16 → 11-24/26). Ägaren fick två givar i givmallen
+och svarade: "Båda två är X".
+- **Fråga 1, partnern har utspelet och jag saknar håll** (1♥–(3 sang)–P–P, Syd ♠72
+  ♥AKQJ62 ♦A3 ♣742, 14 hp): motorn passade. **Ägarbeslut: X.** Byggt i
+  `maybePenaltyDoubleOf3NT`: fem säkra stick utan håll dubblar också när partnern
+  spelar ut, om jag bjudit en enda färg (inte deras), har esset där och partnern inte
+  bjudit en egen färg. Sond: Nord spelar ut partnerns bjudna färg, med och utan
+  dubbling. Facit föll först (2 röda), bok §7.11 (sv + en).
+- **Fråga 2, 25+ tillsammans med partnerns öppning i färg** (1♦–(3♣)–X–(3 sang)–P–P,
+  Syd 14 hp med ♣K32): motorn dubblar. Claude föreslog att begränsa 25+ till partnerns
+  sangöppningar. **Ägarbeslut: X — regeln står som den är, bekräftad.**
+- **Visade för ägaren utan invändning (inte uttryckligen bekräftade):** poängvägen
+  gäller inte när de inte visat någon färg · bara 3 sang · stickvägen utan poänggolv ·
+  säkra stick = toppkort i följd från esset, hela färgen med fyra toppkort och sex kort.
+- **Nya egna detaljval, OBEKRÄFTADE:** exakt EN egen bjuden färg · esset krävs i den ·
+  partnern får inte ha bjudit en annan färg · är den gående färgen objuden krävs
+  fortfarande håll när partnern spelar ut.
+- **Källkoll:** bridgebum (Lead-Directing Double) tar bara upp dubblingen "ur det blå"
+  (träkarlens först bjudna färg); övriga sökträffar är oeniga om färgen när båda
+  försvararna bjudit.
+- **Iakttagelse, inte rörd:** med fyra ruter i fråga 2-läget höjer Syd till 4♦ över
+  deras 3 sang i stället för att dubbla (höjningsraden ligger före i tabellen).
+- **#202, visade för ägaren utan invändning (inte uttryckligen bekräftade):** lägsta
+  hjärtern ♥4 som färgpreferens · stölden kräver räknad färg (ett osett kort) · bordet
+  måste följa färg · gäller också partnerns utspel · bara med nio kort eller fler kvar.
+  Claudes förslag, obesvarat: "bottarna läser inte färgpreferensen i stöldkortet" som
+  SENARE-rad.
+- **Öppet:** ny felrapport #204 (budgivning, bricka 5, 4♠ av Syd), oläst.
+
 ## 2026-12-29 (felrapport #203 + #202 — straffdubbling av deras 3 sang · stöld i partnerns färg)
 **#203** (Green, Daily Matchpoints nr 149 giv 12, övning), ordagrant: "Två fel. Öst skall
 inte bjuda 3NT här, pass rätt bud. Men som det blev så måste syd dubbla för straff".
