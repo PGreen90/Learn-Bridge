@@ -10,6 +10,24 @@
 
 ---
 
+## 2026-12-31 (detaljvalen i #193 gås igenom — singel-ess/kung ger inga korthetspoäng efter Jacoby)
+Tre egna val ur 2026-12-28 visade för ägaren i givmallen (hp med kod). Svar: "Ja, bygg
+fråga 2".
+- **Fråga 2, singel-ess räknas dubbelt i övriga Jacoby-lägen** (frö 20280063: 1♥–2NT–4♥,
+  Väst ♠DJ7 ♥D10842 ♦AD94 ♣A, 15 hp): motorn frågade 4NT (19 stödpoäng + 12 = 31).
+  **Ägarbeslut: bygg.** Ny flagga `singelHonnorUtanKorthet` i `captainFloor`
+  (`slam-auction.ts`), satt för alla Jacoby-återbud i högfärg (`auction-decide.ts`):
+  korthetspoängen för singel-A/K stryks (3 med fyra trumf, annars 2), resten av
+  stödpoängen står kvar. Väst passar nu 4♥. Facit föll först (1 röd). Medvetet INTE
+  byggt som "bara hp": det hade också ändrat frö 20283677 (17 hp utan singel), som
+  står orört. Det gamla låset "4NT, inte 5♥" flyttat från frö 20280063 till 20281677
+  (15 hp med liten singel). Bok §4.1 (sv + en), §9.
+- **Fråga 1 (renonsen undantagen från splintertaket 13 hp) och fråga 3 (liten singel
+  hos en hand som är för stark för splintern räknas i stödpoängen):** visade med
+  förslaget "låt stå"; ägaren svarade bara på fråga 2 — **inte uttryckligen bekräftade.**
+- **Inte rört:** inverterad lågfärg (samma `captainFloor`, flaggan sätts bara för
+  högfärgs-Jacoby) och övriga kaptenslägen räknar singel-A/K som förut.
+
 ## 2026-12-30 (detaljvalen i #203 gås igenom — dubblingen också när partnern har utspelet)
 #202 och #203 LIVE `6730b66` (utan nyhet, Actions grön), båda stängda. Sedan
 detaljvalen, en rapport per omgång (ordning: #203 → #202 → #195/#193 → egen claim →
@@ -40,6 +58,9 @@ och svarade: "Båda två är X".
   måste följa färg · gäller också partnerns utspel · bara med nio kort eller fler kvar.
   Claudes förslag, obesvarat: "bottarna läser inte färgpreferensen i stöldkortet" som
   SENARE-rad.
+- **#195 BEKRÄFTAD av ägaren ("Ja, båda står kvar", två givar i givmallen):** gränsen
+  18+ räknas i hp, inte stödpoäng (17 hp med singel i deras färg passar) · höjningen går
+  aldrig till femläget (4♠ direkt över 3♣ → pass också med 18 hp i ozon).
 - **Öppet:** ny felrapport #204 (budgivning, bricka 5, 4♠ av Syd), oläst.
 
 ## 2026-12-29 (felrapport #203 + #202 — straffdubbling av deras 3 sang · stöld i partnerns färg)

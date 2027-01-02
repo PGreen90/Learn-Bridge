@@ -130,6 +130,14 @@ export interface SlamContext {
    */
   hpUtanKortfarg?: boolean
   /**
+   * En singel A/K i kaptenens hand ger inga korthetspoäng (ägarbeslut
+   * 2026-12-31, detaljvalet i #193: principen gäller ALLA Jacoby-fortsättningar
+   * i högfärg, inte bara mot öppnarens 3M). Kortet är redan räknat i hp och
+   * drar ett stick i stället för att ge en stöld. Smalt: bara de poängen
+   * stryks — dubbelton, liten singel, renons och längd räknas som vanligt.
+   */
+  singelHonnorUtanKorthet?: boolean
+  /**
    * Kaptenens egen naturligt visade färg — ett bud där är en REBUD, aldrig
    * kaptenens första kontrollbud (§5b beslut 7, 2026-09-06: efter 2♣–3♦–3M är
    * 4♦ naturligt; trumfen sätts av ett kontrollbud i NY färg). Gäller bara det
@@ -348,8 +356,25 @@ export function slamTurn(role: SlamRole, hand: Hand, setup: SlamSetup, sofar: Sl
 function captainFloor(responderHand: Hand, trump: Suit, ctx: SlamContext, partnerShortSuit?: Suit): number {
   const wasted = partnerShortSuit ? wastedHonorsOppositeShortness(responderHand, partnerShortSuit) : 0
   const baraHp = ctx.hpOnly || (ctx.hpUtanKortfarg && splinterShortSuits(responderHand, trump).length === 0)
-  const captain = (baraHp ? hcp(responderHand) : Math.max(hcp(responderHand), dummyPoints(responderHand, trump).dummyPoints)) - wasted
+  const stod = dummyPoints(responderHand, trump).dummyPoints - (ctx.singelHonnorUtanKorthet ? singelHonnorKorthet(responderHand, trump) : 0)
+  const captain = (baraHp ? hcp(responderHand) : Math.max(hcp(responderHand), stod)) - wasted
   return captain + ctx.partnerMin
+}
+
+/**
+ * Korthetspoängen som `dummyPoints` ger för singel A/K utanför trumfen (3 med
+ * fyra trumf, annars 2 — samma skala som där). Singel-dam räknas inte hit: den
+ * är splintervärdig (`splinterShortSuits`) och drar sällan ett stick själv.
+ */
+function singelHonnorKorthet(hand: Hand, trump: Suit): number {
+  const trumf = hand.filter((c) => c.suit === trump).length
+  let avdrag = 0
+  for (const s of ['spades', 'hearts', 'diamonds', 'clubs'] as const) {
+    if (s === trump) continue
+    const kort = hand.filter((c) => c.suit === s)
+    if (kort.length === 1 && (kort[0].rank === 'A' || kort[0].rank === 'K')) avdrag += trumf >= 4 ? 3 : 2
+  }
+  return avdrag
 }
 
 const cueTurn = (role: SlamRole, cue: { call: string; suit: Suit }): SlamTurn => ({

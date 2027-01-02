@@ -31,10 +31,13 @@ const ingenInbjudan = (seed: number) => {
 }
 
 describe('5M är aldrig en slaminbjudan — kaptenen frågar 4NT från 31 mot visat minimum', () => {
-  // Frö 20280063 (giv N, ÖV i zon): Öst öppnar 1♥, Väst Jacoby 2NT, Öst 4♥ = minimum.
-  // Väst 31–32 bjöd förr 5♥ (inbjudan) och Öst accepterade 6♥. Nu frågar Väst 4NT.
+  // Frö 20281677 (giv Ö, alla i zon): Öst öppnar 1♥, Väst Jacoby 2NT, Öst 4♥ = minimum.
+  // Väst (15 hp, liten singel) är 31+ och frågar 4NT — aldrig 5♥ som inbjudan.
+  // (Låset låg förr på frö 20280063, där Väst nådde 31 bara genom att räkna ett
+  // singel-ess två gånger; den given är nu facit i auction-felrapport-193.test.ts:
+  // pass, ägarbeslut 2026-12-31.)
   it('Jacoby minimum (1♥–2NT–4♥): 4NT, inte 5♥', () => {
-    const b = ingenInbjudan(20280063)
+    const b = ingenInbjudan(20281677)
     expect(b.slice(0, 4)).toEqual(['E:1H', 'W:2NT', 'E:4H', 'W:4NT'])
   })
   it('Jacoby sidofärg (1♠–2NT–4♥): 4NT, inte 5♠', () => {
