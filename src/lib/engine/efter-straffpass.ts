@@ -12,8 +12,14 @@
 //    egen 6+ färg med högst singel i flyktfärgen bjuds om (vill inte försvara) ·
 //    annars pass = KRAV
 //  · sista hand (efter partnerns kravpass) passar aldrig: X med 3+ kort, annars
-//    preferens till partnerns färg (2+), annars egen 5+ färg, annars X
+//    preferens till partnerns färg (2+; på 4-läget fyra kort), annars egen 5+
+//    färg, annars X
 // De spelar aldrig odubblat under 4-läget.
+//
+// Ägarbeslut 2027-01-02 (detaljvalen): regeln gäller också när DE öppnade 1 i
+// färg och vi dubblade öppningsfärgen (direkt, balanserande eller efter deras
+// enkla höjning) — varje upplysningsdubbling från oss som partnern lät stå.
+// Dubblingar av konstgjorda bud och av svararens nya färg räknas inte hit.
 //
 // Läget läses ur auktionen (delas av beslutstabellen och betydelselagret);
 // valet görs ur EN hand (ärlig inferens).
@@ -38,9 +44,11 @@ const HONNÖRER = ['A', 'K', 'Q', 'J', 'T']
 /** Läget "de flyr efter vårt straffpass" för `seat` — annars null. */
 export function efterStraffpassLäge(history: ResolvedCall[], seat: Seat): EfterStraffpassLäge | null {
   const öppning = history.find((c) => parseContractBid(c.bid))
-  if (!öppning || side(öppning.seat) !== side(seat)) return null
+  if (!öppning) return null
   const ö = parseContractBid(öppning.bid)!
   if (ö.level !== 1) return null
+  const deÖppnade = side(öppning.seat) !== side(seat)
+  if (deÖppnade && ö.strain === 'NT') return null
   // Senaste straffpasset: vår X, deras pass, partnerns pass.
   let sp = -1
   for (let i = history.length - 3; i >= 0; i--) {
@@ -50,6 +58,12 @@ export function efterStraffpassLäge(history: ResolvedCall[], seat: Seat): Efter
   // Dubblingen gällde ett färgbud från dem.
   const dubblat = [...history.slice(0, sp - 1)].reverse().find((c) => parseContractBid(c.bid))
   if (!dubblat || side(dubblat.seat) === side(seat) || parseContractBid(dubblat.bid)!.strain === 'NT') return null
+  // De öppnade: bara dubblingen av öppningsfärgen själv (1x eller höjningen 2x)
+  // är säkert en upplysningsdubbling av ett naturligt bud.
+  if (deÖppnade) {
+    const d = parseContractBid(dubblat.bid)!
+    if (d.strain !== ö.strain || d.level > 2) return null
+  }
   const sedan = history.slice(sp + 1)
   // Sedan dess: de har bjudit, vi har bara passat eller dubblat, ingen redubbling.
   if (sedan.some((c) => c.bid === 'XX' || (side(c.seat) === side(seat) && c.bid !== 'P' && c.bid !== 'X'))) return null
@@ -94,9 +108,9 @@ export function efterStraffpassVal(hand: Hand, history: ResolvedCall[], seat: Se
   const deras = prettyBid(l.their.bid as Bid)
   const dSym = SWE_SYM[l.their.strain]
   const theirStrains = new Set(history.filter((c) => side(c.seat) !== side(seat)).map((c) => parseContractBid(c.bid)?.strain).filter(Boolean))
-  const budI = (strain: string): Bid | null => {
+  const budI = (strain: string, maxNivå = 3): Bid | null => {
     const b = cheapestBidIn(history, seat, strain)
-    return b && legal.includes(b) && parseContractBid(b)!.level <= 3 ? b : null
+    return b && legal.includes(b) && parseContractBid(b)!.level <= maxNivå ? b : null
   }
   const färger = (who: Seat) => [...new Set(history.filter((c) => c.seat === who).map((c) => parseContractBid(c.bid)?.strain).filter((s): s is string => !!s && s !== 'NT' && !theirStrains.has(s)))]
 
@@ -120,8 +134,10 @@ export function efterStraffpassVal(hand: Hand, history: ResolvedCall[], seat: Se
   // Sista hand efter partnerns kravpass: aldrig pass.
   if (iDeras < 3) {
     for (const st of färger(PARTNER[seat])) {
-      const b = budI(st)
-      if (b && len[SUIT_OF_LETTER[st]] >= 2) return {
+      // Preferens: två kort räcker t.o.m. 3-läget; på 4-läget krävs fyra
+      // (ägarbeslut 2027-01-02 — förr X "utan bättre bud" på två små).
+      const b = budI(st, 4)
+      if (b && len[SUIT_OF_LETTER[st]] >= (parseContractBid(b)!.level === 4 ? 4 : 2)) return {
         call: b, rule: 'efter straffpass: bjuder i stället för att dubbla',
         explanation: tx({ sv: `Partnerns pass över ${deras} är krav: bara ${iDeras} kort i ${dSym}, men ${len[SUIT_OF_LETTER[st]]} i partnerns ${SWE_SYM[st]} → ${prettyBid(b)} (preferens).`, en: `Partner's pass over ${deras} is forcing: only ${iDeras} cards in ${dSym}, but ${len[SUIT_OF_LETTER[st]]} in partner's ${SWE_SYM[st]} → ${prettyBid(b)} (preference).` }),
       }

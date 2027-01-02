@@ -10,6 +10,40 @@
 
 ---
 
+## 2027-01-02 (detaljvalen forts. — egen claim bekräftad)
+- **#193 fråga 2 LIVE `b20b220`** (utan nyhet, Actions grön; ägaren: "Ja, PCD utan nyhet").
+- **Egen claim vid vänner-bordet (#200 del 1–2) BEKRÄFTAD av ägaren ("Alla sju står
+  kvar"):** bottarna dömer med alla kort synliga (en claim som kräver en gissad mask
+  godkänns) · utan lösare avvisas claimen om en bot försvarar · korten ligger uppvända
+  resten av given också efter datorns claim · claim bara i spelförarens tur, också mitt
+  i ett stick · aldrig med ett stick kvar · efter ett nej ny claim först i ett senare
+  stick · obesvarad fråga godkänns efter tidsgränsen. Fortfarande inte provat vid ett
+  riktigt bord.
+- **Resterna 12-23…25 är redan avgjorda:** #189, #192, #195, #197 bekräftade 12-26/12-30,
+  #196 ersatt av ägarbeslutet 12-26, #193 XX avgjord av ägarens ord 12-28 ("XX är
+  konstigt här … budgivningen fortsätter normalt"). Nästa omgång: 12-22 (#187 först).
+- **#187, tre val visade i givmallen (sond mot dagens motor, källkoll). Ägaren: "Ja,
+  bygg 2 och 3".**
+  - **Fråga 2, regeln gällde bara när vi öppnade** ((1♥)–P–(P)–X–(P)–P–(2♣), Syd ♠DJ107
+    ♥65 ♦K1092 ♣AKD): Syd passade utan regel, och dubblade Syd tog en bot i Nord ut
+    till 2♠. **Ägarbeslut: bygg.** `efterStraffpassLäge` gäller nu också deras
+    1-öppning i färg när vi dubblade öppningsfärgen (1x eller höjningen 2x) och
+    partnern lät den stå. Medvetet smalt: dubbling av konstgjorda bud (överföring) och
+    av svararens nya färg räknas inte hit; flykt till sang står utanför som förut.
+  - **Fråga 3, sista hand dubblade hellre än bjöd på 4-läget** (P–1♣–(2♥)–P–(P)–X–(P)–
+    P–(3♦)–P–(P), Syd ♠J7 ♥AJ865 ♦92 ♣10943): X "utan bättre bud". **Ägarbeslut:
+    bygg.** Preferens till partnerns färg på 4-läget med fyra kort; tre kort → X.
+  - **Fråga 1 (egen färg kräver sex kort och högst singel i flyktfärgen):** visad med
+    förslaget "låt stå"; ägaren svarade bara på 2 och 3 — **inte uttryckligen bekräftad.**
+  - Facit föll först (5 röda), bok §5.9 (sv + en), §9. **Källkoll:** Trail Times-spalten
+    och BBO-forumet säger att dubblingar efter en upplysningsdubbling som fått stå är
+    straff, utan krav på vem som öppnade; kravpasset står i ingen källa (ägarbeslut
+    12-22). **Eget val, obekräftat:** när de öppnade räknas bara dubblingen av
+    öppningsfärgen (1x/2x).
+  - **Iakttagelser, inte rörda:** boten i Väst bjuder 2♥ över partnerns flykt 2♣ med
+    förklaringen "auktionen är krav" (raden `krav-minimibud`) · boten i Nord
+    straffpassar inte en balanseringsdubbling på 1-läget ens med ♥KDJ109 (bjuder 1♠).
+
 ## 2026-12-31 (detaljvalen i #193 gås igenom — singel-ess/kung ger inga korthetspoäng efter Jacoby)
 Tre egna val ur 2026-12-28 visade för ägaren i givmallen (hp med kod). Svar: "Ja, bygg
 fråga 2".
