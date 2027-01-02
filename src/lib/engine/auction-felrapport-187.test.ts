@@ -76,3 +76,64 @@ describe('felrapport #187: efter vårt straffpass — straffdubbling och kravpas
     expect(meaningOf(auktion('P 1S 2H P P X'), 5).rule).toBe('öppnarens återöppningsdubbling (partnern passade)')
   })
 })
+
+// Detaljval avgjorda av ägaren 2027-01-02 ("Ja, bygg 2 och 3"):
+//  · Regeln gäller varje upplysningsdubbling från oss som partnern lät stå,
+//    också när DE öppnade (direkt eller balanserande dubbling av öppningsfärgen,
+//    också efter deras enkla höjning). Förr: bara efter vår 1-öppning — Syd
+//    passade 2♣ med ♣AKQ och en bot i Nord tog ut Syds dubbling till 2♠.
+//  · Sista hand får ge preferens till partnerns färg också på 4-läget, med
+//    FYRA kort där. Förr: X "utan bättre bud" på två små i flyktfärgen.
+// De öppnar 1♥, Syd balanserar med X, Nord (♥KQJ109) låter den stå, Öst flyr.
+const dealBal = giv({
+  N: 'S:K63 H:KQJT9 D:874 C:T5', E: 'S:984 H:- D:J653 C:987432',
+  S: 'S:QJT7 H:65 D:KT92 C:AKQ', W: 'S:A52 H:A87432 D:AQ C:J6',
+})
+// Vi öppnar 1♣; Syd har fyra klöver och två ruter bakom kravpasset.
+const dealFyr = giv({
+  N: 'S:AQ42 H:3 D:J84 C:AKJ75', E: 'S:K93 H:KQT974 D:K5 C:Q6',
+  S: 'S:J7 H:AJ865 D:92 C:T943', W: 'S:T865 H:2 D:AQT763 C:82',
+})
+// Som ovan men Syd har bara tre klöver → dubblar som förut.
+const dealTre = giv({
+  N: 'S:AQ42 H:3 D:J84 C:AKJ75', E: 'S:K93 H:KQT974 D:K5 C:Q6',
+  S: 'S:J75 H:AJ865 D:92 C:T94', W: 'S:T86 H:2 D:AQT763 C:832',
+})
+const B = '1H P P X P P 2C'
+
+describe('#187 detaljval: regeln gäller oavsett vem som öppnade (ägarbeslut 2027-01-02)', () => {
+  it('balanseringsdubblingen står, de flyr: Syd straffdubblar med ♣AKQ', () => {
+    expect(bud(dealBal, B, 'S')).toBe('X')
+    expect(meaningOf(auktion(`${B} X`), 7).rule).toBe('efter straffpass: straffdubbling')
+  })
+  it('partnern sitter kvar — tar inte ut dubblingen', () => {
+    expect(bud(dealBal, `${B} X P`, 'N')).toBe('P')
+  })
+  it('Syds pass är krav; Nord i sista hand passar aldrig', () => {
+    expect(meaningOf(auktion(`${B} P`), 7).rule).toBe('efter straffpass: kravpass')
+    expect(bud(dealBal, `${B} P P`, 'N')).toBe('X')
+  })
+  it('också den direkta dubblingen och dubblingen av deras enkla höjning', () => {
+    expect(meaningOf(auktion('1H X P P 2C P'), 5).rule).toBe('efter straffpass: kravpass')
+    expect(meaningOf(auktion('1H P 2H X P P 3C P'), 7).rule).toBe('efter straffpass: kravpass')
+  })
+  it('vakt: dubbling av ett konstgjort bud (överföring) är inget straffpassläge', () => {
+    expect(meaningOf(auktion('1NT P 2D X P P 2H P'), 7).rule).not.toBe('efter straffpass: kravpass')
+  })
+  it('vakt: dubbling av svararens nya färg räknas inte hit', () => {
+    expect(meaningOf(auktion('1D P 1S X P P 2D P'), 7).rule).not.toBe('efter straffpass: kravpass')
+  })
+})
+
+describe('#187 detaljval: preferens på 4-läget med fyra kort (ägarbeslut 2027-01-02)', () => {
+  const C = 'P 1C 2H P P X P P 3D P P'
+  it('fyra klöver och två ruter: 4♣, inte X', () => {
+    expect(bud(dealFyr, C, 'S')).toBe('4C')
+  })
+  it('motvikt: tre klöver → X som förut', () => {
+    expect(bud(dealTre, C, 'S')).toBe('X')
+  })
+  it('motvikt: på 3-läget räcker två kort som förut', () => {
+    expect(bud(dealPref, `${A} P P`, 'S')).toBe('3S')
+  })
+})

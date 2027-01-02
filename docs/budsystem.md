@@ -380,7 +380,7 @@ trumf → 3 i trumf):
   samma princip gäller mot öppnarens övriga återbud (4M, sidofärg, kortfärg,
   3NT). Där räknar svararen stödpoäng som vanligt, men en singel A/K ger inga
   poäng för kortheten — kortet är redan räknat i hp. Dubbelton, liten singel,
-  renons och längd räknas som förut. *♠DJ7 ♥D10842 ♦AD94 ♣A (15 hp):
+  renons och längd räknas som förut. *♠QJ7 ♥Q10842 ♦AQ94 ♣A (15 hp):
   1♥–2NT–4♥–**pass** (16 + 12 = 28; förr 19 + 12 = 31 → 4NT).*
 - **Passad hand / konkurrens:** tas i senare avsnitt (passad hand: **hela
   svarsstrukturen i §6.7** — Jacoby/Bergen/splinter AV, Drury på stödpoäng,
@@ -1829,6 +1829,10 @@ väljas även när de cue-bjudit den.
 partnern lät vår dubbling stå för straff är handen vår. Flyr de till en ny färg
 **till och med 3-läget** spelar de aldrig odubblat:
 
+- **Gäller oavsett vem som öppnade** (ägarbeslut 2027-01-02): vår 1-öppning med
+  en dubbling som fick stå, eller **deras 1-öppning i färg** där vi dubblade
+  öppningsfärgen — direkt, balanserande eller efter deras enkla höjning — och
+  partnern lät dubblingen stå. Dubblingar av konstgjorda bud räknas inte hit.
 - **Varje dubbling från oss är straff** — från båda händerna. Partnern sitter kvar.
 - **Första hand** (direkt efter flykten) dubblar med **fyra kort i flyktfärgen,
   eller tre med två honnörer**. Med för lite **passar** hen — och **passet är krav**.
@@ -1836,11 +1840,16 @@ partnern lät vår dubbling stå för straff är handen vår. Flyr de till en ny
   **6+ kort i den egna färgen och högst singel i flyktfärgen**.
 - **Sista hand** (efter partnerns kravpass) **passar aldrig**: dubblar med **tre
   eller fler kort** i flyktfärgen, annars **preferens till partnerns färg** med två
-  kort, annars egen femkortsfärg — och dubblar ändå om inget bud finns.
+  kort (**på 4-läget krävs fyra kort**, ägarbeslut 2027-01-02), annars egen
+  femkortsfärg — och dubblar ändå om inget bud finns.
 - **På 4-läget och högre** gäller inget krav; pass får stå.
 
 *P–1♠–(2♥)–P–(P)–X–(P)–P–(3♦)–? med ♠KJ9853 ♥2 ♦KQT5 ♣T5 → **X**, och partnern
 sitter kvar (förr bjöds 3♠ på "egen sexkortsfärg", fyra bet dubblat).*
+
+*(1♥)–P–(P)–X–(P)–P–(2♣)–? med ♠QJ107 ♥65 ♦K1092 ♣AKQ → **X** (de öppnade,
+balanseringsdubblingen fick stå). P–1♣–(2♥)–P–(P)–X–(P)–P–(3♦)–P–(P)–? med
+♠J7 ♥AJ865 ♦92 ♣10943 → **4♣** (fyra kort i partnerns färg; med tre → X).*
 
 **Partnerns preferens på återöppningsdubblingen (felrapport #153, 2026-12-16).**
 Passade partnern inklivet och bjuder din färg först när du återöppnat med dubbling
@@ -4758,6 +4767,13 @@ om stöld (Larry Cohen), kortet man ger stölden med är färgpreferens (bridgeb
 Facit: `play-bot-felrapport-202.test.ts`.
 
 ## 9. Ändringslogg
+- **2027-01-02 — efter vårt straffpass: oavsett vem som öppnade + preferens på
+  4-läget (§5.9, ägarbeslut vid genomgången av detaljvalen i #187).** Regeln
+  "de spelar aldrig odubblat" gällde bara efter vår 1-öppning; nu också när de
+  öppnade 1 i färg och vår dubbling av öppningsfärgen fick stå (förr passade
+  Syd 2♣ med ♣AKQ, och en bot tog ut partnerns straffdubbling). Sista hand ger
+  preferens till partnerns färg också på 4-läget med fyra kort (förr X på två
+  små). Facit `auction-felrapport-187.test.ts`.
 - **2026-12-31 — singel-ess/kung ger inga korthetspoäng efter Jacoby 2NT (§4.1,
   ägarbeslut vid genomgången av detaljvalen i #193).** Principen från 2026-12-28
   ("en singel A/K räknas inte två gånger") gällde bara mot öppnarens 3♥/3♠; nu
