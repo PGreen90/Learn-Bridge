@@ -314,10 +314,14 @@ en alert som kommer fram flera sekunder sent är ingen alert.
      `<VerkligaStolar>`, som nollställer lagret.
    - Ställningen är fortfarande "Ni/De", färgerna på platsbrickorna följer rollen
      (guld = jag, grön = partnern).
-   **Namnraden (ägarönskemål samma dag):** spelarens namn — eller "Bot" — står på en
-   egen rad ovanför väderstrecket i budrutnätet (`spelare`-propen i `AuctionGrid`,
-   per visuell stol; budfasen och ⓘ-overlayen). Inte på platsbrickorna runt
-   sticket — där finns ingen plats utan att namnet hamnar bakom korten; ägarfråga.
+   **Namnraden (ägarönskemål samma dag):** spelarens namn — eller "Bot" — står ovanför
+   väderstrecket på två ställen, per visuell stol via propen `spelare`: som egen rad
+   i budrutnätet (`AuctionGrid`; budfasen och ⓘ-overlayen) och ovanför
+   platsbrickorna runt sticket (`TrickCenterLive`). Vid sticket ligger namnen
+   UTANFÖR korten: N över sin bricka, V/Ö över sina och utåt från sticket, och Syds
+   bricka sänks en rad så namnet ryms mellan det spelade kortet och brickan.
+   Placeringen är sedd i webbläsaren på telefonbredd (spelbordet med provnamn,
+   träkarl på sidan); långa namn kortas med "…".
    Regeln framåt: skriv aldrig `t.bridge.seats[stol]` på en visuell stol vid
    bordet — gå via `useStolEtikett().verklig`. Facit: `StolEtikett.test.tsx`
    (lagret = projektionens vridning, rutnätet, kompassen) och blocket "äkta

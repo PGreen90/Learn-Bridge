@@ -539,7 +539,7 @@ function BordSpelVy({
 
   const minSida = side(minStol) // 'NS' | 'EW' i den VERKLIGA världen (poängen)
   /** Namnet — eller "Bot" — per VISUELL stol: raden ovanför väderstrecken i
-   *  budrutnätet (ägarönskemål 2027-01-02). */
+   *  budrutnätet och ovanför platsbrickorna runt sticket (ägarönskemål 2027-01-02). */
   const spelare = Object.fromEntries(
     (['N', 'E', 'S', 'W'] as Seat[]).map((v) => [v, stolar.find((x) => x.stol === vridTillbaka(minStol)(v))?.namn ?? t.friends.bot]),
   ) as Record<Seat, string>
@@ -1416,6 +1416,7 @@ function BordSpelVy({
       onSkipSweep={gaVidareSvep}
       onCardClick={() => {}}
       hasReason={() => false}
+      spelare={spelare}
     />
   )
 

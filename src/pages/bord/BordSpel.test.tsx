@@ -580,6 +580,12 @@ describe('BordSpel — äkta väderstreck (jag sitter Öst)', () => {
     // Platsbrickorna runt sticket: min (guld, nertill) säger Ö.
     const min = container.querySelector('.bg-gold-400.rounded-full')
     expect(min?.textContent).toBe('Ö')
+    // Namnet — eller "Bot" — står ovanför varje platsbricka (ägarbeslut 2027-01-02).
+    const namn = (visuell: string) => container.querySelector(`[data-spelarnamn="${visuell}"]`)?.textContent
+    expect(namn('S')).toBe('Patrik') // jag, nertill
+    expect([namn('N'), namn('W'), namn('E')]).toEqual(['Bot', 'Bot', 'Bot'])
+    // Min bricka sänks så att namnet får plats MELLAN mitt spelade kort och brickan.
+    expect(container.querySelector('[data-spelarnamn="S"]')!.parentElement!.className).toContain('-bottom-3')
   })
 
   test('claim-frågan säger den verkliga stolen', async () => {

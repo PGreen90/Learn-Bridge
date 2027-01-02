@@ -91,6 +91,16 @@ export function LastTrickPanel({
   )
 }
 
+/** Namnet ovanför platsbrickan (vänner-bordet): N/S centrerat över brickan,
+ *  V/Ö strax innanför brickans inre kant och utåt från sticket — så hamnar
+ *  inget namn bakom ett spelat kort. */
+const NAMN_PLATS: Record<Seat, string> = {
+  N: 'left-1/2 max-w-[5rem] -translate-x-1/2',
+  S: 'left-1/2 max-w-[5rem] -translate-x-1/2',
+  W: 'right-1 max-w-[3.5rem]',
+  E: 'left-1 max-w-[3.5rem]',
+}
+
 /** Den pekande handen (stickväntan, ägarbeslut 2026-09-14): tänds efter
  *  sweepHint när sticket väntar på DITT tryck och pulserar mjukt (CSS-klassen
  *  stick-hint). Ren illustration — hela stickytan är träffytan, så handen
@@ -179,6 +189,7 @@ export function TrickCenterLive({
   onSkipSweep,
   onCardClick,
   hasReason,
+  spelare,
 }: {
   play: PlayState
   thinking: boolean
@@ -191,6 +202,14 @@ export function TrickCenterLive({
   onSkipSweep: () => void
   onCardClick: (pc: PlayedCard) => void
   hasReason: (pc: PlayedCard) => boolean
+  /**
+   * Vem som sitter på varje (visuell) stol — vänner-bordet, ägarbeslut
+   * 2027-01-02: namnet, eller "Bot", står OVANFÖR platsbrickan. Namnen ligger
+   * utanför korten: N ovanför sin bricka, V/Ö ovanför sina och utåt från
+   * sticket, och Syds bricka sänks en rad så att namnet ryms mellan det spelade
+   * kortet och brickan. Utelämnat = inga namn och oförändrade platser.
+   */
+  spelare?: Partial<Record<Seat, string>>
 }) {
   const t = useT()
   const etikett = useStolEtikett()
@@ -273,6 +292,15 @@ export function TrickCenterLive({
         >
           {t.bridge.seatLetters[etikett.verklig(seat)]}
         </span>
+        {spelare?.[seat] && (
+          <span
+            data-spelarnamn={seat}
+            title={spelare[seat]}
+            className={`pointer-events-none absolute bottom-full z-10 mb-0.5 truncate whitespace-nowrap text-[10px] font-semibold leading-none text-white/90 [text-shadow:0_1px_2px_rgb(0_0_0/0.7)] ${NAMN_PLATS[seat]}`}
+          >
+            {spelare[seat]}
+          </span>
+        )}
       </span>
     )
   }
@@ -294,7 +322,7 @@ export function TrickCenterLive({
       {sweep?.phase === 'vanta' && sweep.hint && <StickHint />}
       {sweep?.phase === 'hold' && sweep.holdMs !== undefined && <HoldRing ms={sweep.holdMs} />}
       {seatPill('N', 'top-1 left-1/2 -translate-x-1/2')}
-      {seatPill('S', 'bottom-1 left-1/2 -translate-x-1/2')}
+      {seatPill('S', `${spelare?.S ? '-bottom-3' : 'bottom-1'} left-1/2 -translate-x-1/2`)}
       {seatPill('W', 'left-0 top-1/2 -translate-y-1/2')}
       {seatPill('E', 'right-0 top-1/2 -translate-y-1/2')}
       {/* Korten i en egen grupp: under 'slide' får hela gruppen svep-klassen
