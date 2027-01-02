@@ -40,6 +40,7 @@
     straff, utan krav på vem som öppnade; kravpasset står i ingen källa (ägarbeslut
     12-22). **Eget val, obekräftat:** när de öppnade räknas bara dubblingen av
     öppningsfärgen (1x/2x).
+  - **LIVE `23c6db6`** (utan nyhet; ägaren: "pcd utan, sedan end session").
   - **Iakttagelser, inte rörda:** boten i Väst bjuder 2♥ över partnerns flykt 2♣ med
     förklaringen "auktionen är krav" (raden `krav-minimibud`) · boten i Nord
     straffpassar inte en balanseringsdubbling på 1-läget ens med ♥KDJ109 (bjuder 1♠).

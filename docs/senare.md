@@ -9,6 +9,28 @@
 
 ## ⚪ SENARE
 
+### Ur detaljvalsgenomgången 2026-12-28…2027-01-02 — öppna frågor och iakttagelser
+Inget av detta är byggt. Bakgrunden står i `docs/historik.md` under samma datum.
+- **Kungfrågan, ägaridé 2026-12-28:** "två kungar visas med 6NT". Källkollen gav
+  inget stöd: SBF:s RKCB 1430-skrift säger "7 i trumf visar två kungar som ser
+  användbara ut eller alla tre", och boken följer den. Ägarfråga före bygge: ska
+  6NT införas som eget svar? Inte undersökt: hur motorn avgör "användbara" kungar.
+- **Kaptensskapet efter den begränsade splintern** (taket 13 hp, §4.1): inte
+  genomgånget vem som driver mot slam när splintern är begränsad.
+- **Singel-A/K i övriga kaptenslägen:** regeln "inga korthetspoäng för singel-A/K"
+  gäller bara Jacoby i högfärg. Inverterad lågfärg och andra lägen som räknar
+  stödpoäng i `captainFloor` är inte rörda.
+- **#203:** med fyra kort i partnerns färg höjer handen till 4♦ över deras 3 sang i
+  stället för att straffdubbla (höjningsraden ligger före `straff-x-3nt`).
+- **#202, Claudes förslag, obesvarat:** bottarna läser inte färgpreferensen i
+  stöldkortet.
+- **#187:** boten bjuder 2♥ över partnerns flykt 2♣ med förklaringen "auktionen är
+  krav" (raden `krav-minimibud`) · boten straffpassar inte en balanseringsdubbling
+  på 1-läget ens med ♥KQJ109.
+- **Visade men inte uttryckligen bekräftade detaljval:** #187 fråga 1 (sex kort och
+  högst singel) · #193 fråga 1 och 3 (renonsundantaget, liten singel) · #203 (de fyra
+  nya valen) · #202 · #187 (bara dubblingen av öppningsfärgen när de öppnade).
+
 ### Jacoby 2NT över inkliv — strukturen med extra styrka (felrapport #168, 2026-12-18)
 Grundskyddet är byggt (§4.1): efter *1M–2NT–(inkliv)* bjuder den som är i tur
 4M, så utgångskravet aldrig passas ut. Inte bestämt: vad öppnarens **pass**,
