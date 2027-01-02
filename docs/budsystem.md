@@ -376,6 +376,12 @@ trumf → 3 i trumf):
   svararens visade 12 (§6.2). En singel A/K räknas alltså inte två gånger
   (hp och korthet). Undantag: en liten singel eller renons räknas som vanligt
   i stödpoängen. *♠K ♥J1083 ♦875 ♣AKJ43 (12 hp): 1♥–2NT–3♥–3♠–4♦–**4♥**.*
+- **Singel-ess och singel-kung ger inga korthetspoäng** (ägarbeslut 2026-12-31):
+  samma princip gäller mot öppnarens övriga återbud (4M, sidofärg, kortfärg,
+  3NT). Där räknar svararen stödpoäng som vanligt, men en singel A/K ger inga
+  poäng för kortheten — kortet är redan räknat i hp. Dubbelton, liten singel,
+  renons och längd räknas som förut. *♠DJ7 ♥D10842 ♦AD94 ♣A (15 hp):
+  1♥–2NT–4♥–**pass** (16 + 12 = 28; förr 19 + 12 = 31 → 4NT).*
 - **Passad hand / konkurrens:** tas i senare avsnitt (passad hand: **hela
   svarsstrukturen i §6.7** — Jacoby/Bergen/splinter AV, Drury på stödpoäng,
   2NT naturlig inbjudan; efter upplysningsdubbling: Jordan 2NT = limithöjning). **Passad hands 1NT
@@ -4752,6 +4758,13 @@ om stöld (Larry Cohen), kortet man ger stölden med är färgpreferens (bridgeb
 Facit: `play-bot-felrapport-202.test.ts`.
 
 ## 9. Ändringslogg
+- **2026-12-31 — singel-ess/kung ger inga korthetspoäng efter Jacoby 2NT (§4.1,
+  ägarbeslut vid genomgången av detaljvalen i #193).** Principen från 2026-12-28
+  ("en singel A/K räknas inte två gånger") gällde bara mot öppnarens 3♥/3♠; nu
+  gäller den mot alla öppnarens Jacoby-återbud. Byggt smalt: bara
+  korthetspoängen för singel-A/K stryks, övriga stödpoäng står kvar. Facit
+  `auction-felrapport-193.test.ts` (frö 20280063: 15 hp med singel-ess passar
+  minimum 4♥).
 - **2026-12-30 — straffdubblingen av deras 3 sang när partnern har utspelet
   (§7.11, ägarbeslut vid genomgången av detaljvalen i #203).** Fem säkra stick
   utan håll i deras färg dubblas också när partnern spelar ut, om sticken nås

@@ -612,6 +612,11 @@ export function slamContextFor(openCall: string, response: ResponseResult, rebid
         // splintervärdig kortfärg (liten singel/renons — handen var för stark
         // för splintern, taket 13 hp) räknas som vanligt i stödpoängen.
         hpUtanKortfarg: majorFit && rebid.rule === 'Jacoby: slamintresse' ? true : undefined,
+        // Ägarbeslut 2026-12-31 (detaljvalet i #193): samma princip i ALLA
+        // Jacoby-fortsättningar — en singel A/K ger inga korthetspoäng. Byggt
+        // smalt (bara de poängen stryks), så en hand utan singelhonnör räknar
+        // sina stödpoäng precis som förut mot 4M/sidofärg/kortfärg/3NT.
+        singelHonnorUtanKorthet: majorFit ? true : undefined,
       },
       partnerShort: openerShort,
     }

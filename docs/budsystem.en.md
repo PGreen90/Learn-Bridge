@@ -367,6 +367,12 @@ trumps → 3 of trumps):
   shown 12 (§6.2). So a singleton A/K is not counted twice (HCP and shortness).
   Exception: a small singleton or a void counts as usual in the support points.
   *♠K ♥J1083 ♦875 ♣AKJ43 (12 HCP): 1♥–2NT–3♥–3♠–4♦–**4♥**.*
+- **A singleton ace or king earns no shortness points**: the same principle
+  applies opposite opener's other rebids (4M, side suit, short suit, 3NT). There
+  responder counts support points as usual, but a singleton A/K earns nothing
+  for the shortness — the card is already counted in HCP. Doubletons, a small
+  singleton, a void and length count as before. *♠QJ7 ♥Q10842 ♦AQ94 ♣A (15 HCP):
+  1♥–2NT–4♥–**pass** (16 + 12 = 28; formerly 19 + 12 = 31 → 4NT).*
 - **Passed hand / competition:** covered in later sections (passed hand: **the whole
   response structure in §6.7** — Jacoby/Bergen/splinters OFF, Drury on support points,
   2NT a natural invitation; after a takeout double: Jordan 2NT = limit raise). **A passed

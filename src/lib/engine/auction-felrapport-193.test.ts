@@ -110,3 +110,36 @@ describe('#193 — Jacoby-svararen räknar hp inför essfrågan (ägarbeslut 202
     expect(b('1H P 2NT P 3H P 3S P 4D P', 'W')).toBe('4NT')
   })
 })
+
+// Detaljval bekräftat av ägaren 2026-12-31 ("Ja, bygg fråga 2"): principen "en
+// singel A/K får inte räknas två gånger" gäller ALLA Jacoby-fortsättningar, inte
+// bara mot öppnarens 3M. Frö 20280063 (giv N, ÖV i zon): Öst visar minimum med
+// 4♥. Väst (15 hp, singel ♣A) räknade förr 19 stödpoäng (esset OCH singeln)
+// + 12 = 31 → 4NT. Nu ger singel-esset inga korthetspoäng → pass. Smalt byggt:
+// bara korthetspoängen för singel-A/K stryks, resten av stödpoängen står kvar.
+describe('#193 — singel-A/K ger inga korthetspoäng i någon Jacoby-fortsättning (ägarbeslut 2026-12-31)', () => {
+  const MIN = {
+    id: 'fro-20280063', board: 1, dealer: 'N', vulnerability: 'ew',
+    hands: { N: parseHand('S:T983 H:- D:K753 C:97532'), E: parseHand('S:A5 H:AKJ73 D:T6 C:T864'), S: parseHand('S:K642 H:965 D:J82 C:KQJ'), W: parseHand('S:QJ7 H:QT842 D:AQ94 C:A') },
+  } as unknown as Deal
+  // Motvikt: samma fördelning och 15 hp, men singeln är LITEN — stödpoängen gäller.
+  const LITEN = {
+    ...MIN,
+    hands: { N: parseHand('S:T983 H:- D:K753 C:A9732'), E: MIN.hands.E, S: parseHand('S:7642 H:965 D:982 C:KQJ'), W: parseHand('S:KQJ H:QT842 D:AQJ4 C:5') },
+  } as unknown as Deal
+  const AUKTION = 'P 1H P 2NT P 4H P'
+  it('hp med kod', () => {
+    for (const [d, facit] of [[MIN, [3, 12, 10, 15]], [LITEN, [7, 12, 6, 15]]] as const) {
+      const hp = ORDER.map((s) => hcp(d.hands[s]))
+      expect(hp).toEqual(facit)
+      expect(hp.reduce((a, b) => a + b, 0)).toBe(40)
+      for (const s of ORDER) expect(d.hands[s]).toHaveLength(13)
+    }
+  })
+  it('Väst (15 hp, singel-ess) passar öppnarens minimum 4♥ — inte 4NT', () => {
+    expect(decideCallTraced(MIN, H(AUKTION, 'N'), 'W').call.bid).toBe('P')
+  })
+  it('motvikt: 15 hp med LITEN singel frågar fortfarande 4NT', () => {
+    expect(decideCallTraced(LITEN, H(AUKTION, 'N'), 'W').call.bid).toBe('4NT')
+  })
+})
