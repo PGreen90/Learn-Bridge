@@ -7,11 +7,13 @@
 import type { ReactNode } from 'react'
 import type { Seat, Vulnerability } from '../types/bridge'
 import { useT } from '../i18n/hooks'
+import { useStolEtikett } from './StolEtikett'
 
 function CompassLetter({ letter, dealer }: { letter: Seat; dealer: Seat }) {
   const t = useT()
   const isDealer = letter === dealer
-  const label = t.bridge.seatLetters[letter]
+  // Platsen i rosen är visuell (jag nertill); bokstaven är den verkliga stolen.
+  const label = t.bridge.seatLetters[useStolEtikett().verklig(letter)]
   return (
     <span
       className={`text-sm font-semibold ${
@@ -37,6 +39,7 @@ export function CompassPanel({
   footer?: ReactNode
 }) {
   const t = useT()
+  const etikett = useStolEtikett()
   return (
     <div className="flex w-24 shrink-0 flex-col rounded-lg bg-emerald-950/60 p-2 ring-1 ring-emerald-100/10 sm:w-32 sm:p-2.5">
       {/* Kompassrosen med väderstrecken runt om. */}
@@ -66,7 +69,7 @@ export function CompassPanel({
           för footern. */}
       <div className="mt-1 text-[10px] leading-tight text-emerald-50/90 sm:text-[11px]">
         <div>{t.table.common.board({ n: board })}</div>
-        <div>{t.table.common.vulnerability[vulnerability]}</div>
+        <div>{t.table.common.vulnerability[etikett.zon(vulnerability)]}</div>
       </div>
       {footer && <div className="mt-auto pt-1.5">{footer}</div>}
     </div>

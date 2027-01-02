@@ -47,6 +47,32 @@ export const SISTA_ENBART_SVENSKA = '1.0.17'
 /** Nyast först. */
 export const NYHETER: Nyhet[] = [
   {
+    version: '1.0.27',
+    datum: '2027-01-02',
+    punkter: [
+      {
+        rubrik: 'Äkta väderstreck',
+        text: 'Spela med vänner: din stol heter det du valde. Korten ligger kvar nertill.',
+      },
+      {
+        rubrik: 'Namn i budgivningen',
+        text: 'Spelarens namn, eller Bot, står ovanför varje väderstreck i budrutnätet.',
+      },
+    ],
+    oversattningar: {
+      en: [
+        {
+          rubrik: 'True compass seats',
+          text: 'Play with friends: your seat keeps the name you chose. Your cards stay at the bottom.',
+        },
+        {
+          rubrik: 'Names in the auction',
+          text: 'The player name, or Bot, is shown above each seat in the auction grid.',
+        },
+      ],
+    },
+  },
+  {
     version: '1.0.26',
     datum: '2026-12-27',
     punkter: [

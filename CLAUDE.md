@@ -14,9 +14,9 @@ svarar på vad).
 > --limit 6`) — botspelet ska ha en `workflow_dispatch`-körning strax efter 23:05 UTC (väckningen, historik 12-02). Öppna ägarfrågor: 19+ efter cue-höjningen via andra cuen (§7.1) · sen cue efter 3m (§7.2) · stört 2♣ (§7.9): svararens första tur + är öppnarens färgbud krav · störd inverterad (§4.2): 3-läget · damfråga i lågfärgstrumf (§6.1) · stört MSS utan stopp · färgbytet (historik 11-24) · 1NT-svar med ♠AKJ6 (historik 11-26) · iakttagelserna i historik 11-15/11-22. Skills (`.agents/skills/`): nya ALDRIG utan
 > granskning + ägarens ja — regeln i arbetsrutiner.md.
 
-### 🔵 NU — väljs av ägaren (ur NÄST)
-**Projekt engelska KLART & LIVE 2026-12-10** (v1.0.18 `78aaaac`, etapp 0–7,
-`docs/sprak-plan.md`): språket efter webbläsaren, kontots språk står fast.
+### 🔵 NU — vänner-bordet: väderstreck → alert → rapport
+Plan: `docs/bord-plan.md` (NU 2027-01). Sedan **`docs/totalgranskning-2027-01.md`**, etapp 0.
+Projekt engelska LIVE 2026-12-10 (`docs/sprak-plan.md`).
 Stjärntävlingen (kodnamn `guld`, `docs/nasta-niva-plan.md`) är parallellt ägarsteg (live-prov).
 Senast LIVE: v1.0.26 egen claim vid vänner-bordet · v1.0.25 #199 (historik 12-26).
 

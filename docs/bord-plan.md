@@ -129,8 +129,9 @@ lambdor (draget + hjärtslaget) råkar tänka samma läge samtidigt — förlora
 får 409 på skrivningen, korrekt men dubbelt CPU.
 
 **Klienten är en projektor** (`src/pages/bord/bord-projektion.ts`): händelser →
-läge, med den **visuella vridningen** (du sitter alltid Syd — rotationen är
-enbart rendering; motorns värld är de verkliga stolarna). `useBordSpel.ts`
+läge, med den **visuella vridningen** (du sitter alltid nertill — rotationen är
+enbart rendering; motorns värld är de verkliga stolarna). Sedan 2027-01-02 säger
+TEXTEN den verkliga stolen (etikettlagret, se "NU 2027-01" punkt 2). `useBordSpel.ts`
 sköter synken och **presentationskön**: serverns batchade botsvar visas i
 bordets tempo, egna drag optimistiskt direkt. Spelvyn (`BordSpel.tsx`)
 återanvänder spelbordets presentationskomponenter och kortregler (dolda händer
@@ -270,6 +271,78 @@ bord som stått stilla > 2 h innan det globala taket räknas.
   horisontell overflow; facit-vyn (två auktionsrutnät) scrollar på telefon —
   medvetet, hellre sidscroll än nästlad. Facit `BordSpel.test.tsx` (båda
   varianterna finns i DOM:en, CSS väljer).
+
+## NU 2027-01: äkta väderstreck · alert · slutrapport
+
+Ägarönskemål 2027-01-02, gjort till NU samma dag (före totalgranskningens plan).
+Byggordning: **punkt 2 → punkt 1 → punkt 3**, en i taget med ägarens prov emellan.
+D4 (realtiden, `docs/totalgranskning-2027-01.md` §5.6) bör vara lagad före punkt 1 —
+en alert som kommer fram flera sekunder sent är ingen alert.
+
+1. **Alert på partnerns bud, utan att budgivningen stannar.** Läget i koden:
+   bud-händelsen bär bara `{bid}`, och ALERT-brickan i `AuctionGrid.tsx` hänger på
+   budets `rule`, som bordets bud saknar (`visuellAuktion` i `bord-projektion.ts`
+   sätter bara stol, bud och förklaring) — ingen alert syns alltså vid bordet i dag.
+   Ett tryck på ett bud visar systembokens tolkning för alla, också när människorna
+   spelar något annat. **Ägarbeslut 2027-01-02: förslag A.** B står kvar som
+   bakgrund (avfört):
+   - **A, alert-knappen:** blå knapp vid budlådan, ett tryck alerterar partnerns
+     senaste bud; brickan syns hos alla fyra. Egen förklaringstext valfri.
+   - **B, tryck på budet:** rutan som redan öppnas på ett bud får "Alertera" och ett
+     textfält (förifyllt med bokens tolkning); går också på äldre bud.
+   Bygget: nytt drag `alert` + händelse i loggen som inte rör turordningen;
+   draget kommer från en stol som INTE är i tur, så sekvensvakten (`basSeq` → 409)
+   måste tåla det. Öppna detaljfrågor: alerterar bottarna själva enligt boken ·
+   en sen alert ger ingen rätt att ta tillbaka ett bud (ångra finns inte vid
+   bordet) · ser partnern förklaringen (vid klubben ja, online normalt nej).
+2. **Äkta väderstreck, egna korten nertill — BYGGD 2027-01-02** (inte live förrän
+   ägaren sagt ja till push). Ägarens ord: "om jag väljer öst så skall jag vara öst
+   på alla sätt, MEN mina kort är ändå nedåt i bild". Lösningen är ett
+   **etikettlager** (`src/components/StolEtikett.tsx`): geometrin, motorns anrop
+   och alla props ligger kvar i den vridna världen (jag = visuellt Syd), bara
+   TEXTEN slår upp den verkliga stolen i sista steget. `BordSpel` lägger
+   `<StolEtiketter minStol>` runt hela vyn; utan den (spelbordet, tävlingen) är
+   lagret identiteten. Det som läser lagret: budrutnätets rubriker och
+   "Förklaring · [stol]" (`AuctionGrid`), kompassens bokstäver och zonrad
+   (`CompassPanel`), ramens zonrad (`SpelbordRam`), stickets platsbrickor
+   (`trick-views.tsx`). `BordSpel` skriver själv den verkliga stolen i
+   namnlistan, "av [stol]", tänker-brickan, claim-raden, utspelet och
+   begäran-bannern. Val gjorda vid bygget (ägaren kan vända dem):
+   - **Budrutnätets kolumner står fast V–N–Ö–S** i verkliga stolar — sitter jag
+     Öst ligger mina bud under Öst, inte längst till höger.
+   - **Rondgenomgången är orörd** (Nord uppe, verkliga stolar) — den går genom
+     `<VerkligaStolar>`, som nollställer lagret.
+   - Ställningen är fortfarande "Ni/De", färgerna på platsbrickorna följer rollen
+     (guld = jag, grön = partnern).
+   **Namnraden (ägarönskemål samma dag):** spelarens namn — eller "Bot" — står på en
+   egen rad ovanför väderstrecket i budrutnätet (`spelare`-propen i `AuctionGrid`,
+   per visuell stol; budfasen och ⓘ-overlayen). Inte på platsbrickorna runt
+   sticket — där finns ingen plats utan att namnet hamnar bakom korten; ägarfråga.
+   Regeln framåt: skriv aldrig `t.bridge.seats[stol]` på en visuell stol vid
+   bordet — gå via `useStolEtikett().verklig`. Facit: `StolEtikett.test.tsx`
+   (lagret = projektionens vridning, rutnätet, kompassen) och blocket "äkta
+   väderstreck" i `BordSpel.test.tsx` (jag sitter Öst: rubriker, zon, namnlista,
+   tänker-bricka, "av Syd", claim-raden). Läge 2 behövde inget eget: dess
+   rotation byter given, inte stolarna. Inte provat i webbläsare — bordet kan
+   inte köras lokalt (serverfunktionerna finns bara i molnet).
+3. **Slutrapport när partiet är klart eller avslutas.** I dag: efter sista given
+   bara "Ni vann" + ställning (`lage.bordKlar` i `BordSpel.tsx`), efter "Avsluta"
+   bara "Bordet är avslutat" (`meta.status === 'avslutat'`). Allt underlag finns
+   redan i loggen — varje `giv-klar` bär händer, kontrakt, stick, poäng och `dd`
+   (facit + par), buden och korten ligger som händelser — så rapporten är en ny vy,
+   inte ny spellogik: givlista med kontrakt/resultat/poäng/DD-jämförelse, tryck på
+   en giv → `BordGenomgang`/`PlayReplay`, "Spela igen" → tävlingens övningsläge
+   (`ovning` i `tavling-mode.ts`, lokalt mot tre bottar). Återanvänd tävlingens
+   delar (`TavlingDelar.tsx`, `OvningsJamforelse.tsx`) — "borden = tävlingen".
+   Det som måste lösas: (a) klienten hämtar bara aktuell givs händelser (`synka` i
+   `useBordSpel.ts`), rapporten behöver hela loggen, sidvis (`limit=500` i
+   `bord.ts`); (b) nattstädningen raderar färdiga bord efter ett dygn
+   (`generera-dagens-givar.ts`) — ska rapporten leva längre krävs ny lagring =
+   grindbeslut; (c) "Avsluta" mitt i en giv lämnar den given utan `giv-klar`, den
+   kan bara visas som ospelad; (d) spelbordet förutsätter människan i Syd
+   (`controls` i `usePlayTable.ts`), så "samma väderstreck" i omspelet bygger på
+   punkt 2:s etikettlager; (e) inte bekräftat: att läges-endpointen släpper in
+   deltagarna efter att stolarna släppts (`aktiv=false` vid `bord-klar`).
 
 ## Medvetet utanför v1 (kandidater till SENARE)
 

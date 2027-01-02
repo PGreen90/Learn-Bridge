@@ -2,7 +2,9 @@
 // slutresultat, allt på den vinröda duken.
 //
 // Ren presentation ovanpå useBordSpel (synk/kö) och bord-projektion (läget).
-// Allt ritas i den VISUELLA världen — du sitter alltid Syd — och komponenterna
+// Allt ritas i den VISUELLA världen — du sitter alltid nertill (visuellt Syd) —
+// men TEXTEN säger den verkliga stolen (etikettlagret StolEtikett.tsx,
+// ägarönskemål 2027-01-02: "väljer jag öst är jag öst på alla sätt"). Komponenterna
 // är spelbordets egna (AuctionGrid, BiddingBox, HandFan, SouthFan, SuitColumns,
 // SideDummyPiles, FaceDownFan, TrickCenterLive). Träkarlen du styr hamnar
 // alltid visuellt i Nord (spelförarens partner), så den klickbara vägen genom
@@ -28,6 +30,7 @@ import { Felt } from '../../components/Felt'
 import { FelrapportDialog } from '../../components/FelrapportDialog'
 import { HandFan } from '../../components/HandFan'
 import { PlayingCard } from '../../components/PlayingCard'
+import { StolEtiketter, VerkligaStolar } from '../../components/StolEtikett'
 import { SideDummyPiles, SouthFan, SuitColumns } from '../play/hands'
 import { ClaimDialog } from '../play/ClaimDialog'
 import { LastTrickPanel, TrickCenterLive } from '../play/trick-views'
@@ -49,21 +52,20 @@ import { useT } from '../../i18n/hooks'
 import { Rik } from '../../i18n/Rik'
 import type { Katalog } from '../../i18n/sv'
 
-/** Visuell stolordning i namnraden: som auktionsrutnätet (V N Ö S). */
+/** Namnradens ordning: de VERKLIGA stolarna som auktionsrutnätet (V N Ö S). */
 const NAMN_ORDNING: Seat[] = ['W', 'N', 'E', 'S']
 
 /** Namn + status per stol, i min synvinkel. 4C: paus/borta = boten spelar
  *  stolen tills människan är tillbaka. */
-function namnPerStol(stolar: BordStol[], minStol: Seat, t: Katalog): Array<{ vis: Seat; text: string }> {
-  const verklig = vridTillbaka(minStol)
+function namnPerStol(stolar: BordStol[], minStol: Seat, t: Katalog): Array<{ stol: Seat; text: string }> {
   const perStol = new Map(stolar.map((s) => [s.stol, s]))
-  return NAMN_ORDNING.map((vis) => {
-    const s = perStol.get(verklig(vis))
+  return NAMN_ORDNING.map((stol) => {
+    const s = perStol.get(stol)
     const namn = s?.namn ?? t.friends.bot
     const suffix =
       s?.status === 'paus' ? ` · ${t.friends.play.statusPaused}` : s?.status === 'borta' ? ` · ${t.friends.play.statusBot}` : ''
-    const text = t.friends.seatName({ seat: t.bridge.seats[vis], name: vis === 'S' ? t.friends.nameYou({ name: namn }) : namn })
-    return { vis, text: `${text}${suffix}` }
+    const text = t.friends.seatName({ seat: t.bridge.seats[stol], name: stol === minStol ? t.friends.nameYou({ name: namn }) : namn })
+    return { stol, text: `${text}${suffix}` }
   })
 }
 
@@ -74,8 +76,8 @@ function NamnLista({ stolar, minStol }: { stolar: BordStol[]; minStol: Seat }) {
   const t = useT()
   return (
     <ul className="flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-xs text-ink-soft" aria-label={t.friends.play.atTheTable}>
-      {namnPerStol(stolar, minStol, t).map(({ vis, text }) => (
-        <li key={vis} className={vis === 'S' ? 'font-semibold text-ink' : ''}>
+      {namnPerStol(stolar, minStol, t).map(({ stol, text }) => (
+        <li key={stol} className={stol === minStol ? 'font-semibold text-ink' : ''}>
           {text}
         </li>
       ))}
@@ -261,7 +263,16 @@ function BordMeny({ open, onToggle, ...rest }: BordMenyInnehall & { open: boolea
   )
 }
 
-export function BordSpel({
+/** Spelvyn med äkta väderstreck: allt inuti skriver den verkliga stolen. */
+export function BordSpel(props: { kod: string; minStol: Seat; tempo: PlaySpeed; givar: number }) {
+  return (
+    <StolEtiketter minStol={props.minStol}>
+      <BordSpelVy {...props} />
+    </StolEtiketter>
+  )
+}
+
+function BordSpelVy({
   kod,
   minStol,
   tempo,
@@ -527,6 +538,11 @@ export function BordSpel({
   )
 
   const minSida = side(minStol) // 'NS' | 'EW' i den VERKLIGA världen (poängen)
+  /** Namnet — eller "Bot" — per VISUELL stol: raden ovanför väderstrecken i
+   *  budrutnätet (ägarönskemål 2027-01-02). */
+  const spelare = Object.fromEntries(
+    (['N', 'E', 'S', 'W'] as Seat[]).map((v) => [v, stolar.find((x) => x.stol === vridTillbaka(minStol)(v))?.namn ?? t.friends.bot]),
+  ) as Record<Seat, string>
   const stallningRad = (st: { ns: number; ew: number }) => {
     const ni = minSida === 'NS' ? st.ns : st.ew
     const de = minSida === 'NS' ? st.ew : st.ns
@@ -612,7 +628,7 @@ export function BordSpel({
           <span className="text-sm text-ink">
             <Rik
               text={b.slag === 'paus' ? t.friends.play.requestBreak : t.friends.play.requestLeave}
-              delar={{ namn: <strong>{b.namn ?? t.bridge.seats[vridStolLabel(b.stol, minStol)]}</strong> }}
+              delar={{ namn: <strong>{b.namn ?? t.bridge.seats[b.stol]}</strong> }}
             />
           </span>
           <span className="flex shrink-0 gap-1.5">
@@ -680,7 +696,7 @@ export function BordSpel({
   const claimText = (() => {
     if (!claimAktiv) return ''
     const c = lage!.claim!
-    const seat = t.bridge.seats[vridStol(minStol)(c.stol)]
+    const seat = t.bridge.seats[c.stol] // verklig stol (etikettlagret)
     if (!c.manuell || c.antal === undefined || c.kvar === undefined) return t.friends.play.claimOffer({ seat, n: claimKvar })
     if (c.antal === 0) return t.friends.play.claimGiveUp({ seat, n: c.kvar })
     if (c.antal === c.kvar) return t.friends.play.claimOffer({ seat, n: c.kvar })
@@ -864,6 +880,7 @@ export function BordSpel({
               vulnerability={auktion.vulnerability}
               explanations={bidHelp ? 'full' : 'minimal'}
               hiddenHands
+              spelare={spelare}
             />
           </div>
           {st && st.completedTricks.length > 0 && (
@@ -882,7 +899,7 @@ export function BordSpel({
               <div className="flex items-center justify-center gap-2 rounded-xl bg-panel p-2 shadow-xl ring-1 ring-line">
                 <span className="text-xs font-medium text-ink-muted">{t.friends.play.lead}</span>
                 <PlayingCard card={utspel.card} size="sm" />
-                <span className="text-xs text-ink-soft">{t.friends.play.bySeat({ seat: t.bridge.seats[utspel.seat] })}</span>
+                <span className="text-xs text-ink-soft">{t.friends.play.bySeat({ seat: t.bridge.seats[vridTillbaka(minStol)(utspel.seat)] })}</span>
               </div>
             )
           })()}
@@ -897,7 +914,7 @@ export function BordSpel({
       <>
         <BidChip bid={`${contract.level}${STRAIN_CODE[contract.strain]}`} />
         {contract.doubled && <span className="text-sm font-bold text-rose-300">{contract.doubled}</span>}
-        <span>{t.friends.play.bySeat({ seat: t.bridge.seats[vridStolLabel(contract.declarer, minStol)] })}</span>
+        <span>{t.friends.play.bySeat({ seat: t.bridge.seats[contract.declarer] })}</span>
       </>
     ) : (
       <span>{t.friends.play.passedOut}</span>
@@ -1076,6 +1093,7 @@ export function BordSpel({
               activeSeat={aktuell ? auktion.toAct : null}
               explanations={bidHelp ? 'full' : 'minimal'}
               hiddenHands
+              spelare={spelare}
             />
             {/* ⋮-menyn: i radflödet på mobil, hängd utanför kolumnen från sm:
                 (samma kringflytande chrome som spelbordets budfas). */}
@@ -1101,7 +1119,7 @@ export function BordSpel({
             tone="vanner"
             text={
               auktion.toAct && arBotStol(auktion.toAct) && (redo || skickar)
-                ? t.friends.play.thinking({ seat: t.bridge.seats[auktion.toAct] })
+                ? t.friends.play.thinking({ seat: t.bridge.seats[vridTillbaka(minStol)(auktion.toAct)] })
                 : null
             }
           />
@@ -1212,15 +1230,18 @@ export function BordSpel({
     const klar = lage.klar
     const genomgang = byggBordGenomgang(lage, kod)
     if (visaGenomgang && genomgang) {
+      // Genomgången ritar given i VERKLIGA stolar (Nord uppe) — lagret nollställs.
       return (
-        <BordGenomgang
-          genomgang={genomgang}
-          stolar={stolar}
-          givNr={lage.giv}
-          givar={givar}
-          minStol={minStol}
-          onBack={() => setVisaGenomgang(false)}
-        />
+        <VerkligaStolar>
+          <BordGenomgang
+            genomgang={genomgang}
+            stolar={stolar}
+            givNr={lage.giv}
+            givar={givar}
+            minStol={minStol}
+            onBack={() => setVisaGenomgang(false)}
+          />
+        </VerkligaStolar>
       )
     }
     const sista = lage.giv >= givar
@@ -1405,7 +1426,7 @@ export function BordSpel({
       <ListChip tone="vanner">
         <BidChip bid={kontraktText} />
         {st.contract.doubled && <span className="text-sm font-bold text-red-400">{st.contract.doubled}</span>}
-        <span className="text-xs text-rose-100/70">{t.friends.play.bySeat({ seat: t.bridge.seats[st.contract.declarer] })}</span>
+        <span className="text-xs text-rose-100/70">{t.friends.play.bySeat({ seat: t.bridge.seats[vridTillbaka(minStol)(st.contract.declarer)] })}</span>
         {/* key = antal stick → pulsen spelas om per bokfört stick (etapp C). */}
         <span
           key={st.tricksNS + st.tricksEW}
@@ -1538,7 +1559,8 @@ export function BordSpel({
   )
 }
 
-/** Spelförarens etikett i giv-klar-vyn: klar.contract är i VERKLIGA stolar. */
+/** Spelförarens VISUELLA stol i uppvändningen (högarnas färgordning):
+ *  klar.contract är i verkliga stolar. Används inte för text. */
 function vridStolLabel(declarerVerklig: Seat, minStol: Seat): Seat {
   const ORDER: Seat[] = ['N', 'E', 'S', 'W']
   const shift = (2 - ORDER.indexOf(minStol) + 4) % 4

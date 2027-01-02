@@ -13,12 +13,15 @@ import { interpretCall } from '../lib/engine/auction-interpret'
 import { BidChip } from './BidChip'
 import { BidLabel } from './BidLabel'
 import { ClickAway } from './Dialog'
+import { useStolEtikett } from './StolEtikett'
 import { SuitText } from './SuitText'
 import { useT } from '../i18n/hooks'
 import { t as katalog } from '../i18n/sprak'
 import { Rik } from '../i18n/Rik'
 
 // Kolumnordning V N Ö S (medurs), så Syd – din plats – står längst till höger.
+// Vid vänner-bordet (etikettlagret, 2027-01-02) är det de VERKLIGA stolarna som
+// står V N Ö S: kolumnerna räknas då om till sina visuella stolar i komponenten.
 const ORDER: Seat[] = ['W', 'N', 'E', 'S']
 
 /** Är platsen i zon (sårbar)? Zon gäller paret, inte en enskild spelare. */
@@ -67,6 +70,7 @@ export function AuctionGrid({
   explanations = 'full',
   hiddenHands = false,
   dense = false,
+  spelare,
 }: {
   calls: ResolvedCall[]
   dealer: Seat
@@ -92,15 +96,25 @@ export function AuctionGrid({
    * smala spalten (centrerad, fast bredd) så texten förblir läsbar.
    */
   dense?: boolean
+  /**
+   * Vem som sitter på varje stol (vänner-bordet, ägarönskemål 2027-01-02): namnet
+   * — eller "Bot" — skrivs på en egen rad OVANFÖR väderstrecket. Per visuell stol,
+   * som allt annat här. Utelämnat = inga namnrader (spelbordet, tävlingen).
+   */
+  spelare?: Partial<Record<Seat, string>>
 }) {
   const t = useT()
-  const seats = t.bridge.seats
+  const etikett = useStolEtikett()
+  /** Stolens namn på skärmen: den verkliga stolen bakom en visuell. */
+  const namn = (seat: Seat) => t.bridge.seats[etikett.verklig(seat)]
+  /** Kolumnernas (visuella) stolar, i de verkliga stolarnas ordning V N Ö S. */
+  const kolumner = ORDER.map(etikett.visuell)
   const [selected, setSelected] = useState<number | null>(null)
   const full = explanations === 'full'
 
   // Buden ligger medurs från given: tomma rutor före första budet ställer varje
   // bud under rätt kolumn.
-  const lead = ORDER.indexOf(dealer)
+  const lead = kolumner.indexOf(dealer)
   const cells: (ResolvedCall | null)[] = [...Array<null>(lead).fill(null), ...calls]
   const activeCell = activeSeat !== null ? cells.length : -1
   while (cells.length % 4 !== 0 || cells.length <= activeCell) cells.push(null)
@@ -121,7 +135,7 @@ export function AuctionGrid({
       className={`relative flex-1 rounded-lg bg-emerald-950/60 ring-1 ring-emerald-100/10 ${dense ? 'p-1.5' : 'p-2'}`}
     >
       <div className={`grid grid-cols-4 ${dense ? 'gap-y-0.5' : 'gap-y-1'}`}>
-        {ORDER.map((seat) => (
+        {kolumner.map((seat) => (
           <div
             key={seat}
             className={`pb-0.5 text-center font-semibold ${dense ? 'text-[11px]' : 'text-xs sm:text-sm'} ${
@@ -129,7 +143,18 @@ export function AuctionGrid({
             } ${dealer === seat ? 'underline underline-offset-4 decoration-yellow-300' : ''}`}
             title={dealer === seat ? t.table.common.dealerTitle : undefined}
           >
-            {seats[seat]}
+            {/* inline-block: namnet ärver då inte givens understrykning. */}
+            {spelare && (
+              <span
+                className={`inline-block w-full truncate px-0.5 align-bottom text-[10px] font-medium leading-tight ${
+                  seat === 'S' ? 'text-gold-200' : 'text-emerald-50/70'
+                }`}
+                title={spelare[seat]}
+              >
+                {spelare[seat]}
+              </span>
+            )}
+            {namn(seat)}
           </div>
         ))}
         {cells.map((cell, i) => (
@@ -188,10 +213,10 @@ export function AuctionGrid({
               <BidChip bid={chosen.bid} />
               <span className="text-sm font-semibold text-ink-soft">
                 {full ? (
-                  t.table.auction.explanationFor({ seat: seats[chosen.seat] })
+                  t.table.auction.explanationFor({ seat: namn(chosen.seat) })
                 ) : (
                   // Minimal: bara det korta regelnamnet (sitsen om regel saknas).
-                  shortLabel(chosen.rule) ?? seats[chosen.seat]
+                  shortLabel(chosen.rule) ?? namn(chosen.seat)
                 )}
               </span>
               {full && chosenInfo?.forcing && (

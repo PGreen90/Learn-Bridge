@@ -88,7 +88,7 @@ EFTER etapp 1–3 (som ligger i NU/NÄST):
   (byt färg), MC-på-få-lägen.
 - **Bordens kandidater efter live-provet** — ångra (samtyckesregler =
   ägarfråga; manuell claim byggd 2026-12-27) · per-kort-DD (`docs/bord-plan.md` "Medvetet
-  utanför v1").
+  utanför v1") · alert, äkta väderstreck och slutrapport är NU sedan 2027-01-02 (`docs/bord-plan.md`).
 
 ### Utspel efter partnerns X av ett konstgjort sangsvar (2026-12-08) — sett, inte byggt
 - 1NT–P–2♥–X visar hjärter (§7.6), men boten som ska spela ut räknar hjärter som motståndarnas

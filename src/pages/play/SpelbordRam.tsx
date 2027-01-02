@@ -13,6 +13,7 @@ import type { CSSProperties, ReactNode, Ref } from 'react'
 import type { Deal } from '../../types/bridge'
 import { Felt, type FeltTone } from '../../components/Felt'
 import { useT } from '../../i18n/hooks'
+import { useStolEtikett } from '../../components/StolEtikett'
 
 /** Färgerna per ton — samma nycklar, bara nyanserna skiljer. */
 export const RAM_TON: Record<
@@ -120,6 +121,7 @@ export function SpelbordRam({
   efter?: ReactNode
 }) {
   const t = useT()
+  const etikett = useStolEtikett()
   const ton = RAM_TON[tone]
   return (
     <Felt
@@ -158,7 +160,7 @@ export function SpelbordRam({
       {/* Bricka + zon nere till vänster. */}
       <div className={`px-3 pb-2 text-xs leading-tight ${ton.text}`}>
         <div>{t.table.common.board({ n: board })}</div>
-        <div>{t.table.common.vulnerability[vulnerability]}</div>
+        <div>{t.table.common.vulnerability[etikett.zon(vulnerability)]}</div>
       </div>
 
       {/* Svarta listen: kontraktet + ställningen (+ knapp). */}
