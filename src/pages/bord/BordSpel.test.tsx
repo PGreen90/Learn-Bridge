@@ -45,6 +45,8 @@ const h = (typ: string, seat: Seat | null, data: unknown, giv = 1): BordHandelse
 let svarEvents: BordHandelse[] = []
 let svarBegaranden: Array<{ stol: Seat; slag: 'paus' | 'lamna'; namn: string | null }> = []
 let svarSpelforarensHand: Card[] | null = null
+/** Stolen jag sitter på (äkta väderstreck, 2027-01-02) — Syd om inget annat sägs. */
+let svarMinStol: Seat = 'S'
 
 vi.mock('../../lib/backend/bord', () => ({
   hamtaBordLage: vi.fn(async () => ({
@@ -59,12 +61,12 @@ vi.mock('../../lib/backend/bord', () => ({
       privat: false,
       aktuellGiv: 1,
       duArAgare: true,
-      dinStol: 'S',
+      dinStol: svarMinStol,
     },
     stolar: (['N', 'E', 'S', 'W'] as Seat[]).map((stol) => ({
       stol,
-      typ: stol === 'S' ? 'manniska' : 'bot',
-      namn: stol === 'S' ? 'Patrik' : null,
+      typ: stol === svarMinStol ? 'manniska' : 'bot',
+      namn: stol === svarMinStol ? 'Patrik' : null,
       status: 'aktiv',
     })),
     events: svarEvents,
@@ -86,12 +88,14 @@ afterEach(() => {
   cleanup()
   svarBegaranden = []
   svarSpelforarensHand = null
+  svarMinStol = 'S'
 })
 
-function rendera() {
+function rendera(minStol: Seat = 'S') {
+  svarMinStol = minStol
   return render(
     <MemoryRouter>
-      <BordSpel kod="ABC234" minStol="S" tempo="normal" givar={4} />
+      <BordSpel kod="ABC234" minStol={minStol} tempo="normal" givar={4} />
     </MemoryRouter>,
   )
 }
@@ -519,5 +523,69 @@ describe('BordSpel — röktest', () => {
     fireEvent.click(screen.getByText('← Tillbaka'))
     expect(await screen.findByText(/Genomgång av given/)).toBeTruthy()
     expect(screen.getByText(/Rapportera given/)).toBeTruthy()
+  })
+})
+
+// Ägarönskemål 2027-01-02: "om jag väljer öst så skall jag vara öst på alla
+// sätt, MEN mina kort är ändå nedåt i bild". Geometrin är fortfarande vriden
+// (mina kort nertill) — men varje stolsnamn, kolumnrubrik och zonrad säger det
+// VERKLIGA väderstrecket.
+describe('BordSpel — äkta väderstreck (jag sitter Öst)', () => {
+  test('budfasen: budrutnätet står V–N–Ö–S med Nords bud under Nord, zonen är den verkliga', async () => {
+    seq = 0
+    svarEvents = [
+      h('giv-start', null, { board: 1, dealer: 'N', vulnerability: 'ns' }),
+      h('bud', 'N', { bid: '1S' }),
+    ]
+    rendera('E')
+    await screen.findByText('PASS')
+    const rubriker = screen.getAllByText(/^(Väst|Nord|Öst|Syd)$/)
+    // Nord är giv: understruken rubrik, och 1♠ ligger i Nords kolumn (andra).
+    expect(rubriker[1].className).toContain('underline')
+    const rutnat = rubriker[0].parentElement!
+    expect(rutnat.children[4 + 1].querySelector('button')).not.toBeNull()
+    expect(rutnat.children[4 + 0].querySelector('button')).toBeNull()
+    // Zonen: NS är i zon — det är motståndarna för mig som Öst, och raden säger NS.
+    expect(screen.getByText('NS i zon')).toBeTruthy()
+    // Spelarens namn — eller "Bot" — står ovanför varje väderstreck (ägarönskemål 2027-01-02).
+    expect(rubriker.slice(0, 4).map((e) => e.textContent)).toEqual(['BotVäst', 'BotNord', 'PatrikÖst', 'BotSyd'])
+    // Namnlistan: jag är Öst.
+    fireEvent.click(screen.getByLabelText('Meny'))
+    expect(screen.getByText(/Öst: Patrik \(du\)/)).toBeTruthy()
+  })
+
+  test('budfasen: tänker-brickan säger botens verkliga stol', async () => {
+    seq = 0
+    svarEvents = [h('giv-start', null, { board: 1, dealer: 'S', vulnerability: 'none' })]
+    rendera('E')
+    expect(await screen.findByText(/Syd tänker …/)).toBeTruthy()
+  })
+
+  /** Syd spelför 1♠ (träkarl Nord) → jag (Öst) är motspelare. */
+  const sydSpelfor = () => [
+    h('giv-start', null, { board: 1, dealer: 'N', vulnerability: 'none' }),
+    h('bud', 'N', { bid: 'P' }),
+    h('bud', 'E', { bid: 'P' }),
+    h('bud', 'S', { bid: '1S' }),
+    h('bud', 'W', { bid: 'P' }),
+    h('bud', 'N', { bid: 'P' }),
+    h('bud', 'E', { bid: 'P' }),
+  ]
+
+  test('spelfasen: listen säger spelförarens verkliga stol och min platsbricka säger Ö', async () => {
+    seq = 0
+    svarEvents = sydSpelfor()
+    const { container } = rendera('E')
+    expect(await screen.findByText('av Syd')).toBeTruthy()
+    // Platsbrickorna runt sticket: min (guld, nertill) säger Ö.
+    const min = container.querySelector('.bg-gold-400.rounded-full')
+    expect(min?.textContent).toBe('Ö')
+  })
+
+  test('claim-frågan säger den verkliga stolen', async () => {
+    seq = 0
+    svarEvents = [...sydSpelfor(), h('claim-forslag', 'S', { total: 13, stol: 'S' })]
+    rendera('E')
+    expect(await screen.findByText(/Syd gör anspråk på resten \(13 stick\)/)).toBeTruthy()
   })
 })

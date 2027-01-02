@@ -7,6 +7,7 @@ import { PlayingCard } from '../../components/PlayingCard'
 import { CARD_IN, sameCard, SWEEP_OUT, type Sweep } from './common'
 import type { Flight } from './useCardFlight'
 import { useT } from '../../i18n/hooks'
+import { useStolEtikett } from '../../components/StolEtikett'
 
 /** Ett spelat kort på bordet: klickbart när boten har en motivering —
  *  trycket visar förklaringen i raden under listen. `glow` = vinnarkortet
@@ -28,6 +29,7 @@ export function PlayedCardView({
   size?: 'sm' | 'smPlus' | 'md' | 'lg'
 }) {
   const t = useT()
+  const etikett = useStolEtikett()
   const face = (
     <PlayingCard
       card={pc.card}
@@ -41,7 +43,7 @@ export function PlayedCardView({
       type="button"
       onClick={onClick}
       className="cursor-pointer"
-      aria-label={t.table.tricks.whyCard({ seat: t.bridge.seats[pc.seat] })}
+      aria-label={t.table.tricks.whyCard({ seat: t.bridge.seats[etikett.verklig(pc.seat)] })}
     >
       {face}
     </button>
@@ -191,6 +193,7 @@ export function TrickCenterLive({
   hasReason: (pc: PlayedCard) => boolean
 }) {
   const t = useT()
+  const etikett = useStolEtikett()
   // Under svepet visas det just avslutade sticket; annars det pågående.
   // (Gamla "förra sticket ligger kvar tills nästa kort"-fallbacken är borta —
   // historiken bor i Förra sticket-panelen i hörnet.)
@@ -268,7 +271,7 @@ export function TrickCenterLive({
             active ? 'tur-glod scale-110' : ''
           }`}
         >
-          {t.bridge.seatLetters[seat]}
+          {t.bridge.seatLetters[etikett.verklig(seat)]}
         </span>
       </span>
     )
